@@ -36,6 +36,7 @@ simt.cast(value, *, dtype, rounding=RoundingMode.RN, saturate=False) -> 目标�
 | `float32` | `float16` | `RN`、`RNA`、`RD`、`RU`、`RZ`、`RO`。 | `False`或`True`；启用时须满足下文`CTRL[60]`设置要求。 |
 | `float32` | `bfloat16` | `RN`、`RNA`、`RD`、`RU`、`RZ`。 | `False`或`True`；启用时须满足下文`CTRL[60]`设置要求。 |
 | `float16`、`bfloat16` | `float32` | 不生效。 | 不生效。 |
+| `float16`、`bfloat16` | `bool` | 不生效。 | 不生效。 |
 | `float16` | `bfloat16` | `RN`、`RNA`、`RD`、`RU`、`RZ`。 | 仅`False`。 |
 | `bfloat16` | `float16` | `RN`、`RNA`、`RD`、`RU`、`RZ`。 | `False`或`True`；启用时须满足下文`CTRL[60]`设置要求。 |
 | `int16`、`uint16` | `float16`、`bfloat16` | `RN`、`RD`、`RU`、`RZ`。 | 仅`False`。 |
@@ -61,6 +62,7 @@ simt.cast(value, *, dtype, rounding=RoundingMode.RN, saturate=False) -> 目标�
 | `float32` → `bfloat16`（饱和） | `0` | `MAX` | `MIN` | `+0` | `-0` |
 | `float16` → `bfloat16` | `NaN` | `+Inf` | `-Inf` | `+0` | `-0` |
 | `float16`、`bfloat16` → `float32` | `NaN` | `+Inf` | `-Inf` | `+0` | `-0` |
+| `float16`、`bfloat16` → `bool` | `True` | `True` | `True` | `False` | `False` |
 | `float16`、`bfloat16` → 各整数类型 | `0` | `MAX` | `MIN` | `0` | `0` |
 | `float32` → 各整数类型 | 要求有限输入 | 要求有限输入 | 要求有限输入 | `0` | `0` |
 
