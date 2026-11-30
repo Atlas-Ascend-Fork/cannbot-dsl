@@ -1,0 +1,35 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="340" viewBox="0 0 720 340" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+<title id="title">直接调用Host入口时的默认执行流程</title>
+<desc id="desc">Native预编译产物优先。无匹配产物时查编译缓存，缓存未命中才进行后端即时编译。三条路径最终都向NPU提交本次计算。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font:18px Arial,"Microsoft YaHei",sans-serif;fill:#1f2937;text-anchor:middle}.label{font-size:16px;fill:#475569}.edge{fill:none;stroke:#586577;stroke-width:1.5;marker-end:url(#arrow)}rect.node{stroke:#586577;stroke-width:1.2;rx:4}</style>
+<rect width="720" height="340" fill="white"/>
+<g class="edge">
+<path d="M190 57V90"/><path d="M190 142V182"/><path d="M190 234V274"/>
+<path d="M338 116H552V177"/><path d="M338 208H442"/><path d="M338 300H552V239"/>
+</g>
+<rect class="node" x="42" y="11" width="296" height="46" fill="#eef5ff"/>
+<text x="190" y="40">调用Host入口，传入Tensor</text>
+<rect class="node" x="42" y="92" width="296" height="50" fill="#d8eaff"/>
+<text x="190" y="123">匹配Native预编译产物</text>
+<text class="label" x="244" y="169">未命中</text>
+<rect class="node" x="42" y="184" width="296" height="50" fill="#d8eaff"/>
+<text x="190" y="215">查找编译缓存</text>
+<text class="label" x="244" y="260">未命中</text>
+<rect class="node" x="42" y="276" width="296" height="48" fill="#fbe2c4"/>
+<text x="190" y="307">即时编译（JIT）</text>
+<text class="label" x="388" y="105">命中</text>
+<text class="label" x="388" y="197">命中</text>
+<text class="label" x="407" y="289">编译完成</text>
+<rect class="node" x="445" y="180" width="214" height="56" fill="#ccefd7"/>
+<text x="552" y="215">提交本次计算到NPU</text>
+</svg>

@@ -1,0 +1,50 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="840" viewBox="0 0 880 840" role="img" aria-labelledby="title desc">
+  <title id="title">Attention输出投影的计算与存储</title>
+  <desc id="desc">Vector执行逆RoPE和输入量化，将数据及缩放因子写入GM。Cube执行第一次矩阵乘，结果从L0C搬入UB，交给Vector再次量化。量化结果写入GM后，由Cube执行第二次矩阵乘并输出。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0 9 4.5 0 9Z" fill="#61768c"/></marker>
+    <style>
+      text {font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#263b50;font-size:20px}
+      .label {font-size:18px;fill:#536b80}
+      .heading {font-size:22px;font-weight:600}
+      .flow {fill:none;stroke:#61768c;stroke-width:2;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="880" height="840" rx="16" fill="#f8fafc"/>
+  <text x="440" y="38" text-anchor="middle" class="heading">一个融合Kernel中的计算阶段</text>
+  <rect x="62" y="65" width="756" height="105" rx="12" fill="#e8f4fb" stroke="#9cc8e2"/>
+  <text x="85" y="100" class="heading">Vector</text>
+  <text x="238" y="100" class="heading">逆RoPE与输入量化</text>
+  <text x="238" y="137" class="label">BF16输入 → 量化数据与缩放因子</text>
+  <path d="M440 170V201" class="flow"/>
+  <rect x="158" y="211" width="564" height="58" rx="10" fill="#fff" stroke="#b9c8d6"/>
+  <text x="440" y="247" text-anchor="middle">GM工作空间：gm_aq、gm_asc</text>
+  <path d="M440 269V300" class="flow"/>
+  <rect x="62" y="310" width="756" height="105" rx="12" fill="#edf0fc" stroke="#b2bce2"/>
+  <text x="85" y="345" class="heading">Cube</text>
+  <text x="238" y="345" class="heading">第一次矩阵乘</text>
+  <text x="238" y="382" class="label">读取量化输入与权重，在L0C中累加</text>
+  <path d="M440 415V456" class="flow"/>
+  <text x="458" y="444" class="label">L0C → UB，按行分给两个Vector核</text>
+  <rect x="62" y="466" width="756" height="105" rx="12" fill="#e8f4fb" stroke="#9cc8e2"/>
+  <text x="85" y="501" class="heading">Vector</text>
+  <text x="238" y="501" class="heading">中间结果量化</text>
+  <text x="238" y="538" class="label">FP32结果 → BF16舍入 → 量化数据与缩放因子</text>
+  <path d="M440 571V602" class="flow"/>
+  <rect x="158" y="612" width="564" height="58" rx="10" fill="#fff" stroke="#b9c8d6"/>
+  <text x="440" y="648" text-anchor="middle">GM工作空间：gm_yq、gm_ysc</text>
+  <path d="M440 670V701" class="flow"/>
+  <rect x="62" y="711" width="756" height="105" rx="12" fill="#edf0fc" stroke="#b2bce2"/>
+  <text x="85" y="746" class="heading">Cube</text>
+  <text x="238" y="746" class="heading">第二次矩阵乘与输出</text>
+  <text x="238" y="783" class="label">读取量化结果与权重，输出BF16 GM Tensor</text>
+</svg>

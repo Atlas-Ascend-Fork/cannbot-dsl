@@ -72,7 +72,7 @@ git commit --no-verify -m "msg"
 
 ## 五、失败排查
 
-搜索输出中的 `Failed` 定位失败项，查看该 hook 下方输出处理，或粘贴给 AI 获取修复建议。
+搜索输出中的 `Failed` 定位失败项，根据该检查项的输出定位文件和行号。
 
 拦截类钩子的报告落盘（不入 git），可随时复查：
 - `codespell_reports/codespell.log`（拼写命中清单）
@@ -99,7 +99,7 @@ git pc <commit>^     # 某一笔提交
 2. **C/C++ 格式化**：pre-commit 未接入 clang-format；批量格式化用 `bash scripts/format_cpp.sh`（见 Q2）
 3. **ruff** (v0.14.14)：ruff-check（`--fix` 自动修复，豁免 `E501,RUF001-003,E402,E701,E702,N815,F821`——F821 为仓内历史问题（`*_metadata.py` 框架注入命名空间为主），其余 F 系列真 bug 类规则全启用）+ ruff-format
 4. **codespell** (v2.4.1)：拼写检查，`files: \.md$` **只查 markdown**（面向用户的主内容，files 过滤后 --skip 枚举清单废除）；CANN、ascend、`AscendC::Te`、nd 格式等术语已加白名单
-5. **OAT**：远程 compliance hook（HiAgent/compliance，rev v1.0.6，业务仓不维护脚本），基于 oat-py 检查许可证头（YAML/CSV/PNG/mjs 已豁免；无 header 的 sh 脚本触碰时需补齐，参照仓内文件头）、禁止二进制和归档文件。
+5. **OAT**：使用 oat-py 检查许可证头（YAML/CSV/PNG/mjs 已豁免；无 header 的 sh 脚本触碰时需补齐，参照仓内文件头）、禁止二进制和归档文件。
 
 ## 八、常见问题
 

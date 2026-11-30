@@ -6,7 +6,12 @@
 
 ## 功能说明
 
-根据目标形状或目标元素类型，返回与当前 Tensor 共享存储的 Tensor 视图。指定目标形状时，只改变 Tensor 的形状，元素总数和元素类型不变；指定目标元素类型时，使用新类型读取同一段存储中的字节，但不进行数据类型转换。通过返回视图写入数据时，会修改同一份底层存储。
+返回与当前Tensor共享存储的新视图，支持两种用法：
+
+- 指定目标形状：按目标形状和连续步长访问原存储，元素类型不变。
+- 指定目标元素类型：按新类型解释原有字节，元素的数值不进行转换。
+
+创建视图不复制数据。通过视图写入数据时，会修改同一份存储。需要保持原Tensor的逻辑元素顺序和元素总数来调整形状时，使用[reshape](./reshape.md)。
 
 ## 函数原型
 
@@ -18,24 +23,28 @@ view(self, *shape, dtype=None) -> Tensor
 
 | 参数名 | <span style="white-space: nowrap">输入/输出</span> | 说明 |
 | --- | --- | --- |
-| <span id="shape-可选值"></span>`shape` | 输入 | <p>形状视图的目标逻辑尺寸，可以是以下类型：</p> <ul> <li><code>多个整数位置参数</code>：逐维给出静态或运行时长度。</li> <li><code>tuple 或 list</code>：使用一个序列给出完整目标形状。</li> </ul> <p><strong>维度取值：</strong></p> <ul> <li>正整数：静态长度。</li> <li>运行时整数值：指定动态长度，须为正整数。</li> <li>-1：最多一个，源形状及其他目标维度须静态且为正，元素总数须可整除。</li> </ul> <p>目标形状非空。</p>  |
-| <span id="dtype-可选值"></span>`dtype` | 输入 | <p>可选，按原始字节重新解释的目标元素类型。默认值为<code>None</code>。可以是以下类型：</p><ul><li><code>None</code>：默认值，使用形状视图，不改变元素类型。</li><li><code>DType</code>：使用 <code>cannbotdsl.dtypes.*</code> 指定目标类型。</li></ul><p>也可通过单个位置参数指定，例如 <code>t.view(cbd.dtypes.int16)</code>，此时不能同时指定形状。</p><p>支持以下类型：<code>dtypes.float16</code>、<code>dtypes.float32</code>、<code>dtypes.float64</code>、<code>dtypes.bfloat16</code>、<code>dtypes.float8_e4m3fn</code>、<code>dtypes.float8_e5m2</code>、<code>dtypes.float8_e8m0</code>、<code>dtypes.hifloat8</code>、<code>dtypes.int8</code>、<code>dtypes.int16</code>、<code>dtypes.int32</code>、<code>dtypes.int64</code>、<code>dtypes.uint8</code>、<code>dtypes.uint16</code>、<code>dtypes.uint32</code>、<code>dtypes.uint64</code>。原 Tensor 的元素类型也须满足该要求。具体类型说明见<a href="../data-types.md">数据类型</a>。</p><ul><li>原 Tensor 的 <code>self.stride[-1]</code> 必须为 <code>1</code>。</li><li>目标类型位宽更大时，<code>self.shape[-1]</code> 和 <code>self.stride[:-1]</code> 中的各项须能被目标位宽与原位宽的比值整除。</li></ul><p>返回视图按位宽比例调整末维长度和相关跨度，不进行数值类型转换。</p> |
+| <span id="shape-可选值"></span>`shape` | 输入 | 目标形状，可逐维传入整数，或传入一个元组、列表。各维长度可为编译时确定的非负整数，或运行时非负整数。目标形状至少包含一个维度。例如，`(0, 8)` 表示 0 行 8 列，`()` 不是有效的目标形状。最多允许一个`-1`：原形状须在编译时确定且各维长度非负，其他目标维度须在编译时确定且为正整数，原元素总数须能被其他目标维度的乘积整除。 |
+| <span id="dtype-可选值"></span>`dtype` | 输入 | 目标元素类型，类型为`DType`，默认`None`。也可作为单个位置参数传入，例如`t.view(cbd.dtypes.int16)`。使用此用法时，原Tensor各维长度须为正，末维步长须为1；改用更宽的类型时，末维长度和其他维度的步长均须能被目标位宽与原位宽的比值整除。目标类型更窄时，末维长度按位宽比例增加。类型定义见[数据类型](../data-types.md)。 |
 
 ## 返回值说明
 
 返回与原 Tensor 共享存储的 Tensor，原对象不变。
 
-- **shape 模式**：`shape` 改为目标形状，`rank` 随之确定，逻辑和物理布局按目标形状的连续跨度生成；`dtype`、`memloc` 不变。调用者须保证按该布局访问原存储是有效的。
-- **dtype 模式**：`dtype` 改为目标类型，末维长度和非末维跨度按源/目标位宽比例调整，生成对应物理布局。目标类型与原类型相同时，返回原 Tensor。
+- **shape 模式**：`shape` 改为目标形状，`rank` 随之确定，逻辑和物理布局按目标形状的连续步长生成；`dtype`、`memloc` 不变。调用者须保证按该布局访问原存储是有效的。
+- **dtype 模式**：`dtype` 改为目标类型，末维长度和非末维步长按源/目标位宽比例调整，生成对应物理布局。目标类型与原类型相同时，返回原 Tensor。
 
 ## 约束说明
 
 - 位置参数和`dtype`关键字参数不能同时使用。
+- 两种用法均只支持8、16、32、64位的非布尔标量元素类型。
+- 使用目标形状时，调用方须保证按目标连续布局访问的数据位于已分配的存储内。
 - 仅支持逻辑格式和物理格式均为 ND 的 Tensor。
 - 原 Tensor 的逻辑布局和物理布局均不能包含嵌套 tuple，二者维数必须相同且大于 0。
-- 支持 GM、UB、L1、L0A、L0B、L0C、BIAS、SSBUF 和 FBUF。
+- 支持GM、UB、L1、L0A、L0B、L0C、BIAS、SSBUF、FBUF和FBUF_ACT。
 
 ## 调用示例
+
+下面在UB中创建形状为`(4, 8)`的`float32` Tensor，分别调整形状和元素类型，并将视图的形状写入输出Tensor。
 
 ```python
 import torch

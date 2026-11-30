@@ -1,0 +1,56 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="258" viewBox="0 0 780 258" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+  <title id="title">复制算子首次取得程序和再次执行的路径</title>
+  <desc id="desc">先按长度和设备查 Python 函数缓存。命中时直接执行。首次调用未命中时，长度 64 从 wheel 取得程序，长度 96 在框架编译缓存也未命中时在线编译。两条路径都保存程序并执行。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#586577"/>
+    </marker>
+  </defs>
+  <style>
+    text { font: 18px Arial, "Microsoft YaHei", sans-serif; fill: #1f2937; text-anchor: middle }
+    .note { font-size: 16px; fill: #475569 }
+    .node { stroke: #586577; stroke-width: 1.2; rx: 4 }
+    .line { fill: none; stroke: #586577; stroke-width: 1.5 }
+    .edge { marker-end: url(#arrow) }
+  </style>
+  <rect width="780" height="258" fill="white"/>
+  <g class="line">
+    <path class="edge" d="M230 50H567"/>
+    <path class="edge" d="M125 78V145"/>
+    <path d="M230 175H263"/>
+    <path class="edge" d="M263 175V130H300"/>
+    <path class="edge" d="M263 175V218H300"/>
+    <path d="M513 130H540V218H513"/>
+    <path class="edge" d="M540 175H567"/>
+    <path class="edge" d="M666 146V81"/>
+  </g>
+  <rect class="node" x="20" y="22" width="210" height="56" fill="#eef5ff"/>
+  <text x="125" y="46">查 Python 函数缓存</text>
+  <text class="note" x="125" y="67">按长度和设备</text>
+  <text class="note" x="399" y="40">再次调用，命中</text>
+  <text class="note" x="191" y="117">首次调用，未命中</text>
+  <rect class="node" x="20" y="148" width="210" height="54" fill="#d8eaff"/>
+  <text x="125" y="171">cbd.compile</text>
+  <text class="note" x="125" y="192">按规格查找产物</text>
+  <rect class="node" x="303" y="103" width="210" height="54" fill="#d8eaff"/>
+  <text x="408" y="126">长度 64</text>
+  <text class="note" x="408" y="147">从 wheel 取得产物</text>
+  <rect class="node" x="303" y="191" width="210" height="54" fill="#fbe2c4"/>
+  <text x="408" y="214">长度 96</text>
+  <text class="note" x="408" y="235">两处未命中，在线编译</text>
+  <rect class="node" x="570" y="148" width="192" height="54" fill="#eef5ff"/>
+  <text x="666" y="171">@cache 保存</text>
+  <text x="666" y="192">program</text>
+  <rect class="node" x="570" y="22" width="192" height="56" fill="#ccefd7"/>
+  <text x="666" y="46">program(x, out)</text>
+  <text class="note" x="666" y="67">执行本次复制</text>
+</svg>

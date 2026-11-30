@@ -1,0 +1,34 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="287.11" viewBox="0 0 900 340" role="img" aria-labelledby="title desc">
+  <title id="title">同一块缓冲区的多次读取与复用</title>
+  <desc id="desc">输入搬入current对应的UB缓冲区后，两次搬运分别读取current并写入out_a和out_b。框架保证两个读取都完成后，这块UB缓冲区才能再次写入新数据。箭头表示缓冲区访问的先后依赖。</desc>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#586577"/></marker></defs>
+  <style>text{font-family:Arial,"Microsoft YaHei",sans-serif;fill:#1f2937;font-size:19px}.heading{font-size:22px;font-weight:400}.note{font-size:18px;fill:#4b5563}</style>
+  <rect width="900" height="340" rx="12" fill="#ffffff"/>
+  <rect x="25" y="110" width="210" height="110" rx="8" fill="#accfff" stroke="#586577"/>
+  <text x="130" y="153" text-anchor="middle" class="heading">本块输入搬入</text>
+  <text x="130" y="187" text-anchor="middle">写入current</text>
+  <rect x="340" y="35" width="210" height="94" rx="8" fill="#60d680" stroke="#586577"/>
+  <text x="445" y="73" text-anchor="middle" class="heading">搬运到out_a</text>
+  <text x="445" y="106" text-anchor="middle">读取current</text>
+  <rect x="340" y="185" width="210" height="94" rx="8" fill="#60d680" stroke="#586577"/>
+  <text x="445" y="223" text-anchor="middle" class="heading">搬运到out_b</text>
+  <text x="445" y="256" text-anchor="middle">读取current</text>
+  <rect x="660" y="110" width="215" height="110" rx="8" fill="#accfff" stroke="#586577"/>
+  <text x="767" y="143" text-anchor="middle" class="heading">下一次覆盖</text>
+  <text x="767" y="175" text-anchor="middle">两个读取都完成后</text>
+  <text x="767" y="202" text-anchor="middle">写入新数据</text>
+  <path d="M235 165H280V82H333" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <path d="M235 165H280V232H333" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <path d="M550 82H600V232H550" fill="none" stroke="#586577" stroke-width="1.4"/>
+  <path d="M600 165H653" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <text x="450" y="319" text-anchor="middle" class="note">读取前等待数据搬入，复用前等待所有读取完成</text>
+</svg>

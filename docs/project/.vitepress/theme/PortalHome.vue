@@ -55,7 +55,7 @@ const zh = {
   noteTitle: '显式表达算子数据流',
   noteCopy: 'RingBuffer 管理片上存储，mem_copy 负责搬运，dsl_matmul 负责计算；Host 侧用 block 数启动 kernel。',
   notePoints: ['GM → L1 → L0A/L0C', '搬运与计算形成流水', '单个入口支持多核调度'],
-  fullExample: '查看完整示例',
+  fullExample: 'Cube 矩阵计算编程',
   tutorial: '入门教程',
   updates: '最近更新',
   releaseTitle: '框架 Release Notes',
@@ -102,7 +102,7 @@ const en = {
   noteTitle: 'Explicit operator dataflow',
   noteCopy: 'RingBuffer manages on-chip storage, mem_copy moves data and dsl_matmul computes; the host launches the kernel with a block count.',
   notePoints: ['GM → L1 → L0A/L0C', 'Copy and compute form a pipeline', 'One entry point schedules multiple cores'],
-  fullExample: 'Full example',
+  fullExample: 'Cube matrix programming',
   tutorial: 'Tutorials',
   updates: 'Recent updates',
   releaseTitle: 'Framework release notes',
@@ -229,7 +229,7 @@ async function copyCommand(id: string, command: string) {
             </div>
             <div class="portal-code-head-right">
               <span class="portal-code-meta">Kernel + Host · Ascend 950</span>
-              <a class="portal-code-doc" href="/zh/guide/first-operator">{{ c.codeDoc }}</a>
+              <a class="portal-code-doc" :href="withBase('/zh/guide/matrix-compute.html')">{{ c.codeDoc }}</a>
             </div>
           </div>
           <div class="portal-code-body">
@@ -240,7 +240,7 @@ async function copyCommand(id: string, command: string) {
                 <li v-for="point in c.notePoints" :key="point">{{ point }}</li>
               </ul>
               <div class="portal-card-actions">
-                <a class="portal-button primary small" href="/zh/guide/first-operator">{{ c.fullExample }}</a>
+                <a class="portal-button primary small" :href="withBase('/zh/guide/matrix-compute.html')">{{ c.fullExample }}</a>
                 <a class="portal-button small" href="/zh/guide/overview">{{ c.tutorial }}</a>
               </div>
             </div>

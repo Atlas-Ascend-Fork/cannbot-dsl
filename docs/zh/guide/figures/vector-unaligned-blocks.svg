@@ -1,0 +1,17 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="306.00" viewBox="0 0 600 306" role="img" aria-labelledby="title desc">
+<title id="title">跨越32字节边界的256字节读取，由28字节、224字节和4字节拼接</title><desc id="desc">跨越32字节边界的256字节读取，由28字节、224字节和4字节拼接</desc>
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;font-weight:400;fill:#1f2937;text-anchor:middle}.note{font-size:14px;fill:#4b5563}.arrow{fill:none;stroke:#586577;stroke-width:1.4;marker-end:url(#a)}</style>
+<rect width="600" height="306" fill="#ffffff"/>
+<text x="300" y="23" class="">从字节偏移4开始，读取256字节</text><text x="90.0" y="55" class="note">起始DataBlock</text><text x="90.0" y="77" class="note">字节0～31</text><text x="300.0" y="55" class="note">后续7个DataBlock</text><text x="300.0" y="77" class="note">字节32～255</text><text x="510.0" y="55" class="note">末尾DataBlock</text><text x="510.0" y="77" class="note">字节256～287</text><rect x="20" y="93" width="140" height="40" rx="3" fill="#accfff" stroke="#586577" stroke-width="1.2"/><rect x="20" y="93" width="18" height="40" rx="3" fill="#f2f4f7" stroke="#586577" stroke-width="1.2"/><rect x="180" y="93" width="240" height="40" rx="3" fill="#accfff" stroke="#586577" stroke-width="1.2"/><rect x="440" y="93" width="140" height="40" rx="3" fill="#f2f4f7" stroke="#586577" stroke-width="1.2"/><rect x="440" y="93" width="18" height="40" rx="3" fill="#accfff" stroke="#586577" stroke-width="1.2"/><text x="90" y="160" class="note">取后28字节</text><text x="300" y="160" class="note">取224字节</text><text x="510" y="160" class="note">取前4字节</text><path d="M300 172L300 198" class="arrow"/><rect x="20" y="215" width="140" height="42" rx="3" fill="#60d680" stroke="#586577" stroke-width="1.2"/><text x="90.0" y="242" class="">28字节</text><rect x="160" y="215" width="280" height="42" rx="3" fill="#60d680" stroke="#586577" stroke-width="1.2"/><text x="300.0" y="242" class="">224字节</text><rect x="440" y="215" width="140" height="42" rx="3" fill="#60d680" stroke="#586577" stroke-width="1.2"/><text x="510.0" y="242" class="">4字节</text><text x="300" y="287" class="note">拼接得到64个float32元素，共256字节</text>
+</svg>

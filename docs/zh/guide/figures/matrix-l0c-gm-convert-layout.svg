@@ -1,0 +1,59 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+
+
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="370.50" viewBox="0 0 800 390" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+<title id="title">L0C搬出到GM时转换类型</title><desc id="desc">左侧为源Tensor，右侧为目的Tensor。蓝色箭头表示元素顺序，橙色箭头连接相邻分形，灰色箭头表示mem_copy搬运。</desc>
+<defs><marker id="inner" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#315f8c"/></marker><marker id="outer" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#c77523"/></marker><marker id="copy" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:19px;fill:#1f2937;text-anchor:middle}.small{font-size:16px;fill:#4b5563}.coord{font-size:16px;fill:#315f8c}</style>
+<rect width="800" height="390" fill="#fff"/>
+<text x="190" y="31">源L0C：acc，float32</text>
+<text x="610" y="31">目的GM：out_f16，float16</text>
+<text x="190" y="61" class="small">shape=(16, 48)，1行3列分形</text>
+<text x="610" y="61" class="small">shape=(16, 48)，stride=(48, 1)</text>
+<rect x="70" y="101" width="80" height="128" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M78 111L142 111" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M142 111L78 219" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M78 219L142 219" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="150" y="101" width="80" height="128" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M158 111L222 111" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M222 111L158 219" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M158 219L222 219" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="230" y="101" width="80" height="128" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M238 111L302 111" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M302 111L238 219" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M238 219L302 219" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M142 219L158 111" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M222 219L238 111" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M70 89L310 89" fill="none" stroke="#586577" stroke-width="1.7" marker-end="url(#copy)"/>
+<text x="320" y="95" class="small">列</text>
+<path d="M55 101L55 229" fill="none" stroke="#586577" stroke-width="1.7" marker-end="url(#copy)"/>
+<text x="34" y="170" class="small">行</text>
+<rect x="490" y="101" width="240" height="128" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M498 113L722 113" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M722 113L498 217" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M498 217L722 217" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M490 89L730 89" fill="none" stroke="#586577" stroke-width="1.7" marker-end="url(#copy)"/>
+<text x="740" y="95" class="small">列</text>
+<path d="M475 101L475 229" fill="none" stroke="#586577" stroke-width="1.7" marker-end="url(#copy)"/>
+<text x="464" y="170" class="small">行</text>
+<path d="M337 164L453 164" fill="none" stroke="#586577" stroke-width="1.7" marker-end="url(#copy)"/>
+<text x="395" y="143" class="small">mem_copy</text>
+<text x="395" y="207" class="small">float32 → float16</text>
+<text x="190" y="260" class="small">NZ：块内行主序</text>
+<text x="610" y="260" class="small">ND：行主序</text>
+<path d="M78 301L118 301" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<text x="260" y="307" class="small">元素顺序，虚线省略中间元素</text>
+<path d="M490 301L530 301" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<text x="651" y="307" class="small">分形之间的接续顺序</text>
+<text x="400" y="344" class="small">源分形元素为float32，目的按行保存为float16</text>
+<text x="400" y="375" class="small">图按逻辑行、列画出各区域，箭头表示它们在存储中的先后顺序</text>
+</svg>

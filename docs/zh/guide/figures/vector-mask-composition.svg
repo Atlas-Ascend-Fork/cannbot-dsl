@@ -1,0 +1,17 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="225.00" viewBox="0 0 600 225" role="img" aria-labelledby="title desc">
+<title id="title">有效范围与正数条件组合后，只有下标13至15满足条件</title><desc id="desc">有效范围与正数条件组合后，只有下标13至15满足条件</desc>
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;font-weight:400;fill:#1f2937;text-anchor:middle}.note{font-size:14px;fill:#4b5563}.arrow{fill:none;stroke:#586577;stroke-width:1.4;marker-end:url(#a)}</style>
+<rect width="600" height="225" fill="#ffffff"/>
+<text x="220" y="26" class="">下标0～12</text><text x="370" y="26" class="">下标13～15</text><text x="520" y="26" class="">下标16～63</text><text x="77" y="74" class="">前16个有效元素</text><rect x="160" y="48" width="120" height="40" rx="3" fill="#accfff" stroke="#586577" stroke-width="1.2"/><text x="220" y="74" class="note">选中</text><rect x="310" y="48" width="120" height="40" rx="3" fill="#accfff" stroke="#586577" stroke-width="1.2"/><text x="370" y="74" class="note">选中</text><rect x="460" y="48" width="120" height="40" rx="3" fill="#f2f4f7" stroke="#586577" stroke-width="1.2"/><text x="520" y="74" class="note">未选中</text><text x="77" y="134" class="">数值大于0</text><rect x="160" y="108" width="120" height="40" rx="3" fill="#f2f4f7" stroke="#586577" stroke-width="1.2"/><text x="220" y="134" class="note">未选中</text><rect x="310" y="108" width="120" height="40" rx="3" fill="#60d680" stroke="#586577" stroke-width="1.2"/><text x="370" y="134" class="note">选中</text><rect x="460" y="108" width="120" height="40" rx="3" fill="#60d680" stroke="#586577" stroke-width="1.2"/><text x="520" y="134" class="note">选中</text><text x="77" y="194" class="">同时满足</text><rect x="160" y="168" width="120" height="40" rx="3" fill="#f2f4f7" stroke="#586577" stroke-width="1.2"/><text x="220" y="194" class="note">未选中</text><rect x="310" y="168" width="120" height="40" rx="3" fill="#60d680" stroke="#586577" stroke-width="1.2"/><text x="370" y="194" class="note">选中</text><rect x="460" y="168" width="120" height="40" rx="3" fill="#f2f4f7" stroke="#586577" stroke-width="1.2"/><text x="520" y="194" class="note">未选中</text>
+</svg>

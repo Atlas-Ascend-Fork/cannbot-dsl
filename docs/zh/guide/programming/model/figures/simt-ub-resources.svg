@@ -1,0 +1,30 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="476" viewBox="0 0 760 476" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+<title id="title">UB中不同用途的空间</title><desc id="desc">共享缓冲区、动态共享空间、内部预留和Data Cache共同占用UB资源。图中区域大小仅为示意，不表示固定容量或地址顺序。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;font-weight:400;fill:#1f2937}.small{font-size:16px;fill:#4b5563}</style>
+<rect width="760" height="476" fill="#fff"/>
+<text x="380" y="29" text-anchor="middle">SIMT使用的UB资源</text>
+<rect x="80" y="68" width="300" height="63" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="230" y="106" text-anchor="middle">用户共享缓冲区</text>
+<text x="555" y="93" class="small" text-anchor="middle">Buffer / RingBuffer等</text>
+<rect x="80" y="149" width="300" height="63" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="230" y="187" text-anchor="middle">动态共享空间</text>
+<text x="555" y="174" class="small" text-anchor="middle">纯SIMT启动的dyn_ub_buf</text>
+<rect x="80" y="230" width="300" height="63" fill="#fcbc72" stroke="#586577" stroke-width="1"/>
+<text x="230" y="268" text-anchor="middle">内部预留空间</text>
+<text x="555" y="255" class="small" text-anchor="middle">参数传递等底层用途</text>
+<rect x="80" y="311" width="300" height="63" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="230" y="349" text-anchor="middle">Data Cache</text>
+<text x="555" y="336" class="small" text-anchor="middle">普通GM访问的数据缓存</text>
+<text x="380" y="419" class="small" text-anchor="middle">各部分共同占用UB；图示不表示大小比例或固定地址排布</text>
+<text x="380" y="450" class="small" text-anchor="middle">用户缓冲区大小与SIMT所需的其他空间应一起规划</text>
+</svg>

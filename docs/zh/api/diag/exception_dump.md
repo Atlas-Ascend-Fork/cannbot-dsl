@@ -32,7 +32,7 @@ python your_operator.py
 
 实际 CANN 目录通过 `acldumpGetExceptionInfoPath` 查询。配置路径可能受 CANN 环境变量优先级影响，应以接口返回路径为准；路径查询失败不会阻止保存调用。
 
-`ASCEND_WORK_PATH` 与 [AscendC 源码归档](../../guide/ascendc-dump.md)使用的 `CANNBOTDSL_DUMP_DIR` 用途不同。后者保存编译生成的源码，不保存异常时的 Tensor 数据。
+`ASCEND_WORK_PATH` 与 [AscendC 源码归档](../../guide/programming/debugging/ascendc-dump.md)使用的 `CANNBOTDSL_DUMP_DIR` 用途不同。后者保存编译生成的源码，不保存异常时的 Tensor 数据。
 
 ## Tensor 范围
 
@@ -114,7 +114,7 @@ python "$ASCEND_HOME_PATH/tools/msaicerr/msaicerr.py" \
 ## 相关资料
 
 - [调试与性能分析](./index.md)
-- [调试与精度验证](../../guide/debugging.md)
+- [调试与精度验证](../../guide/programming/debugging/debugging.md)
 - [dump_tensor](./dump_tensor.md)：设备代码主动输出 Tensor 数据。
 - [dump_reg](./dump_reg.md)：设备代码主动输出矢量寄存器。
 - [acldumpSaveExceptionInfo 官方文档](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920beta2/API/runtimeapi/aclcppdevg_03_1289.html)。实际 ABI 以目标环境的官方头文件为准。

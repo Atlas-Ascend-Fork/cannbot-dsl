@@ -1,0 +1,285 @@
+/*
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+.guide-page .vp-doc {
+  --guide-reading-width: 56rem;
+  --guide-step-bg: color-mix(in srgb, var(--vp-c-brand-1) 3%, var(--vp-c-bg));
+  font-size: 16px;
+  font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  line-height: 1.8;
+  overflow-wrap: break-word;
+}
+
+.guide-page .vp-doc :where(h1, h2, h3, h4) {
+  color: var(--vp-c-text-1);
+  letter-spacing: normal;
+  line-height: 1.45;
+}
+
+.guide-page .vp-doc :where(h1) { font-size: 32px; }
+.guide-page .vp-doc :where(h2) { margin-top: 44px; padding-top: 22px; font-size: 24px; font-weight: 700; }
+.guide-page .vp-doc :where(h3) { margin-top: 28px; font-size: 19px; font-weight: 600; }
+.guide-page .vp-doc :where(h4) { margin-top: 24px; font-size: 17px; }
+.guide-page .vp-doc :where(p) { line-height: inherit; }
+.guide-page .vp-doc :where(li + li) { margin-top: 6px; }
+
+/* Keep long technical paragraphs readable on wide displays. The learning-path
+ * landing page has no aside and retains its three-column layout. */
+.guide-page .VPDoc.has-aside .content-container {
+  max-width: 56rem !important;
+  min-width: 0;
+}
+
+.guide-page .vp-doc :where(p, li, td, th) > a {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.guide-page .vp-doc a:focus-visible,
+.guide-page .vp-doc button:focus-visible,
+.guide-page .vp-doc [tabindex="0"]:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+.guide-page .vp-doc :where(h2, h3, h4) {
+  text-wrap: pretty;
+}
+
+.guide-page .vp-doc table {
+  width: max-content;
+  max-width: 100%;
+  margin: 20px 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  border-spacing: 0;
+  border-collapse: separate;
+  overscroll-behavior-inline: contain;
+}
+
+.guide-page .vp-doc th,
+.guide-page .vp-doc td {
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--vp-c-divider);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.guide-page .vp-doc th { background: color-mix(in srgb, var(--vp-c-brand-1) 5%, var(--vp-c-bg)); font-weight: 600; }
+.guide-page .vp-doc th { color: var(--vp-c-text-1); text-align: start; }
+.guide-page .vp-doc tr { border: 0; background: var(--vp-c-bg); }
+.guide-page .vp-doc tr:nth-child(2n) { background: color-mix(in srgb, var(--vp-c-bg-soft) 55%, var(--vp-c-bg)); }
+.guide-page .vp-doc tr:last-child td { border-bottom: 0; }
+
+.guide-page .vp-doc div[class*='language-'] {
+  position: relative;
+  margin: 20px 0;
+  padding-top: 34px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-code-block-bg);
+  box-shadow: none;
+}
+
+.guide-page .vp-doc div[class*='language-']::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 34px;
+  border-bottom: 1px solid var(--vp-c-divider);
+  border-radius: 8px 8px 0 0;
+  background: var(--vp-c-bg);
+  content: '';
+}
+
+.guide-page .vp-doc div[class*='language-'] > .lang {
+  top: 6px;
+  right: auto;
+  left: 16px;
+  color: var(--vp-c-text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.guide-page .vp-doc div[class*='language-'] > button.copy {
+  top: 2px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  opacity: 1;
+}
+
+.guide-page .vp-doc pre {
+  padding: 16px 0;
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'clig' 0, 'calt' 0;
+}
+
+.guide-page .vp-doc pre code { padding: 0 18px; font-size: 14px; line-height: 1.7; }
+.guide-page .vp-doc :where(pre, code) { tab-size: 4; }
+.guide-page .vp-doc img { max-width: 100%; height: auto; }
+
+/* A short development sequence, with native ordered-list semantics. */
+.guide-page .vp-doc .guide-steps {
+  margin: 24px 0;
+  padding-inline-start: 32px;
+  list-style: decimal;
+}
+
+.guide-page .vp-doc .guide-steps > li {
+  margin: 12px 0;
+  padding: 16px 20px;
+  border-inline-start: 3px solid var(--vp-c-brand-1);
+  border-radius: 0 8px 8px 0;
+  background: var(--guide-step-bg);
+}
+
+.guide-page .vp-doc .guide-steps > li::marker {
+  color: var(--vp-c-brand-1);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.guide-page .vp-doc .guide-steps > li > p:first-child {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+
+.guide-page .vp-doc .guide-steps > li > :last-child { margin-bottom: 0; }
+.guide-page .vp-doc .guide-steps > li > ul { margin: 8px 0 0; }
+.guide-page .vp-doc .guide-steps > li > p { margin: 8px 0; }
+
+.guide-page .vp-doc .custom-block {
+  --guide-callout-bg: #e8f7fb;
+  --guide-callout-accent: #0969da;
+  --guide-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9.5' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M12 10v7M10.5 17h3' fill='none' stroke='black' stroke-width='2'/%3E%3Ccircle cx='12' cy='7' r='1'/%3E%3C/svg%3E");
+  margin: 20px 0;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--guide-callout-bg);
+  color: var(--vp-c-text-1);
+  font-size: 16px;
+  line-height: 1.8;
+  box-shadow: none;
+}
+
+.guide-page .vp-doc .custom-block.tip {
+  --guide-callout-bg: #ebfcf7;
+  --guide-callout-accent: #18734a;
+  --guide-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 17h8M9 21h6M8 17v-2a7 7 0 1 1 8 0v2M12 7v5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.guide-page .vp-doc .custom-block.warning {
+  --guide-callout-bg: #fff8e6;
+  --guide-callout-accent: #946200;
+  --guide-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m12 3 10 18H2Z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M12 9v5' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='17' r='1'/%3E%3C/svg%3E");
+}
+
+.guide-page .vp-doc .custom-block.danger {
+  --guide-callout-bg: #fff0ed;
+  --guide-callout-accent: #bd3b32;
+  --guide-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 2h8l6 6v8l-6 6H8l-6-6V8Z' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M12 7v6' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='17' r='1'/%3E%3C/svg%3E");
+}
+
+.guide-page .vp-doc .custom-block .custom-block-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--guide-callout-accent);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.guide-page .vp-doc .custom-block .custom-block-title::before {
+  display: block;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask: var(--guide-callout-icon) center / contain no-repeat;
+  content: '';
+}
+
+.guide-page .vp-doc .custom-block p:not(.custom-block-title) { margin: 8px 0 0; line-height: inherit; }
+.guide-page .vp-doc .custom-block :where(ul, ol) { margin: 8px 0 0; }
+.guide-page .vp-doc .custom-block pre code { font-size: 14px; }
+
+.dark .guide-page .vp-doc .custom-block { --guide-callout-bg: rgba(26, 175, 208, 0.12); --guide-callout-accent: #85c7ff; }
+.dark .guide-page .vp-doc .custom-block.tip { --guide-callout-bg: rgba(55, 197, 151, 0.12); --guide-callout-accent: #79dbb0; }
+.dark .guide-page .vp-doc .custom-block.warning { --guide-callout-bg: rgba(255, 185, 0, 0.12); --guide-callout-accent: #efca70; }
+.dark .guide-page .vp-doc .custom-block.danger { --guide-callout-bg: rgba(252, 99, 107, 0.12); --guide-callout-accent: #ffa49c; }
+
+@media (max-width: 640px) {
+  .guide-page .vp-doc :where(h1) { font-size: 30px; }
+  .guide-page .vp-doc :where(h2) { margin-top: 36px; font-size: 25px; }
+  .guide-page .vp-doc :where(h3) { font-size: 19px; }
+  .guide-page .vp-doc .custom-block { padding: 14px 16px; }
+  .guide-page .vp-doc .guide-steps { padding-inline-start: 26px; }
+  .guide-page .vp-doc .guide-steps > li { padding: 14px; }
+}
+
+
+/* Diagrams preserve readable labels on narrow screens; only the figure scrolls. */
+.guide-page .vp-doc .guide-diagram {
+  margin: 24px 0;
+  padding: 14px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.guide-page .vp-doc .guide-diagram > p { margin: 0; }
+.guide-page .vp-doc .guide-diagram img {
+  display: block;
+  width: 100%;
+  min-width: 720px;
+  max-width: none;
+  height: auto;
+  margin: 0 auto;
+}
+.guide-page .vp-doc .guide-diagram figcaption {
+  min-width: 720px;
+  margin-top: 10px;
+  color: #415570;
+  text-align: center;
+  font-size: 14px;
+}
+.guide-page .vp-doc .guide-diagram--compact img { width: 540px; min-width: 540px; }
+.guide-page .vp-doc .guide-diagram--compact figcaption { min-width: 540px; }
+
+/* Reviewed guide figures follow ASC's unframed, native-size diagrams. */
+.guide-page .vp-doc .guide-diagram--asc {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.guide-page .vp-doc .guide-diagram--asc img {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.guide-page .vp-doc .guide-diagram--asc figcaption {
+  min-width: 0;
+  color: var(--vp-c-text-2);
+  font-weight: 400;
+}
+.guide-page .vp-doc .guide-diagram:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .guide-page .vp-doc .guide-diagram { padding: 10px; }
+}

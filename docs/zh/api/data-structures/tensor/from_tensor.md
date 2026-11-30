@@ -44,6 +44,8 @@ from_tensor(
 
 ## 调用示例
 
+下面基于形状为`(64,)`的`float32`存储，从32字节偏移处创建形状为`(2, 8)`、步长为`(16, 1)`的视图，并输出新视图的形状和步长。
+
 ```python
 import torch
 import torch_npu

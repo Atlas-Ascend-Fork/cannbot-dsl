@@ -1,5 +1,5 @@
 :root {
-  --vp-layout-max-width: 1680px;
+  --vp-layout-max-width: min(1680px, 100vw);
   --vp-sidebar-width: 320px;
   --vp-c-brand-1: #315ad8;
   --vp-c-brand-2: #2749bb;

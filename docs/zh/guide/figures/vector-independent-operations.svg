@@ -1,0 +1,17 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="328.00" viewBox="0 0 600 328" role="img" aria-labelledby="title desc">
+<title id="title">两组独立数据各自完成加载、计算和存储，组间没有数据依赖</title><desc id="desc">两组独立数据各自完成加载、计算和存储，组间没有数据依赖</desc>
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;font-weight:400;fill:#1f2937;text-anchor:middle}.note{font-size:14px;fill:#4b5563}.arrow{fill:none;stroke:#586577;stroke-width:1.4;marker-end:url(#a)}</style>
+<rect width="600" height="328" fill="#ffffff"/>
+<text x="150" y="25" class="note">第0组数据：元素0～63</text><rect x="45" y="48" width="210" height="48" rx="3" fill="#fcbc72" stroke="#586577" stroke-width="1.2"/><text x="150" y="78" class="">加载输入</text><path d="M150 99L150 125" class="arrow"/><rect x="45" y="132" width="210" height="48" rx="3" fill="#60d680" stroke="#586577" stroke-width="1.2"/><text x="150" y="162" class="">寄存器计算</text><path d="M150 183L150 209" class="arrow"/><rect x="45" y="216" width="210" height="48" rx="3" fill="#fcbc72" stroke="#586577" stroke-width="1.2"/><text x="150" y="246" class="">写回结果</text><text x="450" y="25" class="note">第1组数据：元素64～127</text><rect x="345" y="48" width="210" height="48" rx="3" fill="#fcbc72" stroke="#586577" stroke-width="1.2"/><text x="450" y="78" class="">加载输入</text><path d="M450 99L450 125" class="arrow"/><rect x="345" y="132" width="210" height="48" rx="3" fill="#60d680" stroke="#586577" stroke-width="1.2"/><text x="450" y="162" class="">寄存器计算</text><path d="M450 183L450 209" class="arrow"/><rect x="345" y="216" width="210" height="48" rx="3" fill="#fcbc72" stroke="#586577" stroke-width="1.2"/><text x="450" y="246" class="">写回结果</text><text x="300" y="307" class="note">各组内部按依赖执行，两组数据之间没有依赖</text>
+</svg>

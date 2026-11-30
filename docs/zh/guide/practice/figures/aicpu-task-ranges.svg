@@ -1,0 +1,35 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="270" viewBox="0 0 520 270" role="img" aria-labelledby="title desc" data-diagram-style="asc-guide-v1">
+  <title id="title">FlashAttention任务范围的生成与读取</title>
+  <desc id="desc">Host在NPU上分配metadata。AI CPU读取序列长度，将各核的任务范围写入metadata。AI Core按任务段和Block编号读取本核的记录。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10Z" fill="#586577" />
+    </marker>
+  </defs>
+  <style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937}.small,.note{font-size:16px;fill:#4b5563}.head,.heading{font-size:20px;font-weight:400}.actor{font-size:18px;font-weight:400}</style>
+  <rect width="520.00" height="270.00" rx="4" fill="#fff" />
+  <g stroke="#586577">
+    <rect x="10.00" y="10.00" width="500.00" height="58.00" rx="4" fill="#accfff" />
+    <rect x="10.00" y="104.00" width="500.00" height="58.00" rx="4" fill="#60d680" />
+    <rect x="10.00" y="198.00" width="500.00" height="58.00" rx="4" fill="#60d680" />
+  </g>
+  <g fill="none" stroke="#586577" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M 56.00 69.00 v 30.00" />
+    <path d="M 56.00 163.00 v 30.00" />
+  </g>
+  <text x="24.00" y="46.00" class="actor">Host</text>
+  <text x="126.00" y="46.00">在NPU上分配输出Tensor metadata</text>
+  <text x="24.00" y="141.00" class="actor">AI CPU</text>
+  <text x="126.00" y="141.00">根据序列长度等参数写入各核的任务范围</text>
+  <text x="24.00" y="235.00" class="actor">AI Core</text>
+  <text x="126.00" y="235.00">按任务段和Block编号读取本核的记录</text>
+</svg>

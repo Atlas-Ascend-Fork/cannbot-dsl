@@ -1,0 +1,37 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="480" viewBox="0 0 760 480" role="img" aria-labelledby="title desc" data-diagram-style="asc-guide-v1">
+<title id="title">SIMT线程层级</title><desc id="desc">网格包含多个线程块。图中展开一个包含128个线程的示例线程块，分为4个Warp，每个Warp包含32个线程，Lane编号为0至31。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#586577" /></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937}.small,.note{font-size:16px;fill:#4b5563}.head,.heading{font-size:20px;font-weight:400}.actor{font-size:18px;font-weight:400}</style>
+<rect width="760.00" height="480.00" rx="4" fill="#fff" />
+<rect x="21.11" y="24.00" width="717.78" height="120.00" rx="4" fill="#fff" stroke="#586577" />
+<text x="42.22" y="54.72" text-anchor="start" class="heading">Grid（网格）</text>
+<rect x="42.22" y="73.92" width="304.00" height="50.88" rx="4" fill="#fff" stroke="#586577" />
+<text x="194.22" y="106.56" text-anchor="middle" class="">Block (0, 0, 0)</text>
+<rect x="413.78" y="73.92" width="304.00" height="50.88" rx="4" fill="#fff" stroke="#586577" />
+<text x="565.78" y="106.56" text-anchor="middle" class="">Block (1, 0, 0)</text>
+<path d="M 194.22 144.00 V 190.08" fill="none" stroke="#586577" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="6 5" />
+<text x="312.44" y="174.72" text-anchor="middle" class="note">展开第0个Block</text>
+<rect x="21.11" y="196.80" width="717.78" height="259.20" rx="4" fill="#accfff" stroke="#586577" />
+<text x="42.22" y="233.28" text-anchor="start" class="heading">Block (0, 0, 0)：128个线程（示例）</text>
+<rect x="42.22" y="254.40" width="325.11" height="76.80" rx="4" fill="#fff" stroke="#586577" />
+<text x="61.64" y="284.16" text-anchor="start" class="">Warp 0：32个线程</text>
+<text x="61.64" y="312.96" text-anchor="start" class="note">Thread 0～31；Lane 0～31</text>
+<rect x="392.67" y="254.40" width="325.11" height="76.80" rx="4" fill="#fff" stroke="#586577" />
+<text x="412.09" y="284.16" text-anchor="start" class="">Warp 1：32个线程</text>
+<text x="412.09" y="312.96" text-anchor="start" class="note">Thread 32～63；Lane 0～31</text>
+<rect x="42.22" y="350.40" width="325.11" height="76.80" rx="4" fill="#fff" stroke="#586577" />
+<text x="61.64" y="380.16" text-anchor="start" class="">Warp 2：32个线程</text>
+<text x="61.64" y="408.96" text-anchor="start" class="note">Thread 64～95；Lane 0～31</text>
+<rect x="392.67" y="350.40" width="325.11" height="76.80" rx="4" fill="#fff" stroke="#586577" />
+<text x="412.09" y="380.16" text-anchor="start" class="">Warp 3：32个线程</text>
+<text x="412.09" y="408.96" text-anchor="start" class="note">Thread 96～127；Lane 0～31</text>
+</svg>

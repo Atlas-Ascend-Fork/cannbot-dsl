@@ -1,0 +1,40 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="292" viewBox="0 0 880 292" role="img" aria-labelledby="title desc">
+  <title id="title">从输入规格到可执行的 Attention 输出投影算子</title>
+  <desc id="desc">准备程序时，根据输入规格计算 Tiling，编译配置好的 Host 入口。每次执行时，Python 接口传入输入、工作空间和输出，程序启动混合核函数。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#61768c"/></marker>
+    <style>
+      text {font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#263b50;font-size:20px}
+      .label {font-size:17px;fill:#536b80}
+      .title {font-weight:600}
+      .flow {fill:none;stroke:#61768c;stroke-width:2;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="880" height="292" rx="14" fill="#f8fafc"/>
+  <g text-anchor="middle">
+    <text x="76" y="85" class="title">准备程序</text>
+    <text x="76" y="221" class="title">执行程序</text>
+    <rect x="150" y="27" width="182" height="92" rx="8" fill="#fff" stroke="#b9c8d6"/>
+    <text x="241" y="64">读取输入规格</text><text x="241" y="95" class="label">shape、类型、格式</text>
+    <rect x="368" y="27" width="217" height="92" rx="8" fill="#e8f4fb" stroke="#9cc8e2"/>
+    <text x="476" y="64">计算 Tiling</text><text x="476" y="95" class="label">任务分配、缓冲区配置</text>
+    <rect x="623" y="27" width="228" height="92" rx="8" fill="#edf0fc" stroke="#b2bce2"/>
+    <text x="737" y="64">编译 Host 入口</text><text x="737" y="95" class="label">取得程序 launch</text>
+    <rect x="150" y="166" width="435" height="97" rx="8" fill="#fff" stroke="#b9c8d6"/>
+    <text x="367" y="205">Python 接口准备本次执行所需的 Tensor</text>
+    <text x="367" y="238" class="label">7 个输入、4 个 GM 工作空间、1 个输出</text>
+    <rect x="623" y="166" width="228" height="97" rx="8" fill="#e8f4fb" stroke="#9cc8e2"/>
+    <text x="737" y="205">调用 launch</text><text x="737" y="238" class="label">启动 Cube 与 Vector 计算</text>
+  </g>
+  <path d="M332 73H363" class="flow"/><path d="M585 73H617" class="flow"/>
+  <path d="M585 214H617" class="flow"/><path d="M737 119V159" class="flow"/>
+</svg>

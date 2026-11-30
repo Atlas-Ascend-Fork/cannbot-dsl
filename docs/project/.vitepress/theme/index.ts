@@ -10,13 +10,17 @@ import DefaultTheme from 'vitepress/theme'
 import { h } from 'vue'
 import './custom.css'
 import './release-notes.css'
+import './learning-path.css'
+import './doc-callouts.css'
+import './guide.css'
 import SidebarTitleToggle from './SidebarTitleToggle.vue'
+import GuideFragmentRedirect from './GuideFragmentRedirect.vue'
 
 export default {
   extends: DefaultTheme,
   Layout() {
     return h(DefaultTheme.Layout, null, {
-      'layout-bottom': () => h(SidebarTitleToggle),
+      'layout-bottom': () => [h(SidebarTitleToggle), h(GuideFragmentRedirect)],
     })
   },
 }

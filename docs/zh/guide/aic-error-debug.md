@@ -62,7 +62,7 @@ aic-reports/
 
 编译或首次加载时，源码和匹配二进制先保留在内存中。异常快照包含恢复所需的二进制副本，报告进程校验SHA256摘要后才写出`artifact-*`内容。因此，原算子文件被删除、移动，或者提交进程已退出，仍可从完整快照恢复。为此会增加与已登记编译产物大小有关的进程内存占用，重复调用不会重复读取或编码二进制。搬迁时保留整个`process-*`目录；旧版快照仍需保留它引用的二进制。
 
-手动开启的源码归档和执行前输入快照分别保存到`CANNBOTDSL_DUMP_DIR`下的`asc/`和`inputs/`，默认不写到`aic_error/`。两类目录及名称含义见[源码归档的目录说明](ascendc-dump.md#普通dump与异常诊断目录)。
+手动开启的源码归档和执行前输入快照分别保存到`CANNBOTDSL_DUMP_DIR`下的`asc/`和`inputs/`，默认不写到`aic_error/`。两类目录及名称含义见[源码归档的目录说明](programming/debugging/ascendc-dump.md#查看本次输入与分块)。
 
 ## 阅读报告
 
@@ -245,4 +245,4 @@ for arg in metadata["arguments"]:
 | [执行前 Tensor 快照](input-tensor-dump.md) | `CANNBOTDSL_DUMP_ASCENDC=1`，Host 调用前 | CPU `.pt` 和 metadata，使用 `CANNBOTDSL_DUMP_DIR/inputs/`。 |
 | [CANN 异常 Tensor 导出](../api/diag/exception_dump.md) | 支持该能力的版本配置 CANN 异常 dump 场景 | `.custom.<timestamp>`，使用 CANN 返回目录，交给配套工具解析。 |
 
-三者的保存时机、格式和目录各自独立。需要原始输入时提前开启执行前快照；异常回调保存的数据不保证仍为执行前原值。编译配置见[编译选项与产物观察](compiler-options.md)。
+三者的保存时机、格式和目录各自独立。需要原始输入时提前开启执行前快照；异常回调保存的数据不保证仍为执行前原值。编译配置见[编译配置参考](programming/compilation/compiler-options.md)。

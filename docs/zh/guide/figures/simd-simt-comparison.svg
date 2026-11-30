@@ -1,0 +1,24 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="266.00" viewBox="0 0 1000 350" role="img" aria-labelledby="title desc">
+<title id="title">SIMD与SIMT逐元素加法</title>
+<desc id="desc">以四个元素为例，SIMD用一条向量加法指令处理一组数据，SIMT的四个线程各计算一个元素。图示不表示实际向量指令宽度或线程块规模。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#586577"/></marker></defs>
+<rect width="1000" height="350" rx="10" fill="#ffffff"/>
+<g font-family="Arial,Microsoft YaHei,sans-serif" fill="#1f2937" text-anchor="middle">
+<rect x="20" y="20" width="465" height="308" rx="9" fill="white" stroke="#586577"/>
+<rect x="515" y="20" width="465" height="308" rx="9" fill="white" stroke="#586577"/>
+<text x="252" y="55" font-size="22" font-weight="400">SIMD</text>
+<text x="747" y="55" font-size="22" font-weight="400">SIMT</text>
+<text x="252" y="85" font-size="16">一条向量指令处理一组元素</text>
+<text x="747" y="85" font-size="16">各线程计算自己负责的元素</text>
+<text x="52" y="138" font-size="17">x</text><rect x="78" y="115" width="82" height="34" rx="5" fill="#accfff" stroke="#586577"/><text x="119" y="138" font-size="16">x[0]</text><rect x="172" y="115" width="82" height="34" rx="5" fill="#accfff" stroke="#586577"/><text x="213" y="138" font-size="16">x[1]</text><rect x="266" y="115" width="82" height="34" rx="5" fill="#accfff" stroke="#586577"/><text x="307" y="138" font-size="16">x[2]</text><rect x="360" y="115" width="82" height="34" rx="5" fill="#accfff" stroke="#586577"/><text x="401" y="138" font-size="16">x[3]</text><text x="52" y="186" font-size="17">y</text><rect x="78" y="163" width="82" height="34" rx="5" fill="#accfff" stroke="#586577"/><text x="119" y="186" font-size="16">y[0]</text><rect x="172" y="163" width="82" height="34" rx="5" fill="#accfff" stroke="#586577"/><text x="213" y="186" font-size="16">y[1]</text><rect x="266" y="163" width="82" height="34" rx="5" fill="#accfff" stroke="#586577"/><text x="307" y="186" font-size="16">y[2]</text><rect x="360" y="163" width="82" height="34" rx="5" fill="#accfff" stroke="#586577"/><text x="401" y="186" font-size="16">y[3]</text><text x="52" y="293" font-size="17">z</text><rect x="78" y="270" width="82" height="34" rx="5" fill="#accfff" stroke="#586577"/><text x="119" y="293" font-size="16">z[0]</text><rect x="172" y="270" width="82" height="34" rx="5" fill="#accfff" stroke="#586577"/><text x="213" y="293" font-size="16">z[1]</text><rect x="266" y="270" width="82" height="34" rx="5" fill="#accfff" stroke="#586577"/><text x="307" y="293" font-size="16">z[2]</text><rect x="360" y="270" width="82" height="34" rx="5" fill="#accfff" stroke="#586577"/><text x="401" y="293" font-size="16">z[3]</text><path d="M252 203V214M252 252V264" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="118" y="220" width="268" height="29" rx="5" fill="#60d680" stroke="#586577"/><text x="252" y="240" font-size="17">向量加法 vadd</text>
+<rect x="541" y="112" width="411" height="35" rx="5" fill="#60d680" stroke="#586577"/><text x="588" y="136" font-size="16">线程0</text><text x="786" y="136" font-size="17">z[0] = x[0] + y[0]</text><rect x="541" y="160" width="411" height="35" rx="5" fill="#60d680" stroke="#586577"/><text x="588" y="184" font-size="16">线程1</text><text x="786" y="184" font-size="17">z[1] = x[1] + y[1]</text><rect x="541" y="208" width="411" height="35" rx="5" fill="#60d680" stroke="#586577"/><text x="588" y="232" font-size="16">线程2</text><text x="786" y="232" font-size="17">z[2] = x[2] + y[2]</text><rect x="541" y="256" width="411" height="35" rx="5" fill="#60d680" stroke="#586577"/><text x="588" y="280" font-size="16">线程3</text><text x="786" y="280" font-size="17">z[3] = x[3] + y[3]</text></g></svg>

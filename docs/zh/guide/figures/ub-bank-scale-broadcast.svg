@@ -1,0 +1,64 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="267" viewBox="0 0 760 267" role="img" aria-labelledby="title desc" data-diagram-style="asc-guide-v1">
+  <title id="title">以副本间距分散广播加载</title>
+  <desc id="desc">每个副本容纳相同的 256 个系数，额外预留 8 个元素位置。前四次读取选择不同副本的第 0、1、2、3 个系数。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#405770"/></marker>
+  </defs>
+  <style>
+    text {font: 16px Arial, 'Microsoft YaHei', sans-serif; fill: #223147}
+    .heading {font-size: 18px; font-weight: 600}
+    .label {font-size: 15px}
+    .wire {fill: none; stroke: #405770; stroke-width: 1.7; marker-end: url(#arrow)}
+  </style>
+  <rect width="760" height="267" fill="#fff"/>
+<text x="250" y="41" class="label" text-anchor="middle">相同的 256 个系数</text>
+  <text x="413" y="41" class="label" text-anchor="middle">间距</text>
+  <text x="527" y="41" class="label" text-anchor="middle">字节偏移</text>
+  <text x="671" y="41" class="label" text-anchor="middle">起点组号</text>
+  <text x="68" y="85" class="label" text-anchor="middle">副本 0</text>
+  <rect x="120" y="65" width="270" height="29" rx="2" fill="#dceaf6" stroke="#788ca0"/>
+  <rect x="390" y="65" width="35" height="29" rx="2" fill="#ebedef" stroke="#788ca0"/>
+  <rect x="122" y="70" width="11" height="19" rx="2" fill="#3374a5" stroke="#3374a5"/>
+  <text x="278" y="85" class="label" text-anchor="middle">读取系数 0</text>
+  <path d="M431 80H468" class="wire"/>
+  <text x="526" y="85" class="label" text-anchor="middle">0 × 4</text>
+  <rect x="622" y="65" width="98" height="29" rx="2" fill="#dcefe6" stroke="#788ca0"/>
+  <text x="671" y="85" class="label" text-anchor="middle">组 0</text>
+  <text x="68" y="125" class="label" text-anchor="middle">副本 1</text>
+  <rect x="120" y="105" width="270" height="29" rx="2" fill="#dceaf6" stroke="#788ca0"/>
+  <rect x="390" y="105" width="35" height="29" rx="2" fill="#ebedef" stroke="#788ca0"/>
+  <rect x="134" y="110" width="11" height="19" rx="2" fill="#3374a5" stroke="#3374a5"/>
+  <text x="278" y="125" class="label" text-anchor="middle">读取系数 1</text>
+  <path d="M431 120H468" class="wire"/>
+  <text x="526" y="125" class="label" text-anchor="middle">265 × 4</text>
+  <rect x="622" y="105" width="98" height="29" rx="2" fill="#dcefe6" stroke="#788ca0"/>
+  <text x="671" y="125" class="label" text-anchor="middle">组 1</text>
+  <text x="68" y="165" class="label" text-anchor="middle">副本 2</text>
+  <rect x="120" y="145" width="270" height="29" rx="2" fill="#dceaf6" stroke="#788ca0"/>
+  <rect x="390" y="145" width="35" height="29" rx="2" fill="#ebedef" stroke="#788ca0"/>
+  <rect x="146" y="150" width="11" height="19" rx="2" fill="#3374a5" stroke="#3374a5"/>
+  <text x="278" y="165" class="label" text-anchor="middle">读取系数 2</text>
+  <path d="M431 160H468" class="wire"/>
+  <text x="526" y="165" class="label" text-anchor="middle">530 × 4</text>
+  <rect x="622" y="145" width="98" height="29" rx="2" fill="#dcefe6" stroke="#788ca0"/>
+  <text x="671" y="165" class="label" text-anchor="middle">组 2</text>
+  <text x="68" y="205" class="label" text-anchor="middle">副本 3</text>
+  <rect x="120" y="185" width="270" height="29" rx="2" fill="#dceaf6" stroke="#788ca0"/>
+  <rect x="390" y="185" width="35" height="29" rx="2" fill="#ebedef" stroke="#788ca0"/>
+  <rect x="158" y="190" width="11" height="19" rx="2" fill="#3374a5" stroke="#3374a5"/>
+  <text x="278" y="205" class="label" text-anchor="middle">读取系数 3</text>
+  <path d="M431 200H468" class="wire"/>
+  <text x="526" y="205" class="label" text-anchor="middle">795 × 4</text>
+  <rect x="622" y="185" width="98" height="29" rx="2" fill="#dcefe6" stroke="#788ca0"/>
+  <text x="671" y="205" class="label" text-anchor="middle">组 3</text>
+  <text x="380" y="249" class="label" text-anchor="middle">以 UB 基址 0 为例。深蓝色标记所读元素，灰色为预留空间；宽度为示意。</text>
+</svg>

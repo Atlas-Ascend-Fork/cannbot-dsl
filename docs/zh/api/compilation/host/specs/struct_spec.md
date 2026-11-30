@@ -61,11 +61,12 @@ def run(output: cbd.Tensor, options: Options):
 def main():
     output_spec = cbd.TensorSpec((1,), cbd.dtypes.int64)
     options_spec = cbd.StructSpec(OPTIONS_SCHEMA)
-    with cbd.compile(run, output_spec, options_spec) as program:
-        output = torch.zeros(1, dtype=torch.int64, device="npu")
-        program(output, Options(value=7))
-        torch.npu.synchronize()
-        print("output:", output.cpu().tolist())
+    program = cbd.compile(run, output_spec, options_spec)
+    output = torch.zeros(1, dtype=torch.int64, device="npu")
+    program(output, Options(value=7))
+    torch.npu.synchronize()
+    print("output:", output.cpu().tolist())
+    program.close()
 
 
 if __name__ == "__main__":

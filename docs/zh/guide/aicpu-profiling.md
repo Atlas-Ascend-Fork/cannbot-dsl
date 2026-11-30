@@ -113,4 +113,4 @@ Shapes、Data Types、Formats 字段。上述默认示例上报 shape `32`、dty
 - 旧动态库仍可执行，获得 Tensor 上报能力需要重新编译。
   `legacy` 参数块地址模式保持原有行为，不自动解析参数块中的 Tensor。
 
-AICPU 编程入口见 [AI CPU 与调度计划](aicpu.md)。
+AICPU 编程入口见 [AI CPU 编程基础](programming/model/aicpu.md)。

@@ -1,0 +1,26 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="245.45" viewBox="0 0 660 270" role="img" aria-labelledby="title desc">
+<title id="title">解交织加载返回even和odd</title>
+<desc id="desc">src中交替保存a和b两组float32元素。even取得a0至a63，odd取得b0至b63，每个结果含64个元素。</desc>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937;text-anchor:middle}.label{font-size:18px;font-weight:400}.note{font-size:16px;fill:#4b5563}</style>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<rect width="660" height="270" rx="8" fill="#ffffff"/>
+<text x="330" y="30" class="label">src：128个float32元素，a与b交替排列</text>
+<g stroke="#586577"><rect x="24" y="47" width="80" height="42" rx="4" fill="#accfff"/><rect x="110" y="47" width="80" height="42" rx="4" fill="#60d680"/><rect x="196" y="47" width="80" height="42" rx="4" fill="#accfff"/><rect x="282" y="47" width="80" height="42" rx="4" fill="#60d680"/><rect x="454" y="47" width="80" height="42" rx="4" fill="#accfff"/><rect x="540" y="47" width="96" height="42" rx="4" fill="#60d680"/></g>
+<text x="64" y="75">a0</text><text x="150" y="75">b0</text><text x="236" y="75">a1</text><text x="322" y="75">b1</text><text x="408" y="75">…</text><text x="494" y="75">a63</text><text x="588" y="75">b63</text>
+<g stroke="#586577" stroke-width="1.4" fill="none" marker-end="url(#arrow)"><path d="M330 96V118H191V145"/><path d="M330 118H469V145"/></g>
+<rect x="24" y="153" width="294" height="89" rx="6" fill="#accfff" stroke="#586577"/>
+<rect x="342" y="153" width="294" height="89" rx="6" fill="#60d680" stroke="#586577"/>
+<text x="171" y="180" class="label">even</text><text x="489" y="180" class="label">odd</text>
+<text x="171" y="210">a0　a1　…　a63</text><text x="489" y="210">b0　b1　…　b63</text>
+<text x="171" y="232" class="note">源下标0、2、…、126</text><text x="489" y="232" class="note">源下标1、3、…、127</text>
+</svg>

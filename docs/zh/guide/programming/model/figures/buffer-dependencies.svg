@@ -1,0 +1,24 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="236.44" viewBox="0 0 900 280" role="img" aria-labelledby="title desc">
+<title id="title">矢量加法的缓冲区依赖</title><desc id="desc">输入搬入完成后，矢量函数才能读取输入；矢量函数写入结果后，结果才能搬出。输入缓冲区在计算读完后可复用，输出缓冲区在搬出读完后可复用。箭头表示数据依赖。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#586577"/></marker></defs>
+<rect width="900" height="280" rx="12" fill="#ffffff"/>
+<g font-family="Arial,Microsoft YaHei,sans-serif" text-anchor="middle" fill="#1f2937">
+<rect x="25" y="45" width="220" height="100" rx="9" fill="#accfff" stroke="#586577"/><text x="135" y="83" font-size="21" font-weight="400">输入搬入</text><text x="135" y="118" font-size="17">写入输入缓冲区</text>
+<rect x="340" y="45" width="220" height="100" rx="9" fill="#60d680" stroke="#586577"/><text x="450" y="83" font-size="21" font-weight="400">矢量计算</text><text x="450" y="118" font-size="17">读输入、写结果缓冲区</text>
+<rect x="655" y="45" width="220" height="100" rx="9" fill="#accfff" stroke="#586577"/><text x="765" y="83" font-size="21" font-weight="400">结果搬出</text><text x="765" y="118" font-size="17">读取结果缓冲区</text>
+<path d="M247 95H333" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M562 95H648" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="292" y="78" font-size="14">输入就绪</text><text x="608" y="78" font-size="14">结果就绪</text>
+<text x="135" y="179" font-size="17">计算读完输入后</text><text x="135" y="205" font-size="17">输入缓冲区可复用</text>
+<text x="765" y="179" font-size="17">搬出读完结果后</text><text x="765" y="205" font-size="17">输出缓冲区可复用</text>
+<text x="450" y="249" font-size="18">DSL框架根据缓冲区的实际读写生成同步</text>
+</g></svg>

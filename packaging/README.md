@@ -84,4 +84,4 @@ python3 -m pip install --force-reinstall --no-deps packaging/native/output/cannb
 
 ## 源码与导出
 
-`native/operators.json` 登记导出名及相对于 `samples/` 的源码路径，[网络清单](net/network.json)定义组成员。构建器直接读取这两份清单。部分 DS41 算子可通过 `CANNBOTDSL_DS41_PROFILES` 指定导出规格 JSON，配置示例和二进制命中验证见 [AOT 与 Native 算子包](../docs/zh/guide/aot-packaging.md)。
+`native/operators.json` 登记导出名及相对于 `samples/` 的源码路径，[网络清单](net/network.json)定义组成员。构建器直接读取这两份清单。部分 DS41 算子可通过 `CANNBOTDSL_DS41_PROFILES` 指定导出规格 JSON，配置示例和二进制命中验证见 [AOT 与 Native 算子包](../docs/zh/guide/programming/compilation/aot-packaging.md)。

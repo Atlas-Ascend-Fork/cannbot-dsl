@@ -1,0 +1,40 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="330" viewBox="0 0 760 330" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+<title id="title">AI CPU累加设备中的长度，生成AI Core使用的任务范围</title><desc id="desc">AI CPU累加设备中的长度，生成AI Core使用的任务范围</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937}.small,.note{font-size:16px;fill:#4b5563}.head,.heading{font-size:20px;font-weight:400}.actor{font-size:18px;font-weight:400}</style>
+<rect width="760" height="330" fill="#fff"/>
+<rect x="12" y="120" width="132" height="82" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.2"/>
+<text x="78" y="149" class="" text-anchor="middle">GM长度</text>
+<text x="78" y="184" class="head" text-anchor="middle">[3, 5]</text>
+<path d="M144 161H179" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="187" y="120" width="158" height="82" rx="4" fill="#60d680" stroke="#586577" stroke-width="1.2"/>
+<text x="266" y="149" class="head" text-anchor="middle">AI CPU</text>
+<text x="266" y="183" class="small" text-anchor="middle">累加任务长度</text>
+<path d="M345 161H380V76H416" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M380 161V244H416" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="424" y="33" width="150" height="86" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.2"/>
+<text x="499" y="62" class="" text-anchor="middle">GM任务记录</text>
+<text x="499" y="96" class="head" text-anchor="middle">[0, 3)</text>
+<path d="M574 76H609" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="617" y="33" width="130" height="86" rx="4" fill="#60d680" stroke="#586577" stroke-width="1.2"/>
+<text x="682" y="62" class="head" text-anchor="middle">Block 0</text>
+<text x="682" y="96" class="small" text-anchor="middle">下标0～2</text>
+<rect x="424" y="201" width="150" height="86" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.2"/>
+<text x="499" y="230" class="" text-anchor="middle">GM任务记录</text>
+<text x="499" y="264" class="head" text-anchor="middle">[3, 8)</text>
+<path d="M574 244H609" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="617" y="201" width="130" height="86" rx="4" fill="#60d680" stroke="#586577" stroke-width="1.2"/>
+<text x="682" y="230" class="head" text-anchor="middle">Block 1</text>
+<text x="682" y="264" class="small" text-anchor="middle">下标3～7</text>
+<text x="525" y="165" class="small" text-anchor="middle">ranges = [0, 3, 3, 8]</text>
+<text x="380" y="323" class="small" text-anchor="middle">每条记录保存起点和终点，终点不包含在处理范围内</text>
+</svg>

@@ -1,0 +1,27 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="201.6" viewBox="0 0 760 201.6" role="img" aria-labelledby="title desc" data-diagram-style="asc-guide-v1">
+<title id="title">搬运与SIMT计算通过同一UB缓冲区交接数据</title><desc id="desc">搬运与SIMT计算通过同一UB缓冲区交接数据</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#586577" /></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937}.small,.note{font-size:16px;fill:#4b5563}.head,.heading{font-size:20px;font-weight:400}.actor{font-size:18px;font-weight:400}</style>
+<rect width="760.00" height="201.60" fill="#fff" />
+<rect x="16.89" y="49.92" width="211.11" height="96.00" rx="4" fill="#accfff" stroke="#586577" />
+<text x="122.44" y="84.48" text-anchor="middle" class="head">GM → UB</text>
+<text x="122.44" y="120.96" text-anchor="middle" class="small">搬入64个float32元素</text>
+<rect x="274.44" y="49.92" width="211.11" height="96.00" rx="4" fill="#60d680" stroke="#586577" />
+<text x="380.00" y="84.48" text-anchor="middle" class="head">SIMT计算</text>
+<text x="380.00" y="120.96" text-anchor="middle" class="small">64个线程各更新一个元素</text>
+<rect x="532.00" y="49.92" width="211.11" height="96.00" rx="4" fill="#accfff" stroke="#586577" />
+<text x="637.56" y="84.48" text-anchor="middle" class="head">UB → GM</text>
+<text x="637.56" y="120.96" text-anchor="middle" class="small">写回64个结果</text>
+<path d="M 228.00 96.00 H 266.84" fill="none" stroke="#586577" stroke-width="1.6" marker-end="url(#arrow)" />
+<path d="M 485.56 96.00 H 524.40" fill="none" stroke="#586577" stroke-width="1.6" marker-end="url(#arrow)" />
+<text x="380.00" y="184.32" text-anchor="middle" class="small">框架根据受管理UB Tensor的读写生成阶段间同步</text>
+</svg>

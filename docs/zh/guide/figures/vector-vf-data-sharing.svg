@@ -1,0 +1,29 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="276.32" viewBox="0 0 760 300" role="img" aria-labelledby="title desc">
+<title id="title">同一VF内与跨VF的数据传递</title>
+<desc id="desc">上半部分在同一VF内加载、连续完成两次计算、存储结果；下半部分在两个VF之间通过UB保存和传递中间结果。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937;text-anchor:middle}.label{font-size:18px;font-weight:400}.note{font-size:16px;fill:#4b5563}</style>
+<text x="380" y="28" class="label">同一VF：中间结果直接传给下一步计算</text>
+<rect x="18" y="45" width="724" height="76" rx="10" fill="#ffffff" stroke="#586577"/>
+<g fill="#accfff" stroke="#586577"><rect x="36" y="63" width="134" height="40" rx="6"/><rect x="218" y="63" width="134" height="40" rx="6"/><rect x="400" y="63" width="134" height="40" rx="6"/><rect x="582" y="63" width="142" height="40" rx="6"/></g>
+<g stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"><path d="M174 83H210"/><path d="M356 83H392"/><path d="M538 83H574"/></g>
+<text x="103" y="89">加载输入</text><text x="285" y="89">计算一</text><text x="467" y="89">计算二</text><text x="653" y="89">存储结果</text>
+<text x="380" y="163" class="label">跨VF：通过UB保存和传递数据</text>
+<rect x="18" y="183" width="252" height="76" rx="10" fill="#60d680" stroke="#586577"/>
+<rect x="318" y="196" width="124" height="50" rx="7" fill="#accfff" stroke="#586577"/>
+<rect x="490" y="183" width="252" height="76" rx="10" fill="#60d680" stroke="#586577"/>
+<g stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"><path d="M274 221H310"/><path d="M446 221H482"/></g>
+<text x="144" y="210" class="label">VF一</text><text x="144" y="239">计算并写入UB</text><text x="380" y="227">UB</text>
+<text x="616" y="210" class="label">VF二</text><text x="616" y="239">从UB读取后计算</text>
+<text x="380" y="287" class="note">图中箭头表示数据传递</text>
+</svg>

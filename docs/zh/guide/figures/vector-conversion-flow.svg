@@ -1,0 +1,32 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="161.82" viewBox="0 0 660 178" role="img" aria-labelledby="title desc">
+<title id="title">输入、计算和输出的数据类型</title><desc id="desc">64个bfloat16元素加载并转换为float32，在寄存器中完成计算，再转换打包为bfloat16写回。</desc>
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937;text-anchor:middle}.heading{font-size:18px;font-weight:400}.note{font-size:16px;fill:#4b5563}</style>
+<rect width="660" height="178" rx="8" fill="#ffffff"/>
+<rect x="18" y="48" width="160" height="114" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="98" y="79" class="heading">UB输入</text>
+<text x="98" y="111" class="">64个元素</text>
+<text x="98" y="140" class="note">bfloat16</text>
+<rect x="250" y="48" width="160" height="114" rx="5" fill="#60d680" stroke="#586577"/>
+<text x="330" y="79" class="heading">寄存器计算</text>
+<text x="330" y="111" class="">64个元素</text>
+<text x="330" y="140" class="note">float32</text>
+<rect x="482" y="48" width="160" height="114" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="562" y="79" class="heading">UB输出</text>
+<text x="562" y="111" class="">64个元素</text>
+<text x="562" y="140" class="note">bfloat16</text>
+<path d="M178 105H244" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M410 105H476" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="214" y="28" class="note">展开、转换</text>
+<text x="446" y="28" class="note">转换、打包</text>
+</svg>

@@ -1,0 +1,54 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="360" viewBox="0 0 760 360" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+<title id="title">同一线程块先写入共享数据，所有线程到达屏障后读取相邻数据</title><desc id="desc">同一线程块先写入共享数据，所有线程到达屏障后读取相邻数据</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937}.small,.note{font-size:16px;fill:#4b5563}.head,.heading{font-size:20px;font-weight:400}.actor{font-size:18px;font-weight:400}</style>
+<rect width="760" height="360" fill="#fff"/>
+<text x="225" y="30" class="head" text-anchor="middle">写入共享元素</text>
+<text x="440" y="30" class="head" text-anchor="middle">syncthreads</text>
+<text x="620" y="30" class="head" text-anchor="middle">读取相邻元素</text>
+<text x="66" y="98" class="" text-anchor="middle">Thread 0</text>
+<rect x="138" y="76" width="100" height="37" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.2"/>
+<text x="188" y="101" class="" text-anchor="middle">写入</text>
+<path d="M238 95H264" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M264 95L440 95" fill="none" stroke="#c5cbd3" stroke-width="8"/>
+<path d="M440 95H501" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="509" y="76" width="210" height="37" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.2"/>
+<text x="614" y="101" class="small" text-anchor="middle">读取其他线程数据</text>
+<text x="66" y="162" class="" text-anchor="middle">Thread 1</text>
+<rect x="138" y="140" width="100" height="37" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.2"/>
+<text x="188" y="165" class="" text-anchor="middle">写入</text>
+<path d="M238 159H330" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M330 159L440 159" fill="none" stroke="#c5cbd3" stroke-width="8"/>
+<path d="M440 159H501" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="509" y="140" width="210" height="37" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.2"/>
+<text x="614" y="165" class="small" text-anchor="middle">读取其他线程数据</text>
+<text x="66" y="226" class="" text-anchor="middle">Thread 2</text>
+<rect x="138" y="204" width="100" height="37" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.2"/>
+<text x="188" y="229" class="" text-anchor="middle">写入</text>
+<path d="M238 223H298" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M298 223L440 223" fill="none" stroke="#c5cbd3" stroke-width="8"/>
+<path d="M440 223H501" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="509" y="204" width="210" height="37" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.2"/>
+<text x="614" y="229" class="small" text-anchor="middle">读取其他线程数据</text>
+<text x="66" y="290" class="" text-anchor="middle">Thread 3</text>
+<rect x="138" y="268" width="100" height="37" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.2"/>
+<text x="188" y="293" class="" text-anchor="middle">写入</text>
+<path d="M238 287H402" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M402 287L440 287" fill="none" stroke="#c5cbd3" stroke-width="8"/>
+<path d="M440 287H501" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="509" y="268" width="210" height="37" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.2"/>
+<text x="614" y="293" class="small" text-anchor="middle">读取其他线程数据</text>
+<path d="M440 52L440 311" fill="none" stroke="#c77523" stroke-width="3"/>
+<path d="M138 326H719" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="75" y="333" class="small" text-anchor="middle">时间</text>
+<text x="380" y="357" class="small" text-anchor="middle">到达顺序仅作示意；所有线程到达屏障后，才进入后续读取</text>
+</svg>

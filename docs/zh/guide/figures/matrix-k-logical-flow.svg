@@ -1,0 +1,54 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="628" viewBox="0 0 760 628" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+<title id="title">GM、L1与L0的两级K分块</title><desc id="desc">GM完整K为128，L1每次搬入64，L0每次加载32，四次乘加共用同一16行48列L0C。图中尺寸均为逻辑形状，L0B按N、K顺序。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;font-weight:400;fill:#1f2937}.small{font-size:16px;fill:#4b5563}</style>
+<rect width="760" height="628" fill="#fff"/>
+<text x="217" y="28" text-anchor="middle">左矩阵A</text>
+<text x="543" y="28" text-anchor="middle">右矩阵B</text>
+<text x="45" y="81" text-anchor="middle">GM</text>
+<rect x="92" y="54" width="250" height="66" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<rect x="418" y="54" width="250" height="66" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="217" y="82" text-anchor="middle">16×128</text>
+<text x="543" y="82" text-anchor="middle">128×48</text>
+<text x="217" y="106" class="small" text-anchor="middle">完整输入：K=128</text>
+<text x="543" y="106" class="small" text-anchor="middle">完整输入：K=128</text>
+<text x="45" y="220" text-anchor="middle">L1</text>
+<rect x="92" y="193" width="250" height="66" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<rect x="418" y="193" width="250" height="66" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="217" y="221" text-anchor="middle">16×64</text>
+<text x="543" y="221" text-anchor="middle">64×48</text>
+<text x="217" y="245" class="small" text-anchor="middle">每次搬入：K=64</text>
+<text x="543" y="245" class="small" text-anchor="middle">每次搬入：K=64</text>
+<text x="45" y="359" text-anchor="middle">L0</text>
+<rect x="92" y="332" width="250" height="66" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<rect x="418" y="332" width="250" height="66" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="217" y="360" text-anchor="middle">L0A：16×32</text>
+<text x="543" y="360" text-anchor="middle">L0B：48×32</text>
+<text x="217" y="384" class="small" text-anchor="middle">每次乘加：K=32</text>
+<text x="543" y="384" class="small" text-anchor="middle">每次乘加：K=32</text>
+<path d="M217 128L217 183" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M217 267L217 322" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M543 128L543 183" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M543 267L543 322" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="380" y="160" class="small" text-anchor="middle">GM→L1：分2次搬入</text>
+<text x="380" y="299" class="small" text-anchor="middle">L1→L0：每次再分2块</text>
+<path d="M217 406L217 429" fill="none" stroke="#586577" stroke-width="1.2"/>
+<path d="M543 406L543 429" fill="none" stroke="#586577" stroke-width="1.2"/>
+<path d="M217 429L543 429" fill="none" stroke="#586577" stroke-width="1.2"/>
+<path d="M380 429L380 450" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="259" y="461" width="242" height="48" fill="#60d680" stroke="#586577" stroke-width="1"/>
+<text x="380" y="491" text-anchor="middle">4次matmul，持续累加</text>
+<path d="M380 517L380 542" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="217" y="551" width="326" height="56" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="380" y="576" text-anchor="middle">同一块L0C：16×48</text>
+<text x="380" y="597" class="small" text-anchor="middle">K维全部计算完成后再搬出</text>
+</svg>

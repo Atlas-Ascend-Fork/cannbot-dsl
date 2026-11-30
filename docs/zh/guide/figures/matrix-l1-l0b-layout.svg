@@ -1,0 +1,123 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="397.10" viewBox="0 0 800 418" role="img" aria-labelledby="title desc">
+<title id="title">右矩阵从L1加载到L0B的视图和存储变化</title><desc id="desc">L1源B形状32行48列，NZ布局；交换轴得到形状48行32列的ZN视图，共享原存储。mem_copy将该视图的数据加载到形状48行32列的NZ L0B目标。</desc>
+<defs><marker id="inner" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#315f8c"/></marker><marker id="outer" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#c77523"/></marker><marker id="copy" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:19px;fill:#1f2937;text-anchor:middle}.small{font-size:16px;fill:#4b5563}.coord{font-size:16px;fill:#315f8c}</style>
+<rect width="800" height="418" fill="#fff"/>
+<text x="130" y="30">L1原Tensor</text>
+<text x="130" y="59" class="small">shape=(32, 48)，nz</text>
+<text x="400" y="30">L1源视图</text>
+<text x="400" y="59" class="small">shape=(48, 32)，zn</text>
+<text x="670" y="30">L0B目的Tensor</text>
+<text x="670" y="59" class="small">shape=(48, 32)，nz</text>
+<rect x="32" y="113" width="65.3333" height="75" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M40 123L89.3333 123" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M89.3333 123L40 178" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M40 178L89.3333 178" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="97.3333" y="113" width="65.3333" height="75" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M105.333 123L154.667 123" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M154.667 123L105.333 178" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M105.333 178L154.667 178" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="162.667" y="113" width="65.3333" height="75" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M170.667 123L220 123" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M220 123L170.667 178" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M170.667 178L220 178" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="32" y="188" width="65.3333" height="75" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M40 198L89.3333 198" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M89.3333 198L40 253" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M40 253L89.3333 253" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="97.3333" y="188" width="65.3333" height="75" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M105.333 198L154.667 198" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M154.667 198L105.333 253" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M105.333 253L154.667 253" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="162.667" y="188" width="65.3333" height="75" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M170.667 198L220 198" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M220 198L170.667 253" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M170.667 253L220 253" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M89.3333 178L40 198" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M89.3333 253L105.333 123" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M154.667 178L105.333 198" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M154.667 253L170.667 123" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M220 178L170.667 198" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<rect x="302" y="113" width="98" height="50" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M310 123L310 153" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M310 153L392 123" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M392 123L392 153" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="400" y="113" width="98" height="50" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M408 123L408 153" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M408 153L490 123" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M490 123L490 153" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="302" y="163" width="98" height="50" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M310 173L310 203" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M310 203L392 173" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M392 173L392 203" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="400" y="163" width="98" height="50" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M408 173L408 203" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M408 203L490 173" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M490 173L490 203" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="302" y="213" width="98" height="50" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M310 223L310 253" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M310 253L392 223" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M392 223L392 253" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="400" y="213" width="98" height="50" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M408 223L408 253" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M408 253L490 223" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M490 223L490 253" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M392 153L408 123" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M490 153L310 173" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M392 203L408 173" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M490 203L310 223" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M392 253L408 223" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<rect x="572" y="113" width="98" height="50" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M580 123L662 123" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M662 123L580 153" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M580 153L662 153" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="670" y="113" width="98" height="50" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M678 123L760 123" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M760 123L678 153" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M678 153L760 153" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="572" y="163" width="98" height="50" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M580 173L662 173" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M662 173L580 203" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M580 203L662 203" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="670" y="163" width="98" height="50" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M678 173L760 173" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M760 173L678 203" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M678 203L760 203" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="572" y="213" width="98" height="50" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M580 223L662 223" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M662 223L580 253" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M580 253L662 253" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="670" y="213" width="98" height="50" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M678 223L760 223" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M760 223L678 253" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M678 253L760 253" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M662 153L580 173" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M662 203L580 223" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M662 253L678 123" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M760 153L678 173" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M760 203L678 223" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M239 187L290 187" fill="none" stroke="#586577" stroke-width="1.7" marker-end="url(#copy)" stroke-dasharray="5 5"/>
+<text x="265" y="88" class="small">交换轴</text>
+<path d="M509 187L560 187" fill="none" stroke="#586577" stroke-width="1.7" marker-end="url(#copy)"/>
+<text x="535" y="88" class="small">搬运</text>
+<text x="130" y="292" class="small">行轴K，列轴N</text>
+<text x="400" y="292" class="small">行轴N，列轴K</text>
+<text x="670" y="292" class="small">行轴N，列轴K</text>
+<text x="265" y="331" class="small">permute(1, 0)：共享原存储</text>
+<text x="650" y="331" class="small">mem_copy：加载并重排</text>
+<path d="M74 373L114 373" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<text x="264" y="379" class="small">块内元素的存储顺序</text>
+<path d="M478 373L518 373" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<text x="655" y="379" class="small">分形之间的接续顺序</text>
+</svg>

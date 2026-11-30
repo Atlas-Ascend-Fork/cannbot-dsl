@@ -3,8 +3,8 @@
 
 ## Quick start
 
-1. Prepare the CANN toolkit, the Ascend 950 operator package, Python, and Node.js.
-2. Install the CANNBot-DSL dependencies described by the repository README.
+1. Prepare Python and install the CANN toolkit and operator package compatible with your CANNBot-DSL version and target product. Check the API and sample documentation for feature-specific requirements.
+2. Install the current CANNBot-DSL release and matching PyTorch and `torch_npu` packages. See [environment setup](../../zh/install/source-build.md#环境准备) for the shared requirements.
 3. Choose a sample from the [sample navigation](https://gitcode.com/cann/cannbot-dsl/tree/master/samples) and follow its README.
 4. Run the sample test and compare the result with the documented validation method.
 

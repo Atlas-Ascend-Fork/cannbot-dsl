@@ -1,0 +1,47 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="210" viewBox="0 0 760 210" role="img" aria-labelledby="title desc" data-diagram-style="asc-guide-v1">
+  <title id="title">组 0 内的一读一写</title>
+  <desc id="desc">相同的读取地址分别搭配两种写入地址，箭头表示同周期发起的两次请求。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#405770"/></marker>
+  </defs>
+  <style>
+    text {font: 16px Arial, 'Microsoft YaHei', sans-serif; fill: #223147}
+    .heading {font-size: 18px; font-weight: 600}
+    .label {font-size: 15px}
+    .wire {fill: none; stroke: #405770; stroke-width: 1.7; marker-end: url(#arrow)}
+  </style>
+  <rect width="760" height="210" fill="#fff"/>
+<text x="189" y="31" class="heading" text-anchor="middle">调整前 · 同组同 bank</text>
+  <rect x="22" y="58" width="110" height="34" rx="2" fill="#e1edfb" stroke="#788ca0"/>
+  <text x="77" y="80" class="label" text-anchor="middle">读  0x0000</text>
+  <rect x="22" y="114" width="110" height="34" rx="2" fill="#fff0d6" stroke="#788ca0"/>
+  <text x="77" y="136" class="label" text-anchor="middle">写  0x4000</text>
+  <rect x="229" y="54" width="112" height="41" rx="2" fill="#f9dfd9" stroke="#788ca0"/>
+  <rect x="229" y="111" width="112" height="41" rx="2" fill="#f1f4f6" stroke="#788ca0"/>
+  <text x="285" y="80" class="label" text-anchor="middle">bank 0</text>
+  <text x="285" y="138" class="label" text-anchor="middle">bank 1</text>
+  <path d="M136 74H225" class="wire"/>
+  <path d="M136 132H165L220 88" class="wire"/>
+  <text x="189" y="186" class="label" text-anchor="middle">组 0 的 bank 0 需处理两次访问</text>
+  <text x="564" y="31" class="heading" text-anchor="middle">调整后 · 同组不同 bank</text>
+  <rect x="397" y="58" width="110" height="34" rx="2" fill="#e1edfb" stroke="#788ca0"/>
+  <text x="452" y="80" class="label" text-anchor="middle">读  0x0000</text>
+  <rect x="397" y="114" width="110" height="34" rx="2" fill="#fff0d6" stroke="#788ca0"/>
+  <text x="452" y="136" class="label" text-anchor="middle">写  0x4100</text>
+  <rect x="604" y="54" width="112" height="41" rx="2" fill="#dcefe6" stroke="#788ca0"/>
+  <rect x="604" y="111" width="112" height="41" rx="2" fill="#dcefe6" stroke="#788ca0"/>
+  <text x="660" y="80" class="label" text-anchor="middle">bank 0</text>
+  <text x="660" y="138" class="label" text-anchor="middle">bank 1</text>
+  <path d="M511 74H600" class="wire"/>
+  <path d="M511 132H600" class="wire"/>
+  <text x="564" y="186" class="label" text-anchor="middle">组 0 的两个 bank 各处理一次访问</text>
+</svg>

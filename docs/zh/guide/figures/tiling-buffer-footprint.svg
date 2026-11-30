@@ -1,0 +1,43 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="229.09" viewBox="0 0 660 252" role="img" aria-labelledby="title desc">
+<title id="title">加法缓冲区的容量</title><desc id="desc">每块128个float32元素，占512字节。两个输入和一个输出各用单缓冲合计1536字节，各用深度为2的RingBuffer合计3072字节。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:19px;fill:#1f2937;text-anchor:middle}.heading{font-size:21px;font-weight:400}.note{font-size:17px;fill:#4b5563}</style>
+<rect width="660" height="252" rx="8" fill="#ffffff"/>
+<text x="330" y="25" class="heading">每块128个float32元素</text>
+<text x="212" y="49" class="note">输入x</text>
+<rect x="142" y="60" width="140" height="42" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="212" y="87" class="">512 B</text>
+<rect x="142" y="156" width="140" height="28" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="212" y="177" class="note">512 B</text>
+<rect x="142" y="190" width="140" height="28" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="212" y="211" class="note">512 B</text>
+<text x="368" y="49" class="note">输入y</text>
+<rect x="298" y="60" width="140" height="42" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="368" y="87" class="">512 B</text>
+<rect x="298" y="156" width="140" height="28" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="368" y="177" class="note">512 B</text>
+<rect x="298" y="190" width="140" height="28" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="368" y="211" class="note">512 B</text>
+<text x="524" y="49" class="note">输出</text>
+<rect x="454" y="60" width="140" height="42" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="524" y="87" class="">512 B</text>
+<rect x="454" y="156" width="140" height="28" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="524" y="177" class="note">512 B</text>
+<rect x="454" y="190" width="140" height="28" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="524" y="211" class="note">512 B</text>
+<text x="70" y="80" class="heading">Buffer</text>
+<text x="70" y="104" class="note">单缓冲</text>
+<text x="368" y="126" class="note">合计1536字节</text>
+<text x="70" y="176" class="">RingBuffer</text>
+<text x="70" y="202" class="note">depth=2</text>
+<text x="368" y="243" class="note">合计3072字节</text>
+</svg>

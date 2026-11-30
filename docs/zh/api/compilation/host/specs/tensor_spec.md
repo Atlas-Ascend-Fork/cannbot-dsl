@@ -72,13 +72,14 @@ def copy(x: cbd.Tensor, y: cbd.Tensor):
 
 def main():
     spec = cbd.TensorSpec((8,), cbd.dtypes.float32)
-    with cbd.compile(copy, spec, spec) as program:
-        x = torch.arange(8, dtype=torch.float32, device="npu")
-        y = torch.zeros_like(x)
-        program(x, y)
-        torch.npu.synchronize()
-        torch.testing.assert_close(y.cpu(), x.cpu())
-        print("output:", y.cpu().tolist())
+    program = cbd.compile(copy, spec, spec)
+    x = torch.arange(8, dtype=torch.float32, device="npu")
+    y = torch.zeros_like(x)
+    program(x, y)
+    torch.npu.synchronize()
+    torch.testing.assert_close(y.cpu(), x.cpu())
+    print("output:", y.cpu().tolist())
+    program.close()
 
 
 if __name__ == "__main__":

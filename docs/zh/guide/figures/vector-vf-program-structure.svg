@@ -1,0 +1,39 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="336.36" viewBox="0 0 660 370" role="img" aria-labelledby="title desc">
+<title id="title">核函数与VF的程序结构</title><desc id="desc">核函数在VF外组织缓冲区和GM与UB之间的搬运，在VF内加载UB数据、完成寄存器计算并将结果存储到UB。</desc>
+<defs>
+<marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker>
+<marker id="control" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker>
+</defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937;text-anchor:middle}.head{font-weight:400}.note{font-size:15px;fill:#4b5563}.flow{fill:none;stroke:#586577;stroke-width:1.4;marker-end:url(#arrow)}.ctrl{fill:none;stroke:#586577;stroke-width:1.7;stroke-dasharray:5 4;marker-end:url(#control)}</style>
+<rect width="660" height="370" rx="8" fill="#ffffff"/>
+
+<rect x="14" y="14" width="632" height="342" rx="0" fill="#ffffff" stroke="#586577" stroke-dasharray="7 5"/>
+<text x="38" y="43" class="head" style="text-anchor:start">@kernel 核函数</text>
+<rect x="34" y="60" width="235" height="58" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="151" y="84" class="head">分配或选取缓冲区</text><text x="151" y="106" class="note">Buffer / RingBuffer</text>
+<rect x="307" y="60" width="319" height="58" rx="5" fill="#fcbc72" stroke="#586577"/>
+<text x="466" y="84" class="head">输入搬入UB</text><text x="466" y="106" class="note">mem_copy：GM → UB</text>
+<path class="flow" d="M271 89H300"/>
+<rect x="34" y="145" width="592" height="137" rx="6" fill="#ffffff" stroke="#586577"/>
+<text x="52" y="171" class="head" style="text-anchor:start">with cbd.vf(mode="simd"):</text>
+<rect x="50" y="190" width="152" height="72" rx="5" fill="#fcbc72" stroke="#586577"/>
+<text x="126" y="219" class="head">加载 Load</text><text x="126" y="244" class="note">UB → 寄存器</text>
+<rect x="254" y="190" width="152" height="72" rx="5" fill="#60d680" stroke="#586577"/>
+<text x="330" y="219" class="head">计算 Compute</text><text x="330" y="244" class="note">复用寄存器结果</text>
+<rect x="458" y="190" width="152" height="72" rx="5" fill="#fcbc72" stroke="#586577"/>
+<text x="534" y="219" class="head">存储 Store</text><text x="534" y="244" class="note">寄存器 → UB</text>
+<path class="flow" d="M204 226H248"/><path class="flow" d="M408 226H452"/>
+<rect x="34" y="309" width="592" height="30" rx="5" fill="#fcbc72" stroke="#586577"/>
+<text x="330" y="330" class="note">VF外搬出结果：mem_copy，UB → GM</text>
+<path class="flow" d="M466 120V138"/><path class="flow" d="M534 284V302"/>
+</svg>

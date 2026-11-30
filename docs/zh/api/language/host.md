@@ -16,14 +16,9 @@ import torch_npu
 import cannbotdsl as cbd
 
 
-@cbd.jit
-def current_index():
-    return cbd.get_block_idx()
-
-
 @cbd.kernel
 def write_index(out: cbd.Tensor):
-    index = current_index()
+    index = cbd.get_block_idx()
     cbd.scalar.vec_store_bypass(out.ptr(index), index)
 
 
@@ -49,14 +44,9 @@ import torch_npu
 import cannbotdsl as cbd
 
 
-@cbd.jit
-def current_index():
-    return cbd.get_block_idx()
-
-
 @cbd.kernel
 def write_index(out: cbd.Tensor):
-    index = current_index()
+    index = cbd.get_block_idx()
     cbd.scalar.vec_store_bypass(out.ptr(index), index)
 
 

@@ -1,0 +1,33 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="220" viewBox="0 0 760 220" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+<title id="title">两种分支的处理时机</title><desc id="desc">普通分支保留两条路径，执行时按条件选择；编译期分支在编译时选择，仅生成所选路径。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;font-weight:400;fill:#1f2937}.small{font-size:16px;fill:#4b5563}</style>
+<rect width="760" height="220" fill="white"/>
+<text x="18" y="57">运行时分支</text>
+<rect x="145" y="22" width="175" height="62" rx="3" fill="#accfff" stroke="#586577"/>
+<text x="232.5" y="49" text-anchor="middle">编译时</text><text x="232.5" y="72" text-anchor="middle" class="small">保留两个分支</text>
+<path d="M326 53H353" stroke="#586577" fill="none" marker-end="url(#arrow)"/>
+<rect x="362" y="22" width="175" height="62" rx="3" fill="#60d680" stroke="#586577"/>
+<text x="449.5" y="49" text-anchor="middle">执行时</text><text x="449.5" y="72" text-anchor="middle" class="small">读取本次条件</text>
+<path d="M543 53H570" stroke="#586577" fill="none" marker-end="url(#arrow)"/>
+<rect x="579" y="22" width="162" height="62" rx="3" fill="#60d680" stroke="#586577"/>
+<text x="660" y="59" text-anchor="middle">执行对应分支</text>
+<text x="18" y="163">编译期分支</text>
+<rect x="145" y="128" width="175" height="62" rx="3" fill="#fcbc72" stroke="#586577"/>
+<text x="232.5" y="155" text-anchor="middle">编译时</text><text x="232.5" y="178" text-anchor="middle" class="small">按已知条件选择</text>
+<path d="M326 159H353" stroke="#586577" fill="none" marker-end="url(#arrow)"/>
+<rect x="362" y="128" width="175" height="62" rx="3" fill="#accfff" stroke="#586577"/>
+<text x="449.5" y="155" text-anchor="middle">生成程序</text><text x="449.5" y="178" text-anchor="middle" class="small">仅包含选中分支</text>
+<path d="M543 159H570" stroke="#586577" fill="none" marker-end="url(#arrow)"/>
+<rect x="579" y="128" width="162" height="62" rx="3" fill="#60d680" stroke="#586577"/>
+<text x="660" y="165" text-anchor="middle">执行选中分支</text>
+</svg>

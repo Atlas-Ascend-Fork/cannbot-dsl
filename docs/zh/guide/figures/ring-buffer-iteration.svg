@@ -1,0 +1,39 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="359.42" viewBox="0 0 960 454" role="img" aria-labelledby="title desc">
+<title id="title">深度为2的RingBuffer按迭代轮转</title>
+<desc id="desc">本例每轮调用一次next_write并写入数据，然后调用一次next_read并读取数据。第0轮选中第一块缓冲区，第1轮选中第二块，第2轮重新选中第一块。读写位置分别推进。</desc>
+<defs><marker id="blue-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#586577"/></marker><marker id="teal-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#586577"/></marker></defs>
+<rect width="960" height="454" rx="10" fill="#ffffff"/>
+<g font-family="Arial,Microsoft YaHei,sans-serif" fill="#1f2937">
+<text x="480" y="38" font-size="22" font-weight="400" text-anchor="middle" fill="#1f2937">每轮先调用一次next_write()，再调用一次next_read()</text>
+<text x="390" y="87" font-size="22" font-weight="400" text-anchor="middle" fill="#1f2937">第一块缓冲区</text>
+<text x="714" y="87" font-size="22" font-weight="400" text-anchor="middle" fill="#1f2937">第二块缓冲区</text>
+<text x="85" y="146" font-size="22" font-weight="400" text-anchor="middle" fill="#1f2937">迭代 0</text>
+<rect x="250" y="110" width="280" height="68" rx="8" fill="#accfff" stroke="#586577" stroke-width="1.4"/>
+<text x="390" y="150" font-size="21" font-weight="400" text-anchor="middle" fill="#1f2937">写入、读取</text>
+<rect x="574" y="110" width="280" height="68" rx="8" fill="#ffffff" stroke="#586577" stroke-width="1.5"/>
+<text x="714" y="150" font-size="21" font-weight="400" text-anchor="middle" fill="#4b5563">本轮未选取</text>
+<path d="M85 160V200" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#blue-arrow)"/>
+<text x="85" y="252" font-size="22" font-weight="400" text-anchor="middle" fill="#1f2937">迭代 1</text>
+<rect x="250" y="216" width="280" height="68" rx="8" fill="#ffffff" stroke="#586577" stroke-width="1.5"/>
+<text x="390" y="256" font-size="21" font-weight="400" text-anchor="middle" fill="#4b5563">本轮未选取</text>
+<rect x="574" y="216" width="280" height="68" rx="8" fill="#accfff" stroke="#586577" stroke-width="1.4"/>
+<text x="714" y="256" font-size="21" font-weight="400" text-anchor="middle" fill="#1f2937">写入、读取</text>
+<path d="M85 266V306" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#blue-arrow)"/>
+<text x="85" y="358" font-size="22" font-weight="400" text-anchor="middle" fill="#1f2937">迭代 2</text>
+<rect x="250" y="322" width="280" height="68" rx="8" fill="#accfff" stroke="#586577" stroke-width="1.4"/>
+<text x="390" y="362" font-size="21" font-weight="400" text-anchor="middle" fill="#1f2937">写入、读取</text>
+<rect x="574" y="322" width="280" height="68" rx="8" fill="#ffffff" stroke="#586577" stroke-width="1.5"/>
+<text x="714" y="362" font-size="21" font-weight="400" text-anchor="middle" fill="#4b5563">本轮未选取</text>
+<text x="480" y="428" font-size="20" font-weight="400" text-anchor="middle" fill="#1f2937">写入位置和读取位置各自按“第一块、第二块、第一块……”循环</text>
+</g>
+</svg>

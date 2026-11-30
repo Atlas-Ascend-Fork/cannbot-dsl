@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Ascend 950PR&950DT系列产品 | Ascend 950PR | 支持 |
 
-支持状态限于表中已验证型号。下文AIC表示Cube计算核，AIV表示Vector计算核，MIX表示二者协同执行的混合核；VF（Vector Function）表示矢量函数。相关概念见[术语表](../../guide/glossary.md)。
+支持状态限于表中已验证型号。下文AIC表示Cube计算核，AIV表示Vector计算核，MIX表示二者协同执行的混合核；VF（Vector Function）表示矢量函数。相关概念见[术语表](../../guide/appendix/glossary.md)。
 
 ### 支持的使用场景
 
@@ -179,7 +179,7 @@ SDK还会输出内部入口记录，通常为 `descId=0`。同一核的连续打
 
 ## 原生二进制落盘与解析
 
-以下示例演示普通Python调用AIC kernel后保存和解析时间戳。相同流程已在Ascend 950PR、CANN 9.2、TorchNPU 2.9.0.post8上完成AIC、AIV和MIX验证：加载Dump配置后生成原生 `.bin` 文件，解析得到的ID、cycle和PC与终端日志一致，同时保留打屏输出。
+以下示例演示调用AIC Kernel后保存和解析时间戳：加载Dump配置后生成原生`.bin`文件，再从中解析ID、cycle和PC。
 
 编译宏 `ASCENDC_TIME_STAMP_ON` 控制算子是否包含打点记录，CANN Dump配置控制运行时是否保存记录。前者由DSL自动添加；后者需要启动脚本显式加载。只创建 `dump.json` 不会自动启用落盘，也不会给未包含打点的算子补充打点。
 
@@ -263,10 +263,10 @@ if __name__ == "__main__":
     main()
 ```
 
-在已安装当前DSL框架和配套TorchNPU的Python环境中执行。以下CANN路径以验证环境为例，请按实际安装位置调整；设备可见范围应按分配的设备配置，示例中的 `npu:0` 不一定对应物理0号卡。
+在已安装当前DSL框架和配套TorchNPU的Python环境中执行。以下CANN路径请按实际安装位置调整；设备可见范围应按分配的设备配置，示例中的 `npu:0` 不一定对应物理0号卡。
 
 ```bash
-source /usr/local/Ascend/cann-9.2.0/set_env.sh
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
 cd "$HOME/timestamp-demo"
 python timestamp_dump_demo.py
 ```
@@ -287,13 +287,13 @@ show_kernel_debug_data ./timestamp-output ./parsed
 
 第一个参数支持单个 `.bin` 文件或包含这些文件的目录，第二个参数是解析结果的保存目录。若原生数据被环境变量保存到其他位置，应相应替换第一个参数。
 
-工具随CANN发布。若命令不存在，先检查CANN环境配置；若提示 `No module named show_kernel_debug_data`，需要在当前Python环境安装配套解析工具。验证环境中的安装包示例为：
+工具随CANN发布。若命令不存在，先检查CANN环境配置；若提示 `No module named show_kernel_debug_data`，需要在当前Python环境安装配套解析工具。请使用所安装CANN版本提供的工具包，将以下路径替换为实际wheel文件路径：
 
 ```bash
-python -m pip install /usr/local/Ascend/cann-9.2.0/tools/show_kernel_debug_data-0.1.0-py3-none-any.whl
+python -m pip install /path/to/show_kernel_debug_data.whl
 ```
 
-安装路径和包版本应以实际CANN软件包为准。工具用法详见 [show_kernel_debug_data文档](https://asc.gitcode.com/guide/programming_guide/appendix/show_kernel_debug_data_tool.html)。
+保留工具包的原始文件名，安装路径和包版本以实际CANN软件包为准。工具用法详见 [show_kernel_debug_data文档](https://asc.gitcode.com/guide/programming_guide/appendix/show_kernel_debug_data_tool.html)。
 
 解析后可找到类似下面的文件：
 

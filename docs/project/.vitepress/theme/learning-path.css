@@ -1,0 +1,106 @@
+/*
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+.vp-doc .learning-path {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 16px;
+  margin-block: 28px;
+}
+
+.learning-path > section {
+  --stage-tint: #e0ecfc;
+  --stage-ink: #315b96;
+  --stage-icon: ">_";
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  background: linear-gradient(155deg, var(--stage-tint), var(--vp-c-bg) 115%);
+}
+
+.learning-path > section:nth-child(2) {
+  --stage-tint: #d8efeb;
+  --stage-ink: #246b61;
+  --stage-icon: "⊞";
+}
+
+.learning-path > section:nth-child(3) {
+  --stage-tint: #e9e6f5;
+  --stage-ink: #65528a;
+  --stage-icon: "⇄";
+}
+
+.dark .learning-path > section { --stage-tint: #233750; --stage-ink: #a7cbfb; }
+.dark .learning-path > section:nth-child(2) { --stage-tint: #1e3a37; --stage-ink: #9cdbce; }
+.dark .learning-path > section:nth-child(3) { --stage-tint: #353047; --stage-ink: #d3c3ee; }
+
+.vp-doc .learning-path h3 {
+  margin: 0;
+  padding: 0 0 12px;
+  border-top: 0;
+  border-bottom: 1px solid var(--vp-c-divider);
+  font-size: 1.23rem;
+  line-height: 1.45;
+  letter-spacing: normal;
+}
+
+.learning-path h3::before {
+  content: var(--stage-icon) / "";
+  margin-inline-end: 0.4em;
+  font: 600 1em/1 var(--vp-font-family-mono);
+  color: var(--stage-ink);
+}
+
+.vp-doc .learning-path section > p {
+  margin: 12px 0 16px;
+  color: var(--vp-c-text-2);
+  line-height: 1.65;
+}
+
+.vp-doc .learning-path section > ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vp-doc .learning-path section > ul > li {
+  margin: 0;
+  padding: 10px 12px;
+  border-inline-start: 3px solid var(--stage-ink);
+  border-radius: 5px;
+  background: var(--vp-c-bg);
+}
+
+.vp-doc .learning-path li > ul {
+  margin: 5px 0 0;
+  padding-inline-start: 1.1em;
+  list-style-type: disc;
+}
+
+.vp-doc .learning-path li > ul > li {
+  margin: 2px 0;
+  line-height: 1.55;
+}
+
+.vp-doc .learning-path li::marker {
+  color: var(--vp-c-text-3);
+}
+
+.vp-doc .learning-path li a {
+  text-decoration: none;
+}
+
+.vp-doc .learning-path li a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -1,0 +1,31 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="169.09" viewBox="0 0 660 186" role="img" aria-labelledby="title desc">
+<title id="title">矩阵输入的两级分块</title><desc id="desc">L1中A为16行64列、B为48行64列。每次取32列搬入L0A和L0B，乘加结果在L0C累加。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:19px;fill:#1f2937;text-anchor:middle}.heading{font-size:21px;font-weight:400}.note{font-size:17px;fill:#4b5563}</style>
+<rect width="660" height="186" rx="8" fill="#ffffff"/>
+<rect x="18" y="42" width="180" height="112" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="108" y="71" class="heading">L1</text>
+<text x="108" y="105" class="">A：(16, 64)</text>
+<text x="108" y="135" class="note">B：(48, 64)</text>
+<rect x="240" y="42" width="180" height="112" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="330" y="71" class="heading">L0A / L0B</text>
+<text x="330" y="105" class="">A：(16, 32)</text>
+<text x="330" y="135" class="note">B：(48, 32)</text>
+<rect x="462" y="42" width="180" height="112" rx="5" fill="#60d680" stroke="#586577"/>
+<text x="552" y="71" class="heading">L0C</text>
+<text x="552" y="105" class="">(16, 48)</text>
+<text x="552" y="135" class="note">保存累加结果</text>
+<path d="M198 99H234" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M420 99H456" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="220" y="25" class="note">分两次搬入</text>
+<text x="440" y="25" class="note">乘加累加</text>
+</svg>

@@ -1,0 +1,56 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="285.00" viewBox="0 0 960 360" role="img" aria-labelledby="title desc">
+<title id="title">Tensor形状与步长</title><desc id="desc">形状为2行3列，步长为8和1时，第一行访问偏移0、1、2，第二行访问偏移8、9、10。视图映射不搬动数据。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#586577"/></marker></defs>
+<rect width="960" height="360" rx="10" fill="#ffffff"/>
+<g font-family="Arial,Microsoft YaHei,sans-serif" fill="#1f2937">
+<text x="160" y="38" text-anchor="middle" font-size="19" font-weight="400" fill="#1f2937">逻辑视图：shape = (2, 3)</text>
+<text x="160" y="68" text-anchor="middle" font-size="17" font-weight="400" fill="#1f2937">stride = (8, 1)</text>
+<rect x="40" y="105" width="80" height="60" rx="8" fill="#accfff" stroke="#586577"/>
+<text x="80.0" y="141.0" text-anchor="middle" font-size="19" font-weight="400" fill="#1f2937">0</text>
+<rect x="120" y="105" width="80" height="60" rx="8" fill="#accfff" stroke="#586577"/>
+<text x="160.0" y="141.0" text-anchor="middle" font-size="19" font-weight="400" fill="#1f2937">1</text>
+<rect x="200" y="105" width="80" height="60" rx="8" fill="#accfff" stroke="#586577"/>
+<text x="240.0" y="141.0" text-anchor="middle" font-size="19" font-weight="400" fill="#1f2937">2</text>
+<rect x="40" y="185" width="80" height="60" rx="8" fill="#60d680" stroke="#586577"/>
+<text x="80.0" y="221.0" text-anchor="middle" font-size="19" font-weight="400" fill="#1f2937">8</text>
+<rect x="120" y="185" width="80" height="60" rx="8" fill="#60d680" stroke="#586577"/>
+<text x="160.0" y="221.0" text-anchor="middle" font-size="19" font-weight="400" fill="#1f2937">9</text>
+<rect x="200" y="185" width="80" height="60" rx="8" fill="#60d680" stroke="#586577"/>
+<text x="240.0" y="221.0" text-anchor="middle" font-size="19" font-weight="400" fill="#1f2937">10</text>
+<text x="665" y="89" text-anchor="middle" font-size="19" font-weight="400" fill="#1f2937">存储中的元素偏移</text>
+<rect x="370" y="155" width="48" height="60" rx="8" fill="#accfff" stroke="#586577"/>
+<text x="394.0" y="191.0" text-anchor="middle" font-size="16" font-weight="400" fill="#1f2937">0</text>
+<rect x="418" y="155" width="48" height="60" rx="8" fill="#accfff" stroke="#586577"/>
+<text x="442.0" y="191.0" text-anchor="middle" font-size="16" font-weight="400" fill="#1f2937">1</text>
+<rect x="466" y="155" width="48" height="60" rx="8" fill="#accfff" stroke="#586577"/>
+<text x="490.0" y="191.0" text-anchor="middle" font-size="16" font-weight="400" fill="#1f2937">2</text>
+<rect x="514" y="155" width="48" height="60" rx="8" fill="#ffffff" stroke="#586577"/>
+<text x="538.0" y="191.0" text-anchor="middle" font-size="16" font-weight="400" fill="#1f2937">3</text>
+<rect x="562" y="155" width="48" height="60" rx="8" fill="#ffffff" stroke="#586577"/>
+<text x="586.0" y="191.0" text-anchor="middle" font-size="16" font-weight="400" fill="#1f2937">4</text>
+<rect x="610" y="155" width="48" height="60" rx="8" fill="#ffffff" stroke="#586577"/>
+<text x="634.0" y="191.0" text-anchor="middle" font-size="16" font-weight="400" fill="#1f2937">5</text>
+<rect x="658" y="155" width="48" height="60" rx="8" fill="#ffffff" stroke="#586577"/>
+<text x="682.0" y="191.0" text-anchor="middle" font-size="16" font-weight="400" fill="#1f2937">6</text>
+<rect x="706" y="155" width="48" height="60" rx="8" fill="#ffffff" stroke="#586577"/>
+<text x="730.0" y="191.0" text-anchor="middle" font-size="16" font-weight="400" fill="#1f2937">7</text>
+<rect x="754" y="155" width="48" height="60" rx="8" fill="#60d680" stroke="#586577"/>
+<text x="778.0" y="191.0" text-anchor="middle" font-size="16" font-weight="400" fill="#1f2937">8</text>
+<rect x="802" y="155" width="48" height="60" rx="8" fill="#60d680" stroke="#586577"/>
+<text x="826.0" y="191.0" text-anchor="middle" font-size="16" font-weight="400" fill="#1f2937">9</text>
+<rect x="850" y="155" width="48" height="60" rx="8" fill="#60d680" stroke="#586577"/>
+<text x="874.0" y="191.0" text-anchor="middle" font-size="16" font-weight="400" fill="#1f2937">10</text>
+<polyline points="284,135 320,135 320,112 442,112 442,149" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="284,215 330,215 330,263 826,263 826,221" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="635" y="304" text-anchor="middle" font-size="17" font-weight="400" fill="#1f2937">偏移3～7不在本视图的访问范围内</text>
+<text x="480" y="340" text-anchor="middle" font-size="17" font-weight="400" fill="#1f2937">格内数字表示相对起点的元素偏移；改变视图不会搬动原数据。</text>
+</g></svg>

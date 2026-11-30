@@ -1,0 +1,67 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+<!-- SPDX-License-Identifier: LicenseRef-CANN-Open-Software-License-Agreement-Version-2.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="450.00" viewBox="0 0 540 450" role="img" aria-labelledby="title desc">
+  <title id="title">矢量加法的核函数启动与数据搬运</title>
+  <desc id="desc">Host 函数 run 启动 NPU 核函数。两个输入从 GM 搬入 UB，再加载到矢量寄存器。加法结果经 UB 写回 GM 中的 dst。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#586577"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family:Arial,"Microsoft YaHei",sans-serif; fill: #1f2937; }
+    .heading { font-size: 20px; font-weight:400; }
+    .label { font-size: 17px; }
+    .code { font-family:Arial,"Microsoft YaHei",sans-serif; font-size: 19px; }
+    .flow { fill: none; stroke: #586577; stroke-width: 2; marker-end: url(#arrow); }
+  </style>
+  <rect width="540" height="450" rx="12" fill="#fff"/>
+  <rect x="8" y="8" width="524" height="60" rx="8" fill="#accfff" stroke="#586577"/>
+  <text x="24" y="45" class="heading">主机（Host）</text>
+  <text x="274" y="45" class="code">run(src0, src1, dst)</text>
+  <path class="flow" d="M270 68 V112" stroke-dasharray="5 4"/>
+  <text x="282" y="96" class="label">启动 1 个逻辑 Block</text>
+  <rect x="8" y="116" width="524" height="326" rx="8" fill="#ffffff" stroke="#586577"/>
+  <text x="24" y="147" class="heading">设备（NPU）</text>
+  <text x="269" y="147" class="code">_reg_add_kernel</text>
+  <g fill="#fff" stroke="#586577">
+    <rect x="22" y="164" width="496" height="48" rx="5"/>
+    <rect x="22" y="259" width="496" height="48" rx="5"/>
+    <rect x="22" y="357" width="496" height="60" rx="5"/>
+  </g>
+  <text x="36" y="195" class="label">全局内存 GM</text>
+  <text x="36" y="290" class="label">缓冲区 UB</text>
+  <text x="36" y="394" class="label">矢量寄存器</text>
+  <g class="code" text-anchor="middle">
+    <text x="255" y="195">src0, src1</text>
+    <text x="447" y="195">dst</text>
+    <text x="447" y="290">dst_ub</text>
+    <text x="255" y="290">src0_ub, src1_ub</text>
+  </g>
+  <g class="flow">
+    <path d="M218 215 V255"/>
+    <path d="M415 256 V216"/>
+    <path d="M218 310 V353"/>
+    <path d="M415 354 V311"/>
+    <path d="M253 388 H309"/>
+    <path d="M372 388 H402"/>
+  </g>
+  <g class="code">
+    <text x="228" y="242">mem_copy</text>
+    <text x="426" y="242">mem_copy</text>
+    <text x="228" y="340">vload</text>
+    <text x="426" y="340">vstore</text>
+    <text x="320" y="394">vadd</text>
+  </g>
+  <text x="184" y="394" class="label">两组输入</text>
+  <text x="411" y="394" class="label">结果</text>
+</svg>

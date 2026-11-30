@@ -1,0 +1,35 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="255" viewBox="0 0 760 255" role="img" aria-labelledby="title desc" data-diagram-style="asc-guide-v1">
+  <title id="title">两组点积如何相加</title>
+  <desc id="desc">A 的一行与 B 的一列按共同的 K 轴对齐，两组各产生一个部分和。</desc>
+  <style>
+    text { font: 18px Arial, "Microsoft YaHei", sans-serif; fill: #1f2937; }
+    .label { font-size: 16px; fill: #4b5563; }
+    .grid { stroke: #586577; stroke-width: 1; fill: none; }
+  </style>
+  <rect width="760" height="255" fill="#fff"/>
+  <g text-anchor="middle">
+    <text x="320" y="28">第 0 组 · K 下标 0～31</text>
+    <text x="600" y="28">第 1 组 · K 下标 32～63</text>
+  </g>
+  <path d="M180 45h552v92H180z" fill="#deecfa" stroke="#586577"/>
+  <path d="M456 45h276v92H456z" fill="#d6eddf" stroke="#586577"/>
+  <path class="grid" d="M180 91h552"/>
+  <text x="26" y="75">A 的第 i 行</text><text x="26" y="121">B 的第 j 列</text>
+  <g text-anchor="middle">
+    <text x="318" y="75">32 个 1，因子 0.5</text><text x="594" y="75">32 个 1，因子 2</text>
+    <text x="318" y="121">32 个 1，因子 1</text><text x="594" y="121">32 个 1，因子 1</text>
+    <text x="318" y="174">32 × 0.5 × 1 = 16</text><text x="594" y="174">32 × 2 × 1 = 64</text>
+  </g>
+  <text x="26" y="174">各组的部分和</text>
+  <path class="grid" d="M318 186v12h276v-12 M456 198v11"/>
+  <text x="456" y="235" text-anchor="middle">输出 C[i, j] = 16 + 64 = 80</text>
+</svg>

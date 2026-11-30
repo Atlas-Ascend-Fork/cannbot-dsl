@@ -1,13 +1,13 @@
 
-# Development-guide translation status
+# Operator development guide
 
-The Chinese development-guide tree is available from the [programming model overview](../../zh/guide/overview.md). English development-guide pages will be added after the human translation phase described in Issue #39.
+The [operator development guide](../../zh/guide/overview.md) is available in Chinese.
 
 ## Debugging documentation
 
-The following pages are maintained in Chinese; their English translations are pending.
+The following sections cover debugging and profiling on Ascend NPUs.
 
-- [AscendC source archiving](../../zh/guide/ascendc-dump.md)
+- [AscendC source archiving](../../zh/guide/programming/debugging/ascendc-dump.md)
 - [AIC / AIV diagnostics and Python source mapping](../../zh/guide/aic-error-debug.md)
 - [Input Tensor snapshots](../../zh/guide/input-tensor-dump.md)
 - [Tiling result collection](../../zh/guide/tiling-dump.md)

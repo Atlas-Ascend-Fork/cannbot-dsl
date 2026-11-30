@@ -1,0 +1,17 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="270.00" viewBox="0 0 600 270" role="img" aria-labelledby="title desc">
+<title id="title">普通偏移和PostUpdate均依次读取两个连续数据块，地址更新方式不同</title><desc id="desc">普通偏移和PostUpdate均依次读取两个连续数据块，地址更新方式不同</desc>
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;font-weight:400;fill:#1f2937;text-anchor:middle}.note{font-size:14px;fill:#4b5563}.arrow{fill:none;stroke:#586577;stroke-width:1.4;marker-end:url(#a)}</style>
+<rect width="600" height="270" fill="#ffffff"/>
+<text x="300" y="24" class="">每次加载64个float32元素</text><text x="75" y="83" class="">普通偏移</text><rect x="155" y="57" width="190" height="53" rx="3" fill="#accfff" stroke="#586577" stroke-width="1.2"/><text x="250" y="80" class="note">第0～63个元素</text><text x="250" y="101" class="note">offset=0</text><rect x="380" y="57" width="190" height="53" rx="3" fill="#accfff" stroke="#586577" stroke-width="1.2"/><text x="475" y="80" class="note">第64～127个元素</text><text x="475" y="101" class="note">offset=64</text><path d="M347 83L374 83" class="arrow"/><text x="365" y="137" class="note">循环计算偏移</text><text x="75" y="188" class="">PostUpdate</text><rect x="155" y="162" width="190" height="53" rx="3" fill="#accfff" stroke="#586577" stroke-width="1.2"/><text x="250" y="185" class="note">第0～63个元素</text><text x="250" y="206" class="note">从Tensor起点读取</text><rect x="380" y="162" width="190" height="53" rx="3" fill="#accfff" stroke="#586577" stroke-width="1.2"/><text x="475" y="185" class="note">第64～127个元素</text><text x="475" y="206" class="note">从已更新的起点读取</text><path d="M347 188L374 188" class="arrow"/><text x="365" y="242" class="note">每次加载后，地址增加64个元素</text>
+</svg>

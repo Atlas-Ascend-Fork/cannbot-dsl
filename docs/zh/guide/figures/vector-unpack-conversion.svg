@@ -1,0 +1,31 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="283.64" viewBox="0 0 660 312" role="img" aria-labelledby="title desc">
+<title id="title">解包加载与数值类型转换</title>
+<desc id="desc">以三个源元素示意：bfloat16元素经vload_unpack加载后，每个16位元素后补16位零；vcast再将每个源数值转换为float32。</desc>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937;text-anchor:middle}.label{font-size:16px;text-anchor:start;font-weight:400}.note{font-size:15px;fill:#4b5563}.zero{fill:#586577}</style>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<rect width="660" height="312" rx="8" fill="#ffffff"/>
+<text x="20" y="39" class="label">UB输入</text><text x="20" y="63" class="note" style="text-anchor:start">bfloat16</text>
+<g fill="#accfff" stroke="#586577"><rect x="186" y="25" width="64" height="42" rx="4"/><rect x="250" y="25" width="64" height="42" rx="4"/><rect x="314" y="25" width="64" height="42" rx="4"/></g>
+<text x="218" y="52">x0</text><text x="282" y="52">x1</text><text x="346" y="52">x2</text><text x="412" y="52">…</text>
+<path d="M390 75V109" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="485" y="98" class="note">vload_unpack</text>
+<text x="20" y="142" class="label">解包加载结果</text><text x="20" y="166" class="note" style="text-anchor:start">每格16位</text>
+<g fill="#accfff" stroke="#586577"><rect x="186" y="122" width="64" height="42" rx="4"/><rect x="326" y="122" width="64" height="42" rx="4"/><rect x="466" y="122" width="64" height="42" rx="4"/></g>
+<g fill="#f2f4f7" stroke="#586577"><rect x="250" y="122" width="64" height="42" rx="4"/><rect x="390" y="122" width="64" height="42" rx="4"/><rect x="530" y="122" width="64" height="42" rx="4"/></g>
+<text x="218" y="149">x0</text><text x="282" y="149" class="zero">0</text><text x="358" y="149">x1</text><text x="422" y="149" class="zero">0</text><text x="498" y="149">x2</text><text x="562" y="149" class="zero">0</text><text x="622" y="149">…</text>
+<path d="M390 174V211" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="473" y="198" class="note">vcast</text>
+<text x="20" y="245" class="label">数值转换结果</text><text x="20" y="269" class="note" style="text-anchor:start">每格32位</text>
+<g fill="#60d680" stroke="#586577"><rect x="186" y="224" width="128" height="42" rx="4"/><rect x="326" y="224" width="128" height="42" rx="4"/><rect x="466" y="224" width="128" height="42" rx="4"/></g>
+<text x="250" y="251">float32(x0)</text><text x="390" y="251">float32(x1)</text><text x="530" y="251">float32(x2)</text><text x="622" y="251">…</text>
+<text x="390" y="295" class="note">示意前3个元素；本例每次处理64个源元素</text>
+</svg>

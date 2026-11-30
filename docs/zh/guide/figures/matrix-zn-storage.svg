@@ -1,0 +1,59 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="608.00" viewBox="0 0 800 640" role="img" aria-labelledby="title desc">
+<title id="title">Zn存储顺序</title><desc id="desc">箭头表示元素的连续存储顺序。蓝色为分形内部，橙色为分形之间；虚线省略未画出的中间行或列。坐标从0开始。</desc>
+<defs><marker id="inner" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#315f8c"/></marker><marker id="outer" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#c77523"/></marker><marker id="copy" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:19px;fill:#1f2937;text-anchor:middle}.small{font-size:16px;fill:#4b5563}.coord{font-size:16px;fill:#315f8c}</style>
+<rect width="800" height="640" fill="#fff"/>
+<text x="400" y="29">Zn：分形之间行主序，分形内部列主序</text>
+<path d="M156 72L678 72" fill="none" stroke="#586577" stroke-width="1.7" marker-end="url(#copy)"/>
+<text x="416" y="57" class="small">列 Col</text>
+<path d="M94 104L94 516" fill="none" stroke="#586577" stroke-width="1.7" marker-end="url(#copy)"/>
+<text x="45" y="312" class="small">行 Row</text>
+<text x="180" y="97" class="small">0</text>
+<text x="320" y="97" class="small">15</text>
+<text x="500" y="97" class="small">16</text>
+<text x="640" y="97" class="small">31</text>
+<text x="76" y="145" class="small">0</text>
+<text x="76" y="245" class="small">15</text>
+<text x="76" y="385" class="small">16</text>
+<text x="76" y="485" class="small">31</text>
+<rect x="160" y="110" width="180" height="160" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M180 140L180 240" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" data-order="block-0-0-col-first"/>
+<path d="M180 240L320 140" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M320 140L320 240" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" data-order="block-0-0-col-last"/>
+<text x="250" y="103" class="small">分形0</text>
+<rect x="480" y="110" width="180" height="160" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M500 140L500 240" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" data-order="block-0-1-col-first"/>
+<path d="M500 240L640 140" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M640 140L640 240" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" data-order="block-0-1-col-last"/>
+<text x="570" y="103" class="small">分形1</text>
+<rect x="160" y="350" width="180" height="160" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M180 380L180 480" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" data-order="block-1-0-col-first"/>
+<path d="M180 480L320 380" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M320 380L320 480" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" data-order="block-1-0-col-last"/>
+<text x="250" y="545" class="small">分形2</text>
+<rect x="480" y="350" width="180" height="160" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M500 380L500 480" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" data-order="block-1-1-col-first"/>
+<path d="M500 480L640 380" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M640 380L640 480" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" data-order="block-1-1-col-last"/>
+<text x="570" y="545" class="small">分形3</text>
+<path d="M320 240L500 140" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)" data-order="(0, 0)->(0, 1)"/>
+<path d="M640 240L180 380" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)" data-order="(0, 1)->(1, 0)"/>
+<path d="M320 480L500 380" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)" data-order="(1, 0)->(1, 1)"/>
+<text x="180" y="128" class="coord">(0,0)</text>
+<text x="640" y="501" class="coord">(31,31)</text>
+<path d="M72 579L112 579" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<text x="260" y="585" class="small">块内元素顺序；虚线省略中间行或列</text>
+<path d="M72 609L112 609" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<text x="338" y="615" class="small">分形之间：前一分形末元素 → 后一分形首元素</text>
+</svg>

@@ -1,0 +1,57 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="514" viewBox="0 0 760 514" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+<title id="title">SIMT计算资源与普通GM读取路径</title><desc id="desc">两个Vector核各有UB中的共享缓冲区和Data Cache，它们是UB中的不同用途空间，线程寄存器和SIMT计算单元分别保存局部数据并执行计算。核外GM和L2由多个核访问。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;font-weight:400;fill:#1f2937}.small{font-size:16px;fill:#4b5563}</style>
+<rect width="760" height="514" fill="#fff"/>
+<text x="65" y="31" text-anchor="middle">GM</text>
+<text x="190" y="31" text-anchor="middle">L2 Cache</text>
+<rect x="20" y="59" width="90" height="382" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="65" y="239" text-anchor="middle">GM</text>
+<rect x="150" y="59" width="80" height="382" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="190" y="239" text-anchor="middle">L2</text>
+<path d="M118 250L142 250" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="275" y="43" width="465" height="192" fill="#fff" stroke="#586577" stroke-width="1"/>
+<text x="507.5" y="70" text-anchor="middle">Vector Core 0（AIV）</text>
+<rect x="291" y="87" width="250" height="74" fill="#fff" stroke="#586577" stroke-width="1"/>
+<text x="416" y="108" class="small" text-anchor="middle">UB</text>
+<rect x="301" y="119" width="113" height="33" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="357.5" y="141" class="small" text-anchor="middle">Data Cache</text>
+<rect x="423" y="119" width="108" height="33" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="477" y="141" class="small" text-anchor="middle">共享缓冲区</text>
+<rect x="291" y="182" width="250" height="35" fill="#fcbc72" stroke="#586577" stroke-width="1"/>
+<text x="416" y="206" class="small" text-anchor="middle">线程寄存器</text>
+<rect x="565" y="119" width="157" height="49" fill="#60d680" stroke="#586577" stroke-width="1"/>
+<text x="643.5" y="149" class="small" text-anchor="middle">SIMT计算单元</text>
+<path d="M238 134L283 134" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M283 134H290" fill="none" stroke="#586577" stroke-width="1.2"/>
+<path d="M477 161V174H461V179" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M357 161V179" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M549 199H644V176" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="275" y="263" width="465" height="192" fill="#fff" stroke="#586577" stroke-width="1"/>
+<text x="507.5" y="290" text-anchor="middle">Vector Core 1（AIV）</text>
+<rect x="291" y="307" width="250" height="74" fill="#fff" stroke="#586577" stroke-width="1"/>
+<text x="416" y="328" class="small" text-anchor="middle">UB</text>
+<rect x="301" y="339" width="113" height="33" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="357.5" y="361" class="small" text-anchor="middle">Data Cache</text>
+<rect x="423" y="339" width="108" height="33" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="477" y="361" class="small" text-anchor="middle">共享缓冲区</text>
+<rect x="291" y="402" width="250" height="35" fill="#fcbc72" stroke="#586577" stroke-width="1"/>
+<text x="416" y="426" class="small" text-anchor="middle">线程寄存器</text>
+<rect x="565" y="339" width="157" height="49" fill="#60d680" stroke="#586577" stroke-width="1"/>
+<text x="643.5" y="369" class="small" text-anchor="middle">SIMT计算单元</text>
+<path d="M238 354L283 354" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M283 354H290" fill="none" stroke="#586577" stroke-width="1.2"/>
+<path d="M477 381V394H461V399" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M357 381V399" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M549 419H644V396" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="380" y="489" class="small" text-anchor="middle">普通GM读经L2和Data Cache；共享数据由UB进入线程寄存器</text>
+</svg>

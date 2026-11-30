@@ -48,16 +48,17 @@ def copy_first(xs: cbd.TensorList, y: cbd.Tensor):
 def main():
     spec = cbd.TensorSpec((8,), cbd.dtypes.float16)
     list_spec = cbd.TensorListSpec(spec, length=2)
-    with cbd.compile(copy_first, list_spec, spec) as program:
-        xs = [
-            torch.arange(8, dtype=torch.float16, device="npu"),
-            torch.full((8,), 10, dtype=torch.float16, device="npu"),
-        ]
-        y = torch.zeros_like(xs[0])
-        program(xs, y)
-        torch.npu.synchronize()
-        torch.testing.assert_close(y.cpu(), xs[0].cpu())
-        print("output:", y.cpu().tolist())
+    program = cbd.compile(copy_first, list_spec, spec)
+    xs = [
+        torch.arange(8, dtype=torch.float16, device="npu"),
+        torch.full((8,), 10, dtype=torch.float16, device="npu"),
+    ]
+    y = torch.zeros_like(xs[0])
+    program(xs, y)
+    torch.npu.synchronize()
+    torch.testing.assert_close(y.cpu(), xs[0].cpu())
+    print("output:", y.cpu().tolist())
+    program.close()
 
 
 if __name__ == "__main__":

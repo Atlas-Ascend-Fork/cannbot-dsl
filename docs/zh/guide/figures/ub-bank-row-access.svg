@@ -1,0 +1,174 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="278" viewBox="0 0 760 278" role="img" aria-labelledby="title desc" data-diagram-style="asc-guide-v1">
+  <title id="title">同一矩阵中的两种读法</title>
+  <desc id="desc">每个方格为 32 字节。左侧高亮第一列，右侧高亮第一行。上方数字为 UB 基址为零时各列起点所在的 bank group。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#405770"/></marker>
+  </defs>
+  <style>
+    text {font: 16px Arial, 'Microsoft YaHei', sans-serif; fill: #223147}
+    .heading {font-size: 18px; font-weight: 600}
+    .label {font-size: 15px}
+    .wire {fill: none; stroke: #405770; stroke-width: 1.7; marker-end: url(#arrow)}
+  </style>
+  <rect width="760" height="278" fill="#fff"/>
+<text x="180" y="29" class="heading" text-anchor="middle">跨行取块</text>
+  <text x="180" y="54" class="label" text-anchor="middle">相邻起点相隔 256 字节</text>
+  <rect x="40" y="79" width="34" height="15" rx="2" fill="#a8c9ec" stroke="#a9b5bf"/>
+  <rect x="75" y="79" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="110" y="79" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="145" y="79" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="180" y="79" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="215" y="79" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="250" y="79" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="285" y="79" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="40" y="95" width="34" height="15" rx="2" fill="#a8c9ec" stroke="#a9b5bf"/>
+  <rect x="75" y="95" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="110" y="95" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="145" y="95" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="180" y="95" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="215" y="95" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="250" y="95" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="285" y="95" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="40" y="111" width="34" height="15" rx="2" fill="#a8c9ec" stroke="#a9b5bf"/>
+  <rect x="75" y="111" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="110" y="111" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="145" y="111" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="180" y="111" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="215" y="111" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="250" y="111" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="285" y="111" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="40" y="127" width="34" height="15" rx="2" fill="#a8c9ec" stroke="#a9b5bf"/>
+  <rect x="75" y="127" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="110" y="127" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="145" y="127" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="180" y="127" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="215" y="127" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="250" y="127" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="285" y="127" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="40" y="143" width="34" height="15" rx="2" fill="#a8c9ec" stroke="#a9b5bf"/>
+  <rect x="75" y="143" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="110" y="143" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="145" y="143" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="180" y="143" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="215" y="143" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="250" y="143" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="285" y="143" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="40" y="159" width="34" height="15" rx="2" fill="#a8c9ec" stroke="#a9b5bf"/>
+  <rect x="75" y="159" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="110" y="159" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="145" y="159" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="180" y="159" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="215" y="159" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="250" y="159" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="285" y="159" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="40" y="175" width="34" height="15" rx="2" fill="#a8c9ec" stroke="#a9b5bf"/>
+  <rect x="75" y="175" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="110" y="175" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="145" y="175" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="180" y="175" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="215" y="175" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="250" y="175" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="285" y="175" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="40" y="191" width="34" height="15" rx="2" fill="#a8c9ec" stroke="#a9b5bf"/>
+  <rect x="75" y="191" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="110" y="191" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="145" y="191" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="180" y="191" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="215" y="191" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="250" y="191" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="285" y="191" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <text x="57" y="73" class="label" text-anchor="middle">0</text>
+  <text x="92" y="73" class="label" text-anchor="middle">1</text>
+  <text x="127" y="73" class="label" text-anchor="middle">2</text>
+  <text x="162" y="73" class="label" text-anchor="middle">3</text>
+  <text x="197" y="73" class="label" text-anchor="middle">4</text>
+  <text x="232" y="73" class="label" text-anchor="middle">5</text>
+  <text x="267" y="73" class="label" text-anchor="middle">6</text>
+  <text x="302" y="73" class="label" text-anchor="middle">7</text>
+  <text x="180" y="232" class="label" text-anchor="middle">同一块列的 8 个块均落在组 0</text>
+  <text x="564" y="29" class="heading" text-anchor="middle">逐行取块</text>
+  <text x="564" y="54" class="label" text-anchor="middle">相邻起点相隔 32 字节</text>
+  <rect x="424" y="79" width="34" height="15" rx="2" fill="#b8dec9" stroke="#a9b5bf"/>
+  <rect x="459" y="79" width="34" height="15" rx="2" fill="#b8dec9" stroke="#a9b5bf"/>
+  <rect x="494" y="79" width="34" height="15" rx="2" fill="#b8dec9" stroke="#a9b5bf"/>
+  <rect x="529" y="79" width="34" height="15" rx="2" fill="#b8dec9" stroke="#a9b5bf"/>
+  <rect x="564" y="79" width="34" height="15" rx="2" fill="#b8dec9" stroke="#a9b5bf"/>
+  <rect x="599" y="79" width="34" height="15" rx="2" fill="#b8dec9" stroke="#a9b5bf"/>
+  <rect x="634" y="79" width="34" height="15" rx="2" fill="#b8dec9" stroke="#a9b5bf"/>
+  <rect x="669" y="79" width="34" height="15" rx="2" fill="#b8dec9" stroke="#a9b5bf"/>
+  <rect x="424" y="95" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="459" y="95" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="494" y="95" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="529" y="95" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="564" y="95" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="599" y="95" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="634" y="95" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="669" y="95" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="424" y="111" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="459" y="111" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="494" y="111" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="529" y="111" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="564" y="111" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="599" y="111" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="634" y="111" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="669" y="111" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="424" y="127" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="459" y="127" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="494" y="127" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="529" y="127" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="564" y="127" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="599" y="127" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="634" y="127" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="669" y="127" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="424" y="143" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="459" y="143" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="494" y="143" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="529" y="143" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="564" y="143" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="599" y="143" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="634" y="143" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="669" y="143" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="424" y="159" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="459" y="159" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="494" y="159" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="529" y="159" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="564" y="159" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="599" y="159" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="634" y="159" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="669" y="159" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="424" y="175" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="459" y="175" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="494" y="175" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="529" y="175" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="564" y="175" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="599" y="175" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="634" y="175" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="669" y="175" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="424" y="191" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="459" y="191" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="494" y="191" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="529" y="191" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="564" y="191" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="599" y="191" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="634" y="191" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <rect x="669" y="191" width="34" height="15" rx="2" fill="#f0f4f7" stroke="#a9b5bf"/>
+  <text x="441" y="73" class="label" text-anchor="middle">0</text>
+  <text x="476" y="73" class="label" text-anchor="middle">1</text>
+  <text x="511" y="73" class="label" text-anchor="middle">2</text>
+  <text x="546" y="73" class="label" text-anchor="middle">3</text>
+  <text x="581" y="73" class="label" text-anchor="middle">4</text>
+  <text x="616" y="73" class="label" text-anchor="middle">5</text>
+  <text x="651" y="73" class="label" text-anchor="middle">6</text>
+  <text x="686" y="73" class="label" text-anchor="middle">7</text>
+  <text x="564" y="232" class="label" text-anchor="middle">同一行的 8 个块分布到组 0～7</text>
+  <text x="380" y="263" class="label" text-anchor="middle">每格为 8 个 float32 元素（32 字节），上方数字为组号。</text>
+</svg>

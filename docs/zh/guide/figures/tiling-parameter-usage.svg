@@ -1,0 +1,27 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="198.18" viewBox="0 0 660 218" role="img" aria-labelledby="title desc">
+<title id="title">Tiling参数的使用</title><desc id="desc">Host侧生成的block_num用于启动规模，block_size用于核函数中的缓冲区和分块。本图示例为4个Block、每块128个元素。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:19px;fill:#1f2937;text-anchor:middle}.heading{font-size:21px;font-weight:400}.note{font-size:17px;fill:#4b5563}</style>
+<rect width="660" height="218" rx="8" fill="#ffffff"/>
+<rect x="18" y="40" width="212" height="144" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="124" y="72" class="heading">Tiling配置</text>
+<text x="124" y="111" class="">block_num = 4</text>
+<text x="124" y="148" class="">block_size = 128</text>
+<rect x="316" y="18" width="326" height="76" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="479" y="48" class="heading">Host函数</text>
+<text x="479" y="78" class="">启动4个Block</text>
+<rect x="316" y="124" width="326" height="76" rx="5" fill="#60d680" stroke="#586577"/>
+<text x="479" y="154" class="heading">核函数</text>
+<text x="479" y="184" class="">按128个元素声明缓冲区</text>
+<path d="M230 112H270V56H310" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M230 112H270V162H310" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+</svg>

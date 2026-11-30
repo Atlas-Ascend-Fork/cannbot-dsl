@@ -1,0 +1,43 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="608.00" viewBox="0 0 800 640" role="img" aria-labelledby="title desc">
+<title id="title">ND存储顺序</title><desc id="desc">按行存放32行32列矩阵，蓝色箭头表示元素接续顺序；虚线省略部分中间行，坐标从0开始。</desc>
+<defs><marker id="inner" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#315f8c"/></marker><marker id="outer" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#c77523"/></marker><marker id="copy" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:19px;fill:#1f2937;text-anchor:middle}.small{font-size:16px;fill:#4b5563}.coord{font-size:16px;fill:#315f8c}</style>
+<rect width="800" height="640" fill="#fff"/>
+<text x="400" y="29">ND：按行存放完整矩阵</text>
+<path d="M156 72L678 72" fill="none" stroke="#586577" stroke-width="1.7" marker-end="url(#copy)"/>
+<text x="416" y="57" class="small">列 Col</text>
+<path d="M94 104L94 516" fill="none" stroke="#586577" stroke-width="1.7" marker-end="url(#copy)"/>
+<text x="45" y="312" class="small">行 Row</text>
+<text x="180" y="97" class="small">0</text>
+<text x="320" y="97" class="small">15</text>
+<text x="500" y="97" class="small">16</text>
+<text x="640" y="97" class="small">31</text>
+<text x="76" y="145" class="small">0</text>
+<text x="76" y="245" class="small">15</text>
+<text x="76" y="385" class="small">16</text>
+<text x="76" y="485" class="small">31</text>
+<rect x="156" y="110" width="512" height="400" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M180 140L640 140" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" data-order="ND-row-0"/>
+<path d="M180 240L640 240" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" data-order="ND-row-15"/>
+<path d="M180 380L640 380" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" data-order="ND-row-16"/>
+<path d="M180 480L640 480" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" data-order="ND-row-31"/>
+<path d="M640 140L180 240" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M640 240L180 380" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M640 380L180 480" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<text x="180" y="128" class="coord">(0,0)</text>
+<text x="640" y="501" class="coord">(31,31)</text>
+<text x="400" y="546" class="small">每行32个元素；末元素之后接下一行的首元素</text>
+<path d="M72 581L112 581" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<text x="260" y="587" class="small">元素顺序；虚线省略中间行</text>
+</svg>

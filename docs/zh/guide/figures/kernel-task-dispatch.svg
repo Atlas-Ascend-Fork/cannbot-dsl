@@ -1,0 +1,63 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+
+Conceptual reference: Ascend C, Heterogeneous System, kernel_sched_2.png.
+https://asc.gitcode.com/guide/programming_guide/programming_model/heterogeneous_system.html
+Original SVG artwork for the CANNBot-DSL programming guide.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="462.33" viewBox="0 0 960 584" role="img" aria-labelledby="title desc">
+  <title id="title">核函数任务调度</title>
+  <desc id="desc">CPU上的Host进程通过运行时接口提交核函数任务。NPU上的任务调度器将任务分发到多个AI Core，各核执行核函数并处理分配的数据。本图示意任务调度关系，不表示数据传输路径或具体硬件核数。</desc>
+  <defs>
+    <marker id="dispatch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10Z" fill="#586577"/>
+    </marker>
+  </defs>
+  <rect width="960" height="584" fill="#ffffff"/>
+  <g font-family="Arial,Microsoft YaHei,sans-serif" fill="#1f2937">
+    <rect x="32" y="24" width="896" height="142" rx="12" fill="#ffffff" stroke="#586577" stroke-width="1.5"/>
+    <text x="56" y="57" font-size="22" font-weight="400">Host（CPU）</text>
+    <rect x="252" y="64" width="456" height="74" rx="8" fill="#ffffff" stroke="#586577" stroke-width="1.5"/>
+    <text x="480" y="94" text-anchor="middle" font-size="21" font-weight="400">Host进程</text>
+    <text x="480" y="121" text-anchor="middle" font-size="17">准备数据，启动核函数</text>
+
+    <rect x="32" y="262" width="896" height="298" rx="12" fill="#ffffff" stroke="#586577" stroke-width="1.5"/>
+    <text x="56" y="296" font-size="22" font-weight="400">Device（NPU）</text>
+    <rect x="240" y="286" width="480" height="58" rx="8" fill="#ffffff" stroke="#586577" stroke-width="1.5"/>
+    <text x="480" y="323" text-anchor="middle" font-size="21" font-weight="400">任务调度器</text>
+
+    <path d="M480 166V284" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#dispatch-arrow)"/>
+    <text x="504" y="207" font-size="18">通过运行时接口</text>
+    <text x="504" y="234" font-size="18">提交核函数任务</text>
+
+    <g fill="none" stroke="#586577" stroke-width="1.4">
+      <path d="M480 344V366H174V410" marker-end="url(#dispatch-arrow)"/>
+      <path d="M480 344V366H426V410" marker-end="url(#dispatch-arrow)"/>
+      <path d="M480 344V366H786V410" marker-end="url(#dispatch-arrow)"/>
+    </g>
+    <text x="610" y="396" text-anchor="middle" font-size="17">分发计算任务</text>
+
+    <rect x="64" y="412" width="220" height="112" rx="8" fill="#60d680" stroke="#586577" stroke-width="1.5"/>
+    <text x="174" y="447" text-anchor="middle" font-size="21" font-weight="400">AI Core 0</text>
+    <text x="174" y="477" text-anchor="middle" font-size="17">执行核函数</text>
+    <text x="174" y="503" text-anchor="middle" font-size="17">处理分配的数据</text>
+
+    <rect x="316" y="412" width="220" height="112" rx="8" fill="#60d680" stroke="#586577" stroke-width="1.5"/>
+    <text x="426" y="447" text-anchor="middle" font-size="21" font-weight="400">AI Core 1</text>
+    <text x="426" y="477" text-anchor="middle" font-size="17">执行核函数</text>
+    <text x="426" y="503" text-anchor="middle" font-size="17">处理分配的数据</text>
+
+    <text x="600" y="476" text-anchor="middle" font-size="28">…</text>
+
+    <rect x="676" y="412" width="220" height="112" rx="8" fill="#60d680" stroke="#586577" stroke-width="1.5"/>
+    <text x="786" y="447" text-anchor="middle" font-size="21" font-weight="400">AI Core N−1</text>
+    <text x="786" y="477" text-anchor="middle" font-size="17">执行核函数</text>
+    <text x="786" y="503" text-anchor="middle" font-size="17">处理分配的数据</text>
+  </g>
+</svg>

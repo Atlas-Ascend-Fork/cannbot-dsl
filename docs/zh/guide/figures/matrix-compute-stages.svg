@@ -1,0 +1,31 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="167.27" viewBox="0 0 660 184" role="img" aria-labelledby="title desc">
+<title id="title">矩阵计算的数据准备与结果搬出</title><desc id="desc">GM输入先搬入L1，再加载到L0A和L0B；Cube执行矩阵乘加，L0C结果搬回GM。</desc>
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:19px;fill:#1f2937;text-anchor:middle}.heading{font-size:21px;font-weight:400}.note{font-size:17px;fill:#4b5563}</style>
+<rect width="660" height="184" rx="8" fill="#ffffff"/>
+<rect x="8" y="42" width="149" height="105" rx="5" fill="#fcbc72" stroke="#586577"/>
+<text x="82.5" y="79" class="">数据搬入</text>
+<text x="82.5" y="119" class="note">GM → L1</text>
+<rect x="173" y="42" width="149" height="105" rx="5" fill="#fcbc72" stroke="#586577"/>
+<text x="247.5" y="79" class="">准备操作数</text>
+<text x="247.5" y="119" class="note">L1 → L0A/L0B</text>
+<rect x="338" y="42" width="149" height="105" rx="5" fill="#60d680" stroke="#586577"/>
+<text x="412.5" y="79" class="">矩阵计算</text>
+<text x="412.5" y="119" class="note">Cube → L0C</text>
+<rect x="503" y="42" width="149" height="105" rx="5" fill="#fcbc72" stroke="#586577"/>
+<text x="577.5" y="79" class="">结果搬出</text>
+<text x="577.5" y="119" class="note">L0C → GM</text>
+<path d="M157 94H167" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M322 94H332" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M487 94H497" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#a)"/>
+</svg>

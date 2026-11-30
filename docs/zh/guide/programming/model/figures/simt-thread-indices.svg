@@ -1,0 +1,26 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="230.4" viewBox="0 0 760 230.4" role="img" aria-labelledby="title desc" data-diagram-style="asc-guide-v1">
+<title id="title">两个线程块处理250个有效元素</title><desc id="desc">两个线程块处理250个有效元素</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#586577" /></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937}.small,.note{font-size:16px;fill:#4b5563}.head,.heading{font-size:20px;font-weight:400}.actor{font-size:18px;font-weight:400}</style>
+<rect width="760.00" height="230.40" fill="#fff" />
+<text x="185.78" y="32.64" text-anchor="middle" class="head">Block 0：128个线程</text>
+<rect x="25.33" y="58.56" width="320.89" height="52.80" rx="4" fill="#accfff" stroke="#586577" />
+<text x="185.78" y="92.16" text-anchor="middle" class="">全局下标 0～127</text>
+<text x="557.33" y="32.64" text-anchor="middle" class="head">Block 1：128个线程</text>
+<rect x="396.89" y="58.56" width="320.89" height="52.80" rx="4" fill="#accfff" stroke="#586577" />
+<text x="557.33" y="92.16" text-anchor="middle" class="">全局下标 128～255</text>
+<rect x="702.58" y="58.56" width="15.20" height="52.80" rx="4" fill="#e5e7eb" stroke="#586577" />
+<text x="185.78" y="150.72" text-anchor="middle" class="small">128个有效元素</text>
+<text x="557.33" y="150.72" text-anchor="middle" class="small">下标128～249：122个有效元素</text>
+<path d="M 710.18 111.36 V 177.60 H 671.33" fill="none" stroke="#586577" stroke-width="1.6" marker-end="url(#arrow)" />
+<text x="548.89" y="201.60" text-anchor="middle" class="small">下标250～255：不访问数据</text>
+</svg>

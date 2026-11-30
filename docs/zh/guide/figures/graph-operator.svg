@@ -1,0 +1,30 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 180" role="img" aria-labelledby="title desc" data-diagram-style="asc-guide-v1">
+  <title id="title">自定义算子的构图与设备执行</title>
+  <desc id="desc">构图时调用 register_fake 注册的函数推导输出规格。执行时由 NPU 实现调用加法核函数。</desc>
+  <defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+  <style>text{font:18px Arial,"Microsoft YaHei",sans-serif;fill:#1f2937;text-anchor:middle}</style>
+  <rect width="750" height="180" fill="white"/>
+  <g stroke="#586577" stroke-width="1.2" fill="none" marker-end="url(#arrow)">
+    <path d="M188 90 H215 V46 H251"/><path d="M215 90 V134 H251"/>
+    <path d="M463 46 H515"/><path d="M463 134 H515"/>
+  </g>
+  <g stroke="#586577">
+    <rect x="12" y="62" width="176" height="56" rx="3" fill="#edf3fb"/>
+    <rect x="255" y="18" width="208" height="56" rx="3" fill="#d9e9fa"/>
+    <rect x="255" y="106" width="208" height="56" rx="3" fill="#d8efdf"/>
+    <rect x="521" y="18" width="215" height="56" rx="3" fill="#edf3fb"/>
+    <rect x="521" y="106" width="215" height="56" rx="3" fill="#edf5f0"/>
+  </g>
+  <text x="100" y="96">guide_ops::add</text>
+  <text x="359" y="52">构图 · add_fake</text><text x="628" y="52">推导输出规格</text>
+  <text x="359" y="140">执行 · add_npu</text><text x="628" y="140">调用加法核函数</text>
+</svg>

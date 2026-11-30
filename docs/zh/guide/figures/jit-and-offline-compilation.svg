@@ -1,0 +1,26 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="138" viewBox="0 0 800 138" role="img" aria-labelledby="title desc">
+  <title id="title">直接调用 Host 入口</title>
+  <desc id="desc">以矢量加法为例，调用 Host 入口后，框架取得匹配的程序，再向 NPU 提交任务。</desc>
+  <defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+  <style>
+    text{font:16px Arial,"Microsoft YaHei",sans-serif;fill:#1f2937;text-anchor:middle}
+    .head{font-size:18px;font-weight:600}.sub{font-size:15px;fill:#41516a}
+    .host{fill:#eef5ff;stroke:#8298b5}.device{fill:#edf7f1;stroke:#86a995}
+    .flow{fill:none;stroke:#586577;stroke-width:1.4;marker-end:url(#arrow)}
+  </style>
+  <rect width="800" height="138" fill="#fff"/>
+  <g><rect class="host" x="10" y="30" width="228" height="84" rx="5"/><text class="head" x="124" y="63">调用 Host 入口</text><text x="124" y="91">run(src0, src1, dst)</text></g>
+  <path class="flow" d="M239 72h40"/>
+  <g><rect class="host" x="284" y="30" width="222" height="84" rx="5"/><text class="head" x="395" y="63">匹配可执行程序</text><text x="395" y="91">未命中时编译</text></g>
+  <path class="flow" d="M507 72h40"/>
+  <g><rect class="device" x="552" y="30" width="236" height="84" rx="5"/><text class="head" x="670" y="63">提交设备任务</text><text x="670" y="91">NPU 执行加法核函数</text></g>
+</svg>

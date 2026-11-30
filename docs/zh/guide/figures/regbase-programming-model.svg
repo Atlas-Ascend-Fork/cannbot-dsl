@@ -1,0 +1,36 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<!-- Technical reference: cann/pypto, revision 6727a6799dc9d6b03068c637d577994f856d6cd6, Regbase programming model -->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="270.22" viewBox="0 0 900 320" role="img" aria-labelledby="title desc">
+<title id="title">寄存器矢量计算的数据路径</title><desc id="desc">输入从GM搬到UB，通过vload进入矢量寄存器。计算中的中间结果在寄存器中继续使用，通过vstore写回UB，再搬回GM。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;fill:#1f2937;font-size:20px}.heading{font-size:23px;font-weight:400}.note{font-size:18px;fill:#4b5563}</style>
+<rect width="900" height="320" rx="12" fill="#ffffff"/>
+<rect x="40" y="30" width="210" height="70" rx="7" fill="#accfff" stroke="#586577"/>
+<text x="145" y="73" text-anchor="middle" class="heading">GM输入</text>
+<rect x="650" y="30" width="210" height="70" rx="7" fill="#accfff" stroke="#586577"/>
+<text x="755" y="73" text-anchor="middle" class="heading">GM输出</text>
+<rect x="40" y="170" width="210" height="90" rx="7" fill="#accfff" stroke="#586577"/>
+<text x="145" y="222" text-anchor="middle" class="heading">UB输入缓冲区</text>
+<rect x="650" y="170" width="210" height="90" rx="7" fill="#accfff" stroke="#586577"/>
+<text x="755" y="222" text-anchor="middle" class="heading">UB结果缓冲区</text>
+<rect x="325" y="145" width="250" height="140" rx="7" fill="#60d680" stroke="#586577"/>
+<text x="450" y="179" text-anchor="middle" class="heading">VF寄存器计算</text>
+<text x="450" y="216" text-anchor="middle" class="">计算 → 计算 → …</text>
+<text x="450" y="257" text-anchor="middle" class="note">中间结果保留在寄存器中</text>
+<path d="M145 100V164" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="207" y="141" text-anchor="middle" class="note">mem_copy</text>
+<path d="M755 170V106" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="815" y="141" text-anchor="middle" class="note">mem_copy</text>
+<path d="M250 215H319" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="285" y="199" text-anchor="middle" class="note">vload</text>
+<path d="M575 215H644" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="611" y="199" text-anchor="middle" class="note">vstore</text>
+</svg>

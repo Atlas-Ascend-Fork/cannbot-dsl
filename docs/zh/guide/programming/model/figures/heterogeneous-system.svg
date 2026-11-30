@@ -1,0 +1,28 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="287.11" viewBox="0 0 900 340" role="img" aria-labelledby="title desc">
+<title id="title">Host与Device组成的异构系统</title>
+<desc id="desc">Host CPU运行Host代码，启动Device侧的AI Core和AI CPU核函数。Host Memory与Device Memory通过数据拷贝交换输入和结果。箭头表示调度和数据关系，不表示物理硬件连线。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#586577"/></marker></defs>
+<rect width="900" height="340" rx="12" fill="#ffffff"/>
+<g font-family="Arial,Microsoft YaHei,sans-serif" fill="#1f2937" text-anchor="middle">
+<rect x="25" y="63" width="225" height="218" rx="10" fill="#accfff" stroke="#586577"/>
+<text x="137" y="99" font-size="23" font-weight="400">Host（CPU）</text><text x="137" y="144" font-size="20">Host代码</text><text x="137" y="176" font-size="16">内存管理与核函数调度</text><rect x="45" y="205" width="185" height="58" rx="8" fill="white" stroke="#586577"/><text x="137" y="241" font-size="18">Host Memory</text>
+<rect x="390" y="25" width="485" height="290" rx="10" fill="#ffffff" stroke="#586577"/>
+<text x="630" y="62" font-size="23" font-weight="400">Device（昇腾NPU）</text>
+<rect x="417" y="86" width="202" height="82" rx="8" fill="white" stroke="#586577"/><text x="518" y="119" font-size="20" font-weight="400">AI Core</text><text x="518" y="149" font-size="16">矢量、矩阵与标量计算</text>
+<rect x="646" y="86" width="202" height="82" rx="8" fill="white" stroke="#586577"/><text x="747" y="119" font-size="20" font-weight="400">AI CPU</text><text x="747" y="149" font-size="16">标量计算与控制逻辑</text>
+<rect x="417" y="227" width="431" height="63" rx="8" fill="white" stroke="#586577"/><text x="632" y="253" font-size="18">Device Memory</text><text x="632" y="278" font-size="16">GM：核函数输入、输出与工作空间</text>
+<path d="M251 173H387" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/><text x="320" y="154" font-size="16">启动核函数</text>
+<path d="M518 174V220" fill="none" stroke="#586577" stroke-width="1.4" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<path d="M747 174V220" fill="none" stroke="#586577" stroke-width="1.4" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="632" y="205" font-size="15">读取与写入数据</text>
+<path d="M233 245H335V258H410" fill="none" stroke="#586577" stroke-width="1.4" marker-start="url(#arrow)" marker-end="url(#arrow)"/><text x="330" y="286" font-size="16">数据拷贝</text>
+</g></svg>

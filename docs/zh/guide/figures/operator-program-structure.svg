@@ -1,0 +1,26 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="442" viewBox="0 0 900 442" role="img" aria-labelledby="title desc">
+<title id="title">算子调用与程序组成</title><desc id="desc">调用接口：检查shape和dtype，准备输出与工作空间，调用Host入口；Host函数：组织tiling配置与核函数启动；设备核函数：访问数据、搬运、计算并写入结果</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#55708f"/></marker></defs>
+<rect width="900" height="442" rx="10" fill="#f8fafc"/>
+<g font-family="Microsoft YaHei,Arial,sans-serif" fill="#24364b">
+<rect x="100" y="24" width="700" height="100" rx="8" fill="#eaf1fc" stroke="#b6c8e2"/>
+<text x="450.0" y="55" text-anchor="middle" font-size="19" font-weight="600" fill="#24364b">调用接口</text>
+<text x="450.0" y="85" text-anchor="middle" font-size="16" font-weight="400" fill="#24364b">检查shape和dtype，准备输出与工作空间，调用Host入口</text>
+<polyline points="450,127 450,151" fill="none" stroke="#55708f" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="100" y="158" width="700" height="100" rx="8" fill="#eaf1fc" stroke="#b6c8e2"/>
+<text x="450.0" y="189" text-anchor="middle" font-size="19" font-weight="600" fill="#24364b">Host函数</text>
+<text x="450.0" y="219" text-anchor="middle" font-size="16" font-weight="400" fill="#24364b">组织tiling配置与核函数启动</text>
+<polyline points="450,261 450,285" fill="none" stroke="#55708f" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="100" y="292" width="700" height="100" rx="8" fill="#e8f4f1" stroke="#a7cdc3"/>
+<text x="450.0" y="323" text-anchor="middle" font-size="19" font-weight="600" fill="#24364b">设备核函数</text>
+<text x="450.0" y="353" text-anchor="middle" font-size="16" font-weight="400" fill="#24364b">访问数据、搬运、计算并写入结果</text>
+</g></svg>

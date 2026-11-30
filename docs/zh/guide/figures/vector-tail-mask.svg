@@ -1,0 +1,25 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="158.18" viewBox="0 0 660 174" role="img" aria-labelledby="title desc">
+<title id="title">104个有效元素的矢量计算</title><desc id="desc">UB缓冲区容纳128个float32元素。offset为0时64个元素有效，offset为64时前40个元素有效。</desc>
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937;text-anchor:middle}.heading{font-size:18px;font-weight:400}.note{font-size:16px;fill:#4b5563}</style>
+<rect width="660" height="174" rx="8" fill="#ffffff"/>
+<text x="76" y="59" class="note">offset=0</text>
+<rect x="156" y="25" width="480" height="48" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="396" y="56" class="">64个有效元素</text>
+<text x="76" y="133" class="note">offset=64</text>
+<rect x="156" y="99" width="480" height="48" rx="5" fill="#accfff" stroke="#586577"/>
+<rect x="156" y="99" width="300" height="48" rx="5" fill="#60d680" stroke="#586577"/>
+<rect x="456" y="99" width="180" height="48" rx="5" fill="#f2f4f7" stroke="#586577"/>
+<text x="306" y="130" class="">40个有效元素</text>
+<text x="546" y="130" class="note">24个未选中</text>
+</svg>

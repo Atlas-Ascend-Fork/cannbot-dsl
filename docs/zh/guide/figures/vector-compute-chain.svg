@@ -1,0 +1,28 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="152.73" viewBox="0 0 660 168" role="img" aria-labelledby="title desc">
+<title id="title">寄存器中的计算链</title><desc id="desc">第一次乘法计算x乘gain，第二次将中间结果weighted乘以广播后的scale，最后写回UB。</desc>
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937;text-anchor:middle}.heading{font-size:18px;font-weight:400}.note{font-size:16px;fill:#4b5563}</style>
+<rect width="660" height="168" rx="8" fill="#ffffff"/>
+<rect x="18" y="48" width="180" height="100" rx="5" fill="#60d680" stroke="#586577"/>
+<text x="108" y="82" class="heading">第一次乘法</text>
+<text x="108" y="119" class="note">x × gain</text>
+<rect x="240" y="48" width="180" height="100" rx="5" fill="#60d680" stroke="#586577"/>
+<text x="330" y="82" class="heading">第二次乘法</text>
+<text x="330" y="119" class="note">weighted × scale</text>
+<rect x="462" y="48" width="180" height="100" rx="5" fill="#accfff" stroke="#586577"/>
+<text x="552" y="82" class="heading">写回UB</text>
+<text x="552" y="119" class="note">out</text>
+<text x="330" y="26" class="note">scale由广播加载得到</text>
+<path d="M198 98H234" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M420 98H456" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#a)"/>
+</svg>

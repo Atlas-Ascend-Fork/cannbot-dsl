@@ -2,7 +2,7 @@
 
 > 基于 CANNBot-DSL 的 Huawei Ascend NPU 复杂算子样例集合，配套完整的文档站与精度测试。
 
-[📖 概述](docs/zh/guide/overview.md) · [💻 软硬件配套](docs/zh/guide/hardware-model.md) · [⚡️ 快速上手](docs/zh/install/source-build.md) · [📦 算子列表](samples/) · [📚 文档导航](docs/zh/api/index.md) · [📂 目录结构](docs/zh/guide/repository.md) · [🔥 更新日志](CHANGELOG.md) · [📜 许可证](LICENSE)
+[📖 概述](docs/zh/guide/overview.md) · [💻 软硬件配套](docs/zh/guide/getting-started/environment.md) · [⚡️ 快速上手](docs/zh/install/source-build.md) · [📦 算子列表](samples/) · [📚 文档导航](docs/zh/api/index.md) · [📂 目录结构](docs/zh/guide/appendix/repository.md) · [🔥 更新日志](CHANGELOG.md) · [📜 许可证](LICENSE)
 
 
 ---
@@ -49,7 +49,7 @@ CANNBot 是 [CANN](https://hiascend.com/software/cann) 社区的 Infra 智能体
 
 ### 1. 安装 CANN
 
-版本要求见[软硬件配套说明](docs/zh/guide/hardware-model.md)。CANN 软件包为 Linux 版本，分 `x86_64` 与 `aarch64` 两种架构。请从 [CANN 安装部署](https://www.hiascend.com/zh/cann/download?versionId=813&ids=d806%2Ch0501%2Ch0601%2Ch0703&currentTab=0)页面选择 CANN 9.2.1 以及与目标产品、操作系统架构匹配的 Toolkit 和算子包。
+版本要求见[软硬件配套说明](docs/zh/guide/getting-started/environment.md)。CANN 软件包为 Linux 版本，分 `x86_64` 与 `aarch64` 两种架构。请从 [CANN 安装部署](https://www.hiascend.com/zh/cann/download?versionId=813&ids=d806%2Ch0501%2Ch0601%2Ch0703&currentTab=0)页面选择 CANN 9.2.1 以及与目标产品、操作系统架构匹配的 Toolkit 和算子包。
 
 `${install_path}` 为安装路径，默认 `/usr/local/Ascend`：
 
@@ -98,7 +98,7 @@ python3 -c 'import ops; print(ops.__file__)'
 ```
 
 CANN 安装在其他位置时，使用实际的 `set_env.sh` 路径。构建 DS41 分组时，将命令改为 `--group=ds41`，wheel 文件名中的 `_k3` 对应改为 `_ds41`。
-其他构建选项见 [Native 打包说明](packaging/README.md)，预编译配置覆盖与运行时验证见 [AOT 与 Native 算子包](docs/zh/guide/aot-packaging.md)。
+其他构建选项见 [Native 打包说明](packaging/README.md)，预编译配置覆盖与运行时验证见 [AOT 与 Native 算子包](docs/zh/guide/programming/compilation/aot-packaging.md)。
 
 
 ## 📦 算子列表
@@ -169,7 +169,7 @@ CANN 安装在其他位置时，使用实际的 `set_env.sh` 路径。构建 DS4
 
 ## 📂 目录结构
 
-关键目录如下，详细目录参见[仓库结构](docs/zh/guide/repository.md)。
+关键目录如下，详细目录参见[仓库结构](docs/zh/guide/appendix/repository.md)。
 
 ```bash
 cannbot-dsl/

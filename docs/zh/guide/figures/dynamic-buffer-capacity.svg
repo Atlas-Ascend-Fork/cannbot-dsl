@@ -1,0 +1,10 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="280" viewBox="0 0 760 280" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc"><title id="title">逻辑形状58乘128，物理容量64乘128</title><desc id="desc">逻辑形状58乘128，物理容量64乘128</desc><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs><style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;font-weight:400;fill:#1f2937}.small{font-size:16px;fill:#4b5563}</style><rect width="760" height="280" fill="white"/><rect x="210" y="30" width="340" height="195" rx="3" fill="white" stroke="#586577" stroke-width="1.1"/><rect x="211" y="31" width="338" height="175" fill="#accfff"/><path d="M210 207H550" stroke="#586577" stroke-dasharray="4 4"/><text x="380" y="106" text-anchor="middle">本次使用：58 × 128</text><text x="380" y="141" class="small" text-anchor="middle">float32</text><text x="380" y="249" class="small" text-anchor="middle">预留容量：64 × 128 × 4 = 32768字节</text><text x="155" y="125" class="small" text-anchor="middle">58行</text><text x="605" y="222" class="small" text-anchor="middle">其余6行</text></svg>

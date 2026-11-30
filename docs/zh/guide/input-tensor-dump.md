@@ -34,7 +34,7 @@ python your_program.py
 
 `CANNBOTDSL_AIC_ERROR_DEBUG` 另行控制编译行号和 Python 来源映射，不控制本功能或默认启用的异常监测。
 
-本功能使用`CANNBOTDSL_DUMP_DIR/inputs/`，属于普通调试输出，默认不写到`.dump/aic_error/`。异常输入另用`CANNBOTDSL_AIC_ERROR_DEBUG_DIR`，两者的创建时机和路径配置见[普通dump与异常诊断目录](ascendc-dump.md#普通dump与异常诊断目录)。
+本功能使用`CANNBOTDSL_DUMP_DIR/inputs/`，属于普通调试输出，默认不写到`.dump/aic_error/`。异常输入另用`CANNBOTDSL_AIC_ERROR_DEBUG_DIR`，两者的创建时机和路径配置见[普通dump与异常诊断目录](programming/debugging/ascendc-dump.md#查看本次输入与分块)。
 
 ## 保存范围与文件组织
 
@@ -98,7 +98,7 @@ for item in metadata["tensors"]:
 
 ## 执行路径与限制
 
-- 仅加载已有算子包也可保存输入；没有重新编译时不会补生成未保留的 AscendC 源码。源码归档和每次 kernel 提交前的 tiling 导出分别见[源码归档](ascendc-dump.md)与[Tiling 结果](tiling-dump.md)。
+- 仅加载已有算子包也可保存输入；没有重新编译时不会补生成未保留的 AscendC 源码。源码归档和每次 kernel 提交前的 tiling 导出分别见[源码归档](programming/debugging/ascendc-dump.md)与[Tiling 结果](tiling-dump.md)。
 - 每次调用包含设备到 CPU 的阻塞复制和磁盘写入，会增加 Host 耗时并影响异步流水。测量性能时关闭本功能。
 - NPU Graph capture 期间不执行 CPU 复制或同步，记录 `partial` 元数据和跳过原因。Graph replay 不重复执行 Python 侧快照逻辑；需要输入快照时，在 capture 之外保存。
 - 当前支持 `torch.Tensor`。其他 provider、格式查询或文件写入失败会记录原因并告警，保留算子原本的结果或异常。目录不可写时 metadata 也可能无法落盘，应查看 stderr。

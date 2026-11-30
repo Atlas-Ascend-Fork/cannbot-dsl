@@ -18,7 +18,7 @@ reshape(self, *shape) -> Tensor
 
 | 参数名 | <span style="white-space: nowrap">输入/输出</span> | 说明 |
 | --- | --- | --- |
-| `shape` | 输入 | <p>必填。新旧逻辑元素总数必须相同，变换后的逻辑形状可以是以下类型：</p> <ul> <li><code>多个 int 位置参数</code>：逐维提供静态正整数长度。</li> <li><code>tuple[int, ...]</code>：指定各维的静态正整数长度。</li> <li><code>list[int]</code>：与 tuple 形式含义相同。</li> <li><code>含运行时整数值的 tuple 或 list</code>：指定包含动态长度的目标形状，也可将各维长度分别作为位置参数传入。</li> </ul>  <p>最多允许一个维度设为 <code>-1</code>，根据元素总数推导该维长度。原形状及其他目标维度必须为静态正整数，且推导结果必须为正整数。</p>   |
+| `shape` | 输入 | <p>必填。新旧逻辑元素总数必须相同，变换后的逻辑形状可以是以下类型：</p> <ul> <li><code>多个 int 位置参数</code>：逐维提供静态非负整数长度。</li> <li><code>tuple[int, ...]</code>：指定各维的静态非负整数长度。</li> <li><code>list[int]</code>：与 tuple 形式含义相同。</li> <li><code>含运行时整数值的 tuple 或 list</code>：指定包含动态长度的目标形状，也可将各维长度分别作为位置参数传入。</li> </ul>  <p>最多允许一个维度设为 <code>-1</code>，根据元素总数推导该维长度。原形状须在编译时确定且各维长度非负，其他目标维度须为编译时确定的正整数；推导结果须为非负整数。</p>   |
 
 ## 返回值说明
 

@@ -1,0 +1,48 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="489" viewBox="0 0 760 489" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+<title id="title">实际序列长度与任务区间</title><desc id="desc">GM中的长度70和33按每任务32行得到3个与2个任务，AI CPU输出任务边界0、3、5，供AI Core分块计算。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;font-weight:400;fill:#1f2937}.small{font-size:16px;fill:#4b5563}</style>
+<rect width="760" height="489" fill="#fff"/>
+<rect x="20" y="49" width="200" height="88" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<rect x="280" y="49" width="200" height="88" fill="#60d680" stroke="#586577" stroke-width="1"/>
+<rect x="540" y="49" width="200" height="88" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="120" y="78" text-anchor="middle">GM实际长度</text>
+<text x="120" y="108" class="small" text-anchor="middle">actual_seq=[70, 33]</text>
+<text x="380" y="78" text-anchor="middle">AI CPU任务规划</text>
+<text x="380" y="108" class="small" text-anchor="middle">每个任务最多32行</text>
+<text x="640" y="78" text-anchor="middle">GM任务边界</text>
+<text x="640" y="108" class="small" text-anchor="middle">task_offsets=[0, 3, 5]</text>
+<path d="M228 93L268 93" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M488 93L528 93" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="380" y="182" text-anchor="middle">AI Core按任务区间处理数据</text>
+<text x="74" y="239" text-anchor="middle">序列0</text>
+<text x="74" y="266" class="small" text-anchor="middle">70行</text>
+<rect x="150" y="211" width="170" height="76" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="235" y="239" text-anchor="middle">任务0</text>
+<text x="235" y="266" class="small" text-anchor="middle">[0, 32)</text>
+<rect x="335" y="211" width="170" height="76" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="420" y="239" text-anchor="middle">任务1</text>
+<text x="420" y="266" class="small" text-anchor="middle">[32, 64)</text>
+<rect x="520" y="211" width="170" height="76" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="605" y="239" text-anchor="middle">任务2</text>
+<text x="605" y="266" class="small" text-anchor="middle">[64, 70)</text>
+<text x="74" y="339" text-anchor="middle">序列1</text>
+<text x="74" y="366" class="small" text-anchor="middle">33行</text>
+<rect x="150" y="311" width="170" height="76" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="235" y="339" text-anchor="middle">任务3</text>
+<text x="235" y="366" class="small" text-anchor="middle">[0, 32)</text>
+<rect x="335" y="311" width="170" height="76" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="420" y="339" text-anchor="middle">任务4</text>
+<text x="420" y="366" class="small" text-anchor="middle">[32, 33)</text>
+<text x="380" y="432" class="small" text-anchor="middle">序列0的任务区间为[0, 3)，序列1为[3, 5)</text>
+<text x="380" y="462" class="small" text-anchor="middle">行范围在各序列内部从0开始，右端不包含在范围内</text>
+</svg>

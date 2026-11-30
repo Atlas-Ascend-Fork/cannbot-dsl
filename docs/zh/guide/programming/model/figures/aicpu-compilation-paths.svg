@@ -1,0 +1,42 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="345.6" viewBox="0 0 760 345.6" role="img" aria-labelledby="title desc" data-diagram-style="asc-guide-v1">
+<title id="title">AI CPU核函数的Host参考验证、Host入口调用与独立启动路径</title><desc id="desc">AI CPU核函数的Host参考验证、Host入口调用与独立启动路径</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#586577" /></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937}.small,.note{font-size:16px;fill:#4b5563}.head,.heading{font-size:20px;font-weight:400}.actor{font-size:18px;font-weight:400}</style>
+<rect width="760.00" height="345.60" fill="#fff" />
+<rect x="16.89" y="127.68" width="152.00" height="86.40" rx="4" fill="#fff" stroke="#586577" />
+<text x="92.89" y="160.32" text-anchor="middle" class="small">@aicpu_kernel</text>
+<text x="92.89" y="193.92" text-anchor="middle" class="head">核函数定义</text>
+<path d="M 168.89 170.88 H 202.67 V 62.40 H 240.67" fill="none" stroke="#586577" stroke-width="1.6" marker-end="url(#arrow)" />
+<rect x="249.11" y="19.20" width="240.67" height="86.40" rx="4" fill="#fff" stroke="#586577" />
+<text x="369.02" y="50.88" text-anchor="middle" class="">run_host</text>
+<text x="369.02" y="83.52" text-anchor="middle" class="small">Host参考执行</text>
+<path d="M 489.78 62.40 H 553.11" fill="none" stroke="#586577" stroke-width="1.6" marker-end="url(#arrow)" />
+<rect x="561.56" y="19.20" width="177.33" height="86.40" rx="4" fill="#accfff" stroke="#586577" />
+<text x="650.22" y="50.88" text-anchor="middle" class="">Host上的结果</text>
+<text x="650.22" y="83.52" text-anchor="middle" class="small">检查计算逻辑</text>
+<path d="M 168.89 170.88 H 202.67 V 172.80 H 240.67" fill="none" stroke="#586577" stroke-width="1.6" marker-end="url(#arrow)" />
+<rect x="249.11" y="129.60" width="240.67" height="86.40" rx="4" fill="#60d680" stroke="#586577" />
+<text x="369.02" y="161.28" text-anchor="middle" class="">@host入口调用</text>
+<text x="369.02" y="193.92" text-anchor="middle" class="small">框架编译并提交</text>
+<path d="M 489.78 172.80 H 553.11" fill="none" stroke="#586577" stroke-width="1.6" marker-end="url(#arrow)" />
+<rect x="561.56" y="129.60" width="177.33" height="86.40" rx="4" fill="#accfff" stroke="#586577" />
+<text x="650.22" y="161.28" text-anchor="middle" class="">NPU上的结果</text>
+<text x="650.22" y="193.92" text-anchor="middle" class="small">设备编译与执行</text>
+<path d="M 168.89 170.88 H 202.67 V 283.20 H 240.67" fill="none" stroke="#586577" stroke-width="1.6" marker-end="url(#arrow)" />
+<rect x="249.11" y="240.00" width="240.67" height="86.40" rx="4" fill="#60d680" stroke="#586577" />
+<text x="369.02" y="271.68" text-anchor="middle" class="">独立编译 + launch</text>
+<text x="369.02" y="304.32" text-anchor="middle" class="small">调用方传入执行流</text>
+<path d="M 489.78 283.20 H 553.11" fill="none" stroke="#586577" stroke-width="1.6" marker-end="url(#arrow)" />
+<rect x="561.56" y="240.00" width="177.33" height="86.40" rx="4" fill="#accfff" stroke="#586577" />
+<text x="650.22" y="271.68" text-anchor="middle" class="">NPU上的结果</text>
+<text x="650.22" y="304.32" text-anchor="middle" class="small">设备编译与执行</text>
+</svg>

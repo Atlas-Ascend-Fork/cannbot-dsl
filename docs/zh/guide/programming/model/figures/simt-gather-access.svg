@@ -1,0 +1,63 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="456" viewBox="0 0 760 456" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+<title id="title">Gather的输入索引与线程分工</title><desc id="desc">输入x为10、20、30、40、50，indices为4、1、1、0，四个线程分别得到50、20、20、10。箭头连接被索引的输入与相应线程。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;font-weight:400;fill:#1f2937}.small{font-size:16px;fill:#4b5563}</style>
+<rect width="760" height="456" fill="#fff"/>
+<text x="380" y="29" text-anchor="middle">Gather：y[i] = x[indices[i]]</text>
+<text x="65" y="102" text-anchor="middle">x</text>
+<rect x="150" y="72" width="90" height="48" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="195" y="102" text-anchor="middle">10</text>
+<text x="195" y="59" class="small" text-anchor="middle">0</text>
+<rect x="260" y="72" width="90" height="48" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="305" y="102" text-anchor="middle">20</text>
+<text x="305" y="59" class="small" text-anchor="middle">1</text>
+<rect x="370" y="72" width="90" height="48" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="415" y="102" text-anchor="middle">30</text>
+<text x="415" y="59" class="small" text-anchor="middle">2</text>
+<rect x="480" y="72" width="90" height="48" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="525" y="102" text-anchor="middle">40</text>
+<text x="525" y="59" class="small" text-anchor="middle">3</text>
+<rect x="590" y="72" width="90" height="48" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="635" y="102" text-anchor="middle">50</text>
+<text x="635" y="59" class="small" text-anchor="middle">4</text>
+<text x="65" y="245" text-anchor="middle">indices</text>
+<rect x="150" y="215" width="100" height="48" fill="#fcbc72" stroke="#586577" stroke-width="1"/>
+<text x="200" y="245" text-anchor="middle">4</text>
+<rect x="290" y="215" width="100" height="48" fill="#fcbc72" stroke="#586577" stroke-width="1"/>
+<text x="340" y="245" text-anchor="middle">1</text>
+<rect x="430" y="215" width="100" height="48" fill="#fcbc72" stroke="#586577" stroke-width="1"/>
+<text x="480" y="245" text-anchor="middle">1</text>
+<rect x="570" y="215" width="100" height="48" fill="#fcbc72" stroke="#586577" stroke-width="1"/>
+<text x="620" y="245" text-anchor="middle">0</text>
+<path d="M635 126V143H200V205" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M305 126V156H340V205" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M305 126V169H480V205" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M195 126V182H620V205" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="65" y="335" text-anchor="middle">y</text>
+<path d="M200 271L200 296" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="150" y="305" width="100" height="48" fill="#60d680" stroke="#586577" stroke-width="1"/>
+<text x="200" y="335" text-anchor="middle">50</text>
+<text x="200" y="383" class="small" text-anchor="middle">线程0</text>
+<path d="M340 271L340 296" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="290" y="305" width="100" height="48" fill="#60d680" stroke="#586577" stroke-width="1"/>
+<text x="340" y="335" text-anchor="middle">20</text>
+<text x="340" y="383" class="small" text-anchor="middle">线程1</text>
+<path d="M480 271L480 296" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="430" y="305" width="100" height="48" fill="#60d680" stroke="#586577" stroke-width="1"/>
+<text x="480" y="335" text-anchor="middle">20</text>
+<text x="480" y="383" class="small" text-anchor="middle">线程2</text>
+<path d="M620 271L620 296" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="570" y="305" width="100" height="48" fill="#60d680" stroke="#586577" stroke-width="1"/>
+<text x="620" y="335" text-anchor="middle">10</text>
+<text x="620" y="383" class="small" text-anchor="middle">线程3</text>
+<text x="380" y="431" class="small" text-anchor="middle">线程1、2读取同一个输入，各自写入不同输出位置</text>
+</svg>

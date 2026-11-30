@@ -1,0 +1,39 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="480" viewBox="0 0 760 480" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+<title id="title">只处理M方向的尾块</title><desc id="desc">GM输入A为18行32列，B为32行48列，输出C为18行48列。按16行分块时，最后2行A与完整B相乘，得到2行48列结果，仅写回输出最后2行。</desc>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;font-weight:400;fill:#1f2937;text-anchor:middle}.small{font-size:16px;fill:#4b5563}</style><rect width="760" height="480" fill="#fff"/>
+<text x="120" y="33">GM输入A：18×32</text>
+<rect x="35" y="79" width="170" height="180" fill="#e5f1fb" stroke="#586577" stroke-width="1"/>
+<rect x="35" y="239" width="170" height="20" fill="#fcbc72" stroke="#586577" stroke-width="1"/>
+<text x="120" y="157">前16行</text>
+<text x="120" y="296" class="small">src：最后2行</text>
+<text x="380" y="33">GM输入B：32×48</text>
+<rect x="295" y="79" width="170" height="180" fill="#e5f1fb" stroke="#586577" stroke-width="1"/>
+<text x="380" y="158">完整B参与计算</text>
+<text x="380" y="296" class="small">32行48列</text>
+<text x="645" y="33">GM输出C：18×48</text>
+<rect x="545" y="79" width="200" height="180" fill="#e5f1fb" stroke="#586577" stroke-width="1"/>
+<rect x="545" y="239" width="200" height="20" fill="#fcbc72" stroke="#586577" stroke-width="1"/>
+<text x="645" y="157">前16行</text>
+<text x="645" y="296" class="small">dst：最后2行</text>
+<text x="250" y="174">×</text>
+<text x="505" y="174">=</text>
+<text x="380" y="340">本次参与计算的逻辑形状</text>
+<rect x="35" y="360" width="170" height="50" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="120" y="392">2×32</text>
+<rect x="295" y="360" width="170" height="50" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="380" y="392">32×48</text>
+<rect x="545" y="360" width="200" height="50" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="645" y="392">2×48</text>
+<text x="250" y="392">×</text>
+<text x="505" y="392">=</text>
+<text x="380" y="453" class="small">缓冲区按16行准备，本次只计算并写回最后2行</text>
+</svg>

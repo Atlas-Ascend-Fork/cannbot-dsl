@@ -18,7 +18,7 @@ CANNBot-DSL从Ascend 950PR&950DT系列产品开始支持，为提升维护效率
 
 介绍接口使用场景和接口功能，通常控制在一至三句话。数学接口应使用公式明确说明覆盖、累加、广播或转置等行为，不写编译流程和内部调用关系，且变量名须与函数原型中的变量名一致。
 
-昇腾领域的术语请参考[昇腾术语表](https://www.hiascend.com/document/detail/zh/Glossary/gls/gls_0001.html)，引入领域新概念时，需给出必要的解释，并登记在[CANNBot-DSL术语表](../guide/glossary.md)中。
+昇腾领域的术语请参考[昇腾术语表](https://www.hiascend.com/document/detail/zh/Glossary/gls/gls_0001.html)，引入领域新概念时，需给出必要的解释，并登记在[CANNBot-DSL术语表](../guide/appendix/glossary.md)中。
 
 示例：
 

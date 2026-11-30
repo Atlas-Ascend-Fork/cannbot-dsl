@@ -1,0 +1,31 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="190" viewBox="0 0 760 190" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+<title id="title">通过UB组织搬运、SIMD计算和SIMT计算</title><desc id="desc">通过UB组织搬运、SIMD计算和SIMT计算</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937}.small,.note{font-size:16px;fill:#4b5563}.head,.heading{font-size:20px;font-weight:400}.actor{font-size:18px;font-weight:400}</style>
+<rect width="760" height="190" fill="#fff"/>
+<rect x="15" y="42" width="160" height="90" rx="4" fill="#fcbc72" stroke="#586577" stroke-width="1.2"/>
+<text x="95" y="76" class="" text-anchor="middle">搬入输入</text>
+<text x="95" y="110" class="small" text-anchor="middle">GM → UB</text>
+<path d="M175 86H198" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="205" y="42" width="160" height="90" rx="4" fill="#60d680" stroke="#586577" stroke-width="1.2"/>
+<text x="285" y="76" class="" text-anchor="middle">SIMD计算</text>
+<text x="285" y="110" class="small" text-anchor="middle">产生UB中间结果</text>
+<path d="M365 86H388" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="395" y="42" width="160" height="90" rx="4" fill="#60d680" stroke="#586577" stroke-width="1.2"/>
+<text x="475" y="76" class="" text-anchor="middle">SIMT计算</text>
+<text x="475" y="110" class="small" text-anchor="middle">按线程访问UB</text>
+<path d="M555 86H578" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="585" y="42" width="160" height="90" rx="4" fill="#fcbc72" stroke="#586577" stroke-width="1.2"/>
+<text x="665" y="76" class="" text-anchor="middle">搬出结果</text>
+<text x="665" y="110" class="small" text-anchor="middle">UB → GM</text>
+<text x="380" y="175" class="small" text-anchor="middle">实际数据访问的Tensor用于表达各阶段之间的缓冲区依赖</text>
+</svg>

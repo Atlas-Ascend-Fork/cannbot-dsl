@@ -1,0 +1,51 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="372.08" viewBox="0 0 960 470" role="img" aria-labelledby="title desc">
+<title id="title">Tensor、Buffer与RingBuffer的关系</title>
+<desc id="desc">Buffer分配一块片上缓冲区并直接返回Tensor。RingBuffer管理多块缓冲区，通过next_write或next_read返回选中缓冲区对应的Tensor。搬运和计算通过Tensor访问存储。</desc>
+<defs><marker id="blue-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#586577"/></marker><marker id="teal-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#586577"/></marker></defs>
+<rect width="960" height="470" rx="10" fill="#ffffff"/>
+<g font-family="Arial,Microsoft YaHei,sans-serif" fill="#1f2937">
+<text x="150" y="42" font-size="22" font-weight="400" text-anchor="middle" fill="#1f2937">分配与管理</text>
+<text x="484" y="42" font-size="22" font-weight="400" text-anchor="middle" fill="#1f2937">用于搬运与计算</text>
+<text x="818" y="42" font-size="22" font-weight="400" text-anchor="middle" fill="#1f2937">片上存储</text>
+<rect x="28" y="90" width="248" height="112" rx="8" fill="#accfff" stroke="#586577" stroke-width="1.5"/>
+<text x="152" y="126" font-size="26" font-weight="400" text-anchor="middle" fill="#1f2937">Buffer</text>
+<text x="152" y="163" font-size="20" font-weight="400" text-anchor="middle" fill="#1f2937">分配一块缓冲区</text>
+<rect x="366" y="90" width="236" height="112" rx="8" fill="#ffffff" stroke="#586577" stroke-width="1.5"/>
+<text x="484" y="128" font-size="25" font-weight="400" text-anchor="middle" fill="#1f2937">Tensor</text>
+<text x="484" y="165" font-size="20" font-weight="400" text-anchor="middle" fill="#1f2937">x_ub</text>
+<path d="M286 146H354" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#blue-arrow)"/>
+<text x="320" y="125" font-size="18" font-weight="400" text-anchor="middle" fill="#586577">返回</text>
+<rect x="716" y="90" width="216" height="112" rx="8" fill="#60d680" stroke="#586577" stroke-width="1.5"/>
+<text x="824" y="128" font-size="23" font-weight="400" text-anchor="middle" fill="#1f2937">缓冲区</text>
+<text x="824" y="165" font-size="20" font-weight="400" text-anchor="middle" fill="#1f2937">128个元素</text>
+<path d="M614 146H704" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#teal-arrow)"/>
+<text x="659" y="125" font-size="18" font-weight="400" text-anchor="middle" fill="#586577">访问</text>
+<rect x="28" y="276" width="248" height="142" rx="8" fill="#accfff" stroke="#586577" stroke-width="1.5"/>
+<text x="152" y="314" font-size="25" font-weight="400" text-anchor="middle" fill="#1f2937">RingBuffer</text>
+<text x="152" y="348" font-size="20" font-weight="400" text-anchor="middle" fill="#1f2937">depth = 2</text>
+<text x="152" y="386" font-size="20" font-weight="400" text-anchor="middle" fill="#1f2937">管理两块缓冲区</text>
+<rect x="366" y="292" width="236" height="112" rx="8" fill="#ffffff" stroke="#586577" stroke-width="1.5"/>
+<text x="484" y="330" font-size="25" font-weight="400" text-anchor="middle" fill="#1f2937">Tensor</text>
+<text x="484" y="367" font-size="20" font-weight="400" text-anchor="middle" fill="#1f2937">write / read</text>
+<path d="M286 348H354" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#blue-arrow)"/>
+<text x="320" y="312" font-size="18" font-weight="400" text-anchor="middle" fill="#586577">选取后</text>
+<text x="320" y="334" font-size="18" font-weight="400" text-anchor="middle" fill="#586577">返回</text>
+<rect x="716" y="278" width="216" height="62" rx="8" fill="#60d680" stroke="#586577" stroke-width="1.4"/>
+<text x="824" y="316" font-size="21" font-weight="400" text-anchor="middle" fill="#1f2937">第一块缓冲区</text>
+<rect x="716" y="362" width="216" height="62" rx="8" fill="#ffffff" stroke="#586577" stroke-width="1.5"/>
+<text x="824" y="400" font-size="21" font-weight="400" text-anchor="middle" fill="#1f2937">第二块缓冲区</text>
+<path d="M614 348H664V309H704" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#teal-arrow)"/>
+<text x="656" y="286" font-size="18" font-weight="400" text-anchor="middle" fill="#586577">访问</text>
+<text x="660" y="448" font-size="18" font-weight="400" text-anchor="middle" fill="#1f2937">下方示意本次选中第一块缓冲区</text>
+</g>
+</svg>

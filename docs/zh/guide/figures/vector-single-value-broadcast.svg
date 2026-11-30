@@ -1,0 +1,11 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="159.38" viewBox="0 0 640 170" role="img" aria-labelledby="title"><title id="title">单元素广播</title><style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937;text-anchor:middle}.label{font-size:18px;font-weight:400}.note{font-size:16px;fill:#4b5563}</style><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs><text x="88" y="32" class="label">UB中的系数</text><rect x="42" y="62" width="92" height="50" rx="6" fill="#accfff" stroke="#586577"/><text x="88" y="94">3</text><path d="M140 87H212" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/><text x="421" y="32" class="label">寄存器中的64个元素</text><rect x="224" y="62" width="94" height="50" rx="5" fill="#60d680" stroke="#586577"/><text x="271" y="94">3</text><rect x="322" y="62" width="94" height="50" rx="5" fill="#60d680" stroke="#586577"/><text x="369" y="94">3</text><rect x="420" y="62" width="94" height="50" rx="5" fill="#60d680" stroke="#586577"/><text x="467" y="94">⋯</text><rect x="518" y="62" width="94" height="50" rx="5" fill="#60d680" stroke="#586577"/><text x="565" y="94">3</text><text x="330" y="151" class="note">只读取一个系数，各元素位置使用相同的值</text></svg>

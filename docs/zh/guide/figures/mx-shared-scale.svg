@@ -1,0 +1,33 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="190" viewBox="0 0 760 190" role="img" aria-labelledby="title desc" data-diagram-style="asc-guide-v1">
+  <title id="title">MX 数据块</title>
+  <desc id="desc">低精度元素按组共享缩放因子。</desc>
+  <style>
+    text { font: 18px Arial, "Microsoft YaHei", sans-serif; fill: #1f2937; }
+    .label { font-size: 16px; fill: #4b5563; }
+    .grid { stroke: #586577; stroke-width: 1; fill: none; }
+  </style>
+  <rect width="760" height="190" fill="#fff"/>
+  <text x="36" y="34">一组 32 个低精度元素</text>
+  <rect x="36" y="53" width="414" height="48" fill="#deecfa" stroke="#586577"/>
+  <path class="grid" d="M118 53v48 M200 53v48 M368 53v48"/>
+  <g text-anchor="middle">
+    <text x="77" y="84">2</text><text x="159" y="84">4</text>
+    <text x="284" y="84">···</text><text x="409" y="84">6</text>
+    <text class="label" x="77" y="125">元素 0</text><text class="label" x="159" y="125">元素 1</text>
+    <text class="label" x="409" y="125">元素 31</text>
+  </g>
+  <path class="grid" d="M450 77h50"/>
+  <rect x="500" y="53" width="224" height="48" rx="3" fill="#d6eddf" stroke="#586577"/>
+  <text x="612" y="84" text-anchor="middle">共享缩放因子 0.5</text>
+  <text x="36" y="166">元素 0 表示 2 × 0.5 = 1</text>
+  <text x="404" y="166">元素 1 表示 4 × 0.5 = 2</text>
+</svg>

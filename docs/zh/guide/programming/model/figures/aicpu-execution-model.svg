@@ -1,0 +1,39 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="380" viewBox="0 0 760 380" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+<title id="title">AI CPU与AI Core位于Device侧，共享设备存储</title><desc id="desc">AI CPU与AI Core位于Device侧，共享设备存储</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937}.small,.note{font-size:16px;fill:#4b5563}.head,.heading{font-size:20px;font-weight:400}.actor{font-size:18px;font-weight:400}</style>
+<rect width="760" height="380" fill="#fff"/>
+<rect x="15" y="65" width="160" height="242" rx="4" fill="#fff" stroke="#586577" stroke-width="1.2"/>
+<text x="95" y="103" class="head" text-anchor="middle">Host</text>
+<rect x="33" y="129" width="124" height="60" rx="4" fill="#60d680" stroke="#586577" stroke-width="1.2"/>
+<text x="95" y="167" class="" text-anchor="middle">CPU</text>
+<rect x="33" y="224" width="124" height="60" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.2"/>
+<text x="95" y="260" class="small" text-anchor="middle">Host Memory</text>
+<rect x="263" y="20" width="480" height="340" rx="4" fill="#fff" stroke="#586577" stroke-width="1.2"/>
+<text x="503" y="53" class="head" text-anchor="middle">Device（AI处理器）</text>
+<rect x="286" y="81" width="180" height="75" rx="4" fill="#60d680" stroke="#586577" stroke-width="1.2"/>
+<text x="376" y="112" class="head" text-anchor="middle">AI CPU</text>
+<text x="376" y="141" class="small" text-anchor="middle">标量与控制处理</text>
+<rect x="511" y="81" width="207" height="75" rx="4" fill="#60d680" stroke="#586577" stroke-width="1.2"/>
+<text x="614" y="112" class="head" text-anchor="middle">AI Core</text>
+<text x="614" y="141" class="small" text-anchor="middle">矩阵、矢量等计算</text>
+<rect x="286" y="209" width="432" height="48" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.2"/>
+<text x="502" y="239" class="" text-anchor="middle">L2 Cache</text>
+<rect x="286" y="290" width="432" height="48" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.2"/>
+<text x="502" y="320" class="" text-anchor="middle">GM（Global Memory）</text>
+<path d="M376 156V202" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<path d="M614 156V202" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<path d="M502 257V283" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<path d="M175 186H256" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<text x="218" y="164" class="small" text-anchor="middle">PCIe</text>
+<text x="380" y="377" class="small" text-anchor="middle">Host提交设备任务；AI CPU和AI Core访问Device侧存储</text>
+</svg>

@@ -1,0 +1,47 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="442" viewBox="0 0 760 442" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+<title id="title">M、N方向的输出任务划分</title><desc id="desc">64行96列输出按16行48列划分为八块，四个Block跨步处理。输出块3位于第1个行块和第1个列块。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;font-weight:400;fill:#1f2937}.small{font-size:16px;fill:#4b5563}</style>
+<rect width="760" height="442" fill="#fff"/>
+<text x="380" y="28" text-anchor="middle">GM输出C：64行96列</text>
+<text x="380" y="58" class="small" text-anchor="middle">每个输出块：16行48列</text>
+<rect x="155" y="96" width="235" height="60" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="272.5" y="133" text-anchor="middle">输出块0 · Block0</text>
+<rect x="390" y="96" width="235" height="60" fill="#bde4cb" stroke="#586577" stroke-width="1"/>
+<text x="507.5" y="133" text-anchor="middle">输出块1 · Block1</text>
+<rect x="155" y="156" width="235" height="60" fill="#fcbc72" stroke="#586577" stroke-width="1"/>
+<text x="272.5" y="193" text-anchor="middle">输出块2 · Block2</text>
+<rect x="390" y="156" width="235" height="60" fill="#dedaf2" stroke="#586577" stroke-width="1"/>
+<text x="507.5" y="193" text-anchor="middle">输出块3 · Block3</text>
+<rect x="155" y="216" width="235" height="60" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="272.5" y="253" text-anchor="middle">输出块4 · Block0</text>
+<rect x="390" y="216" width="235" height="60" fill="#bde4cb" stroke="#586577" stroke-width="1"/>
+<text x="507.5" y="253" text-anchor="middle">输出块5 · Block1</text>
+<rect x="155" y="276" width="235" height="60" fill="#fcbc72" stroke="#586577" stroke-width="1"/>
+<text x="272.5" y="313" text-anchor="middle">输出块6 · Block2</text>
+<rect x="390" y="276" width="235" height="60" fill="#dedaf2" stroke="#586577" stroke-width="1"/>
+<text x="507.5" y="313" text-anchor="middle">输出块7 · Block3</text>
+<text x="125" y="102" class="small" text-anchor="middle">0</text>
+<text x="125" y="162" class="small" text-anchor="middle">16</text>
+<text x="125" y="222" class="small" text-anchor="middle">32</text>
+<text x="125" y="282" class="small" text-anchor="middle">48</text>
+<text x="125" y="342" class="small" text-anchor="middle">64</text>
+<text x="155" y="82" class="small" text-anchor="middle">0</text>
+<text x="390" y="82" class="small" text-anchor="middle">48</text>
+<text x="625" y="82" class="small" text-anchor="middle">96</text>
+<text x="80" y="216" text-anchor="middle">M</text>
+<text x="686" y="216" text-anchor="middle">N</text>
+<path d="M80 235L80 326" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M650 240L704 240" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="380" y="383" class="small" text-anchor="middle">输出块3：第16～31行、第48～95列</text>
+<text x="380" y="416" class="small" text-anchor="middle">每个Block处理2个输出块，每块均计算完整K维</text>
+</svg>

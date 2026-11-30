@@ -210,7 +210,7 @@ def mixed(x: cbd.Tensor, out: cbd.Tensor, reference: cbd.Tensor):
 
 ## 测量与结果解释
 
-保持 shape、设备、预热次数和采集方式一致，按[性能测量规范](../../guide/performance.md#测量规范)分别采集正常和消融变体。
+保持 shape、设备、预热次数和采集方式一致，按[预热与采样](../../guide/programming/debugging/performance-measurement.md#预热与采样)分别采集正常和消融变体。
 
 - 合法选择项命中数为零时，先确认 kernel 是否使用该流水；不要只根据名称认定消融生效。
 - 消融会改变流水重叠、争用、M/FIXPIPE 握手及后端优化，前后时间差不能直接作为某条流水的独立耗时。

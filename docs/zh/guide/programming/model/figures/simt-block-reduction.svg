@@ -1,0 +1,53 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="566" viewBox="0 0 760 566" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc">
+<title id="title">多个Warp通过UB合并结果</title><desc id="desc">四个Warp各求和得到32，Lane 0将部分和写入UB。所有128线程到达屏障后，第一个Warp读取四个部分和，其余Lane输入0，再归约为128。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;font-weight:400;fill:#1f2937}.small{font-size:16px;fill:#4b5563}</style>
+<rect width="760" height="566" fill="#fff"/>
+<text x="380" y="28" text-anchor="middle">128个线程，4个Warp，输入元素均为1</text>
+<rect x="25" y="68" width="155" height="65" fill="#60d680" stroke="#586577" stroke-width="1"/>
+<text x="102.5" y="96" text-anchor="middle">Warp 0</text>
+<text x="102.5" y="120" class="small" text-anchor="middle">32个1 → 部分和32</text>
+<path d="M102.5 141L102.5 183" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="25" y="193" width="155" height="54" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="102.5" y="226" class="small" text-anchor="middle">partials[0] = 32</text>
+<rect x="210" y="68" width="155" height="65" fill="#60d680" stroke="#586577" stroke-width="1"/>
+<text x="287.5" y="96" text-anchor="middle">Warp 1</text>
+<text x="287.5" y="120" class="small" text-anchor="middle">32个1 → 部分和32</text>
+<path d="M287.5 141L287.5 183" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="210" y="193" width="155" height="54" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="287.5" y="226" class="small" text-anchor="middle">partials[1] = 32</text>
+<rect x="395" y="68" width="155" height="65" fill="#60d680" stroke="#586577" stroke-width="1"/>
+<text x="472.5" y="96" text-anchor="middle">Warp 2</text>
+<text x="472.5" y="120" class="small" text-anchor="middle">32个1 → 部分和32</text>
+<path d="M472.5 141L472.5 183" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="395" y="193" width="155" height="54" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="472.5" y="226" class="small" text-anchor="middle">partials[2] = 32</text>
+<rect x="580" y="68" width="155" height="65" fill="#60d680" stroke="#586577" stroke-width="1"/>
+<text x="657.5" y="96" text-anchor="middle">Warp 3</text>
+<text x="657.5" y="120" class="small" text-anchor="middle">32个1 → 部分和32</text>
+<path d="M657.5 141L657.5 183" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="580" y="193" width="155" height="54" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="657.5" y="226" class="small" text-anchor="middle">partials[3] = 32</text>
+<rect x="25" y="286" width="710" height="43" fill="#fff" stroke="#586577" stroke-width="1"/>
+<text x="380" y="313" text-anchor="middle">syncthreads：128个线程都到达，4个部分和已写入</text>
+<path d="M102.5 255L102.5 278" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M287.5 255L287.5 278" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M472.5 255L472.5 278" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M657.5 255L657.5 278" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M380 337L380 369" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="155" y="379" width="450" height="68" fill="#60d680" stroke="#586577" stroke-width="1"/>
+<text x="380" y="407" text-anchor="middle">第一个Warp：Lane 0～3读取部分和</text>
+<text x="380" y="434" class="small" text-anchor="middle">其他Lane提供0，reduce_add得到128</text>
+<path d="M380 455L380 487" fill="none" stroke="#586577" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="270" y="497" width="220" height="47" fill="#accfff" stroke="#586577" stroke-width="1"/>
+<text x="380" y="527" text-anchor="middle">Lane 0写入dst[0]</text>
+</svg>
