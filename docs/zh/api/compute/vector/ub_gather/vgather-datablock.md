@@ -56,6 +56,7 @@ vgather_datablock(tensor, index: RawVReg, *, mask: Mask | None = None) -> RawVRe
 
 ## 约束说明
 
+- `mask`按DataBlock位置解释，读取bit 0、4、8、12、16、20、24、28以控制8个32B DataBlock。建议使用`elem_bits=32`创建掩码，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。数据元素位宽和索引类型不改变本页的DataBlock选择规则。
 - 本接口需在`vf(mode="simd")`作用域内调用。
 
 - 源操作数在UB中的起始地址需要32B对齐。

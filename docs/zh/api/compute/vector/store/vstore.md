@@ -26,7 +26,7 @@ vstore(tensor, offset, value: RawVReg, mask: Mask, *, post_update: bool = False)
 | `tensor` | 输出 | 目的操作数（矢量）的起始地址。起始地址需32字节对齐。 |
 | `offset` | 输入 | 相对`tensor`起始地址的偏移量，类型为`dtypes.int32`，单位为元素。<br>通过`offset`参数偏移后的实际访问地址落在UB地址范围内，且实际访问地址仍需32字节对齐，否则会报错。 |
 | `value` | 输入 | 源操作数（矢量数据寄存器）。dtype须与`tensor`一致。 |
-| `mask` | 输入 | 源操作数掩码（掩码寄存器），用于指示参与搬出的元素。对应位置为1时参与搬出，为0时不参与搬出。 |
+| `mask` | 输入 | 源操作数掩码（掩码寄存器），用于指示参与搬出的元素。对应位置为1时参与搬出，为0时不参与搬出。<br>64位整数路径中，建议使用`elem_bits=64`创建掩码。 |
 | `post_update` | 输入 | 可选，是否采用Post Update模式。取值为`True`或`False`，默认值为`False`。取值为`True`时，接口采用Post Update模式，搬出完成后自动更新目的地址，`offset`为地址偏移量，单位为元素，目的地址累加`offset × sizeof(dtype)`字节。 |
 
 **支持的元素数据类型：**
@@ -39,6 +39,7 @@ dtype支持的数据类型为`dtypes.int4x2`、`dtypes.int8`、`dtypes.uint8`、
 
 ## 约束说明
 
+- `mask`按`value`寄存器的元素位置解释。建议按相同元素位宽创建掩码，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。目的存储视图和地址偏移单位不改变掩码的取位规则。
 ### 通用约束
 
 - 本接口需在VF作用域内调用。

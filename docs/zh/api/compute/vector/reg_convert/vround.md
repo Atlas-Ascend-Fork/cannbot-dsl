@@ -18,7 +18,7 @@ vround(src: RawVReg, *, mask: Mask) -> RawVReg
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `src` | 输入 | 源矢量数据寄存器，元素类型支持`dtypes.float16`、`dtypes.bfloat16`、`dtypes.float32`。 |
-| `mask` | 输入 | 执行掩码。对应位置为1时执行舍入，为0时输出元素置零。除全有效掩码外，`elem_bits`须与`src`的元素位宽一致。 |
+| `mask` | 输入 | 执行掩码。对应位置为1时执行舍入，为0时输出元素置零。 |
 
 ## 返回值说明
 
@@ -26,6 +26,7 @@ vround(src: RawVReg, *, mask: Mask) -> RawVReg
 
 ## 约束说明
 
+- `mask`按`src`的元素位置解释。建议按相同元素位宽创建掩码，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。
 - 本接口需在`vf(mode="simd")`作用域内调用。
 - `dtypes.float16`和`dtypes.bfloat16`支持饱和模式，`dtypes.float32`只支持不饱和模式。
 

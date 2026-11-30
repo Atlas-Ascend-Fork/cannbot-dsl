@@ -38,6 +38,8 @@ dtype_src与dtype_dst支持的数据类型对如下：
 | `dtypes.int64` | `dtypes.uint32` |
 | `dtypes.uint64` | `dtypes.uint32` |
 
+源元素类型不支持`bfloat16`、`float16`和`float32`。
+
 ## 返回值说明
 
 返回保存压缩结果的矢量数据寄存器值，类型为`RawVReg`，其中元素的数据类型由`dtype`指定。

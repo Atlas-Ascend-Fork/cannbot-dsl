@@ -36,6 +36,7 @@ vhistogram_frequency(src: RawVReg, *, mask: Mask, bin: int = 0) -> RawVReg
 
 ## 约束说明
 
+- `mask`按被统计的`src`中8位元素的位置解释，控制源元素是否参与统计，而不是结果寄存器的写入位置。建议使用`elem_bits=8`创建掩码，不应根据`uint16`结果类型选择掩码元素位宽，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。
 ### 通用约束
 
 - 本接口需在VF作用域内调用。

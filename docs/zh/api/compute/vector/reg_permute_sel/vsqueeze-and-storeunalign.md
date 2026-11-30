@@ -33,6 +33,7 @@ vsqueeze_and_storeunalign(tensor, offset, src: RawVReg, ureg: SqueezeStoreReg, *
 
 ## 约束说明
 
+- `mask`按`src`的元素位置解释。建议按相同元素位宽创建掩码，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。
 - 本接口运行在`[PIPE](../../../execution/pipeline.md).V`流水上。
 
 ### 通用约束

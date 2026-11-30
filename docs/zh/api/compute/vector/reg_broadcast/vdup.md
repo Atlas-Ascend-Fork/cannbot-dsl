@@ -18,7 +18,7 @@ vdup(src: RawVReg, *, mask: Mask, position: str = 'lowest', mode: str = 'zeroing
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `src` | 输入 | 源操作数（矢量数据寄存器），其最低位元素作为待广播的数据。数据类型需要与返回值保持一致。 |
-| `mask` | 输入 | 源操作数元素操作的有效指示（掩码寄存器）。`mask`筛选的元素在返回值中填充为`src`中由`position`指定的元素，未筛选的元素按`mode`的取值处理。 |
+| `mask` | 输入 | 源操作数元素操作的有效指示（掩码寄存器）。`mask`筛选的元素在返回值中填充为`src`中由`position`指定的元素，未筛选的元素按`mode`的取值处理。<br>64位整数路径中，建议使用`elem_bits=64`创建掩码。 |
 | `position` | 输入 | 可选，广播数据的来源位置，取值为`'lowest'`或`'highest'`，默认值为`'lowest'`。取值为`'lowest'`时，待广播的数据为`src`的最低位元素（即下标为0的元素）；取值为`'highest'`时，待广播的数据为`src`的最高位元素（即下标最大的元素）。`int64`、`uint64`仅支持`'lowest'`。 |
 | `mode` | 输入 | 可选，掩码模式，取值为`'zeroing'`或`'merging'`，默认值为`'zeroing'`。取值为`'zeroing'`时，返回值中未被`mask`筛选的位置置零；取值为`'merging'`时采用合并模式，返回值中未被`mask`筛选的元素保留`merge`的值。 |
 | `merge` | 输入 | 可选，合并模式下保留原值的矢量数据寄存器，仅在`mode`取值为`'merging'`时使用，数据类型须与`src`一致，默认值为`None`。返回值中未被`mask`筛选的元素保留该寄存器的值。 |
@@ -33,6 +33,7 @@ vdup(src: RawVReg, *, mask: Mask, position: str = 'lowest', mode: str = 'zeroing
 
 ## 约束说明
 
+- `mask`按`src`的元素位置解释。建议按相同元素位宽创建掩码，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。
 - 当输入元素类型为`int64`或`uint64`时，`position`仅支持`'lowest'`，`mode`支持`'zeroing'`和`'merging'`。
 
 - 本接口需在VF作用域内调用。

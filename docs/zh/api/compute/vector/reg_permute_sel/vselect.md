@@ -27,7 +27,7 @@ vselect(src_true: RawVReg, src_false: RawVReg, *, cond_mask: Mask) -> RawVReg
 | --- | --- | --- |
 | `src_true` | 输入 | 源操作数0（矢量数据寄存器）。 |
 | `src_false` | 输入 | 源操作数1（矢量数据寄存器）。 |
-| `cond_mask` | 输入 | 源操作数掩码（掩码寄存器）。指定选择`src_true`或`src_false`为有效数据。`cond_mask`的比特位为1时，选取`src_true`；`cond_mask`的比特位为0时，选取`src_false`。 |
+| `cond_mask` | 输入 | 源操作数掩码（掩码寄存器）。指定选择`src_true`或`src_false`为有效数据。`cond_mask`的比特位为1时，选取`src_true`；`cond_mask`的比特位为0时，选取`src_false`。<br>64位整数路径中，建议使用`elem_bits=64`创建选择掩码。 |
 
 **支持的元素数据类型：**
 
@@ -39,6 +39,7 @@ vselect(src_true: RawVReg, src_false: RawVReg, *, cond_mask: Mask) -> RawVReg
 
 ## 约束说明
 
+- `cond_mask`按`src_true`、`src_false`的元素位置解释。建议按相同元素位宽创建掩码，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。
 - 本接口需在VF作用域内调用。
 - `src_true`和`src_false`的数据类型需要保持一致。
 

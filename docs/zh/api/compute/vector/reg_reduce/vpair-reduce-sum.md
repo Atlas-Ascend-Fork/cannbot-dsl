@@ -40,6 +40,7 @@ vpair_reduce_sum(src: RawVReg, *, mask: Mask) -> RawVReg
 
 ## 约束说明
 
+- `mask`按`src`的元素位置解释。建议按相同元素位宽创建掩码，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。
 - 本接口需在`vf(mode="simd")`作用域内调用。
 
 - 返回值与`src`的数据类型需要保持一致。

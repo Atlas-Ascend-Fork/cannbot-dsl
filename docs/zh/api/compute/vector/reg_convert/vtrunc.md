@@ -38,6 +38,7 @@ vtrunc(src: RawVReg, *, mask: Mask) -> RawVReg
 
 ## 约束说明
 
+- `mask`按`src`的元素位置解释。建议按相同元素位宽创建掩码，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。
 - 本接口需在VF作用域内调用，`src`为矢量数据寄存器，`mask`为掩码寄存器。
 - `dtypes.float32`只支持不饱和模式。
 

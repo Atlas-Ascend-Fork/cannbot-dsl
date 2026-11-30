@@ -35,12 +35,12 @@ vstore_pack(tensor, offset, value: RawVReg, mask: Mask, *, pack_mode, post_updat
 | `offset` | 输入 | 目的地址偏移量，类型为`dtypes.int32`，单位为目的元素。`post_update=True`时作为目的地址指针的更新步长，而非本次写入的起始偏移；`B64_TO_B32`模式按32位目的元素计数。实际访问地址须在UB有效范围内，并满足32字节对齐要求。 |
 | `value` | 输入 | 源操作数（矢量数据寄存器）。与`tensor`的元素类型组合须满足[约束说明](#约束说明)；`B64_TO_B32`模式将64位整数的低32位写入32位整数目的元素。 |
 | `mask` | 输入 | 源操作数掩码（掩码寄存器），用于指示参与搬出的元素。对应位置为1时参与搬出，为0时不参与搬出。<br>`mask`比特位为1的源操作数元素参与搬出，并将低半部分bit数据写入压缩后对应的目的位置；为0的元素不参与搬出，压缩后对应的目的位置保持原值。 |
-| `pack_mode` | 输入 | 压缩搬出模式，类型为`PackMode`或对应的字符串，必选。可用的压缩模式及其与寄存器、目的元素类型和掩码粒度的组合要求见[约束说明](#约束说明)，不能使用共享枚举的全部成员。 |
+| `pack_mode` | 输入 | 压缩搬出模式，类型为`PackMode`或对应的字符串，必选。可用的压缩模式及其与寄存器、目的元素类型和掩码元素位宽的组合要求见[约束说明](#约束说明)，不能使用共享枚举的全部成员。 |
 | `post_update` | 输入 | 可选，是否采用Post Update模式，默认值为`False`。`False`时`offset`是本次目的元素偏移；`True`时首次从`tensor`指定的目的UB地址写入，后续从当前目的地址继续写入，写入完成后，目的地址指针增加`offset`个目的元素。`B64_TO_B32`模式按32位目的元素推进；其他支持的压缩模式按各自目的元素类型推进。静态步长须为正数并保持32字节对齐。 |
 
 **支持的元素数据类型：**
 
-常用目的元素类型为`dtypes.int8`、`dtypes.uint8`、`dtypes.int16`、`dtypes.uint16`、`dtypes.float16`、`dtypes.bfloat16`。`B64_TO_B32`模式支持`dtypes.int64`、`dtypes.uint64`源寄存器，目的元素为`dtypes.int32`或`dtypes.uint32`。低精度浮点数转换结果也可按其位宽压缩存储；模式与元素类型、掩码粒度的组合见约束说明。
+常用目的元素类型为`dtypes.int8`、`dtypes.uint8`、`dtypes.int16`、`dtypes.uint16`、`dtypes.float16`、`dtypes.bfloat16`。`B64_TO_B32`模式支持`dtypes.int64`、`dtypes.uint64`源寄存器，目的元素为`dtypes.int32`或`dtypes.uint32`。低精度浮点数转换结果也可按其位宽压缩存储；模式与元素类型、掩码元素位宽的组合见约束说明。
 
 ## 返回值说明
 
@@ -48,9 +48,10 @@ vstore_pack(tensor, offset, value: RawVReg, mask: Mask, *, pack_mode, post_updat
 
 ## 约束说明
 
-压缩搬出需满足以下组合：
+- `mask`按`pack_mode`对应的源槽位位置解释，而不是按压缩后的目的dtype解释。建议按下表所列槽位元素位宽创建掩码，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。FP8 E8M0等载荷同样按对应模式的槽位规则解释。
+压缩搬出的源/目标类型组合及建议的掩码元素位宽如下：
 
-| 压缩模式 | `value`的元素位宽 | `tensor`的元素位宽 | `mask.elem_bits` |
+| 压缩模式 | `value`的元素位宽 | `tensor`的元素位宽 | 建议的`mask.elem_bits` |
 | --- | --- | --- | --- |
 | `PACK_HALF`或`B32_TO_B16` | 16位，转换结果位于32位数据槽的低16位 | 16位 | 32 |
 | `B16_TO_B8` | 16位，或由转换得到的`dtypes.float8_e8m0` | 8位 | 16 |

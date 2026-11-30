@@ -32,6 +32,7 @@ vceil(src: RawVReg, *, mask: Mask) -> RawVReg
 
 ## 约束说明
 
+- `mask`按`src`的元素位置解释。建议按相同元素位宽创建掩码，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。
 - 本接口需在VF作用域内调用。
 - `dtypes.float16`和`dtypes.bfloat16`支持饱和模式，`dtypes.float32`只支持不饱和模式。
 

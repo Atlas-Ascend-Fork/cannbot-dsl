@@ -28,6 +28,7 @@ vmask_store(tensor, offset, mask: Mask, *, dist = 'norm') -> None
 
 ## 约束说明
 
+- 本接口搬出掩码自身的位模式，不是以`mask`筛选数值数据；`tensor`的存储元素位宽不决定该掩码的逻辑`elem_bits`。掩码的元素解释应与生成及后续消费它的接口保持一致。
 - 本接口需在VF作用域内调用。
 - UB容量上限为256KB，用户可用容量随编译选项与编程场景变化（默认预留6KB SIMD VF栈+2KB框架预留，可用248KB；SIMD+SIMT混编时再划分32KB~128KB作Data Cache，可用容量进一步减少）。目的操作数地址偏移后不可超过实际可用容量，否则会报错。
 - 如果本指令与其他指令存在UB地址重叠，需要插入同步指令[`vmem_bar`](../reg_sync/vmem-bar.md)，保证多个指令串行化，防止出现异常数据。
