@@ -7,7 +7,7 @@
 ## 功能说明
 
 `while`在条件为真时重复执行循环体，适合迭代次数需要由循环中的计算结果决定的场景。
-条件可以在编译期确定，也可以依赖Kernel运行时数据。
+条件可以在编译期确定，也可以依赖Host或Kernel运行时数据。Host域的运行时循环在CPU执行，Kernel域的运行时循环在设备执行。
 
 ## 语法形式
 
@@ -102,3 +102,62 @@ if __name__ == "__main__":
 ```text
 [6, 106]
 ```
+
+### Host运行时循环
+
+Host运行时循环可以在每次迭代中打印并启动Kernel。下面将`count`编译为运行时`int64`参数；同一编译结果可以接收不同的循环次数。调用方须保证`0 <= count <= 4`，避免访问输出Tensor范围之外的元素。
+
+```python
+import torch
+import torch_npu  # noqa: F401
+
+import cannbotdsl as cbd
+
+
+@cbd.kernel
+def write_index(output: cbd.Tensor, index):
+    output[index] = index
+
+
+@cbd.host
+def run(output, count):
+    # 循环状态在Host运行时更新，每轮提交一次Kernel。
+    index = cbd.dtypes.int64(0)
+    while index < count:
+        cbd.print("step=%lld ptr=%p", index, output.ptr(index))
+        write_index[1](output, index)
+        index = index + cbd.dtypes.int64(1)
+
+
+def main():
+    output = torch.full((4,), -1, dtype=torch.int64, device="npu")
+    program = cbd.compile(
+        run,
+        cbd.TensorSpec((4,), cbd.dtypes.int64),
+        cbd.dtypes.int64,
+    )
+    try:
+        program(output, 3)
+        torch.npu.synchronize()
+        assert output.cpu().tolist() == [0, 1, 2, -1]
+        print(output.cpu().tolist())
+    finally:
+        program.close()
+
+
+if __name__ == "__main__":
+    main()
+```
+
+预期结果：
+
+```text
+step=0 ptr=<output[0]地址>
+step=1 ptr=<output[1]地址>
+step=2 ptr=<output[2]地址>
+[0, 1, 2, -1]
+```
+
+Host依次打印`step=0`、`step=1`、`step=2`及对应元素地址，每轮启动一次Kernel。`%p`只打印地址，不读取设备内存，也不等待Kernel完成；示例在循环提交结束后同步，再检查输出。传入`count=0`时，循环体不执行，输出保持初始值。
+
+循环状态须在循环前初始化，并在迭代之间保持兼容类型；运行时循环仍遵守本页的提前退出和作用域约束。格式化输出规则见[print](../../diag/print.md)。

@@ -187,6 +187,73 @@ Host和Kernel格式化输出不进入`get_debug_prints()`。只有旧采集模�
 - Host调用发生于CPU程序运行时，Kernel文本由CANN异步消费。采集设备日志前应同步设备，宿主文本刷新仍可能稍晚，不保证跨核、跨线程或Host/Kernel之间的显示顺序。
 - print会增加资源占用和执行耗时，不用于性能测量。
 
+## 调用示例
+
+### Host打印地址后启动Kernel
+
+在`@host`中，可以取得GM Tensor视图的元素指针，使用`%p`打印，再启动Kernel处理原Tensor。切片指针按视图的偏移和stride计算；dtype重解释视图按新元素类型计算地址，不转换数值。打印不会读取指针指向的NPU数据，也不会改变Tensor内容。
+
+下面先在运行时分支中选择指针，再打印地址并启动Kernel。`index`是运行时`int64`参数，调用方须保证`0 <= index < 8`。
+
+```python
+import torch
+import torch_npu  # noqa: F401
+
+import cannbotdsl as cbd
+
+
+@cbd.kernel
+def read_first(source: cbd.Tensor, output: cbd.Tensor):
+    output[0] = source[0]
+
+
+@cbd.host
+def run(source, output, index):
+    # 只计算视图的元素地址，不在Host读取设备数据。
+    view = source[2:18:2]
+    pointer = view.ptr(0)
+    if index > 0:
+        pointer = view.ptr(index)
+    byte_view = source.view(dtype=cbd.dtypes.uint8)
+    cbd.print(
+        "base=%p selected=%p byte=%p", source.ptr(0), pointer, byte_view.ptr(3)
+    )
+    read_first[1](source, output)
+
+
+def main():
+    source = torch.arange(64, dtype=torch.float32, device="npu")
+    output = torch.full((1,), -1.0, dtype=torch.float32, device="npu")
+    program = cbd.compile(
+        run,
+        cbd.TensorSpec((64,), cbd.dtypes.float32),
+        cbd.TensorSpec((1,), cbd.dtypes.float32),
+        cbd.dtypes.int64,
+    )
+    try:
+        program(source, output, 2)
+        torch.npu.synchronize()
+        assert output.cpu().tolist() == [0.0]
+        print(output.cpu().tolist())
+    finally:
+        program.close()
+
+
+if __name__ == "__main__":
+    main()
+```
+
+预期结果：
+
+```text
+base=<原Tensor地址> selected=<切片元素地址> byte=<重解释视图元素地址>
+[0.0]
+```
+
+地址随运行变化。若`base`为原Tensor首地址，`selected`应为`base + (2 + 2 * 2) * 4`，`byte`应为`base + 3`。Kernel读取的是原Tensor首元素，因此输出为`0.0`。打印发生在Host运行时，NPU计算结果在同步后检查。
+
+指针跨运行时分支或循环传递时，应先在控制流外初始化，并保持兼容的类型和地址空间；原Tensor须在使用期间保持有效。Host运行时循环中的打印和Kernel调用见[while示例](../language/control-flow/while.md#host运行时循环)。
+
 ## 相关接口
 
 - [dump_tensor](./dump_tensor.md)：打印连续物理存储区间。
