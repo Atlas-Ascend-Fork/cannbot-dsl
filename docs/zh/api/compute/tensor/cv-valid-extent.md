@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-查询Tensor按指定轴进行两路分区时，某一路分区的有效长度。可与相同轴和对齐设置的`Tensor.partition`配合使用。
+查询Tensor按指定轴进行两路分区时，某一路分区的有效长度。可与相同轴和对齐设置的[Tensor.partition](../../data-structures/tensor/partition.md)配合使用。
 
 ## 函数原型
 
@@ -20,7 +20,7 @@ cv_valid_extent(tensor, *, axis, alignment=1, part_id)
 | --- | --- | --- |
 | `tensor` | 输入 | 需要查询分区有效长度的Tensor。 |
 | `axis` | 输入 | 分区轴，取值为`0`或`1`。 |
-| `alignment` | 输入 | 可选，分区对齐粒度，默认值为`1`。 |
+| `alignment` | 输入 | 可选，默认值为`1`。`axis=0`时指定分区对齐粒度；`axis=1`时只能为`1`，N方向采用固定的隐式对齐规则，详见约束说明。 |
 | `part_id` | 输入 | 分区编号，取值为`0`或`1`，可为整数或运行时整数。 |
 
 ## 返回值说明
@@ -31,6 +31,7 @@ cv_valid_extent(tensor, *, axis, alignment=1, part_id)
 
 - `tensor`须为二维Tensor。
 - `alignment`须为正整数；`axis=1`时只能为`1`。
+- `axis=1`时，沿N方向按固定的16元素粒度确定分区跨度，与Tensor的`dtype`无关。设实际N长度为`N`，分区跨度为`ceil_div(N, 32) * 16`，即先将N向上对齐到32元素的整数倍，再除以2；`alignment=1`不表示按1元素粒度分割。
 - 与`Tensor.partition`配合时，查询和分区须使用相同的轴与对齐粒度。
 
 ## 调用示例
@@ -58,4 +59,11 @@ def run(out):
 out = torch.zeros((2,), dtype=torch.int64, device="npu")
 run(out)
 assert out.cpu().tolist() == [8, 8]
+print(out.cpu().tolist())
+```
+
+预期结果：
+
+```text
+[8, 8]
 ```
