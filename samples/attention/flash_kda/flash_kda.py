@@ -1107,8 +1107,9 @@ def flash_kda(
 
 @export("flash_kda")
 def export_flash_kda():
-    """Collect the same shared device entry as flash_kda_fwd."""
+    """Export both device entries selected by the runtime metadata."""
     try:
-        _get_compiled_kernel()
+        for template in (TEMPLATE_STAGED, TEMPLATE_PERSISTENT):
+            _get_compiled_kernel(template)
     finally:
         clear_caches()

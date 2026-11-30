@@ -102,13 +102,20 @@ mega_recurrent_kda:
     - test/attention/mega_recurrent_kda
   options:
     - attention/mega_recurrent_kda
-commit_recurrent_kda:
+mega_recurrent_kda_replayssm:
+  module: false
+  src:
+    - samples/attention/mega_recurrent_kda_replayssm
+    - test/attention/mega_recurrent_kda_replayssm
+  options:
+    - attention/mega_recurrent_kda_replayssm
+commit_recurrent_kda_replayssm:
   module: true
   src:
-    - samples/attention/commit_recurrent_kda
-    - test/attention/commit_recurrent_kda
+    - samples/attention/commit_recurrent_kda_replayssm
+    - test/attention/commit_recurrent_kda_replayssm
   options:
-    - attention/commit_recurrent_kda
+    - attention/commit_recurrent_kda_replayssm
 quant_mla_prolog:
   module: true
   src:
@@ -389,7 +396,8 @@ network_groups:
     - attention/fused_recurrent_kda_snapshot
     - attention/fused_recurrent_kda_replayssm
     - attention/mega_recurrent_kda
-    - attention/commit_recurrent_kda
+    - attention/mega_recurrent_kda_replayssm
+    - attention/commit_recurrent_kda_replayssm
     - attention/mla_prolog_v4
     - attention/quant_mla_prolog
 mega_mla:

@@ -115,16 +115,19 @@
     "mega_recurrent_kda": {
       "export": "mega_recurrent_kda",
       "sources": [
-        "attention/mega_recurrent_kda/mega_recurrent_kda.py",
-        "attention/mega_recurrent_kda/mega_recurrent_kda_common.py",
-        "attention/mega_recurrent_kda/mega_recurrent_kda_frontend.py",
-        "attention/mega_recurrent_kda/mega_recurrent_kda_backend.py"
+        "attention/mega_recurrent_kda/mega_recurrent_kda.py"
       ]
     },
-    "commit_recurrent_kda": {
-      "export": "commit_recurrent_kda",
+    "mega_recurrent_kda_replayssm": {
+      "export": "mega_recurrent_kda_replayssm",
       "sources": [
-        "attention/commit_recurrent_kda/commit_recurrent_kda.py"
+        "attention/mega_recurrent_kda_replayssm/mega_recurrent_kda_replayssm.py"
+      ]
+    },
+    "commit_recurrent_kda_replayssm": {
+      "export": "commit_recurrent_kda_replayssm",
+      "sources": [
+        "attention/commit_recurrent_kda_replayssm/commit_recurrent_kda_replayssm.py"
       ]
     },
     "quant_mla_prolog": {

@@ -1014,9 +1014,10 @@ def clear_caches():
 
 @export("flash_kda_fwd")
 def export_flash_kda_fwd():
-    """收集训练前向编译请求，不启动 Provider。"""
+    """导出运行时 metadata 可选择的两个训练前向模板。"""
     try:
-        _get_compiled_kernel()
+        for template in (TEMPLATE_STAGED, TEMPLATE_PERSISTENT):
+            _get_compiled_kernel(template)
     finally:
         clear_caches()
 

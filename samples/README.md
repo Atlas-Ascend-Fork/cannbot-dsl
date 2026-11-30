@@ -10,7 +10,7 @@
 Attention、MLA、KDA，以及专属索引、前后处理和 KV Cache 算子。
 
 - [attn_epilogue](attention/attn_epilogue/README.md)
-- [commit_recurrent_kda](attention/commit_recurrent_kda/README.md)
+- [commit_recurrent_kda_replayssm](attention/commit_recurrent_kda_replayssm/README.md)
 - [flash_attn](attention/flash_attn/README.md)
 - [flash_attn_fp8_fullquant](attention/flash_attn_fp8_fullquant/README.md)
 - [flash_attn_hif8_fullquant](attention/flash_attn_hif8_fullquant/README.md)
@@ -31,6 +31,7 @@ Attention、MLA、KDA，以及专属索引、前后处理和 KV Cache 算子。
 - [mega_full_index](attention/mega_full_index/README.md)
 - [mega_reindex](attention/mega_reindex/README.md)
 - [mega_recurrent_kda](attention/mega_recurrent_kda/README.md)
+- [mega_recurrent_kda_replayssm](attention/mega_recurrent_kda_replayssm/README.md)
 - [mixed_quant_sparse_flash_mla](attention/mixed_quant_sparse_flash_mla/README.md)
 - [mla_prolog_v4](attention/mla_prolog_v4/README.md)
 - [qsa_indexer](attention/qsa_indexer/README.md)

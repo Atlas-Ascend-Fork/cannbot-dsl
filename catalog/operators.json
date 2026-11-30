@@ -136,9 +136,13 @@
       "source": "samples/attention/mega_recurrent_kda",
       "test": "test/attention/mega_recurrent_kda"
     },
-    "commit_recurrent_kda": {
-      "source": "samples/attention/commit_recurrent_kda",
-      "test": "test/attention/commit_recurrent_kda"
+    "mega_recurrent_kda_replayssm": {
+      "source": "samples/attention/mega_recurrent_kda_replayssm",
+      "test": "test/attention/mega_recurrent_kda_replayssm"
+    },
+    "commit_recurrent_kda_replayssm": {
+      "source": "samples/attention/commit_recurrent_kda_replayssm",
+      "test": "test/attention/commit_recurrent_kda_replayssm"
     },
     "quant_mla_prolog": {
       "source": "samples/attention/quant_mla_prolog",
@@ -277,7 +281,8 @@
       "fused_recurrent_kda_snapshot",
       "fused_recurrent_kda_replayssm",
       "mega_recurrent_kda",
-      "commit_recurrent_kda",
+      "mega_recurrent_kda_replayssm",
+      "commit_recurrent_kda_replayssm",
       "quant_mla_prolog",
       "mla_prolog_v4",
       "gather_v2",
@@ -432,14 +437,25 @@
         ]
       },
       {
-        "name": "commit_recurrent_kda",
-        "enabled": true,
+        "name": "mega_recurrent_kda_replayssm",
+        "enabled": false,
         "watch": [
-          "@commit_recurrent_kda/source",
-          "@commit_recurrent_kda/test"
+          "@mega_recurrent_kda_replayssm/source",
+          "@mega_recurrent_kda_replayssm/test"
         ],
         "tests": [
-          "@commit_recurrent_kda/test"
+          "@mega_recurrent_kda_replayssm/test"
+        ]
+      },
+      {
+        "name": "commit_recurrent_kda_replayssm",
+        "enabled": true,
+        "watch": [
+          "@commit_recurrent_kda_replayssm/source",
+          "@commit_recurrent_kda_replayssm/test"
+        ],
+        "tests": [
+          "@commit_recurrent_kda_replayssm/test"
         ]
       },
       {
@@ -866,7 +882,8 @@
           "@fused_recurrent_kda_snapshot/test",
           "@fused_recurrent_kda_replayssm/test",
           "@mega_recurrent_kda/test",
-          "@commit_recurrent_kda/test",
+          "@mega_recurrent_kda_replayssm/test",
+          "@commit_recurrent_kda_replayssm/test",
           "@mla_prolog_v4/test",
           "@quant_mla_prolog/test"
         ]

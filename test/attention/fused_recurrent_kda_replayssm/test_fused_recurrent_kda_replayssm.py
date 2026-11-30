@@ -17,7 +17,9 @@ from cannbotdsl import get_platform_info
 from _samples_path import load_sample
 
 SAMPLE = "attention/fused_recurrent_kda_replayssm/fused_recurrent_kda_replayssm.py"
-COMMIT_SAMPLE = "attention/commit_recurrent_kda/commit_recurrent_kda.py"
+COMMIT_SAMPLE = (
+    "attention/commit_recurrent_kda_replayssm/commit_recurrent_kda_replayssm.py"
+)
 DIM = 128
 SENTINEL = -7.0
 
@@ -157,33 +159,17 @@ def _check_records(records, references, lengths):
 
 
 def _check_commit(commit, state, records, snapshots, control):
+    # Commit consumes exactly the FP16 U/K and FP32 decay records from verify.
     accepted, cores = control
     checkpoint = state.cpu()
     committed = state.clone()
-    # Allocate the PA layout explicitly: contiguous() can retain a singleton head stride.
-    commit_records = []
-    for record, dtype in zip(records, (torch.float32, torch.float16, torch.float32)):
-        transposed = record.transpose(1, 2)
-        pool = torch.empty(transposed.shape, dtype=dtype, device=record.device)
-        pool.copy_(transposed)
-        commit_records.append(pool)
-    slots = torch.arange(committed.shape[0], dtype=torch.int32, device="npu")
-    accepted_tokens = torch.tensor(accepted, dtype=torch.int32, device="npu")
-    if cores is None:
-        commit.commit_recurrent_kda(committed, *commit_records, accepted_tokens, slots)
-        torch.npu.synchronize()
-    else:
-        stream = torch.npu.Stream(device=committed.device)
-        stream.wait_stream(torch.npu.current_stream(committed.device))
-        torch.npu.set_stream_limit(stream, cube_num=cores, vector_num=2 * cores)
-        try:
-            with torch.npu.stream(stream):
-                commit.commit_recurrent_kda(
-                    committed, *commit_records, accepted_tokens, slots
-                )
-            stream.synchronize()
-        finally:
-            torch.npu.reset_stream_limit(stream)
+    commit.commit_recurrent_kda_replayssm(
+        committed,
+        *records,
+        torch.tensor(accepted, dtype=torch.int32, device="npu"),
+        block_num=cores,
+    )
+    torch.npu.synchronize()
     expected_state = torch.stack(
         [snapshots[batch][count] for batch, count in enumerate(accepted)]
     )
