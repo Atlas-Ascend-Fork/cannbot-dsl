@@ -8,6 +8,8 @@
 
 对Unified Buffer或Global Memory数据做原子求最小值操作，即将Unified Buffer或Global Memory的数据与指定数据中的最小值赋值到Unified Buffer或Global Memory地址中。
 
+浮点类型下，目标地址原值或`value`为NaN时，写回结果为NaN。
+
 ## 函数原型
 
 ```python
