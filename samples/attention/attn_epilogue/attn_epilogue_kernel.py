@@ -828,7 +828,7 @@ class AttnEpilogueKernel:
             lane = reg.varange(0, cbd.dtypes.uint8)
             odd_bit = reg.vdups(1, cbd.dtypes.uint8, mask=scale_mask)
             even_mask = reg.veqs(reg.vbitwise_and(lane, odd_bit, mask=scale_mask), 0, mask=scale_mask)
-            scale_store = reg.vsqueeze_and_storeunalign_init(scales)
+            scale_store = reg.vstore_unalign_begin(scales)
             for chunk in cbd.range(0, count // QUANT_CHUNK_ELEMENTS, 1):
                 x0, x1 = reg.vload_deinterleave(source, chunk * QUANT_CHUNK_ELEMENTS)
                 even_exponent = reg.vbitwise_and(reg.vreinterpret(x0, cbd.dtypes.uint16), exponent_mask, mask=mask_b16)
@@ -840,7 +840,8 @@ class AttnEpilogueKernel:
                     reg.vsub(exponent, min_exponent, mask=mask_b16), cbd.dtypes.uint8,
                     mask=mask_b16, reg_layout=cbd.RegLayout.ZERO,
                 )
-                reg.vsqueeze_and_storeunalign(scales, 0, scale_bytes, scale_store, mask=even_mask)
+                packed = reg.vsqueeze_and_storeunalign_init(scale_bytes, mask=even_mask)
+                reg.vsqueeze_and_storeunalign(scales, 0, packed, scale_store)
                 reciprocal_bits = reg.vshl(reg.vsub(reciprocal_bias, exponent, mask=mask_b16), 7, mask=mask_b16)
                 reciprocal_bits = reg.vselect(
                     reg.vdups(0, cbd.dtypes.uint16, mask=mask_b16), reciprocal_bits,

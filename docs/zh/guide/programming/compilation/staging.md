@@ -146,8 +146,10 @@ for i in cbd.range_constexpr(4):
 :::
 
 
-::: warning 循环范围的写法
-- `cbd.range_constexpr`的范围须为编译期整数。`n`为运行时长度时，使用`range(n)`或`cbd.range(n)`。
+::: warning 避免在编译期展开大循环
+`cbd.range_constexpr(n)` 要求 `n` 在编译时已知。框架在编译时逐次执行循环体。若每次迭代都生成搬运或计算操作，迭代次数越多，生成的代码就越多，编译可能长时间没有响应。
+
+遍历大量数据块时，即使块数在编译时已知，也建议写成 `for t in cbd.range(blocks):`，让核函数在运行时循环处理。仅在迭代次数较少且需要按迭代展开代码时使用 `cbd.range_constexpr`。
 :::
 
 <span id="使用约束与示例"></span>
