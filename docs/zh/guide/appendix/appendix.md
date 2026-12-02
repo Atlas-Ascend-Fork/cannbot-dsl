@@ -1,17 +1,6 @@
-<span id="appendix-s0"></span>
-<span id="附录-概念对照、命名速查与术语表"></span>
-<span id="从ascend-c接口定位dsl写法"></span>
-<span id="appendix-s1"></span>
-<span id="一、ascend-c概念对照"></span>
-<span id="appendix-s5"></span>
-
 # Ascend C概念对照
 
 本节供熟悉Ascend C的开发者查找相应DSL写法。概念相近不表示接口可逐项替换，尤其需要区分存储分配、缓冲区选择和实际数据依赖。
-
-<span id="跨代变更速查-npu-arch-2201-→-3510"></span>
-<span id="芯片、加速卡与编译目标"></span>
-<span id="下一步"></span>
 
 ## 编程方式对照
 
@@ -31,11 +20,8 @@
 | SuperKernel适配 | 在Host入口配置产物能力，图后端决定实际融合 |
 | EarlyStart等待位置 | 配置EarlyStart，由框架分析并为安全的入口生成等待 |
 
-::: info 缓冲区操作
-RingBuffer的next_write、next_read选择并推进读写位置，不与TQue的申请、入队、出队、释放形成一一对应关系。理解DSL程序应跟踪实际访问的Tensor，而不是按接口名称机械替换。
-:::
-
-<span id="二、样例命名速查"></span>
+> [!NOTE]缓冲区操作
+> RingBuffer的next_write、next_read选择并推进读写位置，不与TQue的申请、入队、出队、释放形成一一对应关系。理解DSL程序应跟踪实际访问的Tensor，而不是按接口名称机械替换。
 
 ## 样例中的命名
 
@@ -51,8 +37,6 @@ RingBuffer的next_write、next_read选择并推进读写位置，不与TQue的�
 辅助函数可能与框架接口同名。例如，样例可以在本文件中封装Buffer或数据搬运函数；其参数顺序应阅读该封装定义，不能直接作为框架接口原型使用。
 
 基础缩写与定义集中维护在[术语表](./glossary.md)。
-
-<span id="appendix-s2"></span>
 
 ### 常见命名约定
 
@@ -93,7 +77,7 @@ RingBuffer的next_write、next_read选择并推进读写位置，不与TQue的�
 | `l0c_db` | L0C是否双缓冲（2或1） |
 | `used_core_num` | 实际启动的核数 |
 | `row_factor` / `col_factor` | 一次处理多少行 / 列（Vector侧） |
-| `VL` | 矢量lane数（fp32下64），见[矢量寄存器](../programming/model/vector/compute.md#vector-registers-s0) |
+| `VL` | 矢量lane数（fp32下64），见[矢量寄存器](../programming/model/vector/compute.md#寄存器矢量计算编程) |
 
 #### 常见缩写
 
@@ -109,7 +93,5 @@ RingBuffer的next_write、next_read选择并推进读写位置，不与TQue的�
 | `GQA` | Grouped Query Attention |
 | `PA` | Page Attention（分页KV Cache） |
 | `TND` / `BSND` / `BNSD` | 张量轴顺序（Token-N-D等） |
-
-
 
 硬件规格和架构对照集中在[设备规格与架构对照](./hardware-specifications.md)，基础术语集中在[术语表](./glossary.md)。

@@ -27,7 +27,7 @@ const zh = {
   startHref: '/zh/install/source-build',
   features: [
     { key: 'start', icon: '🔧', title: '开始使用', desc: '完成环境准备，运行已有样例，开始编写第一个算子。', href: '/zh/install/source-build' },
-    { key: 'guide', icon: '🚀', title: '入门教程', desc: '从语言机制、数据与硬件到算子实践和工程化，系统理解 DSL。', href: '/zh/guide/overview' },
+    { key: 'guide', icon: '🚀', title: '入门教程', desc: '从语言机制、数据与硬件到算子实践和工程化，系统理解 DSL。', href: '/zh/guide/' },
     { key: 'samples', icon: '🧩', title: '样例导航', desc: '按类别查看算子源码、运行说明和测试方法。', href: 'https://gitcode.com/cann/cannbot-dsl/tree/master/samples', external: true },
     { key: 'api', icon: '⚙️', title: 'API 文档', desc: '查阅 Host、Kernel 和 AI CPU 接口与数据结构。', href: '/zh/api/' },
   ],
@@ -74,7 +74,7 @@ const en = {
   startHref: '/en/install/',
   features: [
     { key: 'start', icon: '🔧', title: 'Get started', desc: 'Set up the environment, run an existing sample and write your first operator.', href: '/en/install/' },
-    { key: 'guide', icon: '🚀', title: 'Tutorials', desc: 'Learn the language, data and hardware model, then build and engineer operators.', href: '/zh/guide/overview' },
+    { key: 'guide', icon: '🚀', title: 'Tutorials', desc: 'Learn the language, data and hardware model, then build and engineer operators.', href: '/zh/guide/' },
     { key: 'samples', icon: '🧩', title: 'Samples', desc: 'Browse operator source, run instructions and tests by scenario.', href: 'https://gitcode.com/cann/cannbot-dsl/tree/master/samples', external: true },
     { key: 'api', icon: '⚙️', title: 'API reference', desc: 'Host, Kernel and AI CPU interfaces and data structures.', href: '/zh/api/' },
   ],
@@ -114,6 +114,7 @@ const en = {
 }
 
 const c = computed(() => (props.lang === 'en' ? en : zh))
+const releases = computed(() => updates.releases[props.lang])
 const changelogHref = 'https://gitcode.com/cann/cannbot-dsl/blob/master/CHANGELOG.md'
 
 async function copyCommand(id: string, command: string) {
@@ -241,7 +242,7 @@ async function copyCommand(id: string, command: string) {
               </ul>
               <div class="portal-card-actions">
                 <a class="portal-button primary small" :href="withBase('/zh/guide/matrix-compute.html')">{{ c.fullExample }}</a>
-                <a class="portal-button small" href="/zh/guide/overview">{{ c.tutorial }}</a>
+                <a class="portal-button small" href="/zh/guide/">{{ c.tutorial }}</a>
               </div>
             </div>
             <div class="portal-code-wrap">
@@ -277,14 +278,14 @@ async function copyCommand(id: string, command: string) {
           <article class="portal-update-list">
             <div class="portal-update-head">
               <h3>{{ c.releaseTitle }}</h3>
-              <a :href="withBase('/zh/release-notes.html')">{{ c.viewAll }}</a>
+              <a :href="withBase(`/${lang}/release-notes.html`)">{{ c.viewAll }}</a>
             </div>
-            <a v-for="r in updates.releases.slice(0, 2)" :key="r.version" class="portal-update-row" :href="withBase(r.href)">
+            <a v-for="r in releases.slice(0, 2)" :key="r.version" class="portal-update-row" :href="withBase(r.href)">
               <time :datetime="r.date">{{ r.version }}</time>
               <span><strong>{{ r.title }}</strong><small>{{ r.desc }}</small></span>
               <em>{{ c.releaseTag }}</em>
             </a>
-            <p v-if="!updates.releases.length" class="portal-update-empty">{{ c.noUpdates }}</p>
+            <p v-if="!releases.length" class="portal-update-empty">{{ c.noUpdates }}</p>
           </article>
           <article class="portal-update-list portal-update-operator">
             <div class="portal-update-head">

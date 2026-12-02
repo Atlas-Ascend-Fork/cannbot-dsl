@@ -8,10 +8,7 @@ CANNBot-DSL是一门基于Python的领域专用语言（DSL），用于开发和
 
 第一次使用CANNBot-DSL，可从快速入门开始。运行样例后，可按需要学习独立开发算子、优化性能或将算子接入计算图。
 
-<div class="learning-path">
-<section aria-labelledby="快速入门-运行第一个算子">
-
-### 快速入门 {#快速入门-运行第一个算子}
+### 快速入门
 
 本阶段的目标是了解CANNBot-DSL的基本开发流程，并在 NPU 上运行第一个算子。
 
@@ -23,10 +20,7 @@ CANNBot-DSL是一门基于Python的领域专用语言（DSL），用于开发和
   - [SIMD矢量加法](./getting-started/add-simd.md)
   - [SIMT Gather](./getting-started/gather-simt.md)
 
-</section>
-<section aria-labelledby="进阶编程-按计算任务选择实现">
-
-### 进阶编程 {#进阶编程-按计算任务选择实现}
+### 进阶编程
 
 本阶段帮助您掌握常用的算子编程方法，能够独立开发和验证矢量算子、矩阵算子和简单融合算子。
 
@@ -49,12 +43,11 @@ CANNBot-DSL是一门基于Python的领域专用语言（DSL），用于开发和
     - [Tiling参数计算与传递](./programming/model/tiling-parameters.md)
   - 矢量计算
     - [寄存器矢量计算编程](./programming/model/vector/compute.md)
-    - 矢量计算特性
-      - [UB与寄存器之间的数据访问](./programming/model/vector/vector-memory.md)
-      - [掩码与条件选择](./programming/model/vector/vector-predication.md)
-      - [逐元素计算、归约与广播](./programming/model/vector/vector-arithmetic.md)
-      - [数据类型转换](./programming/model/vector/vector-conversion.md)
-      - [数据重排](./programming/model/vector/vector-reorder.md)
+    - [UB与寄存器之间的数据访问](./programming/model/vector/vector-memory.md)
+    - [掩码与条件选择](./programming/model/vector/vector-predication.md)
+    - [逐元素计算、归约与广播](./programming/model/vector/vector-arithmetic.md)
+    - [数据类型转换](./programming/model/vector/vector-conversion.md)
+    - [数据重排](./programming/model/vector/vector-reorder.md)
     - [矢量计算优化](./programming/model/vector/vector-performance.md)
   - 矩阵计算
     - [Cube矩阵计算编程](./programming/model/matrix/matrix-compute.md)
@@ -63,13 +56,13 @@ CANNBot-DSL是一门基于Python的领域专用语言（DSL），用于开发和
     - [矩阵乘加](./programming/model/matrix/matrix-multiply.md)
     - [矩阵计算进阶：分块与累加](./programming/model/matrix/matrix-accumulation.md)
 - **AI Core SIMT编程**
-  - [SIMT编程概述](./programming/model/simt-overview.md)
+  - [概述](./programming/model/simt-overview.md)
   - [抽象硬件架构](./programming/model/simt-architecture.md)
   - [线程架构与核函数](./programming/model/simt-programming.md)
   - [内存层级与数据访问](./programming/model/simt-memory.md)
   - [线程协作与同步](./programming/model/simt-cooperation.md)
-- <span id="集成与部署"></span>**编译与运行**
-  - [编译与运行概述](./programming/compilation/compilation-model.md)
+- **编译与运行**
+  - [概述](./programming/compilation/compilation-model.md)
   - [参数规格与形状](./programming/compilation/jit-arguments.md)
   - [在线编译与调用](./programming/compilation/jit-compilation.md)
   - [算子调用与异步执行](./programming/compilation/torch-interop.md)
@@ -79,15 +72,12 @@ CANNBot-DSL是一门基于Python的领域专用语言（DSL），用于开发和
   - [编译过程](./programming/compilation/code-generation.md)
 - **调试与性能优化**
   - [调试与性能优化概述](./programming/debugging/debugging-overview.md)
-  - [功能调试与精度验证](./programming/debugging/debugging.md)
   - [编译诊断与设备异常定位](./programming/debugging/ascendc-dump.md)
+  - [功能调试与精度验证](./programming/debugging/debugging.md)
   - [性能测量与分析](./programming/debugging/performance-measurement.md)
   - [性能调优](./programming/debugging/performance.md)
 
-</section>
-<section aria-labelledby="高级编程-优化性能与开发融合算子">
-
-### 高级编程 {#高级编程-优化性能与开发融合算子}
+### 高级编程
 
 本阶段帮助您在多个计算阶段间共享数据、组织流水，开发融合算子，并将算子接入计算图。
 
@@ -107,6 +97,3 @@ CANNBot-DSL是一门基于Python的领域专用语言（DSL），用于开发和
   - [SuperKernel与EarlyStart](./programming/advanced/superkernel.md)
 - **算子实践**
   - [Attention输出投影融合算子](./practice/attention-output-projection.md)
-
-</section>
-</div>

@@ -1,10 +1,6 @@
-<span id="重叠搬运与计算"></span>
-
 # Cube与Vector混合计算
 
 矩阵乘的结果需要继续做激活、归约或量化时，可以在同一Kernel中组合Cube计算和Vector计算。本节介绍两类计算核的任务编号、数据传递和执行依赖。阅读前应掌握[矩阵计算](./matrix/matrix-compute.md)与[矢量计算](./vector/compute.md)。
-
-<span id="hardware-model-s8"></span>
 
 ## Block与子核
 
@@ -25,12 +21,7 @@ aiv_index = cbd.get_block_idx() * cbd.get_subblock_dim() + cbd.get_subblock_id()
 
 纯Cube核函数和纯Vector核函数分别使用各自的计算核；混合核的资源比例及启动配置见[Kernel启动配置](../../../api/language/launch.md)。
 
-<span id="cube-and-mix-s4"></span>
-<span id="synchronization-s5"></span>
-
 ## 在计算阶段之间传递数据
-
-<span id="配合结果搬出的unitflag"></span>
 
 Cube 将矩阵计算结果写入 L0C。使用 UnitFlag 时，Fixpipe 可以在 Cube 计算后续结果块的同时，将已完成的结果块从 L0C 搬出。
 
@@ -43,9 +34,8 @@ Cube 将矩阵计算结果写入 L0C。使用 UnitFlag 时，Fixpipe 可以在 C
 
 使用Buffer、RingBuffer管理片上数据时，框架根据受支持的实际Tensor访问关系推导依赖。多个Block通过普通GM工作空间协作时，需按算法建立核间同步。
 
-::: info 数据块与分区
-多个Vector核共同处理Cube结果时，需要明确各自的数据区域，并使搬运与后续计算使用一致的划分。例如，可以让不同Vector核处理结果矩阵的不同行块。
-:::
+> [!NOTE]数据块与分区
+> 多个Vector核共同处理Cube结果时，需要明确各自的数据区域，并使搬运与后续计算使用一致的划分。例如，可以让不同Vector核处理结果矩阵的不同行块。
 
 ## 使用RingBuffer组织片上数据
 
@@ -63,22 +53,16 @@ Tensor的分区由[partition](../../../api/data-structures/tensor/partition.md)�
 
 ## 组织阶段与数据交接
 
-<figure class="guide-diagram guide-diagram--asc">
+下图以一个逻辑 Block 为例，展示 Cube 产出的行块如何交给两个 Vector 核。
 
 ![Cube在L0C产生结果，两个Vector核分别接收各自的行块到UB并继续计算。](../../figures/cube-vector-stage-handoff.svg)
 
-<figcaption>一个逻辑Block内的Cube与Vector数据交接示意</figcaption>
-</figure>
-
 例如，一个结果块有32行，每个Vector核处理16行。声明与该分区匹配的UB缓冲区，并让后续计算继续使用实际接收数据的Tensor。例如，Vector可分别量化各自负责的16行。
 
-::: info 说明
-开发者确定两侧处理的区域及各阶段顺序；框架依据受管理缓冲区的实际访问，生成支持的数据依赖。分区本身不完成计算，也不代替多个Block通过普通GM交换数据时的同步。
-:::
+> [!NOTE]说明
+> 开发者确定两侧处理的区域及各阶段顺序；框架依据受管理缓冲区的实际访问，生成支持的数据依赖。分区本身不完成计算，也不代替多个Block通过普通GM交换数据时的同步。
 
 使用多块缓冲区安排预取时，进一步检查容量和读写轮转，具体方法见[片上存储复用与流水](../advanced/onchip-memory.md)。
-
-<span id="cube-and-mix-s5"></span>
 
 ## 验证混合计算
 
@@ -86,7 +70,5 @@ Tensor的分区由[partition](../../../api/data-structures/tensor/partition.md)�
 - 验证参与计算的各核之间的数据划分，包含尾块和部分核没有有效数据的情况。
 - 使用GM工作空间时，检查写入、读取及存储复用之间的核间依赖。
 - 结合性能分析确认预取和计算是否实际重叠。
-
-<span id="cube-and-mix-s6"></span>
 
 多个计算阶段的通用设计方法见[融合算子设计](../advanced/fusion-design.md)。

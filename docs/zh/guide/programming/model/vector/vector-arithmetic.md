@@ -1,17 +1,5 @@
 # 逐元素计算、归约与广播
 
-<span id="常用数据处理与类型转换"></span>
-<span id="数据处理与类型转换"></span>
-<span id="接口分类速查"></span>
-<span id="compute-s16"></span>
-<span id="一个完整片段"></span>
-<span id="compute-s18"></span>
-<span id="registers-速查"></span>
-<span id="vector-registers-s7"></span>
-<span id="常用计算接口"></span>
-<span id="选择接口时需要确认的内容"></span>
-<span id="逐元素计算与归约"></span>
-
 逐元素运算对各位置分别计算，例如相同位置的两个输入相加。归约将多个元素合并为一个结果，例如对一行求和。这个结果还可以广播到多个位置，继续参与逐元素运算。
 
 例如，按每行元素的和做归一化时，先计算该行的和，再让各元素使用同一个求和结果。归约改变参与后续计算的数据数量，广播使同一个数值可供多个元素使用。两者都可以在寄存器中组织，不必为每一步写回UB。
@@ -22,20 +10,18 @@
 
 ```python
 import cannbotdsl as cbd
-from cannbotdsl.ops import reg
 
 with cbd.vf(mode="simd"):
-    full = reg.create_mask("all", elem_bits=32)
-    value = reg.vload(src, 0)
-    scaled = reg.vmuls(value, 2.0, mask=full)
-    result = reg.vadds(scaled, 1.0, mask=full)
-    reg.vstore(dst, 0, result, full)
+    full = cbd.reg.create_mask("all", elem_bits=32)
+    value = cbd.reg.vload(src, 0)
+    scaled = cbd.reg.vmuls(value, 2.0, mask=full)
+    result = cbd.reg.vadds(scaled, 1.0, mask=full)
+    cbd.reg.vstore(dst, 0, result, full)
 ```
 
 这里系数2和偏置1直接作为标量传入。系数保存在UB中时，可以使用下面的广播加载，将读到的系数用于多个元素。
 
 ## 归约与广播
-
 
 归约把一组数据合并成较少的结果，例如求和、求最大值。广播则把一个值复制到寄存器的多个位置，供各元素使用。
 
@@ -45,10 +31,10 @@ with cbd.vf(mode="simd"):
 
 ```python
 with cbd.vf(mode="simd"):
-    mask, _ = reg.update_mask(64, elem_bits=32)
-    value = reg.vload(src, 0)
-    total = reg.vreduce_sum(value, mask=mask)
-    reg.vstore_first(sum_ub, 0, total)
+    mask, _ = cbd.reg.update_mask(64, elem_bits=32)
+    value = cbd.reg.vload(src, 0)
+    total = cbd.reg.vreduce_sum(value, mask=mask)
+    cbd.reg.vstore_first(sum_ub, 0, total)
 ```
 
 `vreduce_sum`将选中元素的和保存在结果寄存器的第0个位置，`vstore_first`把该位置的值写入`sum_ub`。例如，输入的64个元素都为1时，保存的结果为64。
@@ -61,21 +47,15 @@ with cbd.vf(mode="simd"):
 
 ```python
 with cbd.vf(mode="simd"):
-    scale = reg.vload_broadcast(scale_ub, 0)
+    scale = cbd.reg.vload_broadcast(scale_ub, 0)
 ```
 
 默认广播读取`scale_ub`的第0个元素，返回含64个`float32`元素的寄存器值，各位置均为3。
 
-<figure class="guide-diagram guide-diagram--asc guide-diagram--compact" tabindex="0" aria-label="从单元素UB Tensor读取系数3，广播为64个float32元素">
-
 ![单元素广播把UB中的一个系数复制到寄存器的所有元素位置。](../../../figures/vector-single-value-broadcast.svg)
 
-<figcaption>读取一个系数并广播</figcaption>
-</figure>
-
-::: info 说明
-默认`vload_broadcast`只读取一个元素。上例的`float32`系数占4字节，读取地址须按4字节对齐，Tensor的逻辑形状可以为`(1,)`。该接口还支持重复一组数据等广播方式，具体读取范围和地址要求见[vload_broadcast](../../../../api/compute/vector/load/vload-broadcast.md)。
-:::
+> [!NOTE]说明
+> 默认`vload_broadcast`只读取一个元素。上例的`float32`系数占4字节，读取地址须按4字节对齐，Tensor的逻辑形状可以为`(1,)`。该接口还支持重复一组数据等广播方式，具体读取范围和地址要求见[vload_broadcast](../../../../api/compute/vector/load/vload-broadcast.md)。
 
 ## 按组归约与广播
 
@@ -87,67 +67,51 @@ with cbd.vf(mode="simd"):
 
 ```python
 with cbd.vf(mode="simd"):
-    full = reg.create_mask("all", elem_bits=32)
-    groups = reg.create_mask("vl8", elem_bits=32)
-    value = reg.vload(src, 0)
-    maxima = reg.vreduce_max_datablock(value, mask=full)
-    reg.vstore(scale_ub, 0, maxima, groups)
+    full = cbd.reg.create_mask("all", elem_bits=32)
+    groups = cbd.reg.create_mask("vl8", elem_bits=32)
+    value = cbd.reg.vload(src, 0)
+    maxima = cbd.reg.vreduce_max_datablock(value, mask=full)
+    cbd.reg.vstore(scale_ub, 0, maxima, groups)
 
-    reg.vmem_bar(mode="vst_vld")
-    raw_factors = reg.vload_broadcast(scale_ub, 0, mode="elem2datablock")
-    factors = reg.vreinterpret(raw_factors, cbd.dtypes.float32)
-    result = reg.vdiv(value, factors, mask=full)
-    reg.vstore(dst, 0, result, full)
+    cbd.reg.vmem_bar(mode="vst_vld")
+    raw_factors = cbd.reg.vload_broadcast(scale_ub, 0, mode="elem2datablock")
+    factors = cbd.reg.vreinterpret(raw_factors, cbd.dtypes.float32)
+    result = cbd.reg.vdiv(value, factors, mask=full)
+    cbd.reg.vstore(dst, 0, result, full)
 ```
 
 按DataBlock归约后，8个最大值依次保存在结果寄存器的前8个位置，用`groups`将它们写入`scale_ub`。广播加载把第0个系数用于第0～7个元素、第1个用于第8～15个元素，依此类推。
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="64个float32元素按8个一组归约为8个最大值，再将每个最大值广播回对应的8个元素">
-
 ![每8个float32元素求最大值，得到8个系数；每个系数再广播给原数据组。](../../../figures/vector-group-reduce-broadcast.svg)
 
-<figcaption>按组取得系数并用于对应数据</figcaption>
-</figure>
-
-::: info 说明
-本例的`elem2datablock`加载返回按无符号整数表示的寄存器值，`vreinterpret`将相同的32位数据按`float32`解释，保留已存储的系数。`vmem_bar`保证系数写入UB后再被广播加载。逐组缩放和量化计算也会使用类似的数据组织方式。
-:::
+> [!NOTE]说明
+> 本例的`elem2datablock`加载返回按无符号整数表示的寄存器值，`vreinterpret`将相同的32位数据按`float32`解释，保留已存储的系数。`vmem_bar`保证系数写入UB后再被广播加载。逐组缩放和量化计算也会使用类似的数据组织方式。
 
 ## 在寄存器中复用中间结果
-
 
 下面计算`out[i] = x[i] × gain[i] × scale`。`x_ub`、`gain_ub`和`out_ub`均为含64个连续`float32`元素的UB Tensor；`scale_ub`是形状为`(1,)`的`float32` UB Tensor，保存系数3。
 
 ```python
 import cannbotdsl as cbd
-from cannbotdsl.ops import reg
 
 with cbd.vf(mode="simd"):
-    mask, _ = reg.update_mask(64, elem_bits=32)
-    x = reg.vload(x_ub, 0)
-    gain = reg.vload(gain_ub, 0)
-    scale = reg.vload_broadcast(scale_ub, 0)
-    weighted = reg.vmul(x, gain, mask=mask)
-    result = reg.vmul(weighted, scale, mask=mask)
-    reg.vstore(out_ub, 0, result, mask)
+    mask, _ = cbd.reg.update_mask(64, elem_bits=32)
+    x = cbd.reg.vload(x_ub, 0)
+    gain = cbd.reg.vload(gain_ub, 0)
+    scale = cbd.reg.vload_broadcast(scale_ub, 0)
+    weighted = cbd.reg.vmul(x, gain, mask=mask)
+    result = cbd.reg.vmul(weighted, scale, mask=mask)
+    cbd.reg.vstore(out_ub, 0, result, mask)
 ```
 
 `vload_broadcast`将系数复制到各个寄存器元素位置。第一次乘法的结果`weighted`直接参与第二次乘法，最终的`result`写回UB。
 
-<figure class="guide-diagram guide-diagram--asc guide-diagram--compact" tabindex="0" aria-label="输入与gain相乘得到寄存器中间结果，再与广播后的scale相乘，最后写回UB">
-
 ![两次乘法使用同一VF中的寄存器中间结果，最后将结果写回UB。](../../../figures/vector-compute-chain.svg)
 
-<figcaption>在寄存器中连续完成两次乘法</figcaption>
-</figure>
+> [!NOTE]说明
+> 同一份输入或中间结果需要用于多个计算时，可以保存已加载的寄存器值，再传给后续接口。
 
-::: info 说明
-同一份输入或中间结果需要用于多个计算时，可以保存已加载的寄存器值，再传给后续接口。
-:::
-
-<span id="常用操作分类"></span>
-
-::: details 相关计算接口
+### 相关计算接口
 
 | 计算任务 | 接口示例 | 作用 |
 | --- | --- | --- |
@@ -157,4 +121,3 @@ with cbd.vf(mode="simd"):
 | 广播 | `vdup`、`vload_broadcast` | 将一个值复制到多个元素位置 |
 
 完整接口目录见[Reg矢量接口](../../../../api/compute/vector/overview.md)。
-:::

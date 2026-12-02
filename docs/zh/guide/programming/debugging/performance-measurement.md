@@ -2,18 +2,18 @@
 
 调整分块、核数或缓冲区深度后，先比较目标核函数在 NPU 上的执行时间，再根据各核的工作量和搬运、计算流水判断下一步调整。测量前应先验证精度，并移除设备打印和数据转储。
 
-<span id="明确测量范围"></span>
-
 ## 预热与采样
 
 以分块复制为例。同一个核函数复制 65,536 个 `float32` 元素，每块 128 个元素。一次启动 1 个 Block，另一次启动 4 个 Block。两种实现搬运相同的数据，改变的是 512 个数据块在核间的分配。
 
 先分别调用一次，完成编译和正确性检查，再用相同的输入交替调用两个版本。输出 Tensor 在采样前分配，全部任务提交后等待设备完成。
 
-::: details 分块复制的采集示例
+### 分块复制的采集示例
+
 ```python
 import torch
 import torch_npu
+
 import cannbotdsl as cbd
 
 
@@ -47,15 +47,12 @@ for _ in range(15):
     run4(x, out)
 torch.npu.synchronize()
 ```
-:::
 
 使用 CANN 性能工具采集包含上述调用的脚本。例如，将示例作为 `profile_copy.py` 运行时，以下命令会在 `profile` 目录下生成报告。
 
 ```bash
 msprof --application="python profile_copy.py" --task-time=on --ai-core=on --output=./profile
 ```
-
-<span id="比较优化效果"></span>
 
 ## 读取设备任务耗时
 
@@ -66,13 +63,10 @@ msprof --application="python profile_copy.py" --task-time=on --ai-core=on --outp
 | `copy_blocks` | 1 | 512 | 125.915 µs |
 | `copy_blocks` | 4 | 128 | 39.966 µs |
 
-本次使用 Ascend 950DT 和 CANN 9.3.0，两种配置使用相同输入。本例有足够多的独立数据块，增加 Block 数后，每个 Block 负责的数据减少，整个任务用时缩短。对其他输入，应重新测量。
+本次在 Ascend 950PR&950DT系列产品的一款设备上使用 CANN 9.3.0，两种配置使用相同输入。本例有足够多的独立数据块，增加 Block 数后，每个 Block 负责的数据减少，整个任务用时缩短。对其他输入，应重新测量。
 
-::: info 什么时候看 Host 耗时
-设备任务变快，应用调用仍然较慢时，再查看 Host 与 Device 的时间线，检查参数准备、任务提交和等待结果花了多长时间。在 Python 端连续调用多次、最后同步，测得的是这些调用整体完成的时间。首次 JIT 编译耗时应单独记录。
-:::
-
-<span id="使用性能分析工具"></span>
+> [!NOTE]什么时候看 Host 耗时
+> 设备任务变快，应用调用仍然较慢时，再查看 Host 与 Device 的时间线，检查参数准备、任务提交和等待结果花了多长时间。在 Python 端连续调用多次、最后同步，测得的是这些调用整体完成的时间。首次 JIT 编译耗时应单独记录。
 
 ## 根据性能报告选择优化方向
 

@@ -1,13 +1,3 @@
-<!--
-Copyright (c) 2026 Huawei Technologies Co., Ltd.
-This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-CANN Open Software License Agreement Version 2.0 (the "License").
-Please refer to the License for details. You may not use this file except in compliance with the License.
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-See LICENSE in the root of the software repository for the full text of the License.
--->
-
 # 输入 Tensor 快照
 
 在算子执行前，将调用方传入的 Tensor 保存为 CPU `.pt` 文件，并在 `metadata.json` 中记录原始 shape、dtype 和 format，用于检查输入和复现精度问题。

@@ -1,19 +1,5 @@
 # 矩阵乘加
 
-<span id="compute-s1"></span>
-<span id="矩阵操作数与累加结果"></span>
-<span id="计算语义"></span>
-<span id="准备操作数并完成计算"></span>
-<span id="compute-s11"></span>
-<span id="矩阵计算配置"></span>
-<span id="compute-s12"></span>
-<span id="cube-and-mix-s3"></span>
-<span id="准备数据并执行一次乘法"></span>
-<span id="精度与计算模式"></span>
-<span id="搬运与矩阵计算的同步"></span>
-<span id="矩阵乘法示例"></span>
-<span id="矩阵计算能力说明"></span>
-
 操作数准备到L0A、L0B后，使用`matmul`执行矩阵乘加。本节介绍计算范围、累加与Bias初始化，以及同步和完整示例。
 
 ## 矩阵形状与计算结果
@@ -27,18 +13,12 @@ $$
 
 M为输出行数，N为输出列数，K为归约轴的长度。计算一个输出元素时，取A的一行和B的一列，沿K轴将对应元素相乘并求和。
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="A的一行与B的一列沿K轴相乘并求和，得到C中的一个元素">
-
 ![输入A为16行32列、B为32行48列，沿长度为32的K轴归约后输出C为16行48列。](../../../figures/matrix-reduction-axis.svg)
-
-<figcaption>矩阵乘法中的输出维度与K归约轴</figcaption>
-</figure>
 
 例如，A、B的所有元素均为1，K为32时，每个输出元素均为32。
 
-::: info 说明
-`matmul`根据左右操作数的视图确定M、N、K，并结合目的Tensor布局生成矩阵乘加操作。调用时无需额外传入这三个尺寸，算子代码通过Tensor定义本次计算的数据块。
-:::
+> [!NOTE]说明
+> `matmul`根据左右操作数的视图确定M、N、K，并结合目的Tensor布局生成矩阵乘加操作。调用时无需额外传入这三个尺寸，算子代码通过Tensor定义本次计算的数据块。
 
 ## 初始化与累加
 
@@ -69,13 +49,7 @@ acc = cbd.matmul(acc, a_second, b_second, init=False)
 
 需要计算`A × B + Bias`时，将长度为N的Bias向量搬入BiasTable Buffer（`MemLoc.BIAS`），并在第一次乘加时传给`matmul`。Bias的第`j`个值加到输出的第`j`列，所有输出行共用同一组N个偏置值。图中以K=32、矩阵输入元素全为1、Bias各项为2为例，输出各项为34。
 
-
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="48个偏置值分别对应48列，16个输出行共用同一组Bias。">
-
 ![48个偏置值分别对应48列，16个输出行共用同一组Bias。](../../../figures/matrix-bias-broadcast.svg)
-
-<figcaption>Bias按列对应，沿输出行复用</figcaption>
-</figure>
 
 下面的`gm_bias`包含48个`float32`元素，`a_l0`、`b_l0`已按本节形状准备好：
 
@@ -89,7 +63,6 @@ cbd.mem_copy(bias_buf, bias_l1)
 acc = cbd.matmul(acc, a_l0, b_l0, bias=bias_buf, init=True)
 ```
 
-::: info 说明
 **Bias从GM搬入L1**
 
 | 属性 | 源Tensor `gm_bias` | 目的Tensor `bias_l1` |
@@ -100,10 +73,9 @@ acc = cbd.matmul(acc, a_l0, b_l0, bias=bias_buf, init=True)
 | 数据格式 `data_format` | `"nd"` | `"nd"` |
 | 存储排布 `physical_layout` | 48个元素连续存放 | 48个元素连续存放 |
 
-**自动处理：** 根据两端的`shape=(48,)`及连续ND布局，框架完成Bias的GM→L1搬运。
-:::
+> [!NOTE]说明
+> 根据两端的`shape=(48,)`及连续ND布局，框架完成Bias的GM→L1搬运。
 
-::: info 说明
 **Bias从L1加载到BIAS**
 
 | 属性 | 源Tensor `bias_l1` | 目的Tensor `bias_buf` |
@@ -114,8 +86,8 @@ acc = cbd.matmul(acc, a_l0, b_l0, bias=bias_buf, init=True)
 | 数据格式 `data_format` | `"nd"` | `"nd"` |
 | 存储排布 `physical_layout` | 48个元素连续存放 | 48个元素连续存放 |
 
-**自动处理：** 根据两端的`shape=(48,)`及连续ND布局，框架将48个偏置值加载到BIAS，供本次乘加初始化使用。
-:::
+> [!NOTE]说明
+> 根据两端的`shape=(48,)`及连续ND布局，框架将48个偏置值加载到BIAS，供本次乘加初始化使用。
 
 若矩阵输入均为1、K为32，Bias各项均为2，则输出各项为34。沿K维继续计算时，后续乘加使用已有累加值，Bias的组合要求见[matmul](../../../../api/compute/matrix/matmul.md#初始化与累加)。
 
@@ -142,9 +114,8 @@ acc = cbd.matmul(acc, a_l0, b_l0, bias=bias_buf, init=True)
 | 搬出L0C结果 | 本次矩阵乘加已写入结果 |
 | 覆盖并复用输入或结果缓冲区 | 此前对该缓冲区的读取已完成 |
 
-::: info 说明
-使用框架管理的Buffer、RingBuffer时，CANNBot-DSL根据实际Tensor读写关系生成这些同步。因此开发者通过Tensor指定每次访问的区域，并安排搬运、计算和缓冲区复用的顺序即可。
-:::
+> [!NOTE]说明
+> 使用框架管理的Buffer、RingBuffer时，CANNBot-DSL根据实际Tensor读写关系生成这些同步。因此开发者通过Tensor指定每次访问的区域，并安排搬运、计算和缓冲区复用的顺序即可。
 
 ## Cube矩阵计算示例
 

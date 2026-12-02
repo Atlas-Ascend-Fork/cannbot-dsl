@@ -1,17 +1,5 @@
 # 片上存储与分形布局
 
-<span id="逻辑矩阵与分形布局"></span>
-<span id="矩阵数据的存储格式"></span>
-<span id="compute-s8"></span>
-<span id="compute-s9"></span>
-<span id="cube-and-mix-s1"></span>
-<span id="为什么cube需要分形格式"></span>
-<span id="对齐与容量约束"></span>
-<span id="nd输入与矩阵存储格式"></span>
-<span id="布局与计算配置"></span>
-<span id="矩阵分形存储格式"></span>
-<span id="矩阵计算内存管理"></span>
-
 矩阵计算使用L1保留输入数据，用L0A、L0B提供操作数，用L0C保存结果。本节从缓冲区申请出发，再介绍分形布局与搬运中的格式转换。
 
 ## 矩阵计算内存申请
@@ -52,13 +40,10 @@ a_read = a_buffers.next_read()
 
 `depth=2`共占用2048字节L1空间；`next_write()`、`next_read()`分别取得本次写入和读取的Tensor。取得Tensor后，再通过`mem_copy`或计算接口访问数据。
 
-::: info 说明
-本节声明的缓冲区容量在编译时确定。框架根据布局计算物理空间，并为各缓冲区安排满足要求的地址；开发者指定块大小和缓冲深度，控制各级存储的总占用。
-:::
+> [!NOTE]说明
+> 本节声明的缓冲区容量在编译时确定。框架根据布局计算物理空间，并为各缓冲区安排满足要求的地址；开发者指定块大小和缓冲深度，控制各级存储的总占用。
 
 需要精细规划已有片上存储时，也可以先创建Tensor视图，再通过[make_buffer](../../../../api/data-structures/storage/buffer/make_buffer.md)或[make_ring_buffer](../../../../api/data-structures/storage/ring-buffer/make_ring_buffer.md)绑定缓冲区。
-
-<span id="逻辑布局与物理布局"></span>
 
 ## 矩阵计算内存布局
 
@@ -75,11 +60,9 @@ Cube按小矩阵读取和计算数据。将每个小矩阵内部的元素连续�
 
 例如，Nz表示“分形之间按列主序、分形内部按行主序”。Tensor的`data_format`属性使用`"nz"`、`"zn"`分别表示Nz、Zn排列。
 
-<span id="从nd格式到nz格式"></span>
-
 ## 关键分形格式
 
-针对NPU架构版本3510，以数学表达式`C = A × B`中的矩阵坐标描述各存储空间：
+针对Ascend 950PR&950DT系列产品，以数学表达式`C = A × B`中的矩阵坐标描述各存储空间：
 
 | 矩阵 | 数学形状 | 存储位置 | 分形格式 | 分形形状（行数×列数，单位：元素） |
 | --- | --- | --- | --- | --- |
@@ -99,12 +82,7 @@ Cube按小矩阵读取和计算数据。将每个小矩阵内部的元素连续�
 
 ND是普通N维数据格式。本节的GM输入按行连续存放，例如形状`(16, 32)`的A矩阵步长为`(32, 1)`。下图以32行32列矩阵表示按行连续存放的顺序：
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="ND矩阵从每行第一个元素向右连续存放，一行末尾接下一行首元素，图中省略部分中间行">
-
 ![ND矩阵的箭头沿每行从左向右，随后连接到下一行开头，虚线省略中间行。](../../../figures/matrix-nd-storage.svg)
-
-<figcaption>ND的行连续存储顺序</figcaption>
-</figure>
 
 图中坐标从0开始，箭头表示存储中的接续顺序。进入矩阵计算通路前，通过搬运将输入组织为所需的分形格式。
 
@@ -112,12 +90,7 @@ ND是普通N维数据格式。本节的GM输入按行连续存放，例如形状
 
 Nz的分形之间按列主序存放，每个分形内部按行主序存放。下图将32行32列的`float16`矩阵分为4个16×16分形，按照左上、左下、右上、右下的顺序依次存放：
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="32行32列的float16矩阵分为四个16行16列的分形，NZ格式先存左列的两个分形，再存右列的两个分形">
-
 ![Nz的蓝色箭头表示每个分形内部的行主序，橙色箭头将分形按列主序依次连接；虚线省略中间行。](../../../figures/matrix-fractal-storage.svg)
-
-<figcaption>Nz的块内元素顺序与分形接续顺序</figcaption>
-</figure>
 
 L1中的矩阵数据、L0A中的左操作数和L0C中的结果可采用Nz格式。不同存储位置、数据类型的分形大小需要分别确定。
 
@@ -125,12 +98,7 @@ L1中的矩阵数据、L0A中的左操作数和L0C中的结果可采用Nz格式�
 
 Zn的分形之间按行主序存放，每个分形内部按列主序存放。以右矩阵B的`(K, N)`坐标描述时，分形内的一列包含沿K轴参与乘积求和的数据。
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="Zn格式先按行排列分形，再按列存放每个分形内部的元素">
-
 ![Zn的蓝色箭头表示每个分形内部的列主序，橙色箭头将分形按行主序依次连接；虚线省略中间列。](../../../figures/matrix-zn-storage.svg)
-
-<figcaption>右矩阵的Zn分形排布</figcaption>
-</figure>
 
 前面声明的`b_l0`形状为`(48, 32)`，第0维是N、第1维是K。交换两个轴，可以得到按数学矩阵B的`(K, N)`方向访问的视图：
 
@@ -138,28 +106,20 @@ Zn的分形之间按行主序存放，每个分形内部按列主序存放。以
 b_kn = b_l0.permute(1, 0)
 ```
 
-::: info 说明
-**两个视图的下标对应关系**
-
-- `b_l0`：`shape=(48, 32)`，`data_format="nz"`，按`b_l0[j, k]`访问。
-- `b_kn`：`shape=(32, 48)`，`data_format="zn"`，按`b_kn[k, j]`访问。
-- 两种下标指向同一元素，均对应数学矩阵的`B[k, j]`。两个视图共享存储，[完整示例](./matrix-multiply.md#cube矩阵计算示例)使用`b_l0`作为右操作数，K轴长度为32。
-:::
+> [!NOTE]说明
+> **两个视图的下标对应关系**
+>
+> - `b_l0`：`shape=(48, 32)`，`data_format="nz"`，按`b_l0[j, k]`访问。
+> - `b_kn`：`shape=(32, 48)`，`data_format="zn"`，按`b_kn[k, j]`访问。
+> - 两种下标指向同一元素，均对应数学矩阵的`B[k, j]`。两个视图共享存储，[完整示例](./matrix-multiply.md#cube矩阵计算示例)使用`b_l0`作为右操作数，K轴长度为32。
 
 更多格式的定义见[矩阵分形格式](../../../../api/compute/matrix/fractal-formats.md)。
-
-<span id="搬运中的格式转换"></span>
 
 ## 格式转换
 
 以20行28列的`float16`矩阵为例，从GM搬入默认NZ格式的L1 Buffer时，需要容纳2行2列共4个16×16分形，物理范围相当于32行32列。输入仍有20行28列有效数据。
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="20行28列的ND矩阵搬入L1后按四个16行16列的NZ分形存放，物理容量覆盖32行32列">
-
 ![ND源按整行存放，NZ目的按分形排列；蓝色箭头表示块内顺序，橙色箭头连接分形，灰色为补齐预留空间。](../../../figures/matrix-nd2nz-conversion.svg)
-
-<figcaption>GM到L1的ND→NZ格式转换</figcaption>
-</figure>
 
 下面的代码写在核函数中，`gm_tile`为形状`(20, 28)`、按行连续存放的`float16` GM Tensor：
 
@@ -178,7 +138,6 @@ cbd.mem_copy(l1_tile, gm_tile)
 
 本例的有效数据占1120字节，L1按4个分形分配2048字节。物理补齐不改变Tensor的逻辑形状。
 
-::: info 说明
 **GM的ND数据搬入L1的NZ缓冲区**
 
 | 属性 | 源Tensor `gm_tile` | 目的Tensor `l1_tile` |
@@ -189,9 +148,8 @@ cbd.mem_copy(l1_tile, gm_tile)
 | 数据格式 `data_format` | `"nd"` | `"nz"` |
 | 存储排布 `physical_layout` | 按行连续，每行28个元素 | 2行2列16×16分形，共2048字节 |
 
-**自动处理：** 根据两端的`shape=(20, 28)`及ND、NZ布局，框架完成GM→L1搬运和ND→NZ转换。
-:::
+> [!NOTE]说明
+> 根据两端的`shape=(20, 28)`及ND、NZ布局，框架完成GM→L1搬运和ND→NZ转换。
 
-::: warning 注意
-从已有Tensor创建切片时，切片起点和物理步长仍需满足相应搬运与计算接口的要求。分形存储的补齐范围也应计入容量规划。
-:::
+> [!CAUTION]注意
+> 从已有Tensor创建切片时，切片起点和物理步长仍需满足相应搬运与计算接口的要求。分形存储的补齐范围也应计入容量规划。

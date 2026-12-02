@@ -69,7 +69,6 @@ find samples -type f -print0 | xargs -0 pre-commit run --files
 git commit --no-verify -m "msg"
 ```
 
-
 ## 五、失败排查
 
 搜索输出中的 `Failed` 定位失败项，根据该检查项的输出定位文件和行号。

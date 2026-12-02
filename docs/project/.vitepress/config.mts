@@ -21,6 +21,9 @@ const docsVersion = process.env.DOCS_VERSION || 'next'
 const rewriteReadmes = (id: string) => {
   if (id === 'project/home.md') return 'index.md'
   if (id === 'project/home-en.md') return 'en/index.md'
+  if (id === 'zh/guide/overview.md') return 'zh/guide/index.md'
+  if (id === 'zh/guide/programming/model/data-organization/README.md') return 'zh/guide/data-organization/index.md'
+  if (id.startsWith('zh/guide/') && id.endsWith('/README.md')) return id.replace(/README\.md$/, 'index.md')
   if (/^zh\/guide\/(?:getting-started|programming\/(?:model|compilation|debugging|advanced)|practice|appendix)\/[^/]+\.md$/.test(id)) {
     return `zh/guide/${path.posix.basename(id)}`
   }
@@ -37,32 +40,32 @@ const rewriteReadmes = (id: string) => {
 
 const dataOrganizationFragments: Record<string, string> = {
   "": "/zh/guide/data-organization/tensor-and-buffers.html",
-  "data-and-layout-s0": "/zh/guide/data-organization/tensor-and-buffers.html#data-and-layout-s0",
-  "data-and-layout-s2": "/zh/guide/data-organization/tensor-and-buffers.html#data-and-layout-s2",
-  "tensor与布局": "/zh/guide/data-organization/tensor-and-buffers.html#tensor与布局",
-  "data-and-layout-s1": "/zh/guide/data-organization/tensor-and-buffers.html#data-and-layout-s1",
-  "形状、跨度与坐标": "/zh/guide/data-organization/tensor-and-buffers.html#形状、跨度与坐标",
-  "buffer": "/zh/guide/data-organization/tensor-and-buffers.html#buffer",
-  "数据组织与存储管理": "/zh/guide/data-organization/tensor-and-buffers.html#数据组织与存储管理",
+  "data-and-layout-s0": "/zh/guide/data-organization/tensor-and-buffers.html#tensor与存储位置",
+  "data-and-layout-s2": "/zh/guide/data-organization/tensor-and-buffers.html#tensor与存储位置",
+  "tensor与布局": "/zh/guide/data-organization/tensor-and-buffers.html#tensor与存储位置",
+  "data-and-layout-s1": "/zh/guide/data-organization/tensor-and-buffers.html#形状、步长与坐标",
+  "形状、跨度与坐标": "/zh/guide/data-organization/tensor-and-buffers.html#形状、步长与坐标",
+  "buffer": "/zh/guide/data-organization/tensor-and-buffers.html#分配片上缓冲区",
+  "数据组织与存储管理": "/zh/guide/data-organization/tensor-and-buffers.html#tensor与缓冲区",
   "tensor与存储位置": "/zh/guide/data-organization/tensor-and-buffers.html#tensor与存储位置",
   "形状、步长与坐标": "/zh/guide/data-organization/tensor-and-buffers.html#形状、步长与坐标",
   "存储位置": "/zh/guide/data-organization/tensor-and-buffers.html#存储位置",
   "分配片上缓冲区": "/zh/guide/data-organization/tensor-and-buffers.html#分配片上缓冲区",
-  "data-and-layout-s4": "/zh/guide/data-organization/tile-and-copy.html#data-and-layout-s4",
-  "选取数据块": "/zh/guide/data-organization/tile-and-copy.html#选取数据块",
-  "tile-slice-切块的主力接口": "/zh/guide/data-organization/tile-and-copy.html#tile-slice-切块的主力接口",
-  "data-and-layout-s7": "/zh/guide/staging.html#运行时索引与数据范围",
-  "选取与搬运数据": "/zh/guide/data-organization/tile-and-copy.html#选取与搬运数据",
-  "按块序号选取数据": "/zh/guide/data-organization/tile-and-copy.html#按块序号选取数据",
-  "索引与元素级读写": "/zh/guide/staging.html#运行时索引与数据范围",
-  "搬运数据": "/zh/guide/data-organization/tile-and-copy.html#搬运数据",
-  "将有效元素搬入ub": "/zh/guide/data-organization/tile-and-copy.html#将有效元素搬入ub",
-  "将结果写回输出": "/zh/guide/data-organization/tile-and-copy.html#将结果写回输出",
-  "循环复用缓冲区": "/zh/guide/data-organization/ring-buffer.html#循环复用缓冲区",
-  "torch-interop-s7": "/zh/guide/data-organization/ring-buffer.html#torch-interop-s7",
-  "非整除长度-显式绑定实际view": "/zh/guide/data-organization/ring-buffer.html#非整除长度-显式绑定实际view",
+  "data-and-layout-s4": "/zh/guide/data-organization/tile-and-copy.html#tensor切片与数据搬运",
+  "选取数据块": "/zh/guide/data-organization/tile-and-copy.html#tensor切片与数据搬运",
+  "tile-slice-切块的主力接口": "/zh/guide/data-organization/tile-and-copy.html#按块创建tensor切片",
+  "data-and-layout-s7": "/zh/guide/staging.html#python语法与内置函数",
+  "选取与搬运数据": "/zh/guide/data-organization/tile-and-copy.html#tensor切片与数据搬运",
+  "按块序号选取数据": "/zh/guide/data-organization/tile-and-copy.html#按块创建tensor切片",
+  "索引与元素级读写": "/zh/guide/staging.html#python语法与内置函数",
+  "搬运数据": "/zh/guide/data-organization/tile-and-copy.html#tensor切片与数据搬运",
+  "将有效元素搬入ub": "/zh/guide/data-organization/tile-and-copy.html#将输入搬入ub",
+  "将结果写回输出": "/zh/guide/data-organization/tile-and-copy.html#将结果写回gm",
+  "循环复用缓冲区": "/zh/guide/data-organization/ring-buffer.html#使用ringbuffer复用缓冲区",
+  "torch-interop-s7": "/zh/guide/data-organization/ring-buffer.html#处理ringbuffer尾块",
+  "非整除长度-显式绑定实际view": "/zh/guide/data-organization/ring-buffer.html#处理ringbuffer尾块",
   "使用ringbuffer复用缓冲区": "/zh/guide/data-organization/ring-buffer.html#使用ringbuffer复用缓冲区",
-  "选取读写缓冲区": "/zh/guide/data-organization/ring-buffer.html#选取读写缓冲区",
+  "选取读写缓冲区": "/zh/guide/data-organization/ring-buffer.html#读写缓冲区",
   "处理ringbuffer尾块": "/zh/guide/data-organization/ring-buffer.html#处理ringbuffer尾块",
   "data-and-layout-s3": "/zh/api/data-structures/tensor/overview.html#tensor视图",
   "view-换形状或换dtype": "/zh/api/data-structures/tensor/view.html",
@@ -73,20 +76,20 @@ const dataOrganizationFragments: Record<string, string> = {
   "使用from-tensor创建视图": "/zh/api/data-structures/tensor/from_tensor.html",
   "使用permute交换维度": "/zh/api/data-structures/tensor/permute.html",
   "选择视图操作": "/zh/api/data-structures/tensor/overview.html#tensor视图",
-  "多维tensor的布局": "/zh/guide/data-organization/multidimensional-layout.html#多维tensor的布局",
+  "多维tensor的布局": "/zh/guide/data-organization/multidimensional-layout.html#多维数据分块与搬运",
   "多维数据分块": "/zh/guide/data-organization/multidimensional-layout.html#确定二维数据块",
-  "data-and-layout-s12": "/zh/guide/dynamic-shape-buffers.html#data-and-layout-s12",
-  "多维分块与存储容量": "/zh/guide/data-organization/multidimensional-layout.html#多维分块与存储容量",
+  "data-and-layout-s12": "/zh/guide/dynamic-shape-buffers.html#使用动态大小的数据块",
+  "多维分块与存储容量": "/zh/guide/data-organization/multidimensional-layout.html#多维数据分块与搬运",
   "二维切片与尾块": "/zh/guide/data-organization/multidimensional-layout.html#处理二维尾块",
   "块大小与对齐": "/zh/guide/dynamic-shape-buffers.html#使用动态大小的数据块",
-  "逻辑布局与物理布局": "/zh/guide/matrix-memory.html#矩阵数据的存储格式",
+  "逻辑布局与物理布局": "/zh/guide/matrix-memory.html#片上存储与分形布局",
   "动态分块与对齐": "/zh/guide/dynamic-shape-buffers.html#使用动态大小的数据块",
-  "data-and-layout-s8": "/zh/guide/dynamic-shape-buffers.html#data-and-layout-s8",
-  "动态行数与缓冲区容量": "/zh/guide/dynamic-shape-buffers.html#动态行数与缓冲区容量",
-  "data-and-layout-s10": "/zh/guide/tiling-capacity.html#data-and-layout-s10",
+  "data-and-layout-s8": "/zh/guide/dynamic-shape-buffers.html#为动态形状预留容量",
+  "动态行数与缓冲区容量": "/zh/guide/dynamic-shape-buffers.html#为动态形状预留容量",
+  "data-and-layout-s10": "/zh/guide/tiling-capacity.html#按存储层级组织矩阵分块",
   "动态形状与物理容量": "/zh/guide/dynamic-shape-buffers.html#为动态形状预留容量",
-  "存储容量与复用": "/zh/guide/tiling-capacity.html#核算缓冲区容量",
-  "data-and-layout-s6": "/zh/guide/data-organization/tile-and-copy.html#data-and-layout-s6",
+  "存储容量与复用": "/zh/guide/tiling-capacity.html#以矢量加法核算ub占用",
+  "data-and-layout-s6": "/zh/guide/data-organization/tile-and-copy.html",
   "辅助接口": "/zh/guide/data-organization/multidimensional-layout.html#复制完整矩阵",
   "data-and-layout-s9": "/zh/api/data-structures/tensor/overview.html#tensor视图",
   "数据访问方式速查": "/zh/api/data-structures/tensor/overview.html#tensor视图"
@@ -99,7 +102,7 @@ const guideSidebar = [
     "items": [
       {
         "text": "CANNBot-DSL概述与学习路径",
-        "link": "/zh/guide/overview"
+        "link": "/zh/guide/"
       },
       {
         "text": "环境准备",
@@ -121,9 +124,11 @@ const guideSidebar = [
             "text": "Gather算子快速入门（SIMT）",
             "link": "/zh/guide/gather-simt"
           }
-        ]
+        ],
+        "link": "/zh/guide/getting-started/quick-start/"
       }
-    ]
+    ],
+    "link": "/zh/guide/getting-started/"
   },
   {
     "text": "编程指南",
@@ -169,7 +174,8 @@ const guideSidebar = [
                 "text": "动态形状与片上缓冲区",
                 "link": "/zh/guide/dynamic-shape-buffers"
               }
-            ]
+            ],
+            "link": "/zh/guide/data-organization/"
           },
           {
             "text": "缓冲区自动同步",
@@ -199,7 +205,8 @@ const guideSidebar = [
                     "text": "Tiling参数计算与传递",
                     "link": "/zh/guide/tiling-parameters"
                   }
-                ]
+                ],
+                "link": "/zh/guide/programming/model/simd/tiling/"
               },
               {
                 "text": "矢量计算",
@@ -210,36 +217,31 @@ const guideSidebar = [
                     "link": "/zh/guide/compute"
                   },
                   {
-                    "text": "矢量计算特性",
-                    "collapsed": true,
-                    "items": [
-                      {
-                        "text": "UB与寄存器之间的数据访问",
-                        "link": "/zh/guide/vector-memory"
-                      },
-                      {
-                        "text": "掩码与条件选择",
-                        "link": "/zh/guide/vector-predication"
-                      },
-                      {
-                        "text": "逐元素计算、归约与广播",
-                        "link": "/zh/guide/vector-arithmetic"
-                      },
-                      {
-                        "text": "数据类型转换",
-                        "link": "/zh/guide/vector-conversion"
-                      },
-                      {
-                        "text": "数据重排",
-                        "link": "/zh/guide/vector-reorder"
-                      }
-                    ]
+                    "text": "UB与寄存器之间的数据访问",
+                    "link": "/zh/guide/vector-memory"
+                  },
+                  {
+                    "text": "掩码与条件选择",
+                    "link": "/zh/guide/vector-predication"
+                  },
+                  {
+                    "text": "逐元素计算、归约与广播",
+                    "link": "/zh/guide/vector-arithmetic"
+                  },
+                  {
+                    "text": "数据类型转换",
+                    "link": "/zh/guide/vector-conversion"
+                  },
+                  {
+                    "text": "数据重排",
+                    "link": "/zh/guide/vector-reorder"
                   },
                   {
                     "text": "矢量计算优化",
                     "link": "/zh/guide/vector-performance"
                   }
-                ]
+                ],
+                "link": "/zh/guide/programming/model/vector/"
               },
               {
                 "text": "矩阵计算",
@@ -265,16 +267,18 @@ const guideSidebar = [
                     "text": "矩阵计算进阶：分块与累加",
                     "link": "/zh/guide/matrix-accumulation"
                   }
-                ]
+                ],
+                "link": "/zh/guide/programming/model/matrix/"
               }
-            ]
+            ],
+            "link": "/zh/guide/programming/model/simd/"
           },
           {
             "text": "AI Core SIMT编程",
             "collapsed": true,
             "items": [
               {
-                "text": "SIMT编程概述",
+                "text": "概述",
                 "link": "/zh/guide/simt-overview"
               },
               {
@@ -293,7 +297,8 @@ const guideSidebar = [
                 "text": "线程协作与同步",
                 "link": "/zh/guide/simt-cooperation"
               }
-            ]
+            ],
+            "link": "/zh/guide/programming/model/simt/"
           },
           {
             "text": "AI CPU编程",
@@ -307,16 +312,18 @@ const guideSidebar = [
                 "text": "编译与调用",
                 "link": "/zh/guide/aicpu-runtime"
               }
-            ]
+            ],
+            "link": "/zh/guide/programming/model/aicpu/"
           }
-        ]
+        ],
+        "link": "/zh/guide/programming/model/"
       },
       {
         "text": "编译与运行",
         "collapsed": true,
         "items": [
           {
-            "text": "编译与运行概述",
+            "text": "概述",
             "link": "/zh/guide/compilation-model"
           },
           {
@@ -347,7 +354,8 @@ const guideSidebar = [
             "text": "编译过程",
             "link": "/zh/guide/code-generation"
           }
-        ]
+        ],
+        "link": "/zh/guide/programming/compilation/"
       },
       {
         "text": "调试与性能优化",
@@ -358,12 +366,12 @@ const guideSidebar = [
             "link": "/zh/guide/debugging-overview"
           },
           {
-            "text": "功能调试与精度验证",
-            "link": "/zh/guide/debugging"
-          },
-          {
             "text": "编译诊断与设备异常定位",
             "link": "/zh/guide/ascendc-dump"
+          },
+          {
+            "text": "功能调试与精度验证",
+            "link": "/zh/guide/debugging"
           },
           {
             "text": "性能测量与分析",
@@ -373,7 +381,8 @@ const guideSidebar = [
             "text": "性能调优",
             "link": "/zh/guide/performance"
           }
-        ]
+        ],
+        "link": "/zh/guide/programming/debugging/"
       },
       {
         "text": "高级编程",
@@ -411,9 +420,11 @@ const guideSidebar = [
             "text": "SuperKernel与EarlyStart",
             "link": "/zh/guide/superkernel"
           }
-        ]
+        ],
+        "link": "/zh/guide/programming/advanced/"
       }
-    ]
+    ],
+    "link": "/zh/guide/programming/"
   },
   {
     "text": "算子实践参考",
@@ -423,7 +434,8 @@ const guideSidebar = [
         "text": "Attention输出投影融合算子",
         "link": "/zh/guide/attention-output-projection"
       }
-    ]
+    ],
+    "link": "/zh/guide/practice/"
   },
   {
     "text": "技术附录",
@@ -438,16 +450,12 @@ const guideSidebar = [
         "link": "/zh/guide/data-types"
       },
       {
-        "text": "设备规格与架构对照",
+        "text": "设备规格",
         "link": "/zh/guide/hardware-specifications"
       },
       {
         "text": "编译配置参考",
         "link": "/zh/guide/compiler-options"
-      },
-      {
-        "text": "分主题阅读指南",
-        "link": "/zh/guide/reading-paths"
       },
       {
         "text": "使用限制与常见问题",
@@ -456,12 +464,9 @@ const guideSidebar = [
       {
         "text": "Ascend C概念对照",
         "link": "/zh/guide/appendix"
-      },
-      {
-        "text": "仓库结构",
-        "link": "/zh/guide/repository"
       }
-    ]
+    ],
+    "link": "/zh/guide/appendix/"
   }
 ]
 
@@ -3371,7 +3376,7 @@ const releaseVersions = readdirSync(path.resolve(projectRoot, '../zh/release-not
 
 export default defineConfig({
   srcDir: '..',
-  // Repository and handbook README files document the tree; they are not site pages.
+  // Repository and API README files serve as repository indexes.
   srcExclude: ['README.md', 'zh/README.md', 'en/README.md', 'zh/api/README.md', 'zh/guide/README.md'],
   lang: 'zh-CN',
   title: 'CANNBot-DSL',
@@ -3387,16 +3392,18 @@ export default defineConfig({
     if (pageData.filePath === 'zh/guide/overview.md') {
       pageData.frontmatter.aside = false
     }
-    if (pageData.filePath === 'zh/release-notes.md') {
+    if (/^(?:zh|en)\/release-notes\.md$/.test(pageData.filePath)) {
       Object.assign(pageData.frontmatter, { pageClass: 'release-index-page', outline: false })
     }
-    const version = /^zh\/release-notes\/(\d+\.\d+\.\d+)\.md$/.exec(pageData.filePath)?.[1]
-    const index = version ? releaseVersions.indexOf(version) : -1
-    if (index >= 0) {
-      const versionLink = (value: string) => ({ text: `CANNBot-DSL ${value}`, link: `/zh/release-notes/${value}` })
+    const releasePage = /^(zh|en)\/release-notes\/(\d+\.\d+\.\d+)\.md$/.exec(pageData.filePath)
+    const index = releasePage ? releaseVersions.indexOf(releasePage[2]) : -1
+    if (releasePage && index >= 0) {
+      const [, lang] = releasePage
+      const releasePath = `/${lang}/release-notes`
+      const versionLink = (value: string) => ({ text: `CANNBot-DSL ${value}`, link: `${releasePath}/${value}` })
       Object.assign(pageData.frontmatter, {
         pageClass: 'release-detail-page',
-        prev: index === 0 ? { text: '全部版本', link: '/zh/release-notes' } : versionLink(releaseVersions[index - 1]),
+        prev: index === 0 ? { text: lang === 'en' ? 'All versions' : '全部版本', link: releasePath } : versionLink(releaseVersions[index - 1]),
         next: index === releaseVersions.length - 1 ? false : versionLink(releaseVersions[index + 1]),
       })
     }
@@ -3424,17 +3431,17 @@ export default defineConfig({
       'add-simt': 'gather-simt',
       'dependency-model': 'memory-model',
       'simt-launch': 'simt-programming',
-      'index': 'overview',
-      'introduction': 'overview',
+      'introduction': 'index',
+      'overview': 'index',
       'control-flow': 'staging',
       'language-model': 'staging',
       'program-structure': 'model-overview',
     }
     const guideFragments: Record<string, Record<string, string>> = {
       "compute-model": {
-        "": "/zh/guide/staging.html#运行时索引与数据范围",
-        "标量计算": "/zh/guide/staging.html#运行时索引与数据范围",
-        "compute-s4": "/zh/guide/staging.html#运行时索引与数据范围",
+        "": "/zh/guide/staging.html#python语法与内置函数",
+        "标量计算": "/zh/guide/staging.html#python语法与内置函数",
+        "compute-s4": "/zh/guide/staging.html#python语法与内置函数",
         "多核更新同一结果": "/zh/guide/synchronization.html#合并多个block的结果",
         "原子操作": "/zh/guide/synchronization.html#合并多个block的结果",
         "compute-s5": "/zh/guide/synchronization.html#合并多个block的结果"
@@ -3442,13 +3449,13 @@ export default defineConfig({
       ...guideComputeFragments,
       "data-organization/storage-capacity": {
         "": "/zh/guide/dynamic-shape-buffers.html",
-        "核算缓冲区容量": "/zh/guide/tiling-capacity.html#核算缓冲区容量",
-        "data-and-layout-s10": "/zh/guide/tiling-capacity.html#data-and-layout-s10",
-        "存储容量与复用": "/zh/guide/tiling-capacity.html#存储容量与复用",
-        "data-and-layout-s8": "/zh/guide/dynamic-shape-buffers.html#data-and-layout-s8",
-        "动态行数与缓冲区容量": "/zh/guide/dynamic-shape-buffers.html#动态行数与缓冲区容量",
+        "核算缓冲区容量": "/zh/guide/tiling-capacity.html#以矢量加法核算ub占用",
+        "data-and-layout-s10": "/zh/guide/tiling-capacity.html#按存储层级组织矩阵分块",
+        "存储容量与复用": "/zh/guide/tiling-capacity.html#按存储层级组织矩阵分块",
+        "data-and-layout-s8": "/zh/guide/dynamic-shape-buffers.html#为动态形状预留容量",
+        "动态行数与缓冲区容量": "/zh/guide/dynamic-shape-buffers.html#为动态形状预留容量",
         "为动态形状预留容量": "/zh/guide/dynamic-shape-buffers.html#为动态形状预留容量",
-        "data-and-layout-s12": "/zh/guide/dynamic-shape-buffers.html#data-and-layout-s12",
+        "data-and-layout-s12": "/zh/guide/dynamic-shape-buffers.html#使用动态大小的数据块",
         "动态分块与对齐": "/zh/guide/dynamic-shape-buffers.html#使用动态大小的数据块"
       },
       "data-organization/tensor-views": {
@@ -3464,61 +3471,64 @@ export default defineConfig({
       "data-model": dataOrganizationFragments,
       "data-and-layout": dataOrganizationFragments,
   "vector-registers": {
-    "寄存器宽度与元素数量": "/zh/guide/compute.html#registers-寄存器宽度与元素数量",
-    "vector-registers-s1": "/zh/guide/compute.html#vector-registers-s1",
-    "lane模型": "/zh/guide/compute.html#registers-lane模型",
-    "vector-registers-s2": "/zh/guide/vector-predication.html#vector-registers-s2",
-    "寄存器预算": "/zh/guide/vector-performance.html#registers-寄存器预算",
-    "vector-registers-s3": "/zh/guide/vector-performance.html#vector-registers-s3",
-    "对齐": "/zh/guide/vector-memory.html#registers-对齐",
-    "vector-registers-s4": "/zh/guide/vector-memory.html#vector-registers-s4",
-    "reglayout": "/zh/guide/vector-conversion.html#registers-reglayout",
-    "vector-registers-s5": "/zh/guide/vector-conversion.html#vector-registers-s5",
-    "循环优化与寄存器占用": "/zh/guide/vector-performance.html#registers-循环优化与寄存器占用",
-    "vector-registers-s6": "/zh/guide/vector-performance.html#vector-registers-s6",
-    "速查": "/zh/guide/vector-arithmetic.html#registers-速查",
-    "vector-registers-s7": "/zh/guide/vector-arithmetic.html#vector-registers-s7",
-    "下一步": "/zh/guide/vector-reorder.html#registers-下一步",
-    "vector-registers-s8": "/zh/guide/vector-reorder.html#vector-registers-s8",
-    "矢量寄存器与掩码": "/zh/guide/compute.html#vector-registers-s0",
-    "": "/zh/guide/compute.html#vector-registers-s0"
+    "寄存器宽度与元素数量": "/zh/guide/compute.html#寄存器矢量计算编程",
+    "vector-registers-s1": "/zh/guide/compute.html#寄存器矢量计算编程",
+    "lane模型": "/zh/guide/compute.html#寄存器矢量计算编程",
+    "vector-registers-s2": "/zh/guide/vector-predication.html#尾块处理",
+    "寄存器预算": "/zh/guide/vector-performance.html#矢量计算优化",
+    "vector-registers-s3": "/zh/guide/vector-performance.html#矢量计算优化",
+    "对齐": "/zh/guide/vector-memory.html#ub与寄存器之间的数据访问",
+    "vector-registers-s4": "/zh/guide/vector-memory.html#ub与寄存器之间的数据访问",
+    "reglayout": "/zh/guide/vector-conversion.html#数据类型转换",
+    "vector-registers-s5": "/zh/guide/vector-conversion.html#数据类型转换",
+    "循环优化与寄存器占用": "/zh/guide/vector-performance.html#矢量计算优化",
+    "vector-registers-s6": "/zh/guide/vector-performance.html#矢量计算优化",
+    "速查": "/zh/guide/vector-arithmetic.html#逐元素计算、归约与广播",
+    "vector-registers-s7": "/zh/guide/vector-arithmetic.html#逐元素计算、归约与广播",
+    "下一步": "/zh/guide/vector-reorder.html#数据重排",
+    "vector-registers-s8": "/zh/guide/vector-reorder.html#数据重排",
+    "矢量寄存器与掩码": "/zh/guide/compute.html#寄存器矢量计算编程",
+    "": "/zh/guide/compute.html#寄存器矢量计算编程"
   },
   "dependency-model": {
-    "执行流中的任务顺序": "/zh/guide/synchronization.html#执行流中的任务顺序",
-    "谁跟谁同步": "/zh/guide/memory-model.html#谁跟谁同步",
-    "场景-2核内跨流水与-vf-内的-ub-重叠": "/zh/guide/synchronization.html#场景-2核内跨流水与-vf-内的-ub-重叠",
-    "synchronization-s3": "/zh/guide/synchronization.html#synchronization-s3",
-    "五类场景按复杂度递增": "/zh/guide/memory-model.html#五类场景按复杂度递增",
-    "synchronization-s2": "/zh/guide/memory-model.html#synchronization-s2",
-    "synchronization-s1": "/zh/guide/memory-model.html#synchronization-s1",
-    "场景-1核内搬运与计算框架自动": "/zh/guide/memory-model.html#场景-1核内搬运与计算框架自动",
-    "核间同步与缓存控制": "/zh/guide/synchronization.html#核间同步与缓存控制",
+    "执行流中的任务顺序": "/zh/guide/synchronization.html",
+    "谁跟谁同步": "/zh/guide/memory-model.html#复制示例中的读写顺序",
+    "场景-2核内跨流水与-vf-内的-ub-重叠": "/zh/guide/synchronization.html#通过gm工作空间交接数据",
+    "synchronization-s3": "/zh/guide/synchronization.html",
+    "五类场景按复杂度递增": "/zh/guide/memory-model.html#复制示例中的读写顺序",
+    "synchronization-s2": "/zh/guide/memory-model.html#ringbuffer轮转时的同步",
+    "synchronization-s1": "/zh/guide/memory-model.html#搬运与计算的依赖",
+    "场景-1核内搬运与计算框架自动": "/zh/guide/memory-model.html#复制示例中的读写顺序",
+    "核间同步与缓存控制": "/zh/guide/synchronization.html#核间同步与数据共享",
     "矩阵乘的两个免同步特例": "/zh/guide/synchronization.html#矩阵乘的两个免同步特例",
-    "hardware-model-s4": "/zh/guide/memory-model.html#hardware-model-s4",
-    "数据依赖": "/zh/guide/memory-model.html#数据依赖",
-    "比-_sync_pipe-更细的一档跨-pipe-notify-wait": "/zh/guide/synchronization.html#比-_sync_pipe-更细的一档跨-pipe-notify-wait",
-    "自动同步与存储复用": "/zh/guide/memory-model.html#自动同步与存储复用",
+    "hardware-model-s4": "/zh/guide/memory-model.html#搬运与计算的依赖",
+    "数据依赖": "/zh/guide/memory-model.html#复制示例中的读写顺序",
+    "比-_sync_pipe-更细的一档跨-pipe-notify-wait": "/zh/guide/synchronization.html#通过gm工作空间交接数据",
+    "自动同步与存储复用": "/zh/guide/memory-model.html#复制示例中的读写顺序",
     "": "/zh/guide/memory-model.html"
   },
   "simt-launch": {
-    "compute-s22": "/zh/guide/simt-programming.html#compute-s22",
-    "启动方式": "/zh/guide/simt-programming.html#启动方式",
-    "vf-的参数不是循环参数": "/zh/guide/simt-programming.html#vf-的参数不是循环参数",
-    "compute-s21": "/zh/guide/simt-programming.html#compute-s21",
-    "host启动规则": "/zh/guide/simt-programming.html#host启动规则",
-    "纯simt编程": "/zh/guide/simt-programming.html#纯simt编程",
-    "两种-simt-编程模型": "/zh/guide/simt-programming.html#两种-simt-编程模型",
+    "compute-s22": "/zh/guide/simt-programming.html#混合核函数中的线程配置",
+    "启动方式": "/zh/guide/simt-programming.html#定义与启动纯simt核函数",
+    "vf-的参数不是循环参数": "/zh/guide/simt-programming.html#混合核函数中的线程配置",
+    "compute-s21": "/zh/guide/simt-programming.html#定义与启动纯simt核函数",
+    "host启动规则": "/zh/guide/simt-programming.html#定义与启动纯simt核函数",
+    "纯simt编程": "/zh/guide/simt-programming.html#定义与启动纯simt核函数",
+    "两种-simt-编程模型": "/zh/guide/simt-programming.html#混合核函数中的线程配置",
     "simd-simt混合编程": "/zh/guide/simd-simt-mixing.html#在同一核函数中组合计算区域",
-    "compute-s20": "/zh/guide/simd-simt-mixing.html#compute-s20",
-    "compute-s19": "/zh/guide/simt-programming.html#compute-s19",
-    "type-system-s8": "/zh/guide/simt-programming.html#type-system-s8",
+    "compute-s20": "/zh/guide/simd-simt-mixing.html#在同一核函数中组合计算区域",
+    "compute-s19": "/zh/guide/simt-programming.html#混合核函数中的线程配置",
+    "type-system-s8": "/zh/guide/simt-programming.html#混合核函数中的线程配置",
     "": "/zh/guide/simt-programming.html"
   }
 }
     for (const [previous, current] of Object.entries(guideRedirects)) {
-      const target = `${config.site.base}zh/guide/${current}.html`
+      const target = `${config.site.base}zh/guide/${current === 'index' ? '' : `${current}.html`}`
+      const redirect = current === 'index'
+        ? `location.replace(${JSON.stringify(target)}+location.search+location.hash)`
+        : `const links=${JSON.stringify(guideFragments[previous] || {})};const key=decodeURIComponent(location.hash.slice(1));const dest=links[key] || links[''];if(dest)location.replace(${JSON.stringify(config.site.base)}+dest.slice(1));`
       await writeFile(path.join(config.outDir, 'zh/guide', `${previous}.html`),
-        `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=${target}"><title>CANNBot-DSL</title><script>const links=${JSON.stringify(guideFragments[previous] || {})};const key=decodeURIComponent(location.hash.slice(1));const dest=links[key] || links[''];if(dest)location.replace(${JSON.stringify(config.site.base)}+dest.slice(1));</script></head><body><a href="${target}">打开文档</a></body></html>`, 'utf8')
+        `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=${target}"><title>CANNBot-DSL</title><script>${redirect}</script></head><body><a href="${target}">打开文档</a></body></html>`, 'utf8')
     }
     const homeUrl = config.site.base
     const legacyDir = path.join(config.outDir, 'zh')
@@ -3533,6 +3543,26 @@ export default defineConfig({
   markdown: {
     math: true,
     config(md) {
+      md.core.ruler.push('guide_learning_path', (state) => {
+        const sourceFile = state.env.realPath || state.env.path
+        if (!sourceFile || !sourceFile.replace(/\\/g, '/').endsWith('/zh/guide/overview.md')) return
+        const stages = state.tokens.flatMap((token, index) =>
+          token.type === 'heading_open' && token.tag === 'h3' && token.level === 0 ? [index] : []
+        )
+        if (!stages.length) return
+
+        const wrap = (content: string) => {
+          const token = new state.Token('html_block', '', 0)
+          token.content = content
+          return token
+        }
+        state.tokens.push(wrap('</section></div>'))
+        for (const index of stages.slice(1).reverse()) {
+          state.tokens.splice(index, 0, wrap('</section><section>'))
+        }
+        state.tokens.splice(stages[0], 0, wrap('<div class="learning-path"><section>'))
+      })
+
       const renderLink = md.renderer.rules.link_open!
       md.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
         const sourceFile = env.realPath || env.path
@@ -3556,7 +3586,7 @@ export default defineConfig({
           }
         }
         // Repository examples remain source-relative in Markdown, and open the repository on the site.
-        if ((source.startsWith('zh/guide/') || source === 'zh/install/source-build.md') && href?.startsWith('.')) {
+        if ((source.startsWith('zh/guide/') || (source === 'zh/install/source-build.md' || source === 'en/install/source-build.md')) && href?.startsWith('.')) {
           const [, file, suffix = ''] = href.match(/^([^?#]+)([?#].*)?$/)!
           const target = path.relative(path.resolve(projectRoot, '../..'), path.resolve(path.dirname(sourceFile), file))
             .replace(/\\/g, '/')
@@ -3587,7 +3617,7 @@ export default defineConfig({
     nav: [
       { text: '首页', link: '/' },
       { text: '源码构建', link: '/zh/install/source-build' },
-      { text: '算子开发指南', link: '/zh/guide/overview', activeMatch: '^/zh/guide/' },
+      { text: 'CANNBot-DSL算子开发', link: '/zh/guide/', activeMatch: '^/zh/guide/' },
       { text: '样例导航', link: 'https://gitcode.com/cann/cannbot-dsl/tree/master/samples' },
       { text: 'API', link: '/zh/api/', activeMatch: '^/zh/api/' },
       { text: '语言 / Language', items: [

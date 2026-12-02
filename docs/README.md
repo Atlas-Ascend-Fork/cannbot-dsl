@@ -48,4 +48,4 @@ npm run preview
 git diff --check
 ```
 
-文档正文位于 `docs/zh/` 和 `docs/en/`，VitePress 配置、主题和构建脚本位于 `docs/project/`。网站首页源文件为 `docs/project/home.md` 和 `docs/project/home-en.md`，分别构建到 `/` 和 `/en/`；中文、英文目录中的 `README.md` 用于仓库内阅读，不作为站点页面构建。API 和开发指南的 `README.md` 只用于在代码仓库中提供手册目录，不作为网站侧边栏页面展示。
+文档正文位于 `docs/zh/` 和 `docs/en/`，VitePress 配置、主题和构建脚本位于 `docs/project/`。网站首页源文件为 `docs/project/home.md` 和 `docs/project/home-en.md`，分别构建到 `/` 和 `/en/`；中文、英文目录中的 `README.md` 用于仓库内阅读，不作为站点页面构建。开发指南的父节点使用对应目录下的 `README.md`，文档站侧边栏链接到这些页面。

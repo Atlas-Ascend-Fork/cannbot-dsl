@@ -1,6 +1,6 @@
 # 抽象硬件架构
 
-AI Core是昇腾处理器执行计算的核心。一个处理器包含多个AI Core，可并行处理不同的数据块。本节从SIMD编程角度，以NPU架构版本3510（Ascend 950PR&950DT系列产品）为例，介绍计算、存储和搬运单元的组成及协作方式。
+AI Core是昇腾处理器执行计算的核心。一个处理器包含多个AI Core，可并行处理不同的数据块。本节从SIMD编程角度，以Ascend 950PR&950DT系列产品为例，介绍计算、存储和搬运单元的组成及协作方式。
 
 Host与Device的分工及核函数启动方式见[异构系统](./hardware-model.md)。
 
@@ -8,16 +8,10 @@ Host与Device的分工及核函数启动方式见[异构系统](./hardware-model
 
 AI Core的抽象硬件架构包含计算单元、存储单元和搬运单元三类组件。下图展示这些组件的位置、连接关系以及指令流和数据流。
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="NPU架构版本3510的AI Core硬件架构，包含AIC、AIV、计算单元、存储单元、搬运单元及其连接。">
+![Ascend 950PR&950DT系列产品的AI Core硬件架构，包含AIC、AIV、计算单元、存储单元、搬运单元及其连接。](./figures/ascend-3510-hardware-architecture.svg)
 
-![NPU架构版本3510的AI Core硬件架构，包含AIC、AIV、计算单元、存储单元、搬运单元及其连接。](./figures/ascend-3510-hardware-architecture.svg)
-
-<figcaption>AI Core硬件架构（NPU架构版本3510）</figcaption>
-</figure>
-
-::: info 说明
-图中绿色组件为计算单元，蓝色组件为存储单元，黄色组件为搬运单元。灰色实线表示数据流向，橙色虚线表示指令流向。
-:::
+> [!NOTE]说明
+> 图中绿色组件为计算单元，蓝色组件为存储单元，黄色组件为搬运单元。灰色实线表示数据流向，橙色虚线表示指令流向。
 
 Host提交核函数的执行任务后，AI Core根据指令序列执行操作。计算单元完成标量、矢量或矩阵运算，存储单元保存操作数和中间结果，搬运单元负责在存储层级之间传输数据。不同执行单元通过指令队列接收任务，可以并行处理不同的数据块。
 
@@ -31,7 +25,7 @@ AI Core中的计算单元主要包括Scalar、Vector和Cube。
 | Vector（矢量单元） | 执行矢量运算 | 在`vf(mode="simd")`区域内调用`vadd`等寄存器矢量接口 |
 | Cube（矩阵单元） | 执行矩阵乘加 | 调用`matmul`完成矩阵乘法及累加 |
 
-3510架构采用Cube与Vector分离的结构。Cube Core（矩阵计算核，简称Cube核）对应AIC；Vector Core（矢量计算核，简称Vector核）对应AIV。每个核均包含独立的Scalar单元，分别调度核内的计算和搬运。
+Ascend 950PR&950DT系列产品采用Cube与Vector分离的结构。Cube Core（矩阵计算核，简称Cube核）对应AIC；Vector Core（矢量计算核，简称Vector核）对应AIV。每个核均包含独立的Scalar单元，分别调度核内的计算和搬运。
 
 SIMD矢量计算使用寄存器保存操作数和中间结果，矩阵计算使用矩阵操作数和累加结果。
 
@@ -60,13 +54,11 @@ SIMD矢量计算使用寄存器保存操作数和中间结果，矩阵计算使�
 
 通过`Buffer(MemLoc.UB, ...)`可在UB中分配缓冲区。Tensor的布局和缓冲区声明方式见[Tensor与缓冲区](./data-organization/tensor-and-buffers.md)。
 
-<span id="矢量访存的数据粒度"></span>
-
 矢量寄存器按元素类型保存一组数据。寄存器宽度、DataBlock及加载起点的对齐要求在[矢量计算的数据访问](./vector/vector-memory.md#ub与寄存器之间的数据访问)中结合示例介绍。
 
 ### 搬运单元
 
-DMA（Direct Memory Access，直接内存访问）搬运单元负责GM与片上存储之间，以及不同片上存储之间的数据传输。MTE（Memory Transfer Engine，数据传递引擎）用于执行相应路径的搬运。3510架构中的主要搬运单元及其典型用途如下。
+DMA（Direct Memory Access，直接内存访问）搬运单元负责GM与片上存储之间，以及不同片上存储之间的数据传输。MTE（Memory Transfer Engine，数据传递引擎）用于执行相应路径的搬运。Ascend 950PR&950DT系列产品中的主要搬运单元及其典型用途如下。
 
 | 搬运单元 | 典型用途 |
 | --- | --- |
@@ -95,19 +87,9 @@ CANNBot-DSL根据Tensor的访问关系，为受自动同步管理的缓冲区建
 
 下图概括矩阵、矢量计算的数据路径。箭头表示数据流向；搬运支持的布局、数据类型和参数见[mem_copy](../../../api/data-movement/mem-copy.md)。
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="矩阵输入分别经L1、L0A和L0B进入Cube，L0C保存累加结果并搬出。">
-
 ![矩阵输入分别经L1、L0A和L0B进入Cube，L0C保存累加结果并搬出。](../../figures/simd-matrix-data-path.svg)
 
-<figcaption>矩阵数据路径</figcaption>
-</figure>
-
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="矢量数据经GM、UB和Register File完成加载、计算和写回。">
-
 ![矢量数据经GM、UB和Register File完成加载、计算和写回。](../../figures/regbase-programming-model.svg)
-
-<figcaption>寄存器矢量数据路径</figcaption>
-</figure>
 
 两条计算路径还可通过L1到UB、UB到L1及L0C到UB等搬运传递数据。
 

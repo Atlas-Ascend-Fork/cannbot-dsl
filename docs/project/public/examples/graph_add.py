@@ -10,34 +10,33 @@ import torch
 import torch_npu  # noqa: F401  # 向 PyTorch 注册 Ascend NPU 后端
 import torchair  # noqa: F401  # 注册 npugraph_ex 图编译后端
 
-from cannbotdsl import Buffer, MemLoc, host, kernel, make_layout, mem_copy, vf
-from cannbotdsl.ops.reg import update_mask, vadd, vload, vstore
+import cannbotdsl as cbd
 
 
-@kernel
+@cbd.kernel
 def _reg_add_kernel(src0, src1, dst):
     # 分配三块 UB 缓冲区，并取得用于访问它们的 Tensor
-    src0_ub = Buffer(MemLoc.UB, src0.dtype, make_layout((64,)))
-    src1_ub = Buffer(MemLoc.UB, src1.dtype, make_layout((64,)))
-    dst_ub = Buffer(MemLoc.UB, dst.dtype, make_layout((64,)))
+    src0_ub = cbd.Buffer(cbd.MemLoc.UB, src0.dtype, cbd.make_layout((64,)))
+    src1_ub = cbd.Buffer(cbd.MemLoc.UB, src1.dtype, cbd.make_layout((64,)))
+    dst_ub = cbd.Buffer(cbd.MemLoc.UB, dst.dtype, cbd.make_layout((64,)))
 
     # 将两个输入从 GM 搬入 UB
-    mem_copy(src0_ub, src0)
-    mem_copy(src1_ub, src1)
+    cbd.mem_copy(src0_ub, src0)
+    cbd.mem_copy(src1_ub, src1)
 
-    with vf(mode="simd"):
+    with cbd.vf(mode="simd"):
         # 让全部 64 个 float32 元素参与计算；float32 的位宽为 32 bit
-        mask, _ = update_mask(64, elem_bits=32)
+        mask, _ = cbd.reg.update_mask(64, elem_bits=32)
         # 从两个 UB 缓冲区的起始位置加载数据，逐元素相加
-        result = vadd(vload(src0_ub), vload(src1_ub), mask=mask)
+        result = cbd.reg.vadd(cbd.reg.vload(src0_ub), cbd.reg.vload(src1_ub), mask=mask)
         # 从输出缓冲区的第 0 个元素开始，写入相加结果
-        vstore(dst_ub, 0, result, mask)
+        cbd.reg.vstore(dst_ub, 0, result, mask)
 
     # 将计算结果从 UB 搬回 GM
-    mem_copy(dst, dst_ub)
+    cbd.mem_copy(dst, dst_ub)
 
 
-@host
+@cbd.host
 def run(src0, src1, dst):
     _reg_add_kernel[1](src0, src1, dst)
 

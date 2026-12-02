@@ -1,51 +1,9 @@
 # 编译期与运行时
 
-<span id="什么是编译期值-什么是运行期值"></span>
-<span id="什么是编译期值-什么是运行时值"></span>
-<span id="规则一-运行期值不能进只接受编译期值的接口"></span>
-<span id="规则一-运行时值不能进只接受编译期值的接口"></span>
-<span id="规则二-运行期值不能决定片上资源的物理容量"></span>
-<span id="规则二-运行时值不能决定片上资源的物理容量"></span>
-<span id="type-system-s0"></span>
-<span id="type-system-s3"></span>
-<span id="type-system-s2"></span>
-<span id="control-flow-s0"></span>
-<span id="type-system-s1"></span>
-<span id="三类值"></span>
-<span id="片上容量与有效长度"></span>
-<span id="类成员与核函数参数"></span>
-<span id="type-system-s5"></span>
-<span id="数值转换与按字节重新解释"></span>
-<span id="type-system-s7"></span>
-<span id="数值转换"></span>
-<span id="type-system-s9"></span>
-<span id="排查速查"></span>
-<span id="type-system-s4"></span>
-<span id="边界规则"></span>
-<span id="type-system-s6"></span>
-<span id="python能力的可用范围"></span>
-<span id="global-与-nonlocal"></span>
-<span id="functools-lru-cache"></span>
-<span id="type-system-s10"></span>
-<span id="下一步"></span>
-<span id="示例中的打印方式"></span>
-<span id="python调用代码与设备控制流"></span>
-<span id="规则三-类型在控制流里必须保持一致"></span>
-<span id="规则四-控制流内创建的资源不能带出"></span>
-<span id="用运行时数据控制本次计算"></span>
-<span id="编译期配置、运行时标量与tensor"></span>
-<span id="传递配置与中间结果"></span>
-<span id="编译期配置与运行时数据"></span>
-<span id="配置与数据分别何时使用"></span>
-<span id="用固定配置选择实现"></span>
-<span id="对象配置与本次调用的数据"></span>
-<span id="组织固定配置与本次输入"></span>
-
 下面的核函数将一维 Tensor `x` 复制到输出 `out`，每块最多复制 128 个元素。块数 `blocks` 由输入长度 `x.shape[0]` 决定。这个长度可以在编译时固定，也可以由调用方在运行时传入。
 
 ```python
 import cannbotdsl as cbd
-
 
 @cbd.kernel
 def copy_blocks(x: cbd.Tensor, out: cbd.Tensor):
@@ -63,12 +21,6 @@ def copy_blocks(x: cbd.Tensor, out: cbd.Tensor):
 def run_copy(x: cbd.Tensor, out: cbd.Tensor):
     copy_blocks[1](x, out)
 ```
-
-<span id="编译期值与运行时值"></span>
-
-<span id="与参数规格的关系"></span>
-
-<span id="复制示例中的两类值"></span>
 
 ## 输入长度与块数何时确定
 
@@ -90,12 +42,7 @@ dynamic_program = cbd.compile(run_copy, dynamic, dynamic)
 
 两种程序的元素类型都是 `float32`，UB 缓冲区都容纳 128 个元素，这些在编译时就已确定。要复制的元素值则在每次执行时从 `x` 读取。
 
-<figure class="guide-diagram guide-diagram--asc">
-
 ![编译期值用于生成程序，运行时值由编译后的程序接收和处理。](../../figures/dsl-configuration-and-data.svg)
-
-<figcaption>编译期值与运行时值</figcaption>
-</figure>
 
 ## 声明编译期常量参数
 
@@ -103,7 +50,6 @@ dynamic_program = cbd.compile(run_copy, dynamic, dynamic)
 
 ```python
 import cannbotdsl as cbd
-
 
 @cbd.kernel
 def copy_configured(
@@ -136,9 +82,8 @@ run_configured(x, out, 128)
 
 框架按`block_size=128`生成相应程序。改为256时，缓冲区容量和分块方式随之变化，需要使用与该配置匹配的编译结果。
 
-::: info 说明
-`Constexpr[int]`用于参数注解，调用时传入普通整数，例如128。运行时整数参数则使用`cbd.dtypes.int32`等数据类型注解，其数值在每次执行时传入。两种参数的用途不同：前者参与生成程序，后者供生成的程序执行计算。
-:::
+> [!NOTE]说明
+> `Constexpr[int]`用于参数注解，调用时传入普通整数，例如128。运行时整数参数则使用`cbd.dtypes.int32`等数据类型注解，其数值在每次执行时传入。两种参数的用途不同：前者参与生成程序，后者供生成的程序执行计算。
 
 ## 显式选择编译期控制流
 

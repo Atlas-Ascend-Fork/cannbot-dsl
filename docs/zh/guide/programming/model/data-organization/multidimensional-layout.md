@@ -1,18 +1,11 @@
-<span id="多维tensor的布局"></span>
-<span id="多维分块与存储容量"></span>
-
 # 多维数据分块与搬运
 
 上一节将一维Tensor分成多段搬运。本节将同样的方法用于矩阵：先确定一个数据块的位置，将它搬入UB，再遍历所有数据块，复制完整矩阵。
 
-::: info 示例说明
-
-- 输入`gm_x`是形状为`(250, 300)`、元素类型为`float32`的GM Tensor，按行连续存储，即`stride=(300, 1)`。步长的单位为元素。
-- 本例选择的**分块大小**（Tile Shape）为`(64, 128)`，表示一个完整数据块包含64行128列。UB缓冲区按这个大小分配。分块大小由开发者结合算子特点和片上存储容量选择。
-
-:::
-
-<span id="多维数据分块"></span>
+> [!NOTE]示例说明
+>
+> - 输入`gm_x`是形状为`(250, 300)`、元素类型为`float32`的GM Tensor，按行连续存储，即`stride=(300, 1)`。步长的单位为元素。
+> - 本例选择的**分块大小**（Tile Shape）为`(64, 128)`，表示一个完整数据块包含64行128列。UB缓冲区按这个大小分配。分块大小由开发者结合算子特点和片上存储容量选择。
 
 ## 确定二维数据块
 
@@ -31,14 +24,9 @@ gm_tile = cbd.tile_slice(gm_x, tile_shape, (2, 1))
 | 块序号`(2, 1)` | 行块编号2 | 列块编号1 |
 | 元素起始下标 | `64 × 2 = 128` | `128 × 1 = 128` |
 
-编号从0开始。`gm_tile`从原矩阵的第128行、第128列开始，包含64行128列，形状为`(64, 128)`。图中框选了这个数据块，右侧将其放大显示：
-
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="在250行300列的矩阵中选择行块编号2列块编号1，并放大显示当前GM数据块">
+编号从0开始。`gm_tile`从原矩阵的第128行、第128列开始，包含64行128列，形状为`(64, 128)`。下图上方标注列块编号，左侧标注行块编号。右侧放大了蓝色框选的数据块。
 
 ![矩阵按64行128列分块，蓝色区域为块序号2和1对应的数据块；放大后的GM切片仍使用原矩阵的步长300和1。](../../../figures/matrix-copy-select.svg)
-
-<figcaption>选择当前数据块；上方为列块编号，左侧为行块编号</figcaption>
-</figure>
 
 ## 将矩阵块搬入UB
 
@@ -66,18 +54,12 @@ ub_tile = cbd.Buffer(
 cbd.mem_copy(ub_tile, gm_tile)
 ```
 
-::: info 说明
-本例通过源、目的Tensor的形状和步长描述搬运范围与数据排列。CANNBot-DSL据此生成搬运行数、每行数据量及行间隔等参数，开发者无需逐项配置底层搬运参数。
-:::
+> [!NOTE]说明
+> 本例通过源、目的Tensor的形状和步长描述搬运范围与数据排列。CANNBot-DSL据此生成搬运行数、每行数据量及行间隔等参数，开发者无需逐项配置底层搬运参数。
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="将选中的GM数据块搬入UB，源行步长为300，目的行步长为128">
+下图中的蓝色区域标出本次从 GM 读取和写入 UB 的数据范围。
 
 ![源矩阵中的当前块为64行128列，行步长300；mem_copy将其写入形状为64行128列、行步长128的UB缓冲区。](../../../figures/matrix-copy-transfer.svg)
-
-<figcaption>搬运同一个数据块；蓝色区域表示本次访问的数据</figcaption>
-</figure>
-
-<span id="二维切片与尾块"></span>
 
 ## 处理二维尾块
 
@@ -104,16 +86,11 @@ cbd.mem_copy(ub_tail, src_tail)
 
 `src_tail`和`ub_tail`分别描述GM中的有效数据与UB中的写入区域。CANNBot-DSL框架根据两者的形状和步长，推导搬运行数、每行的数据长度和两端的行间距。
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="同一矩阵的最后一个块为58行44列，搬入64行128列UB缓冲区中的有效范围">
+下图中的绿色区域标出 GM 尾块和 UB 中接收它的有效范围。
 
 ![绿色区域表示原矩阵中58行44列的尾块，以及UB中用于接收它的有效范围；UB行步长保持128。](../../../figures/matrix-copy-tail.svg)
 
-<figcaption>处理最后一个数据块；绿色区域表示本次有效范围</figcaption>
-</figure>
-
 `ub_tail.shape`变为`(58, 44)`，但步长仍为`(128, 1)`，因为每行的起点仍由原UB布局决定。
-
-<span id="分块循环与写回"></span>
 
 ## 复制完整矩阵
 
@@ -134,17 +111,14 @@ cbd.mem_copy(ub_tail, src_tail)
 - `output_block`表示输出矩阵`gm_out`中相同行列范围的写入位置。
 - `ub_block`表示UB缓冲区中用于暂存这些数据的有效范围。
 
-::: info 两次搬运的读写位置
-
-**搬入UB**
-
-`mem_copy(ub_block, input_block)`读取输入矩阵`gm_x`中的`input_block`，写入UB中的`ub_block`。
-
-**写回输出矩阵**
-
-`mem_copy(output_block, ub_block)`读取UB中的`ub_block`，写入输出矩阵`gm_out`中的`output_block`。
-
-:::
+> [!NOTE]两次搬运的读写位置
+> **搬入UB**
+>
+> `mem_copy(ub_block, input_block)`读取输入矩阵`gm_x`中的`input_block`，写入UB中的`ub_block`。
+>
+> **写回输出矩阵**
+>
+> `mem_copy(output_block, ub_block)`读取UB中的`ub_block`，写入输出矩阵`gm_out`中的`output_block`。
 
 下面的核函数和Host入口完成这个过程：
 

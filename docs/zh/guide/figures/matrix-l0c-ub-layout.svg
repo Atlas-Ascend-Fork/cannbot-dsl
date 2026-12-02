@@ -1,0 +1,47 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+
+
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="332.50" viewBox="0 0 800 350" role="img" aria-labelledby="title desc" content="&lt;mxfile host=&quot;app.diagrams.net&quot; type=&quot;device&quot;&gt;&lt;diagram id=&quot;l0c-to-ub&quot; name=&quot;L0C to UB&quot;&gt;7VtZb6s4FP41lmZeEN7AfoQ0vfdhlitVo3m8osFJUAl0CF1//Rw7kA3aEpbeCoHaCs4xBp/vOwuujehs8/wtC+7Xf6ahihGxV1kUInqFCLHhFwT3wUpVBDeLIC6k+CD9Nwrz9U4qbNs6av9dRat1vlNRvlfdBou7VZY+JMUjEaFLc+zUm6DszrSnc0RnWZrmu7PN80zF+pXPXhiR6zca7F81U0ne8B6ya/Coslw9v9lNIXoM4gdVDkULtvlLaSczTKV7tRH1n9ZRrm7ug4XWPgEAIFvnm7hQL6M4nqVxmpl7S6NQf5tn6Z0qNUmaqL2wND62dAd7ewG8Kt2oPHuB1ykGsLf/y9n1Uy2A63rwgu1OtNr3f2JJOCmMWW9Y2tawcwf5HpL2H/YMza+RP0PSC4M8+LlMM2CMaeX896Bp4ievh/MKIvBc0/rE8rUWPoajEAVxtErgcgGvqkDu64FE4BZeodhEYRgbeADlKFnVAZ+kBfQp3L2M0yeQPUbb6NbcuEyT/DrYRLGG6XuQbdLk5e8bGMNNkGwL/U30qjvC0qCuJUe0wUsiqVu2LAb+ITscbGHCTwiCueXgCkUIdy2XVzlCsCWYPDpEL4RhrQnjIukjb25OPCTYP/7HxAkn4lxKHOa6ls2aEMfhlsRHBHE+jUS8JYnAxkFOScEbMduug3ut+g3Du8NTbSZ+HzVPnDqesFvOHXopT1xpueSEJkzsiXNME0hMvIYaWFisFzI4Q5Jhr8yhojJaJnZaPDGlaUQh3GKiAVWoA3GMvh9ReqON+xVKQsWXeHlbYQloFjQkirSpC93zwhDbuLY0rKsMMRE9VYYF4CosPzzetu6RMd90HDAJxXwpFjUm0TnuFIVtHmS5l2XGAQoHU0lYSm7jdHGnRfByJY0Pra4jPagrvLsqHIK/afZMxUEePZ6Oss54xa0/0gjGf4BLnMOF8TkE2/QhW6jixrMvnbPuMCMf9wfWWam8rj+D6n5wjYCW4wM6DLZr8whcXPwIcgjKiVETezAuNALvAjJUuEVMpTgcF7A9PjJ8jtfXINPJ6wdHusyMo8ufmH+NBIrJ5EvNoibvN4XC8ckpFNPxQf2rcmgj9C4JrRV2DR5a2fjY8EmO3y2LVqkzONRtZ7K+fBYl9ItkUWdypmZxk/abRan96VnUHR/UvyqLNkLvktBaYdfgoXWagGrr+N2yaJU6g0Pd/xTUwnU5oWODutE0QafaeOgYXy71mKC++DOoY23cpDzoF+rRzjAx2aw2Jmzg4ri01ZQjP/AmJqvsp10m5msmKSr99etN0xRTf5P3TdC7gA1VdsG3zLBsmKaY2jp+DTSdHH9wqHnvUHPhcNcdG9SUuude7bAuXu3Qj/vrF+q2S6E2avNzkd6/VFgwrWiqLeAol1YZQkts9XxndUmTwBYnNSVcX6uYWi9j+usVzTnyrpAU+kQQ5MGJRB7W67JBAn/F9USIZoTAjFmS2IeDnMZ4RuvIAZ8BeMglbuUarMvJcTWRoz9ycEeT40sQYoRrtQapBcT5Bzq1O/0PubJZp6a/XksBard0fePv8EP1PgufIc9uFAqKddKgEkhKvUFD3+4hH1QM+cI0dpGENticQJ+8vEtOkaRpmpHvphnJalfgQ/wYNKxQ3HtYGeekbHXir1tc4ZV/sg8eV0iXuCKQcEzMuEIeMYFBIuHrcCJNsCm3dundgWJuIgTIfR1+puqjdfVB9/tv3o8TmBNLiP7iBFwe9vnuuHbYo0zn/wM=&lt;/diagram&gt;&lt;/mxfile&gt;">
+<title id="title">L0C结果按行搬出到UB</title><desc id="desc">图中箭头表示各Tensor内的数据存储顺序。蓝色为行列内元素顺序，橙色连接相邻分形。中间灰色箭头表示mem_copy数据搬运。</desc>
+<defs><marker id="inner" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#315f8c"/></marker><marker id="outer" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#c77523"/></marker><marker id="copy" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
+<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:19px;fill:#1f2937;text-anchor:middle}.small{font-size:16px;fill:#4b5563}.coord{font-size:16px;fill:#315f8c}</style>
+<rect width="800" height="350" fill="#fff"/>
+<text x="190" y="31">源L0C：data_format=&quot;nz&quot;</text>
+<text x="610" y="31">目的UB：data_format=&quot;nd&quot;</text>
+<text x="190" y="61" class="small">float32，shape=(16, 48)</text>
+<text x="610" y="61" class="small">float32，shape=(16, 48)，stride=(48, 1)</text>
+<rect x="70" y="101" width="80" height="128" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M78 111L142 111" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M142 111L78 219" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M78 219L142 219" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="150" y="101" width="80" height="128" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M158 111L222 111" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M222 111L158 219" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M158 219L222 219" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<rect x="230" y="101" width="80" height="128" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M238 111L302 111" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M302 111L238 219" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M238 219L302 219" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M142 219L158 111" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<path d="M222 219L238 111" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<rect x="490" y="101" width="240" height="128" fill="#e5f1fb" stroke="#c3d2e2"/>
+<path d="M498 113L722 113" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M722 113L498 217" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)" stroke-dasharray="5 5"/>
+<path d="M498 217L722 217" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<path d="M337 164L463 164" fill="none" stroke="#586577" stroke-width="1.7" marker-end="url(#copy)"/>
+<text x="400" y="143" class="small">mem_copy</text>
+<text x="190" y="256" class="small">Nz存储顺序</text>
+<text x="610" y="256" class="small">ND存储顺序</text>
+<path d="M80 301L120 301" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
+<text x="259" y="307" class="small">元素存储顺序（虚线为省略）</text>
+<path d="M490 301L530 301" fill="none" stroke="#c77523" stroke-width="1.7" marker-end="url(#outer)"/>
+<text x="640" y="307" class="small">分形之间的接续顺序</text>
+</svg>

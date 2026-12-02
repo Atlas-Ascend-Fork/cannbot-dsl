@@ -1,18 +1,9 @@
-<span id="数据组织与存储管理"></span>
-
 # Tensor与缓冲区
 
 核函数通过Tensor描述和访问数据，使用Buffer和RingBuffer管理片上缓冲区。本节先介绍Tensor的形状、步长和存储位置，再使用Buffer分配计算所需的存储。
 
-::: info 阅读提示
-
-先使用Tensor描述数据、通过Buffer分配缓冲区，再学习[Tensor切片与数据搬运](./tile-and-copy.md)。随后将分块搬运推广到矩阵数据，再学习RingBuffer的循环复用。
-
-:::
-
-<span id="data-and-layout-s0"></span>
-<span id="data-and-layout-s2"></span>
-<span id="tensor与布局"></span>
+> [!NOTE]阅读提示
+> 先使用Tensor描述数据、通过Buffer分配缓冲区，再学习[Tensor切片与数据搬运](./tile-and-copy.md)。随后将分块搬运推广到矩阵数据，再学习RingBuffer的循环复用。
 
 ## Tensor与存储位置
 
@@ -24,12 +15,9 @@ Tensor描述核函数访问的数据，包括形状、元素类型和存储位�
 | Buffer | 管理一块片上缓冲区 | 本节通过分配存储的方式创建，返回Tensor |
 | RingBuffer | 管理可循环复用的片上缓冲区 | 通过`next_write()`、`next_read()`取得本次使用的Tensor |
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="Buffer、RingBuffer返回Tensor，搬运和计算通过Tensor访问缓冲区">
+下图的箭头标出哪些接口返回 Tensor，以及搬运和计算如何使用返回的 Tensor。
 
 ![Buffer直接返回Tensor；RingBuffer通过读写接口返回本次选中缓冲区的Tensor。](../../../figures/tensor-buffer-relationship.svg)
-
-<figcaption>Buffer、RingBuffer与Tensor的关系；图中“返回”和“访问”表示对象关系</figcaption>
-</figure>
 
 例如，一个形状为`(2, 3)`、元素类型为`float32`的Tensor，表示两行三列的浮点数据。以下属性用于描述这些数据：
 
@@ -39,10 +27,6 @@ Tensor描述核函数访问的数据，包括形状、元素类型和存储位�
 | [dtype](../../../../api/data-structures/tensor/properties/dtype.md) | 每个元素的数据类型，例如`float32` |
 | [memloc](../../../../api/data-structures/tensor/properties/memloc.md) | 数据所在的存储空间 |
 | [rank](../../../../api/data-structures/tensor/properties/shape-and-rank.md) | Tensor的维数，例如形状为`(2, 3)`时为2 |
-
-<span id="data-and-layout-s1"></span>
-
-<span id="形状、跨度与坐标"></span>
 
 ### 形状、步长与坐标
 
@@ -60,12 +44,7 @@ Tensor描述核函数访问的数据，包括形状、元素类型和存储位�
 
   坐标指定某个元素的位置，下标从0开始。对于形状为`(2, 3)`的二维Tensor，坐标`(1, 2)`表示第2行、第3列的元素。
 
-  <figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="二维Tensor的形状、步长与元素偏移对应关系">
-
   ![形状为两行三列、步长为8和1的Tensor，访问存储偏移0、1、2及8、9、10。](../../../figures/tensor-shape-stride.svg)
-
-  <figcaption>Tensor形状与步长</figcaption>
-  </figure>
 
   图中坐标`(1, 2)`对应的元素，距Tensor起始位置`1 × 8 + 2 × 1 = 10`个元素。
 
@@ -102,11 +81,8 @@ Tensor中的数据可以位于GM或片上存储。
 
 完整取值及存储用途见[Tensor.memloc](../../../../api/data-structures/tensor/properties/memloc.md)。
 
-::: info Tensor视图与数据搬运
-Tensor切片与原Tensor共享存储，通过切片写入会修改原存储中的对应元素。`mem_copy`则将源Tensor的数据写入目的Tensor。下一节将通过分块搬运示例说明两者如何配合。
-:::
-
-<span id="buffer"></span>
+> [!NOTE]Tensor视图与数据搬运
+> Tensor切片与原Tensor共享存储，通过切片写入会修改原存储中的对应元素。`mem_copy`则将源Tensor的数据写入目的Tensor。下一节将通过分块搬运示例说明两者如何配合。
 
 ## 分配片上缓冲区
 
@@ -122,8 +98,5 @@ x_ub = cbd.Buffer(
 
 缓冲区容量由分配时的元素类型和布局确定。后续通过切片使用其中一部分数据时，底层分配的存储保持不变。
 
-::: info 地址对齐
-
-片上存储有相应的地址对齐要求。以UB为例，起始地址需要32字节对齐；使用Buffer分配时，CANNBot-DSL框架会按要求安排地址。切片和自定义布局还需满足所用搬运、计算接口的访问要求。
-
-:::
+> [!NOTE]地址对齐
+> 片上存储有相应的地址对齐要求。以UB为例，起始地址需要32字节对齐；使用Buffer分配时，CANNBot-DSL框架会按要求安排地址。切片和自定义布局还需满足所用搬运、计算接口的访问要求。

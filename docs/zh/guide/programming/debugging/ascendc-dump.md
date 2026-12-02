@@ -1,17 +1,6 @@
 # 编译诊断与设备异常定位
 
-<span id="ascend-c源码导出"></span>
-<span id="ascendc-dump-s0"></span>
-<span id="ascendc-dump-s1"></span>
-<span id="ascendc-dump-s2"></span>
-<span id="ascendc-dump-s3"></span>
-<span id="ascendc-dump-s4"></span>
-
 编译失败时，先看编译器指出的 DSL 语句。算子已经提交到 NPU 并报告 AI Core Error 时，先看本次执行的异常报告。两种情况下可取得的信息不同。
-
-<span id="开启方法"></span>
-
-<span id="文件目录"></span>
 
 ## 定位编译失败
 
@@ -53,13 +42,8 @@ Python DSL source (compile-time statement origin; mapped):
 
 看到 `return x[0]` 后，可以从这次读取入手，检查调用方传入的 Tensor 和实际访问范围。报告展示编译时保存的源码，即使部署环境中没有原 Python 文件，也能查看该语句。多条语句对应同一位置时，报告会列出候选；无法确定来源时会说明原因。
 
-::: info 说明
-`CANNBOTDSL_AIC_ERROR_DEBUG=1` 控制编译产物中的行号和 Python 来源信息。已有产物缺少这些信息时，需要重新编译。定位 Python 行号无需开启 Ascend C 源码导出。
-:::
-
-<span id="使用注意"></span>
-
-<span id="与运行时调试输出的区别"></span>
+> [!NOTE]说明
+> `CANNBOTDSL_AIC_ERROR_DEBUG=1` 控制编译产物中的行号和 Python 来源信息。已有产物缺少这些信息时，需要重新编译。定位 Python 行号无需开启 Ascend C 源码导出。
 
 ## 查看本次输入与分块
 

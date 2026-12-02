@@ -15,7 +15,6 @@ import { fileURLToPath } from 'node:url'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const docsRoot = path.resolve(here, '../../..')
 const repoRoot = path.resolve(docsRoot, '..')
-const releaseNotesPath = path.join(docsRoot, 'zh/release-notes.md')
 const changelogPath = path.join(repoRoot, 'CHANGELOG.md')
 
 export interface ReleaseEntry {
@@ -51,27 +50,29 @@ function splitSummary(summary: string): { title: string; desc: string } {
   }
 }
 
-function parseReleases(): ReleaseEntry[] {
+function parseReleases(lang: 'zh' | 'en'): ReleaseEntry[] {
   let raw: string
   try {
-    raw = readFileSync(releaseNotesPath, 'utf8')
+    raw = readFileSync(path.join(docsRoot, lang, 'release-notes.md'), 'utf8')
   } catch {
     return []
   }
 
   const entries: ReleaseEntry[] = []
   const sectionRe =
-    /<section class="release-entry"[\s\S]*?<time datetime="([^"]+)">[\s\S]*?## \[([^\]]+)\]\(([^)]+)\)[^\n]*\n([\s\S]*?)\s*\[查看版本说明\]/g
+    /<section class="release-entry"[\s\S]*?<time datetime="([^"]+)">[\s\S]*?## \[([^\]]+)\]\(([^)]+)\)[^\n]*\n([\s\S]*?)\s*\[(?:查看版本说明|Read the release notes)\]/g
 
   let match: RegExpExecArray | null
   while ((match = sectionRe.exec(raw))) {
     const [, date, version, href, summaryRaw] = match
     const summary = stripMarkdown(summaryRaw)
-    const { title, desc } = splitSummary(summary)
+    const { title, desc } = lang === 'en'
+      ? { title: `CANNBot-DSL ${version.trim()}`, desc: summary }
+      : splitSummary(summary)
     entries.push({
       version: version.trim(),
       date,
-      href: href.replace(/^\.\/release-notes\//, '/zh/release-notes/').replace(/\.md$/, '.html'),
+      href: href.replace(/^\.\/release-notes\//, `/${lang}/release-notes/`).replace(/\.md$/, '.html'),
       title,
       desc,
     })
@@ -129,7 +130,7 @@ function parseOperators(): OperatorEntry[] {
 export default {
   load() {
     return {
-      releases: parseReleases(),
+      releases: { zh: parseReleases('zh'), en: parseReleases('en') },
       operators: parseOperators(),
     }
   },

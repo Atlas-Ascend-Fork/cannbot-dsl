@@ -1,11 +1,6 @@
 # 算子调用与异步执行
 
-<span id="pytorch集成与异步执行"></span>
-
 算子调用代码负责准备输入、输出和工作空间，再调用DSL程序。设备任务提交后，Python 调用可以返回输出 Tensor。同一流上的后续计算可以继续使用该输出。
-
-<span id="torch-interop-s0"></span>
-<span id="三层结构里的第3层"></span>
 
 ## 组织算子接口
 
@@ -17,9 +12,6 @@
 | 提交执行 | 传入实际Tensor，调用已编译程序并返回输出 |
 
 Host侧调用函数可以返回一个Tensor、多个Tensor，或更新约定的输入。被修改的输入应在算子接口中明确说明。DSL中的`@host`与`@kernel`通过参数接收输出存储，不通过返回Tensor分配输出。
-
-<span id="torch-interop-s2"></span>
-<span id="torch-interop-s3"></span>
 
 ## Tensor参数与数据类型
 
@@ -39,8 +31,6 @@ Host侧调用函数可以返回一个Tensor、多个Tensor，或更新约定的�
 
 Tensor列表可使用[TensorListSpec](../../../api/compilation/host/specs/tensor_list_spec.md)描述，结构化参数可使用`StructSpec`。参数声明方法见[参数规格与形状](./jit-arguments.md)。
 
-<span id="torch-interop-s6"></span>
-
 ## 准备输出与工作空间
 
 输出用于保存算子结果，工作空间用于保存计算过程中的中间数据。两者通常由Host侧调用代码分配，并作为GM Tensor传入DSL程序。
@@ -57,22 +47,13 @@ Tensor列表可使用[TensorListSpec](../../../api/compilation/host/specs/tensor
 
 允许调用方提供工作空间时，应检查容量、类型、设备和布局。只读辅助数据则可按形状、类型和设备缓存。
 
-<span id="torch-interop-s4"></span>
-<span id="stream语义为什么必须synchronize"></span>
-<span id="执行流"></span>
-
 ## 执行流与结果读取
 
 执行流（Stream）组织设备任务的提交顺序。算子提交任务后可以返回输出Tensor，设备上的后续任务再使用该输出。
 
 例如，两个核函数先后在同一执行流中提交，第一个核函数将结果写入GM工作空间，第二个核函数读取这份结果。运行时按流内任务顺序建立依赖，Host可以继续提交任务。需要在CPU上使用计算结果时，再按结果读取接口的要求等待相应任务完成。
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="Host提交后返回，设备按执行流顺序完成任务">
-
 ![Host提交后返回，设备按执行流顺序完成任务。](../../figures/host-device-async.svg)
-
-<figcaption>Host提交与设备异步执行</figcaption>
-</figure>
 
 | 后续操作 | 处理方式 |
 | --- | --- |
@@ -83,14 +64,5 @@ Tensor列表可使用[TensorListSpec](../../../api/compilation/host/specs/tensor
 | 设备调试输出回读 | 按相应调试接口要求等待完成 |
 
 含NPU Tensor的DSL调用可根据Tensor确定设备，并使用对应的当前执行流。AI CPU显式启动所需的流句柄在[AI CPU编译与调用](../model/aicpu-runtime.md)中介绍。
-
-<span id="torch-interop-s9"></span>
-<span id="性能计时"></span>
-<span id="复用编译结果与性能计时"></span>
-<span id="torch-interop-s8"></span>
-<span id="torch-interop-s10"></span>
-<span id="torch-interop-s11"></span>
-<span id="接入图模式"></span>
-<span id="参与superkernel融合"></span>
 
 将算子用于图模式时，还需声明构图所需的输出规格，见[算子入图](../advanced/graph-integration.md)。

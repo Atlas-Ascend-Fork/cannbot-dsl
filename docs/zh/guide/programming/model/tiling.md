@@ -15,8 +15,6 @@
 
 跨步分配使每个Block按相同规则取得后续任务。实际算子也可以将连续的数据块分给同一Block，任务划分应结合工作量与数据复用选择。
 
-<span id="根据block编号处理任务"></span>
-
 ## 按Block编号分配数据块
 
 [get_block_idx](../../../api/execution/device/get-block-idx.md)和[get_block_num](../../../api/execution/device/get-block-num.md)分别取得当前Block编号和本次启动的Block总数。
@@ -25,7 +23,6 @@
 
 ```python
 import cannbotdsl as cbd
-
 
 @cbd.kernel
 def copy_blocks(x, out):
@@ -56,40 +53,19 @@ def run(x, out):
 
 输入长度不能被块大小整除时，最后一个不足完整块大小的数据块称为尾块。本例前7块各有128个元素；第7块从下标896开始，包含104个有效元素。
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="四个Block按跨步方式处理八个数据块，最后一块包含104个元素">
-
 ![四个Block按跨步方式处理八个数据块，最后一块包含104个元素。](../../figures/multicore-tail-tiling.svg)
-
-<figcaption>多核任务分配与尾块</figcaption>
-</figure>
 
 CANNBot-DSL框架根据原Tensor的长度、块大小和块编号，自动推导`tile_slice`返回的Tensor形状。处理第7块时，`src.shape`和`dst.shape`均为`(104,)`，因此`count=104`。上面的代码取UB缓冲区的前104个元素参与两次搬运，将结果写入`out[896]`至`out[999]`。
 
-::: info 说明
-尾块的计算方式取决于算子。逐元素计算可以使用掩码控制参与运算的元素；需要按完整数据块计算时，应根据运算要求处理补齐区域，并按输出的有效范围写回结果。`tile_slice`提供的实际形状可用于确定这些范围。
-:::
-
-<span id="按目标设备选择配置"></span>
+> [!NOTE]说明
+> 尾块的计算方式取决于算子。逐元素计算可以使用掩码控制参与运算的元素；需要按完整数据块计算时，应根据运算要求处理补齐区域，并按输出的有效范围写回结果。`tile_slice`提供的实际形状可用于确定这些范围。
 
 ## 选择启动核数
 
 启动核数需要结合任务数量、各任务的工作量和可用计算资源确定。可用核数通过[get_platform_info](../../../api/compilation/host/platform/get-platform-info.md)查询，并受相应执行流的核配额影响。
 
-::: info 核数与任务数
-一个Block可以循环处理多个数据块。以上例为例，8块数据分给4个Block，每个Block处理两块。块数、块大小和启动核数是相互关联的配置，应一起考虑。
-:::
-
-<span id="多核执行"></span>
-<span id="hardware-model-s2"></span>
-<span id="hardware-model-s8"></span>
-<span id="hardware-model-s9"></span>
-<span id="hardware-model-s12"></span>
-<span id="data-and-layout-s5"></span>
-<span id="code-generation-s10"></span>
-<span id="hardware-model-s6"></span>
-<span id="hardware-model-s7"></span>
-
-<span id="继续确定核内分块"></span>
+> [!NOTE]核数与任务数
+> 一个Block可以循环处理多个数据块。以上例为例，8块数据分给4个Block，每个Block处理两块。块数、块大小和启动核数是相互关联的配置，应一起考虑。
 
 ## 核间任务分配与核内分块
 

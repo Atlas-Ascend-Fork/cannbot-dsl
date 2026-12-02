@@ -1,42 +1,21 @@
 # 片上存储复用与流水
 
-<span id="存储复用与流水优化"></span>
-
-<span id="onchip-memory-s0"></span>
-
 在一个核内分块计算时，下一块输入可以在当前块计算期间提前搬入。要让搬运与计算重叠，需要为同时使用的数据保留足够的片上空间，并安排各块的读写顺序。
 
 以分块计算矢量加法为例，每个Block可以复用同一组UB（Unified Buffer）缓冲区处理多个数据块。若要在计算当前块的同时搬入下一块，两个输入数据块需要分别存放。可以使用深度为2的RingBuffer为它们分配缓冲区。
 
-<span id="常用写法"></span>
-
-## 核算存储占用 {#存储容量计算}
-
-<span id="onchip-memory-s1"></span>
+## 核算存储占用
 
 缓冲区深度与分块大小一起决定存储占用。两个输入和一个输出各保留两块128元素的`float32`缓冲区时，数据共占`3 × 2 × 128 × 4 = 3072`字节。还需计入计算期间同时使用的中间数据、缩放因子、对齐和补齐。
 
-::: info UB容量
-在3510架构上，每个Vector核的UB物理容量为256KiB，`get_mem_size("ub")`返回253952字节（248KiB），可作为分块预算的参考。规划实际使用量时，需要计入用户缓冲区、启用诊断功能所需的预留空间，以及SIMD与SIMT混合使用时的数据缓存等占用。
-:::
+> [!NOTE]UB容量
+> 在Ascend 950PR&950DT系列产品上，每个Vector核的UB物理容量为256KiB，`get_mem_size("ub")`返回253952字节（248KiB），可作为分块预算的参考。规划实际使用量时，需要计入用户缓冲区、启用诊断功能所需的预留空间，以及SIMD与SIMT混合使用时的数据缓存等占用。
 
 容量查询及矩阵在 L1、L0 中的分块方法见[核内分块与存储容量](../model/tiling-capacity.md)。
-
-<span id="buffer与ringbuffer的选择"></span>
-<span id="onchip-memory-s2"></span>
-<span id="onchip-memory-s3"></span>
-<span id="onchip-memory-s4"></span>
-<span id="心智模型"></span>
-
-<span id="流水计算示例"></span>
-<span id="onchip-memory-s9"></span>
-<span id="onchip-memory-s10"></span>
 
 ## 安排缓冲区与预取
 
 Buffer保存一块数据，RingBuffer管理可循环复用的多块缓冲区。基本声明和读写方式见[Tensor与缓冲区](../model/data-organization/tensor-and-buffers.md)及[使用RingBuffer复用缓冲区](../model/data-organization/ring-buffer.md)。本节在此基础上安排预取和计算。
-
-<span id="hardware-model-s10"></span>
 
 ### 双缓冲：depth=2与预取
 
@@ -51,12 +30,9 @@ Buffer保存一块数据，RingBuffer管理可循环复用的多块缓冲区。�
 
 框架根据缓冲区的读写依赖安排同步。搬入C之前，需要等计算读完A。搬入B与计算A使用不同缓冲区，可以重叠执行。
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="串行处理与双缓冲处理三个数据块的时间线">
+下图对比三个数据块的执行顺序。搬运和计算阶段按等长绘制。
 
 ![串行处理时逐块搬运再计算；双缓冲处理时搬运下一块与计算当前块重叠。](../../figures/double-buffer-timeline.svg)
-
-<figcaption>三个数据块的执行顺序示意。为便于比较，图中搬运和计算阶段按等长绘制。</figcaption>
-</figure>
 
 在忽略资源冲突的理想模型中，串行耗时约为`N × (T搬运 + T计算)`，双缓冲进入稳态后每块耗时约为`max(T搬运, T计算)`，完整执行还包括启动与收尾开销。实际效果需通过性能分析确认。
 
@@ -74,16 +50,15 @@ self.l1_buffer_num = (
 )
 ...
 l1_a = RingBuffer(
-    MemLoc.L1,
+    cbd.MemLoc.L1,
     t.a_dtype,
-    make_layout((t.base_m, t.k_l1)),
+    cbd.make_layout((t.base_m, t.k_l1)),
     depth=t.l1_buffer_num,
 )
 ```
 
-::: info 缓冲区深度与执行顺序
-缓冲区深度需覆盖仍在使用的数据块。预取、主循环和收尾处理决定复用顺序，`depth`本身不调整指令顺序。Cube与Vector之间的数据传递见[Cube与Vector混合计算](../model/cube-and-mix.md)。
-:::
+> [!NOTE]缓冲区深度与执行顺序
+> 缓冲区深度需覆盖仍在使用的数据块。预取、主循环和收尾处理决定复用顺序，`depth`本身不调整指令顺序。Cube与Vector之间的数据传递见[Cube与Vector混合计算](../model/cube-and-mix.md)。
 
 ### 尾块的计算与写回
 
@@ -98,7 +73,7 @@ l1_a = RingBuffer(
 
 基础示例通过Buffer或RingBuffer声明所需存储，由框架安排地址。融合算子需要精确安排缓冲区位置或跨阶段复用同一区域时，也可以先划分片上存储，再建立Buffer和RingBuffer。
 
-下面的核函数片段以3510架构的UB为例，安排两块输入缓冲区和一块临时缓冲区。每块保存128个`float32`元素，占512字节：
+下面的核函数片段以Ascend 950PR&950DT系列产品的UB为例，安排两块输入缓冲区和一块临时缓冲区。每块保存128个`float32`元素，占512字节：
 
 ```python
 import cannbotdsl as cbd
@@ -116,21 +91,17 @@ temp = cbd.make_buffer(temporary)
 
 `UB.view`取得整个UB空间的字节视图，参数为该架构的UB物理容量。[from_tensor](../../../api/data-structures/tensor/from_tensor.md)按指定的字节偏移、元素类型和布局创建Tensor视图。本例中的三个区域依次占用前1536字节，起始地址均满足UB的32字节对齐要求。
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="UB中的三个512字节区域分别组成深度为2的输入RingBuffer和一块临时缓冲区">
+下图的连线标出每块缓冲区对应的 UB 区域。
 
 ![UB前两个512字节区域组成inputs RingBuffer，第三个512字节区域绑定为临时Tensor temp；它们使用各自已有的存储。](../../figures/onchip-buffer-regions.svg)
-
-<figcaption>划分UB区域并建立缓冲区；连线表示存储对应关系</figcaption>
-</figure>
 
 - [make_ring_buffer](../../../api/data-structures/storage/ring-buffer/make_ring_buffer.md)将`input0`和`input1`组织为深度为2的RingBuffer，后续通过`next_write()`和`next_read()`取得Tensor。
 - [make_buffer](../../../api/data-structures/storage/buffer/make_buffer.md)将`temporary`绑定为一块缓冲区，返回的`temp`用于后续计算。
 
 这两个接口复用已经划定的存储。采用这类手动划分方式时，各区域的地址、容量和复用顺序由开发者安排。
 
-::: info 存储范围与复用
-传入的Tensor需满足对应接口的静态布局要求，且访问范围位于所属存储空间内。本例三个区域互不重叠；需要跨阶段覆盖同一区域时，必须先完成前一阶段对它的读写。
-:::
+> [!NOTE]存储范围与复用
+> 传入的Tensor需满足对应接口的静态布局要求，且访问范围位于所属存储空间内。本例三个区域互不重叠；需要跨阶段覆盖同一区域时，必须先完成前一阶段对它的读写。
 
 ### 跨阶段复用存储
 
@@ -143,49 +114,37 @@ temp = cbd.make_buffer(temporary)
 
 同一Buffer或RingBuffer的持续读写由框架依据缓冲区依赖处理。若两个阶段分别为同一地址建立不同的缓冲区，应明确建立阶段间的依赖，再启用后一个缓冲区。使用流水事件通知与等待建立顺序的方法，见[流水事件的通知与等待](#流水事件的通知与等待)。
 
-::: warning 存储复用
-完成计算不代表该区域已结束使用。例如，结果仍在搬出时，搬出单元还会读取UB；后续阶段须等这次读取完成，才能覆盖相同地址。
-:::
-
-<span id="onchip-memory-s6"></span>
-<span id="在搬出时完成类型转换与relu"></span>
+> [!CAUTION]存储复用
+> 完成计算不代表该区域已结束使用。例如，结果仍在搬出时，搬出单元还会读取UB；后续阶段须等这次读取完成，才能覆盖相同地址。
 
 ### `onchip_rewind`：声明资源分配边界
 
 自动分配场景下，一个大算子可以分成多个阶段。`onchip_rewind()`为后续Buffer、RingBuffer声明重新安排地址和编号。需要复用此前的存储区域时，先完成前一阶段对该区域的全部访问：
 
 ```python
-from cannbotdsl import onchip_rewind
+import cannbotdsl as cbd
 
 # 阶段 1 的自动 Buffer / RingBuffer ...
-onchip_rewind()                      # 默认 reset_sync_id=True
+cbd.ops.sync.onchip_rewind()                      # 默认 reset_sync_id=True
 # 阶段 2 从新的分配边界开始
 ```
 
 签名是 `onchip_rewind(reset_sync_id=True)`。`reset_sync_id=True`同时从头分配后续使用的同步计数器编号；传入`False`时，保留此前的同步计数器编号分配位置：
 
 ```python
-onchip_rewind(reset_sync_id=False)
+cbd.ops.sync.onchip_rewind(reset_sync_id=False)
 ```
 
-::: warning 注意
-调用`onchip_rewind()`不会等待此前的设备操作完成，也不会改变RingBuffer当前的读写位置。重新使用某段存储前，必须保证此前对它的读取和写入已完成。含手动存储空间视图的Kernel不能调用此接口。
-:::
-
-<span id="流水中的搬运配置"></span>
+> [!CAUTION]注意
+> 调用`onchip_rewind()`不会等待此前的设备操作完成，也不会改变RingBuffer当前的读写位置。重新使用某段存储前，必须保证此前对它的读取和写入已完成。含手动存储空间视图的Kernel不能调用此接口。
 
 ## 保存流水中的任务参数
-
-<span id="onchip-memory-s5"></span>
 
 数据块的搬运与使用位于不同循环迭代时，还需保留这个块对应的任务编号等标量参数。可使用[Array](../../../api/data-structures/array/Array.md)保存这些值，数组下标与RingBuffer的读写位置分别由程序维护。
 
 - 数组长度应覆盖仍在使用的任务参数，第一次读取前先写入对应位置。
 - 预取、主循环和收尾使用一致的任务编号规则，避免把新任务的参数用于旧数据块。
 - Array保存标量参数，不代替数据同步；使用范围与读写要求见相应API。
-
-<span id="默认搬运方式"></span>
-<span id="数据搬运与随路处理"></span>
 
 ## 配合流水选择搬运方式
 
@@ -195,9 +154,7 @@ onchip_rewind(reset_sync_id=False)
 
 ## UB bank冲突
 
-<span id="onchip-memory-s7"></span>
-
-多条指令在同一周期访问 UB 时，缓冲区所在的 bank 会影响读写能否并行。3510 的地址分布、冲突条件和缓冲区调整示例见[避免 UB 的 bank 冲突](./ub-bank-conflict.md)。
+多条指令在同一周期访问 UB 时，缓冲区所在的 bank 会影响读写能否并行。Ascend 950PR&950DT系列产品的地址分布、冲突条件和缓冲区调整示例见[避免 UB 的 bank 冲突](./ub-bank-conflict.md)。
 
 ## 调整物理布局
 
@@ -205,21 +162,20 @@ onchip_rewind(reset_sync_id=False)
 
 ```python
 padded = RingBuffer(
-    MemLoc.L1,
-    dtypes.float16,
-    make_layout((64, 128)),
+    cbd.MemLoc.L1,
+    cbd.dtypes.float16,
+    cbd.make_layout((64, 128)),
     depth=2,
-    physical_layout=make_layout(
+    physical_layout=cbd.make_layout(
         (8, 4, 16, 16), stride=(1056, 256, 16, 1)
     ),
 )
 ```
 
-::: warning 注意
-**物理布局与数据内容**
-
-本例增大了 L1 中相邻分形的间距。分配缓冲区时需计入这部分空间；需要填充零值时，应显式写入。
-:::
+> [!CAUTION]注意
+> **物理布局与数据内容**
+>
+> 本例增大了 L1 中相邻分形的间距。分配缓冲区时需计入这部分空间；需要填充零值时，应显式写入。
 
 ## 核内流水的显式同步
 
@@ -228,30 +184,17 @@ padded = RingBuffer(
 ### 流水事件的通知与等待
 
 ```python
-from cannbotdsl import PIPE
-from cannbotdsl.ops.sync import cube_sync_notify, cube_sync_wait
+import cannbotdsl as cbd
 
 # 在 FIXPIPE 写完 GM 后通知 MTE2
-cube_sync_notify(PIPE.FIXPIPE, PIPE.MTE2, event_id=0)
+cbd.ops.sync.cube_sync_notify(cbd.PIPE.FIXPIPE, cbd.PIPE.MTE2, event_id=0)
 # MTE2 等待同一事件，再从 GM 搬入 L1
-cube_sync_wait(PIPE.FIXPIPE, PIPE.MTE2, event_id=0)
+cbd.ops.sync.cube_sync_wait(cbd.PIPE.FIXPIPE, cbd.PIPE.MTE2, event_id=0)
 ```
 
 通知与等待都按生产流水、消费流水、事件编号的顺序传参。事件编号应与同时使用的其他同步资源错开。仅需等待指定流水上的前序操作完成时，可使用相应核型的 `cube_sync_pipe` 或 `vec_sync_pipe`。
 
-::: warning 同一缓冲区的连续写入
-同一缓冲区上的两次 MTE2 写入需要按特定顺序覆盖时，应按核型使用 `cube_sync_pipe(PIPE.MTE2)` 或 `vec_sync_pipe(PIPE.MTE2)` 确认前一次写入已完成。
-:::
-
-<span id="gm协作-workspace"></span>
-<span id="onchip-memory-s8"></span>
-<span id="workspace就是一个普通torch张量"></span>
-<span id="五条规矩"></span>
-<span id="什么时候用workspace-什么时候用原子累加"></span>
-<span id="gm工作空间与多核协作"></span>
-<span id="工作空间分配"></span>
-<span id="工作空间使用要求"></span>
-<span id="建立工作空间的核间依赖"></span>
-<span id="工作空间与原子累加的选择"></span>
+> [!CAUTION]同一缓冲区的连续写入
+> 同一缓冲区上的两次 MTE2 写入需要按特定顺序覆盖时，应按核型使用 `cube_sync_pipe(PIPE.MTE2)` 或 `vec_sync_pipe(PIPE.MTE2)` 确认前一次写入已完成。
 
 多个核通过 GM 工作空间交换部分和时，按[核间同步与数据共享](./synchronization.md#通过gm工作空间交接数据)组织写入、等待与归约。

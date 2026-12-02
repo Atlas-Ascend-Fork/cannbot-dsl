@@ -2,7 +2,7 @@
 
 > 基于 CANNBot-DSL 的 Huawei Ascend NPU 复杂算子样例集合，配套完整的文档站与精度测试。
 
-[📖 概述](docs/zh/guide/overview.md) · [💻 软硬件配套](docs/zh/guide/getting-started/environment.md) · [⚡️ 快速上手](docs/zh/install/source-build.md) · [📦 算子列表](samples/) · [📚 文档导航](docs/zh/api/index.md) · [📂 目录结构](docs/zh/guide/appendix/repository.md) · [🔥 更新日志](CHANGELOG.md) · [📜 许可证](LICENSE)
+[📖 概述](docs/zh/guide/overview.md) · [💻 软硬件配套](docs/zh/guide/getting-started/environment.md) · [⚡️ 快速上手](docs/zh/install/source-build.md) · [📦 算子列表](samples/) · [📚 文档导航](docs/zh/api/index.md) · [📂 目录结构](#目录结构) · [🔥 更新日志](CHANGELOG.md) · [📜 许可证](LICENSE)
 
 
 ---
@@ -168,9 +168,9 @@ CANN 安装在其他位置时，使用实际的 `set_env.sh` 路径。构建 DS4
 | Native 打包 | 把 `samples/` 下的算子编译打包为 Native wheel | [packaging/README.md](packaging/README.md) |
 | 更新日志 | 版本与算子变更记录 | [CHANGELOG.md](CHANGELOG.md) |
 
-## 📂 目录结构
+## 目录结构
 
-关键目录如下，详细目录参见[仓库结构](docs/zh/guide/appendix/repository.md)。
+关键目录如下。
 
 ```bash
 cannbot-dsl/

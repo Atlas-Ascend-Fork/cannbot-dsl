@@ -1,34 +1,6 @@
-<span id="编译结果复用条件"></span>
-<span id="重新编译条件"></span>
-<span id="编译结果与执行存储"></span>
-<span id="减少首次调用的编译开销"></span>
-<span id="模块级缓存一份编译产物"></span>
-<span id="在测试中预编译"></span>
-
 # 编译结果复用
 
 调用 `cbd.compile(...)` 或加载离线产物后，可以保留返回的 `program`。后续输入符合该程序的规格时，直接调用 `program(x, out)` 即可。
-
-<span id="jit-arguments-s3"></span>
-<span id="症状与对策"></span>
-<span id="compiler-options-s5"></span>
-<span id="jit-arguments-s4"></span>
-
-<span id="区分程序与数据"></span>
-<span id="复用一个程序对象"></span>
-
-<span id="缓存与复用模式"></span>
-<span id="内存与磁盘缓存"></span>
-<span id="清空缓存"></span>
-
-<span id="框架缓存与算子自身的缓存"></span>
-
-<span id="按配置缓存程序对象"></span>
-
-<span id="算子级缓存"></span>
-
-<span id="缓存key的选择"></span>
-<span id="缓存对调用开销的影响"></span>
 
 ## 按配置复用程序对象
 
@@ -37,10 +9,11 @@
 ```python
 from functools import cache
 
-import cannbotdsl as cbd
+
 import torch
 import torch_npu
-from cannbotdsl.aot import export
+
+import cannbotdsl as cbd
 
 
 @cbd.kernel
@@ -62,7 +35,7 @@ def _compile(length, device):
     return cbd.compile(run, spec, spec)
 
 
-@export("copy")
+@cbd.aot.export("copy")
 def export_copy():
     _compile.cache_clear()
     try:
@@ -104,16 +77,10 @@ for i, length in enumerate((64, 96, 64, 96)):
 | 第 3 次 | 64 | 命中第 1 次保存的记录，直接用长度 64 的程序复制本次输入 |
 | 第 4 次 | 96 | 命中第 2 次保存的记录，直接用长度 96 的程序复制本次输入 |
 
-<figure class="guide-diagram guide-diagram--asc">
-
 ![首次调用时，长度 64 从 wheel 取得程序，长度 96 在框架编译缓存未命中后在线编译。再次调用时，两种长度都从 Python 函数缓存直接取得程序并执行。](../../figures/copy-program-reuse.svg)
 
-<figcaption>首次取得程序与再次执行复制的路径</figcaption>
-</figure>
-
-::: info 只允许使用预编译产物
-如果应用以 `CANNBOTDSL_NATIVE_BINARY_MODE=require` 启动，长度 64 和 128 都可以从 wheel 取得程序。传入长度 96 时，框架找不到匹配的 Native 产物，会直接报错。
-:::
+> [!NOTE]只允许使用预编译产物
+> 如果应用以 `CANNBOTDSL_NATIVE_BINARY_MODE=require` 启动，长度 64 和 128 都可以从 wheel 取得程序。传入长度 96 时，框架找不到匹配的 Native 产物，会直接报错。
 
 ### 使用 `@cache` 后省去了哪些步骤？
 
@@ -127,8 +94,6 @@ for i, length in enumerate((64, 96, 64, 96)):
 | 执行本次复制 | 分配输出，调用 `program(x, out)` | 分配输出，调用 `program(x, out)` |
 
 如果数据类型、格式或核数也影响程序选择，应将它们一并作为缓存键。`functools.cache` 会保留每种配置对应的程序，适合配置数量有限的场景。
-
-<span id="离线程序与编译缓存"></span>
 
 ## 编译缓存
 
@@ -144,8 +109,6 @@ for i, length in enumerate((64, 96, 64, 96)):
 ```bash
 export CANNBOTDSL_CACHE_DIR="$HOME/.cache/cannbotdsl"
 ```
-
-<span id="清理缓存与准备部署"></span>
 
 ## 清理缓存
 

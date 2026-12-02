@@ -4,15 +4,12 @@
 
 本节沿用前面的分块复制：每块最多128个`float32`元素，每个Block复用一块UB缓冲区。先使用普通Python函数计算配置，再用算子对象保存参数，通过Host函数启动核函数。
 
-<span id="根据输入与资源计算配置"></span>
-
 ## 在Host侧计算Tiling参数
 
 下面的`make_tiling`接收输入长度和可用Vector核数，先检查UB缓冲区的容量，再根据数据块数量确定启动Block数：
 
 ```python
 import cannbotdsl as cbd
-
 
 def make_tiling(length, available_blocks):
     if length <= 0 or available_blocks <= 0:
@@ -30,22 +27,14 @@ def make_tiling(length, available_blocks):
 
 例如，输入长度为1000、可用核数为4时，返回`{"block_size": 128, "block_num": 4}`。其中，128用于确定每次处理的数据量，4用于启动核函数；8个数据块分给4个Block处理。
 
-::: info 说明
-Tiling参数由算子按需定义。本例使用字典保存两个参数；矩阵或融合算子还可以保存各层矩阵块大小、缓冲深度和任务区间。
-:::
-
-<span id="将配置用于核函数"></span>
+> [!NOTE]说明
+> Tiling参数由算子按需定义。本例使用字典保存两个参数；矩阵或融合算子还可以保存各层矩阵块大小、缓冲深度和任务区间。
 
 ## 保存配置并用于核函数
 
 下面的类在构造时保存Tiling参数。Host函数使用`self.block_num`设置启动规模，核函数使用`self.block_size`声明缓冲区、创建数据块切片，并组织数据搬入与写回。
 
-<figure class="guide-diagram guide-diagram--compact guide-diagram--asc" tabindex="0" aria-label="Host侧生成Tiling参数，启动Block数用于Host函数，块大小用于核函数的缓冲区声明和分块">
-
 ![同一份Tiling配置中的block_num控制启动规模，block_size控制核内缓冲区和分块。](../../figures/tiling-parameter-usage.svg)
-
-<figcaption>Tiling参数在Host函数与核函数中的使用</figcaption>
-</figure>
 
 下面的核函数按Block编号循环处理数据块。每轮根据输入切片的实际长度，取得UB中的有效范围，完成搬入和写回：
 
@@ -72,13 +61,10 @@ class CopyKernel:
             cbd.mem_copy(dst, active)
 ```
 
-<span id="确定参数的使用阶段"></span>
-
 `block_size`用于生成当前配置下的缓冲区和循环。改变它时，需按新配置编译程序。每次调用时，输入和输出Tensor通过`x`、`out`传入。
 
-::: info 说明
-块大小决定缓冲区的容量，尾块的实际形状决定本次处理的有效范围。输入长度为1000时，最后一块的`src.shape[0]`为104；搬入和写回均使用这104个元素。
-:::
+> [!NOTE]说明
+> 块大小决定缓冲区的容量，尾块的实际形状决定本次处理的有效范围。输入长度为1000时，最后一块的`src.shape[0]`为104；搬入和写回均使用这104个元素。
 
 ## 编译并调用算子
 

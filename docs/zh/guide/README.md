@@ -1,56 +1,55 @@
-# 算子开发指南
+# CANNBot-DSL算子开发
 
-- 入门教程
+- [入门教程<a name="sub_menu"></a>](getting-started/README.md)
   - [CANNBot-DSL概述与学习路径](overview.md)
   - [环境准备](getting-started/environment.md)
-  - 快速入门
+  - [快速入门<a name="sub_menu"></a>](getting-started/quick-start/README.md)
     - [异构系统与编程模型](getting-started/heterogeneous-system-and-programming-model.md)
     - [矢量加法快速入门（SIMD）](getting-started/add-simd.md)
     - [Gather算子快速入门（SIMT）](getting-started/gather-simt.md)
-- 编程指南
-  - 编程模型
+- [编程指南<a name="sub_menu"></a>](programming/README.md)
+  - [编程模型<a name="sub_menu"></a>](programming/model/README.md)
     - [异构系统](programming/model/hardware-model.md)
     - [程序组织与执行](programming/model/model-overview.md)
     - [控制流](programming/compilation/staging.md)
-    - 数据组织与存储管理
+    - [数据组织与存储管理<a name="sub_menu"></a>](programming/model/data-organization/README.md)
       - [Tensor与缓冲区](programming/model/data-organization/tensor-and-buffers.md)
       - [Tensor切片与数据搬运](programming/model/data-organization/tile-and-copy.md)
       - [多维数据分块与搬运](programming/model/data-organization/multidimensional-layout.md)
       - [使用RingBuffer复用缓冲区](programming/model/data-organization/ring-buffer.md)
       - [动态形状与片上缓冲区](programming/compilation/dynamic-shape-buffers.md)
     - [缓冲区自动同步](programming/model/memory-model.md)
-    - AI Core SIMD编程
+    - [AI Core SIMD编程<a name="sub_menu"></a>](programming/model/simd/README.md)
       - [抽象硬件架构](programming/model/abstract-hardware-architecture.md)
-      - 多核并行与数据分块
+      - [多核并行与数据分块<a name="sub_menu"></a>](programming/model/simd/tiling/README.md)
         - [核间任务分配](programming/model/tiling.md)
         - [核内分块与存储容量](programming/model/tiling-capacity.md)
         - [Tiling参数计算与传递](programming/model/tiling-parameters.md)
-      - 矢量计算
+      - [矢量计算<a name="sub_menu"></a>](programming/model/vector/README.md)
         - [寄存器矢量计算编程](programming/model/vector/compute.md)
-        - 矢量计算特性
-          - [UB与寄存器之间的数据访问](programming/model/vector/vector-memory.md)
-          - [掩码与条件选择](programming/model/vector/vector-predication.md)
-          - [逐元素计算、归约与广播](programming/model/vector/vector-arithmetic.md)
-          - [数据类型转换](programming/model/vector/vector-conversion.md)
-          - [数据重排](programming/model/vector/vector-reorder.md)
+        - [UB与寄存器之间的数据访问](programming/model/vector/vector-memory.md)
+        - [掩码与条件选择](programming/model/vector/vector-predication.md)
+        - [逐元素计算、归约与广播](programming/model/vector/vector-arithmetic.md)
+        - [数据类型转换](programming/model/vector/vector-conversion.md)
+        - [数据重排](programming/model/vector/vector-reorder.md)
         - [矢量计算优化](programming/model/vector/vector-performance.md)
-      - 矩阵计算
+      - [矩阵计算<a name="sub_menu"></a>](programming/model/matrix/README.md)
         - [Cube矩阵计算编程](programming/model/matrix/matrix-compute.md)
         - [片上存储与分形布局](programming/model/matrix/matrix-memory.md)
         - [矩阵数据搬运](programming/model/matrix/matrix-data-movement.md)
         - [矩阵乘加](programming/model/matrix/matrix-multiply.md)
         - [矩阵计算进阶：分块与累加](programming/model/matrix/matrix-accumulation.md)
-    - AI Core SIMT编程
-      - [SIMT编程概述](programming/model/simt-overview.md)
+    - [AI Core SIMT编程<a name="sub_menu"></a>](programming/model/simt/README.md)
+      - [概述](programming/model/simt-overview.md)
       - [抽象硬件架构](programming/model/simt-architecture.md)
       - [线程架构与核函数](programming/model/simt-programming.md)
       - [内存层级与数据访问](programming/model/simt-memory.md)
       - [线程协作与同步](programming/model/simt-cooperation.md)
-    - AI CPU编程
+    - [AI CPU编程<a name="sub_menu"></a>](programming/model/aicpu/README.md)
       - [AI CPU编程基础](programming/model/aicpu.md)
       - [编译与调用](programming/model/aicpu-runtime.md)
-  - 编译与运行
-    - [编译与运行概述](programming/compilation/compilation-model.md)
+  - [编译与运行<a name="sub_menu"></a>](programming/compilation/README.md)
+    - [概述](programming/compilation/compilation-model.md)
     - [参数规格与形状](programming/compilation/jit-arguments.md)
     - [在线编译与调用](programming/compilation/jit-compilation.md)
     - [算子调用与异步执行](programming/compilation/torch-interop.md)
@@ -58,13 +57,13 @@
     - [编译结果复用](programming/compilation/compilation-cache.md)
     - [编译期与运行时](programming/compilation/type-system.md)
     - [编译过程](programming/compilation/code-generation.md)
-  - 调试与性能优化
+  - [调试与性能优化<a name="sub_menu"></a>](programming/debugging/README.md)
     - [调试与性能优化概述](programming/debugging/debugging-overview.md)
-    - [功能调试与精度验证](programming/debugging/debugging.md)
     - [编译诊断与设备异常定位](programming/debugging/ascendc-dump.md)
+    - [功能调试与精度验证](programming/debugging/debugging.md)
     - [性能测量与分析](programming/debugging/performance-measurement.md)
     - [性能调优](programming/debugging/performance.md)
-  - 高级编程
+  - [高级编程<a name="sub_menu"></a>](programming/advanced/README.md)
     - [片上存储复用与流水](programming/advanced/onchip-memory.md)
     - [避免 UB 的 bank 冲突](programming/advanced/ub-bank-conflict.md)
     - [核间同步与数据共享](programming/advanced/synchronization.md)
@@ -73,14 +72,12 @@
     - [融合算子设计](programming/advanced/fusion-design.md)
     - [算子入图](programming/advanced/graph-integration.md)
     - [SuperKernel与EarlyStart](programming/advanced/superkernel.md)
-- 算子实践参考
+- [算子实践参考<a name="sub_menu"></a>](practice/README.md)
   - [Attention输出投影融合算子](practice/attention-output-projection.md)
-- 技术附录
+- [技术附录<a name="sub_menu"></a>](appendix/README.md)
   - [术语表](appendix/glossary.md)
   - [浮点数据类型](appendix/data-types.md)
-  - [设备规格与架构对照](appendix/hardware-specifications.md)
+  - [设备规格](appendix/hardware-specifications.md)
   - [编译配置参考](programming/compilation/compiler-options.md)
-  - [分主题阅读指南](appendix/reading-paths.md)
   - [使用限制与常见问题](appendix/limitations.md)
   - [Ascend C概念对照](appendix/appendix.md)
-  - [仓库结构](appendix/repository.md)

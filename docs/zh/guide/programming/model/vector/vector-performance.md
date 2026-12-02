@@ -1,14 +1,5 @@
 # 矢量计算优化
 
-<span id="寄存器资源与性能优化"></span>
-
-<span id="registers-寄存器预算"></span>
-<span id="vector-registers-s3"></span>
-<span id="性能相关的三条规则"></span>
-<span id="compute-s17"></span>
-<span id="registers-循环优化与寄存器占用"></span>
-<span id="vector-registers-s6"></span>
-
 矢量计算优化需要同时考虑数据访问和计算执行。寄存器可以减少中间结果的UB读写，但同时保留过多数据会增加寄存器占用；循环展开可以提供更多相互独立的指令，也会增加资源需求。
 
 本节介绍如何组织VF中的连续计算、控制寄存器占用，以及调整循环结构。优化时先确认主要开销，再选择相应的调整方法。
@@ -20,26 +11,14 @@
 | 硬件循环 | 是否存在重复的地址计算、循环控制或运行时分支 |
 | 指令双发与循环展开 | 不同数据块的计算是否相互独立，展开后占用多少资源 |
 
-::: info 说明
-优化前先验证计算结果和尾块处理。以下方法需要结合具体算子选择，在相同输入和编译配置下比较设备执行时间。
-:::
-
-<span id="组织计算链与vf"></span>
-
-<span id="减少中间结果的ub读写"></span>
-
-<span id="vf融合"></span>
+> [!NOTE]说明
+> 优化前先验证计算结果和尾块处理。以下方法需要结合具体算子选择，在相同输入和编译配置下比较设备执行时间。
 
 ## 在同一VF中复用中间结果
 
 连续使用的中间结果可以保留在同一VF中。例如，计算`out[i] = x[i] × gain[i] × scale`时，先得到`weighted = x × gain`，再直接用`weighted`乘以系数。
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="同一VF内直接传递寄存器结果，跨VF时将中间结果保存在UB">
-
 ![同一VF内的连续计算直接使用寄存器中间结果；跨VF使用的数据先写入UB，再由后续VF读取。](../../../figures/vector-vf-data-sharing.svg)
-
-<figcaption>连续计算之间的中间结果传递</figcaption>
-</figure>
 
 以64个`float32`中间结果为例，下表只统计两种写法中`weighted`的显式UB读写。输入加载和最终输出相同：
 
@@ -50,15 +29,12 @@
 
 将这两次计算写在同一个`with cbd.vf(mode="simd"):`中，即可直接传递寄存器结果，完整的加载、计算和写回示例见[在寄存器中复用中间结果](./vector-arithmetic.md#在寄存器中复用中间结果)。
 
-::: warning 注意
-合并更多计算会增加同时保留的寄存器值。VF范围较大时，应结合寄存器占用和设备耗时比较合并与拆分后的效果。
-:::
-
-<span id="寄存器资源"></span>
+> [!CAUTION]注意
+> 合并更多计算会增加同时保留的寄存器值。VF范围较大时，应结合寄存器占用和设备耗时比较合并与拆分后的效果。
 
 ## 控制寄存器占用
 
-本节涉及的NPU架构版本3510寄存器资源如下：
+本节涉及的Ascend 950PR&950DT系列产品寄存器资源如下：
 
 | 资源 | 数量 | 单个宽度 |
 | --- | --- | --- |
@@ -77,11 +53,8 @@
 
 矢量数据寄存器不足时，工具链会将部分寄存器数据暂存到其他存储，使用时重新加载，这种情况称为**寄存器溢出**，会增加额外访问开销。
 
-::: info 说明
-保留在寄存器中的数据在当前VF内使用。需要在不同VF之间传递时，将其写入UB，并按缓冲区读写关系安排后续访问。
-:::
-
-<span id="组织vf循环"></span>
+> [!NOTE]说明
+> 保留在寄存器中的数据在当前VF内使用。需要在不同VF之间传递时，将其写入UB，并按缓冲区读写关系安排后续访问。
 
 ## 硬件循环（Hardware Loop）
 
@@ -91,15 +64,14 @@
 
 ```python
 import cannbotdsl as cbd
-from cannbotdsl.ops import reg
 
 with cbd.vf(mode="simd"):
-    mask = reg.create_mask(pattern="all", elem_bits=32)
+    mask = cbd.reg.create_mask(pattern="all", elem_bits=32)
     for j in cbd.range(repeats):
         offset = j * 64
-        value = reg.vload(src, offset)
-        result = reg.vadd(value, value, mask=mask)
-        reg.vstore(dst, offset, result, mask)
+        value = cbd.reg.vload(src, offset)
+        result = cbd.reg.vadd(value, value, mask=mask)
+        cbd.reg.vstore(dst, offset, result, mask)
 ```
 
 | 循环部分 | 本例的组织方式 |
@@ -111,15 +83,8 @@ with cbd.vf(mode="simd"):
 
 CANNBot-DSL负责生成循环代码并传递循环展开配置，工具链根据目标架构和循环中的操作决定是否生成硬件循环。运行时分支及变化的循环边界会影响识别，应结合生成代码和编译结果确认。
 
-::: info 说明
-处理尾块时，可以通过掩码限定参与计算和写回的元素，示例见[尾块处理](vector-predication.md#掩码与分块计算)。普通`vload`仍按完整寄存器长度读取，缓冲区须预留相应空间。
-:::
-
-<span id="循环与指令调度"></span>
-
-<span id="循环展开"></span>
-
-<span id="循环展开与指令并行"></span>
+> [!NOTE]说明
+> 处理尾块时，可以通过掩码限定参与计算和写回的元素，示例见[尾块处理](vector-predication.md#尾块处理)。普通`vload`仍按完整寄存器长度读取，缓冲区须预留相应空间。
 
 ## 指令双发
 
@@ -129,15 +94,14 @@ CANNBot-DSL负责生成循环代码并传递循环展开配置，工具链根据
 
 ```python
 import cannbotdsl as cbd
-from cannbotdsl.ops import reg
 
 with cbd.vf(mode="simd"):
-    mask, _ = reg.update_mask(64, elem_bits=32)
+    mask, _ = cbd.reg.update_mask(64, elem_bits=32)
     for j in cbd.range(2, unroll=2):
         offset = j * 64
-        value = reg.vload(src, offset)
-        result = reg.vadd(value, value, mask=mask)
-        reg.vstore(dst, offset, result, mask)
+        value = cbd.reg.vload(src, offset)
+        result = cbd.reg.vadd(value, value, mask=mask)
+        cbd.reg.vstore(dst, offset, result, mask)
 ```
 
 `unroll=2`请求工具链按因子2展开循环。本例的两次迭代分别处理偏移0和64处的数据：
@@ -149,18 +113,12 @@ with cbd.vf(mode="simd"):
 
 两次迭代处理不同的数据，工具链可以分析其中相互独立的指令并安排执行；各迭代内部仍按数据依赖传递结果。
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="两组数据分别完成加载、计算和写回，各组内部有依赖，组间没有依赖">
-
 ![各组内部的加载、计算和存储存在依赖，两组数据之间相互独立。](../../../figures/vector-independent-operations.svg)
-
-<figcaption>为指令调度提供相互独立的操作</figcaption>
-</figure>
 
 例如，第一组数据已经加载并开始计算时，第二组输入的加载可以为后续计算准备数据。Reg搬运单元与Reg矢量执行单元具有相应的并行执行能力，但能否同时发射，还取决于指令组合、数据依赖和硬件资源。循环展开提供了可分析的独立操作，不等于每组指令都会双发。
 
-::: warning 注意
-循环展开会增加指令数量及寄存器占用。展开因子较大时，寄存器溢出或指令缓存开销会抵消并行收益，应通过测量选择展开因子。
-:::
+> [!CAUTION]注意
+> 循环展开会增加指令数量及寄存器占用。展开因子较大时，寄存器溢出或指令缓存开销会抵消并行收益，应通过测量选择展开因子。
 
 ## 验证优化效果
 
@@ -170,4 +128,4 @@ with cbd.vf(mode="simd"):
 | 缩小VF或缩短中间结果的使用范围 | 额外读写是否抵消资源占用降低带来的收益 |
 | 调整循环结构与展开因子 | 生成的循环和指令数量、寄存器溢出情况及设备耗时 |
 
-每次调整后重新检查计算精度，使用相同输入、目标设备和编译配置进行对比。性能测量及生成代码的分析方法见[计算效率分析](../../debugging/performance.md#层次5-计算效率)。
+每次调整后重新检查计算精度，使用相同输入、目标设备和编译配置进行对比。性能测量及生成代码的分析方法见[计算效率分析](../../debugging/performance.md#同一输入块被反复搬入)。

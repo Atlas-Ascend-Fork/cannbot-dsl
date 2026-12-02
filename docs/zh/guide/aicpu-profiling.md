@@ -1,13 +1,3 @@
-<!--
-Copyright (c) 2026 Huawei Technologies Co., Ltd.
-This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-CANN Open Software License Agreement Version 2.0 (the "License").
-Please refer to the License for details. You may not use this file except in compliance with the License.
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-See LICENSE in the root of the software repository for the full text of the License.
--->
-
 # AICPU Tensor 参数与 Profiling
 
 独立 AICPU kernel 的 `interface` 模式支持直接传入 NPU `torch.Tensor`。
@@ -16,7 +6,7 @@ See LICENSE in the root of the software repository for the full text of the Lice
 
 ## 使用前准备
 
-使用包含 AICPU Tensor profiling 的安装包，并重新编译 `interface` 动态库。此路径已在 Ascend 950PR、CANN 9.2 验证。
+使用包含 AICPU Tensor profiling 的安装包，并重新编译 `interface` 动态库。此路径已在 Ascend 950PR&950DT系列产品的一款设备上使用 CANN 9.2 验证。
 
 接口定义见 [@aicpu_kernel](../api/aicpu/programming/aicpu-kernel.md)、[launch](../api/aicpu/runtime/launch.md) 和 [ProfileSpec](../api/diag/profiling.md#aicpu-接口配置)。
 
@@ -28,17 +18,18 @@ See LICENSE in the root of the software repository for the full text of the Lice
 ```python
 import torch
 import torch_npu  # noqa: F401
-from cannbotdsl.aicpu import I32, U32, aicpu_kernel, current_raw_stream, gm_in, gm_out
-from cannbotdsl.aicpu.toolchain import compile_aicpu_kernel
+
+import cannbotdsl as cbd
+import cannbotdsl.aicpu.toolchain
 
 
 class Args:
-    x: gm_in(I32)
-    out: gm_out(I32)
-    size: U32
+    x: cbd.aicpu.gm_in(cbd.aicpu.I32)
+    out: cbd.aicpu.gm_out(cbd.aicpu.I32)
+    size: cbd.aicpu.U32
 
 
-@aicpu_kernel
+@cbd.aicpu.aicpu_kernel
 def copy(a: Args):
     for i in range(a.size):
         a.out[i] = a.x[i]
@@ -47,12 +38,12 @@ def copy(a: Args):
 
 torch.npu.set_device(0)
 device = torch.npu.current_device()
-compiled = compile_aicpu_kernel(
+compiled = cbd.aicpu.toolchain.compile_aicpu_kernel(
     copy, workdir="./copy_build", launch_mode="interface", npu_arch="dav-3510"
 )
 x = torch.arange(32, dtype=torch.int32, device=f"npu:{device}")
 out = torch.zeros_like(x)
-compiled.launch(current_raw_stream(device), x=x, out=out, size=x.numel())
+compiled.launch(cbd.aicpu.current_raw_stream(device), x=x, out=out, size=x.numel())
 torch.npu.synchronize()
 torch.testing.assert_close(out.cpu(), x.cpu())
 print("AICPU copy passed")
@@ -73,9 +64,9 @@ print("AICPU copy passed")
 
 ```python
 import cannbotdsl as cbd
+import cannbotdsl.aicpu.toolchain
 
-
-@aicpu_kernel(
+@cbd.aicpu.aicpu_kernel(
     profile=cbd.ProfileSpec(
         name="copy.custom",
         op_type="Copy",

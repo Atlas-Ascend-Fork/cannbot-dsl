@@ -283,3 +283,10 @@
 @media (max-width: 640px) {
   .guide-page .vp-doc .guide-diagram { padding: 10px; }
 }
+
+.guide-page .vp-doc p > img:only-child {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}

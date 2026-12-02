@@ -1,13 +1,3 @@
-<!--
-Copyright (c) 2026 Huawei Technologies Co., Ltd.
-This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-CANN Open Software License Agreement Version 2.0 (the "License").
-Please refer to the License for details. You may not use this file except in compliance with the License.
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-See LICENSE in the root of the software repository for the full text of the License.
--->
-
 # AIC / AIV 异常诊断与 Python 源码定位
 
 DSL在NPU执行时默认启用AIC / AIV异常监测。发生异常后保存kernel、host参数、PC和寄存器，并生成JSON / LOG文件报告。异常回调还会尝试保存当次输入Tensor，供排查和准备单算子复现数据。当前不采集运行时Python调用栈。

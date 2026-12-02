@@ -10,9 +10,6 @@
 
 如果一次处理的行数也要在运行时确定，可以让Tensor的逻辑形状使用运行时值，同时按预先确定的上限准备存储。
 
-<span id="data-and-layout-s8"></span>
-<span id="动态行数与缓冲区容量"></span>
-
 ## 为动态形状预留容量
 
 以下核函数片段每行处理128个`float32`元素，最多处理64行。`rows`为本次传入的行数，满足`1 ≤ rows ≤ 64`：
@@ -35,20 +32,12 @@ tile = cbd.Buffer(
 
 物理布局在编译时确定预留容量，`rows`在执行时确定实际使用范围。当`rows=58`时，`tile.shape`为`(58, 128)`，实际分配仍为32KiB。
 
-<figure class="guide-diagram guide-diagram--asc" tabindex="0" aria-label="本次使用58行，缓冲区仍按64行128列预留存储">
-
 ![蓝色为本次使用的58行，整个缓冲区按64行128列预留32KiB存储。](../../figures/dynamic-buffer-capacity.svg)
 
-<figcaption>运行时使用范围与预留容量</figcaption>
-</figure>
-
-::: info 容量与有效范围
-运行时使用的范围必须位于已分配存储内。框架按声明的物理布局准备存储，实际行数不会使已分配容量自动增大，也不会自动生成通用的越界检查。
-:::
+> [!NOTE]容量与有效范围
+> 运行时使用的范围必须位于已分配存储内。框架按声明的物理布局准备存储，实际行数不会使已分配容量自动增大，也不会自动生成通用的越界检查。
 
 RingBuffer也可以采用相同方法声明逻辑布局和物理布局，容量需同时计入缓冲区深度。具体参数见[Buffer](../../../api/data-structures/storage/buffer/overview.md)和[RingBuffer](../../../api/data-structures/storage/ring-buffer/RingBuffer.md)。
-
-<span id="data-and-layout-s12"></span>
 
 ## 使用动态大小的数据块
 
