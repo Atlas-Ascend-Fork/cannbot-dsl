@@ -44,16 +44,18 @@ python your_operator.py
 
 ```text
 <CANN 返回目录>/  # 示例：<ASCEND_WORK_PATH>/extra-info/data-dump/<device_id>/
-  dsl_exception_<pid>_<session>_<sequence>.custom.<timestamp>
-  exception-dump-<pid>-<session>-<sequence>.json
+  cannbot_dsl_<kernel>_p<pid>.custom.<timestamp>   # 同进程多次异常时追加 _<sequence>
+  cannbot_dsl_<kernel>_p<pid>.json                 # 同进程多次异常时追加 _<sequence>
+  cannbot_dsl_<kernel>_<short_id>_host.o
 ```
 
 | 产物 | 用途 |
 | --- | --- |
-| `dsl_exception_*.custom.<timestamp>` | CANN 异常 Tensor 二进制文件，交给配套工具解析。 |
-| `exception-dump-*.json` | 同次异常的辅助结果，包含保存结果、文件路径及 Tensor 描述；可能因进程退出或目录不可写而未生成。 |
+| `cannbot_dsl_<kernel>_p<pid>.custom.<timestamp>` | CANN 异常 Tensor 二进制文件，交给配套工具解析。 |
+| `cannbot_dsl_<kernel>_p<pid>.json` | 同次异常的辅助结果，包含保存结果、文件路径、设备与异常核信息及 Tensor 描述；可能因进程退出或目录不可写而未生成。 |
+| `cannbot_dsl_<kernel>_<short_id>_host.o` | 故障算子的设备侧二进制文件，由 CANN 异常 Dump 自动落盘，供配套 AI Core Error 工具反汇编与定位。 |
 
-目录和设备编号以实际运行环境为准。文件存在不代表内容已经解析验证；缺少辅助 JSON 也不能单独证明二进制文件保存失败。关联产物时应核对文件名中的进程、会话和事件编号，避免混用不同故障的文件。
+目录和设备编号以实际运行环境为准。同一进程内仅触发一次异常时，`.custom` 和 `.json` 文件名使用 `cannbot_dsl_<kernel>_p<pid>` 前缀；若同一进程触发多次异常，会在进程号后追加 `_<sequence>` 以区分不同事件。文件存在不代表内容已经解析验证；缺少辅助 JSON 也不能单独证明二进制文件保存失败。关联产物时应核对文件名中的算子名称、进程号及辅助 JSON 中的任务信息，避免混用不同故障的文件。
 
 ## 解析与验证
 
@@ -61,7 +63,7 @@ python your_operator.py
 
 ```bash
 python "$ASCEND_HOME_PATH/tools/msaicerr/msaicerr.py" \
-  -d /absolute/path/extra-info/data-dump/0/dsl_exception_....custom.123 \
+  -d /absolute/path/extra-info/data-dump/0/cannbot_dsl_<kernel>_p<pid>.custom.<timestamp> \
   -out /absolute/path/decoded
 ```
 
