@@ -18,26 +18,34 @@ MODE=""
 OPS_LIST=""
 
 # torch_npu 依赖 libhccl 等动态库，需先加载 CANN 环境
-source_cann_env() {
-    local candidates=(
-        "${ASCEND_TOOLKIT_HOME:-}/set_env.sh"
-        "$HOME/Ascend/ascend-toolkit/set_env.sh"
-        "/usr/local/Ascend/cann-9.2.0/set_env.sh"
-        "/usr/local/Ascend/ascend-toolkit/set_env.sh"
-    )
-    for env_sh in "${candidates[@]}"; do
-        if [[ -f "$env_sh" ]]; then
-            set +u
-            # shellcheck disable=SC1090
-            source "$env_sh"
-            set -u
-            return 0
-        fi
-    done
-    echo "[WARN] ascend-toolkit set_env.sh not found; torch_npu may fail to import"
-}
+CANN_ENV_SCRIPT="${CANN_ENV_SCRIPT:-/usr/local/Ascend/cann/set_env.sh}"
+if [[ ! -f "${CANN_ENV_SCRIPT}" ]]; then
+    echo "[ERROR] CANN environment script not found: ${CANN_ENV_SCRIPT}; set CANN_ENV_SCRIPT" >&2
+    exit 1
+fi
+echo "[INFO] CANN environment script: ${CANN_ENV_SCRIPT}"
+# CANN setup may reference unset variables; restore nounset after loading it.
+set +u
+# shellcheck disable=SC1091
+source "${CANN_ENV_SCRIPT}" || exit $?
+set -u
 
-source_cann_env
+# Keep CANN runtime logs out of command output consumed by CI helpers.
+export ASCEND_GLOBAL_LOG_LEVEL="${ASCEND_GLOBAL_LOG_LEVEL:-3}"
+export ASCEND_SLOG_PRINT_TO_STDOUT=0
+
+# Read the installed version without importing cannbotdsl or initializing CANN.
+cannbotdsl_version_file="/usr/local/Ascend/cann/python/site-packages/cannbotdsl/_version.py"
+if [[ -r "$cannbotdsl_version_file" ]]; then
+    cannbotdsl_version=$(sed -nE "s/^[[:space:]]*__version__[[:space:]]*=[[:space:]]*['\"]([^'\"]+)['\"].*/\1/p" "$cannbotdsl_version_file")
+    if [[ -n "$cannbotdsl_version" ]]; then
+        echo "[INFO] CANNBot-DSL Version = $cannbotdsl_version"
+    else
+        echo "[WARN] __version__ not found in $cannbotdsl_version_file" >&2
+    fi
+else
+    echo "[WARN] CANNBot-DSL version file is not readable: $cannbotdsl_version_file" >&2
+fi
 
 # torch 2.12 auto-loads torch_npu through an entry point.  Loading it before
 # CANN is initialized can fail on libhccl, and repeated collection can register
@@ -53,7 +61,7 @@ Options:
     --mode=ci|cpu|npu|perf|all
                     cpu: run tests not marked 'npu' (no device needed)
                     npu: run only 'npu' marked tests (device needed)
-                    ci: one pytest -n 16 precision run, then serial eligible performance
+                    ci: one pytest -n 16 precision run
                     perf: profile only passed AICore/Mix cases in CI_PERF_ENTRY_REPORT
                     all: run everything
                     Default: auto-detect via NPU device count.
@@ -90,12 +98,13 @@ parse_args() {
 }
 
 detect_npu_count() {
-    "$PYTHON" - <<'EOF' 2>/dev/null || echo 0
+    "$PYTHON" - <<'EOF' 2>/dev/null | awk -F= '/^CANNBOT_NPU_COUNT=[0-9]+$/ { count=$2 } END { print count+0 }'
 try:
     import torch_npu
-    print(torch_npu.npu.device_count())
+    count = torch_npu.npu.device_count()
 except Exception:
-    print(0)
+    count = 0
+print(f"CANNBOT_NPU_COUNT={count}")
 EOF
 }
 
@@ -162,12 +171,10 @@ fi
 
 case "$MODE" in
     ci)
-        # Keep precision and performance on the same checkout and SDK cache.
+        # Use a separate SDK cache for each CI precision run.
         LOG_DIR="$(mktemp -d "$LOG_DIR/ci.XXXXXXXX")" || exit 1
         export CANNBOTDSL_CACHE_DIR="$LOG_DIR/sdk-cache"
         export CANNBOTDSL_CACHE_MEM_DISABLE=0 CANNBOTDSL_CACHE_DISK_DISABLE=0
-        export CI_CASE_RESULTS="$LOG_DIR/precision.json"
-        export CI_OBSERVE_DSL=1
         # Preserve host/device isolation across CI runs. No per-group locks remain.
         lock_root="${CI_LOCK_DIR:-/var/lock/cannbot-ci}"
         mkdir -p "$lock_root" || exit 1
@@ -179,12 +186,7 @@ case "$MODE" in
         echo "[INFO] host CI slot acquired"
         bash "$0" --ops="$OPS_LIST" --mode=all --log-dir="$LOG_DIR/precision"
         precision_rc=$?
-        unset CI_CASE_RESULTS CI_OBSERVE_DSL
-        export CI_PERF_ENTRY_REPORT="$LOG_DIR/precision.json"
-        bash "$0" --ops="$OPS_LIST" --mode=perf --log-dir="$LOG_DIR"
-        perf_rc=$?
-        echo "[INFO] precision exit code=$precision_rc; performance exit code=$perf_rc"
-        echo "[INFO] performance is informational; see uploaded tables and logs"
+        echo "[INFO] precision exit code=$precision_rc"
         exit "$precision_rc"
         ;;
     cpu)
@@ -251,7 +253,7 @@ if [[ "$MODE" == "perf" ]]; then
     TEST_COMMAND+=(-p scripts.ci.perf_cases --ci-perf-cases="$LOG_DIR/cases.jsonl")
     TEST_COMMAND+=(--ci-perf-repeat="$PERF_REPEAT" --ci-perf-warmup="$PERF_WARMUP")
     if [[ -z "${CI_PERF_ENTRY_REPORT:-}" ]]; then
-        echo "[ERROR] CI_PERF_ENTRY_REPORT is required; run --mode=ci for precision and performance"
+        echo "[ERROR] CI_PERF_ENTRY_REPORT is required; provide a precision case-results report"
         exit 1
     fi
     selection="$LOG_DIR/performance-selection.json"

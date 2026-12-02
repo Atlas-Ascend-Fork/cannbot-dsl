@@ -92,8 +92,10 @@ stages:
         permissions:
           repository: read
           id-token: write
-        name: PreSmoke_CPU_NPU_PERF
+        name: PreSmoke_CPU_NPU
         uses: .gitcode/workflows/test_action.yml
+        with:
+          image_version: ${{ jobs.JOB_image.outputs.PreSmoke_A5 }}
     pre:
     - type: auto
     fail-fast: false

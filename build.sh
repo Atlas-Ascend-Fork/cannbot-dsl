@@ -10,7 +10,7 @@
 # -----------------------------------------------------------------------------------------------------------
 
 # CI 流水线统一入口：平台侧只需调用本脚本。
-# Precision tests compile on demand with pytest -n 16; profile eligible cases afterward.
+# CI precision tests compile on demand with pytest -n 16.
 # 流程：环境校验 → 变更分析 → 跑相关算子的测试。
 #
 # 用法（平台侧 job 内）:
@@ -24,40 +24,23 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
-PYTHON="${PYTHON:-python3}"
 MODE=""
 BASE="origin/master"
 CHANGED_LIST=""
 
-# 自动激活 conda 环境（self-hosted runner 为独立进程，默认不激活 conda）。
-# CANNBOT_CONDA_ENV 指定环境名；CANNBOT_CONDA_BASE 显式指定 conda 安装路径
-# （root 运行下 PATH 无 conda 时必需）；置空或设 CANNBOT_NO_CONDA=1 可禁用。
-CANNBOT_CONDA_ENV="${CANNBOT_CONDA_ENV:-cannbot}"
-if [[ "${CANNBOT_NO_CONDA:-0}" != "1" && -n "$CANNBOT_CONDA_ENV" ]]; then
-    CONDA_BASE="${CANNBOT_CONDA_BASE:-}"
-    if [[ -z "$CONDA_BASE" ]] && command -v conda >/dev/null 2>&1; then
-        CONDA_BASE="$(conda info --base 2>/dev/null)"
-    fi
-    # Some self-hosted runners have conda installed but do not expose its
-    # executable on PATH. Probe the standard image locations as a fallback.
-    if [[ -z "$CONDA_BASE" ]]; then
-        for candidate in /opt/conda /opt/miniconda3 /opt/anaconda3 /usr/local/miniconda3; do
-            if [[ -f "$candidate/etc/profile.d/conda.sh" ]]; then
-                CONDA_BASE="$candidate"
-                break
-            fi
-        done
-    fi
-    if [[ -n "$CONDA_BASE" && -f "$CONDA_BASE/etc/profile.d/conda.sh" ]]; then
-        # shellcheck disable=SC1090
-        source "$CONDA_BASE/etc/profile.d/conda.sh"
-        if conda activate "$CANNBOT_CONDA_ENV" 2>/dev/null; then
-            echo "[INFO] conda env activated: $CANNBOT_CONDA_ENV"
-        else
-            echo "[WARN] conda env '$CANNBOT_CONDA_ENV' not found, using default python"
-        fi
-    fi
-fi
+# Activate the preinstalled Python environment before checking dependencies.
+echo "[INFO] activating Conda python312 environment"
+CONDA_BASE="$(conda info --base)" || exit $?
+set +u
+# shellcheck disable=SC1091
+source "${CONDA_BASE}/etc/profile.d/conda.sh" || exit $?
+conda activate python312 || exit $?
+set -u
+export PYTHON_BIN="${CONDA_PREFIX}/bin/python3"
+# All CI helpers use PYTHON; keep it aligned with the activated environment.
+export PYTHON="${PYTHON_BIN}"
+export TORCH_DEVICE_BACKEND_AUTOLOAD=0
+echo "[INFO] PYTHON_BIN=${PYTHON_BIN}"
 
 usage() {
     cat <<EOF

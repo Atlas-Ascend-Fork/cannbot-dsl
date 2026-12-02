@@ -23,29 +23,35 @@ CANNBOTDSL_WHEEL_ROOTS=(
     "${HOME:-}/.cache/cannbot-bootstrap"
 )
 
-# 1. 可选地加载 CANN 环境（torch_npu 依赖 libhccl 等动态库）
-source_cann_env() {
-    local candidates=(
-        "${ASCEND_TOOLKIT_HOME:-}/set_env.sh"
-        "$HOME/Ascend/ascend-toolkit/set_env.sh"
-        "/usr/local/Ascend/cann-9.2.0/set_env.sh"
-        "/usr/local/Ascend/ascend-toolkit/set_env.sh"
-    )
-    for env_sh in "${candidates[@]}"; do
-        if [[ -f "$env_sh" ]]; then
-            echo "[INFO] sourcing CANN env: ${env_sh}"
-            # set_env.sh 对未定义变量做追加，需临时放开 set -u
-            set +u
-            # shellcheck disable=SC1090
-            source "$env_sh"
-            set -u
-            return 0
-        fi
-    done
-    echo "[WARN] ascend-toolkit set_env.sh not found; torch_npu may fail to import"
-}
+# 1. 加载 CI 预置的 CANN 环境（torch_npu 依赖 libhccl 等动态库）
+CANN_ENV_SCRIPT="${CANN_ENV_SCRIPT:-/usr/local/Ascend/cann/set_env.sh}"
+if [[ ! -f "${CANN_ENV_SCRIPT}" ]]; then
+    echo "[ERROR] CANN environment script not found: ${CANN_ENV_SCRIPT}; set CANN_ENV_SCRIPT" >&2
+    exit 1
+fi
+echo "[INFO] CANN environment script: ${CANN_ENV_SCRIPT}"
+# CANN setup may reference unset variables; restore nounset after loading it.
+set +u
+# shellcheck disable=SC1091
+source "${CANN_ENV_SCRIPT}" || exit $?
+set -u
 
-source_cann_env
+# Keep CANN runtime logs out of command output consumed by CI helpers.
+export ASCEND_GLOBAL_LOG_LEVEL="${ASCEND_GLOBAL_LOG_LEVEL:-3}"
+export ASCEND_SLOG_PRINT_TO_STDOUT=0
+
+# Read the installed version without importing cannbotdsl or initializing CANN.
+cannbotdsl_version_file="/usr/local/Ascend/cann/python/site-packages/cannbotdsl/_version.py"
+if [[ -r "$cannbotdsl_version_file" ]]; then
+    cannbotdsl_version=$(sed -nE "s/^[[:space:]]*__version__[[:space:]]*=[[:space:]]*['\"]([^'\"]+)['\"].*/\1/p" "$cannbotdsl_version_file")
+    if [[ -n "$cannbotdsl_version" ]]; then
+        echo "[INFO] CANNBot-DSL Version = $cannbotdsl_version"
+    else
+        echo "[WARN] __version__ not found in $cannbotdsl_version_file" >&2
+    fi
+else
+    echo "[WARN] CANNBot-DSL version file is not readable: $cannbotdsl_version_file" >&2
+fi
 
 # 2. cannbotdsl 不可导入时，尝试从本地 wheel 修复。
 check_cannbotdsl() {
@@ -111,12 +117,13 @@ then
 fi
 
 # 4. 探测 NPU 设备（决定是否运行 npu 标记的用例）
-npu_count=$("$PYTHON" - <<'EOF' 2>/dev/null || echo 0
+npu_count=$("$PYTHON" - <<'EOF' 2>/dev/null | awk -F= '/^CANNBOT_NPU_COUNT=[0-9]+$/ { count=$2 } END { print count+0 }'
 try:
     import torch_npu
-    print(torch_npu.npu.device_count())
+    count = torch_npu.npu.device_count()
 except Exception:
-    print(0)
+    count = 0
+print(f"CANNBOT_NPU_COUNT={count}")
 EOF
 )
 if [[ "$npu_count" -gt 0 ]]; then

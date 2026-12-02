@@ -2,6 +2,10 @@ name: test_action
 
 on:
   workflow_call:
+    inputs:
+      image_version:
+        required: true
+        type: string
 
 jobs:
   JOB_test:
@@ -48,14 +52,7 @@ jobs:
             echo "[INFO] Test completed successfully."
           fi
           exit "$test_rc"
-      -
-        name: upload_results
-        if: ${{ always() && steps.run_tests.outputs.perf_archive != '' }}
-        uses: obs-upload
-        with:
-          endpoint: "https://obs.cn-north-4.myhuaweicloud.com"
-          bucket: "ascend-ci"
-          artifact-path: ${{ steps.run_tests.outputs.perf_archive }}
-          object-prefix: ${{ env.obs_path }}/perf_results/${{ steps.run_tests.outputs.perf_run_id }}
     if: "${{ !atomgit.event.pull_request.number || (atomgit.event.pull_request.state == 'open' && atomgit.event.pull_request.merged != true && !atomgit.event.pull_request.merged_at) }}"
-    runs-on: ['self-hosted', 'os=ubuntu', 'evb=a5', 'repo=dsl']
+    runs-on: ['self-hosted','npu=1','smoke=501']
+    container:
+      image: swr.cn-north-4.myhuaweicloud.com/ci_cann/${{ inputs.image_version }}

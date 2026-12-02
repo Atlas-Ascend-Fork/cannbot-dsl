@@ -240,6 +240,7 @@
       "scripts/ci/operator_list.yaml",
       "scripts/ci/parse_changed_ops.py",
       "scripts/ci/perf_cases.py",
+      "scripts/ci/run_tests.sh",
       "scripts/ci/sync_catalog.py",
       "scripts/format_cpp.sh",
       "scripts/run_codespell.sh",
@@ -327,8 +328,7 @@
       },
       {
         "name": "attn_epilogue",
-        "enabled": false,
-        "skip_reason": "Temporary 0.8.2 CI exclusion: torch.compile/fullgraph integration is unresolved.",
+        "enabled": true,
         "watch": [
           "@attn_epilogue/source",
           "@attn_epilogue/test"
@@ -427,7 +427,7 @@
       },
       {
         "name": "mega_recurrent_kda",
-        "enabled": false,
+        "enabled": true,
         "watch": [
           "@mega_recurrent_kda/source",
           "@mega_recurrent_kda/test"
@@ -438,7 +438,7 @@
       },
       {
         "name": "mega_recurrent_kda_replayssm",
-        "enabled": false,
+        "enabled": true,
         "watch": [
           "@mega_recurrent_kda_replayssm/source",
           "@mega_recurrent_kda_replayssm/test"
@@ -798,8 +798,7 @@
       },
       {
         "name": "moonep",
-        "enabled": false,
-        "skip_reason": "Temporary 0.8.2 CI exclusion: ops.distributed must be migrated to comm.",
+        "enabled": true,
         "watch": [
           "@moonep/source",
           "@moonep/test"
@@ -832,8 +831,7 @@
       },
       {
         "name": "mega_full_index",
-        "enabled": false,
-        "skip_reason": "Temporary 0.8.2 CI exclusion: FP4 query projection precision mismatch is unresolved.",
+        "enabled": true,
         "watch": [
           "@mega_full_index/source",
           "@mega_full_index/test"

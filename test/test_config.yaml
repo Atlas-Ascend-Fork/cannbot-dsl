@@ -13,6 +13,7 @@ ignore:
   - scripts/ci/operator_list.yaml
   - scripts/ci/parse_changed_ops.py
   - scripts/ci/perf_cases.py
+  - scripts/ci/run_tests.sh
   - scripts/ci/sync_catalog.py
   - scripts/format_cpp.sh
   - scripts/run_codespell.sh
@@ -33,7 +34,7 @@ add:
   options:
     - vector/add
 attn_epilogue:
-  module: false
+  module: true
   src:
     - samples/attention/attn_epilogue
     - test/attention/attn_epilogue
@@ -96,14 +97,14 @@ fused_recurrent_kda_replayssm:
   options:
     - attention/fused_recurrent_kda_replayssm
 mega_recurrent_kda:
-  module: false
+  module: true
   src:
     - samples/attention/mega_recurrent_kda
     - test/attention/mega_recurrent_kda
   options:
     - attention/mega_recurrent_kda
 mega_recurrent_kda_replayssm:
-  module: false
+  module: true
   src:
     - samples/attention/mega_recurrent_kda_replayssm
     - test/attention/mega_recurrent_kda_replayssm
@@ -335,7 +336,7 @@ mixed_quant_sparse_flash_mla_metadata:
     - attention/mixed_quant_sparse_flash_mla
     - attention/mixed_quant_sparse_flash_mla_metadata
 moonep:
-  module: false
+  module: true
   src:
     - samples/mc2/moonep
     - test/mc2/moonep
@@ -356,7 +357,7 @@ dynamic_mx_quant_sr:
   options:
     - vector/dynamic_mx_quant_sr
 mega_full_index:
-  module: false
+  module: true
   src:
     - samples/attention/mega_full_index
     - test/attention/mega_full_index
