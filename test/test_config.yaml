@@ -457,3 +457,10 @@ mega_compressor:
     - test/attention/mega_compressor
   options:
     - attention/mega_compressor
+cross_entropy:
+  module: true
+  src:
+    - samples/vector/cross_entropy
+    - test/vector/cross_entropy
+  options:
+    - vector/cross_entropy

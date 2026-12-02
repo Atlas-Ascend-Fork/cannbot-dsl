@@ -61,3 +61,4 @@ operators:
   - attention/flash_mla_fullquant
   - attention/flash_mla_with_kvcache
   - attention/mega_compressor
+  - vector/cross_entropy

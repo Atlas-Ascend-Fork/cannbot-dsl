@@ -230,6 +230,10 @@
     "mega_compressor": {
       "source": "samples/attention/mega_compressor",
       "test": "test/attention/mega_compressor"
+    },
+    "cross_entropy": {
+      "source": "samples/vector/cross_entropy",
+      "test": "test/vector/cross_entropy"
     }
   },
   "ci": {
@@ -301,7 +305,8 @@
       "flash_attn_mxfp8_fullquant",
       "flash_mla_fullquant",
       "flash_mla_with_kvcache",
-      "mega_compressor"
+      "mega_compressor",
+      "cross_entropy"
     ],
     "rules": [
       {
@@ -972,6 +977,17 @@
         ],
         "tests": [
           "@mega_compressor/test"
+        ]
+      },
+      {
+        "name": "cross_entropy",
+        "enabled": true,
+        "watch": [
+          "@cross_entropy/source",
+          "@cross_entropy/test"
+        ],
+        "tests": [
+          "@cross_entropy/test"
         ]
       }
     ]
