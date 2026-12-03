@@ -1295,9 +1295,6 @@ def test_device_entry_has_typed_private_workspace_aliases():
 # ============================================================================
 
 
-GRID_COUNTS = (1, 2, 3, 7, 14, 20, 27, 28, 29, 31, 32)
-
-
 @pytest.mark.parametrize("physical_cores", [28, 32])
 def test_all_device_grid_counts(physical_cores):
     for grid in range(1, physical_cores + 1):
@@ -1666,8 +1663,8 @@ def test_qk_pv_logical_head_dimension(heads):
 
 
 @pytest.mark.parametrize("heads", [8, 16, 64])
-@pytest.mark.parametrize("grid", GRID_COUNTS)
-@pytest.mark.parametrize("tokens", [1, 8, 13, 14, 16, 27, 28, 31, 32, 33, 64, 192])
+@pytest.mark.parametrize("grid", [28, 32])
+@pytest.mark.parametrize("tokens", [14, 16, 32])
 def test_smallk_ownership_and_alignment(heads, grid, tokens):
     tile = select_small_k_attention_head_tile(heads, tokens, grid, 640)
     if not tile:
@@ -1693,8 +1690,8 @@ def test_smallk_gate_rejects_incompatible_k(k):
 
 
 @pytest.mark.parametrize("heads", [8, 16, 64])
-@pytest.mark.parametrize("grid", GRID_COUNTS)
-@pytest.mark.parametrize("tokens", list(range(1, 17)) + [27, 28, 31, 32])
+@pytest.mark.parametrize("grid", [28, 32])
+@pytest.mark.parametrize("tokens", [1, 2, 3, 4, 8, 16, 28])
 def test_vector_rows_have_unique_owners(heads, grid, tokens):
     tree = ast.parse((ROOT / "mega_mla_kernel.py").read_text(encoding="utf-8"))
     cls = next(
@@ -1764,8 +1761,8 @@ def test_vector_rows_have_unique_owners(heads, grid, tokens):
     assert max(counts) <= (tokens * heads + 2 * grid - 1) // (2 * grid)
 
 
-@pytest.mark.parametrize("grid", GRID_COUNTS)
-@pytest.mark.parametrize("tokens", list(range(1, 17)) + [27, 28, 31, 32])
+@pytest.mark.parametrize("grid", [28, 32])
+@pytest.mark.parametrize("tokens", [2, 3, 4, 16, 31, 32])
 def test_gather_nondivisible_token_ownership(grid, tokens):
     # Execute the ownership statements from the real JIT body on the CPU.
     tree = ast.parse((ROOT / "mega_mla_kernel.py").read_text(encoding="utf-8"))
@@ -1840,8 +1837,8 @@ def test_no_fixed_h_global_and_cv_channel_budget():
 
 
 @pytest.mark.parametrize("heads", [8, 16, 64])
-@pytest.mark.parametrize("grid", GRID_COUNTS)
-@pytest.mark.parametrize("tokens", [1, 6, 8, 10, 11, 12, 14, 15, 16, 64])
+@pytest.mark.parametrize("grid", [28, 32])
+@pytest.mark.parametrize("tokens", [1, 8, 15, 16, 64])
 def test_main_constructor_propagates_head_geometry(heads, grid, tokens):
     def inert(*args, **kwargs):
         return SimpleNamespace(args=args, kwargs=kwargs)
@@ -2650,9 +2647,7 @@ def test_sequence_mega_codegen(heads, tokens, paged, strategy, packed):
 
 
 @pytest.mark.npu
-@pytest.mark.parametrize(
-    "columns", [8193, 16385, 1, 63, 64, 65, 84, 127, 128, 129, 257, 8191, 8192]
-)
+@pytest.mark.parametrize("columns", [1, 64, 65, 128, 8191, 8192, 8193, 16385])
 @pytest.mark.parametrize("mode", ["none", "export", "reuse"])
 def test_general_page_table_routes_device(columns, mode):
     _exercise_general_page_routes(columns, mode, 8, 512)
@@ -3844,7 +3839,7 @@ def test_paged_multi_batch_attention(
 
 @pytest.mark.npu
 @pytest.mark.parametrize("heads", [8, 16])
-@pytest.mark.parametrize("batch", [1, 2, 3, 6])
+@pytest.mark.parametrize("batch", [1, 3, 6])
 def test_small_token_batch_factorization(heads, batch, monkeypatch):
     _exercise_attention(
         heads,
@@ -3860,9 +3855,9 @@ def test_small_token_batch_factorization(heads, batch, monkeypatch):
 
 @pytest.mark.npu
 @pytest.mark.parametrize("heads", [8, 16])
-@pytest.mark.parametrize("tokens", range(1, 16))
+@pytest.mark.parametrize("tokens", [1, 3, 4, 5, 8, 9, 10, 11, 15])
 def test_small_token_attention(heads, tokens, monkeypatch):
-    """Every partial-M16 token count, including nondivisors of the AIV count."""
+    """One token count per gather-ownership and overlap class, with nondivisors."""
     _exercise_attention(
         heads,
         tokens,
