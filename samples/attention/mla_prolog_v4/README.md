@@ -57,7 +57,7 @@ HiF8 输出使用 UINT8 保存原始浮点编码，不表示整数数值量化�
 | `rope_sin` | 可选输入 | RoPE 正弦参数，Shape 为 `(T,Dr)`，默认 `None`；启用 RoPE 时必填。 | BFLOAT16 | ND |
 | `rope_cos` | 可选输入 | RoPE 余弦参数，与 `rope_sin` 成对提供，默认 `None`。 | BFLOAT16 | ND |
 | `norm_eps` | 可选属性 | RMSNorm 的 epsilon，默认 `1e-5`。 | FLOAT | - |
-| `qkv_quant_mode` | 可选属性 | Q/Cache 输出模式，使用 `QkvQuantMode`，默认 `A16C16`。 | 枚举 | - |
+| `qkv_quant_mode` | 必选属性 | Q/Cache 输出模式，使用 `QkvQuantMode`，必须显式传入，无默认值。 | 枚举 | - |
 | `cache_mode` | 可选属性 | Cache 地址映射，使用 `CacheMode`，默认 `PA_BSND`。 | 枚举 | - |
 | `qr_scale` | 可选属性 | QA RMSNorm 后的乘子，默认 `1.0`，同时影响 Q 和 qr。 | FLOAT | - |
 | `kvr_scale` | 可选属性 | KV RMSNorm 后的乘子，默认 `1.0`，不缩放 KR。 | FLOAT | - |
@@ -94,7 +94,7 @@ Q 的动态 descale 为 `max(abs(Q))/448`（模式 2）或 `/32768`（模式 3�
 - 输入位于同一 NPU。除 Cache 外均须连续；Cache 允许非零 storage offset 和首轴非连续，其元素 stride 须为 `(stride0,Dcache,Dcache,1)`，且 `stride0>=S*Dcache`，页间空隙保持不变。
 - 调用方保证非负 `cache_index` 在 `[0,B*S)` 内且唯一；算子不回读索引数值。负索引仅跳过 Cache 写入，不跳过 Q/qr 计算或全局量化统计。
 - `norm_eps` 转 FP32 后须有限且大于 0；`qr_scale/kvr_scale` 须为有限 FP32，允许 0 和负数；三个属性均拒绝 bool。模式 2/3 的 `quant_scale_kv` 须有限且非负，Eager 会回读检查，图模式由调用方在图外保证其值合法。
-- 公开入口接受本函数上的枚举成员，也可通过 `QkvQuantMode(1)` 等方式构造，不接受裸整数、字符串或 bool。`Dr=0` 必须指定 `NO_ROPE`；禁用 RoPE 时 sin/cos 可同时省略，传入时仍检查 Shape 和类型。
+- 原 Python 入口 `mla_prolog_v2` 接受本函数上的枚举成员，也可通过 `QkvQuantMode(1)` 等方式构造，不接受裸整数、字符串或 bool。`Dr=0` 必须指定 `NO_ROPE`；禁用 RoPE 时 sin/cos 可同时省略，传入时仍检查 Shape 和类型。
 - `T=0` 返回对应空输出，不启动 Kernel、不更新 Cache。返回值固定为 `(q,descale_q,qr)`，不另返回 Cache；不支持自动求导和功能化 Cache。
 - 输出及临时空间由内部按需分配，无需外部 workspace 接口；临时空间按阶段复用，大 T 按容量分块，模式 3 保持全 T、全 head 的全局 Q scale。非空调用按当前 Stream 的可用 MIX 核资源执行。
 
@@ -116,6 +116,22 @@ attrs = dict(
 # inputs 按参数表准备。
 q, descale_q, qr = prolog(**inputs, **attrs)
 ```
+
+需要整数模式参数时，使用同一模块中的 Torch 包装入口：
+
+```python
+from ops.mla_prolog_v4 import torch_mla_prolog_v2 as torch_prolog
+
+q, descale_q, qr = torch_prolog(
+    **inputs, qkv_quant_mode=0, cache_mode="PA_BSND", rope_mode=1
+)
+```
+
+`torch_mla_prolog_v2` 也接受其 `QkvQuantMode`、`CacheMode` 和 `RopeMode` 枚举；
+仅此包装的 `cache_mode` 还支持 `"PA_BSND"`、`"PA_NZ"` 布局字符串。
+`qkv_quant_mode` 在两个 Python 入口中均必填，模式参数均拒绝 bool。
+直接调用 `torch.ops.cann_ops_transformer.mla_prolog_v2` 时，模式使用整数或对应的整数枚举；
+布局字符串使用其 `cache_layout` 重载。图执行使用 Python 包装入口完成自动分发。
 
 源码运行时将本目录加入 `PYTHONPATH`，从 `mla_prolog_v4` 模块导入 `mla_prolog_v2`。
 ACLGraph/NPUGraph-EX 使用同一公开入口；在图外调用一次完成值检查和编译准备，准备调用会更新 Cache。

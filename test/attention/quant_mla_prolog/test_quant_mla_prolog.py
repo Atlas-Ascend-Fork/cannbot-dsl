@@ -2302,10 +2302,7 @@ def check_return_qr_contract(operator):
 
 
 @pytest.fixture(scope="module")
-def npu_operator():
-    torch_npu = pytest.importorskip("torch_npu")
-    if not torch.npu.is_available():
-        pytest.skip("Ascend NPU unavailable")
+def quant_operator_module():
     path = (
         Path(__file__).resolve().parents[3]
         / "samples/attention/quant_mla_prolog/quant_mla_prolog.py"
@@ -2323,10 +2320,98 @@ def npu_operator():
         spec.loader.exec_module(module)
     check_enum_contract(module)
     check_return_qr_contract(module.quant_mla_prolog)
-    return module, torch_npu
+    return module
+
+
+@pytest.fixture(scope="module")
+def npu_operator(quant_operator_module):
+    torch_npu = pytest.importorskip("torch_npu")
+    if not torch.npu.is_available():
+        pytest.skip("Ascend NPU unavailable")
+    return quant_operator_module, torch_npu
+
+
+def torch_meta_inputs(tokens, weight_mode):
+    dtype = torch.float8_e4m3fn if weight_mode == 1 else torch.uint8
+    values = [torch.empty((tokens, 1024), device="meta", dtype=dtype)] * 13
+    values[4] = torch.empty((4, 128, 512), device="meta", dtype=torch.bfloat16)
+    scale_dtype = torch.float8_e8m0fnu if weight_mode == 1 else torch.float32
+    values[5:9] = [torch.empty((1,), device="meta", dtype=scale_dtype)] * 4
+    values[9] = torch.empty((1024,), device="meta", dtype=torch.float32)
+    return values
+
+
+@pytest.mark.parametrize("entry", ("wrapper", "dispatcher"))
+@pytest.mark.parametrize("mode", range(4))
+@pytest.mark.parametrize("use_enum", (False, True))
+@pytest.mark.parametrize("tokens", (0, 3))
+def test_torch_meta_contract(quant_operator_module, entry, mode, use_enum, tokens):
+    module = quant_operator_module
+    weight_mode = 2 if mode == 3 else 1
+    operator = (
+        module.torch_quant_mla_prolog
+        if entry == "wrapper"
+        else torch.ops.cann_ops_transformer.quant_mla_prolog
+    )
+    attrs = dict(
+        w_qr_quant_mode=weight_mode,
+        qkv_quant_mode=mode,
+        cache_mode=0,
+        rope_mode=1,
+        return_qr=True,
+    )
+    if use_enum:
+        attrs.update(
+            w_qr_quant_mode=module.WQrQuantMode(weight_mode),
+            qkv_quant_mode=module.QkvQuantMode(mode),
+            cache_mode=module.CacheMode(0),
+            rope_mode=module.RopeMode(1),
+        )
+    rope = torch.empty((tokens, 64), device="meta", dtype=torch.bfloat16)
+    outputs = operator(
+        *torch_meta_inputs(tokens, weight_mode), rope_sin=rope, rope_cos=rope, **attrs
+    )
+    q_dtype = (
+        torch.bfloat16
+        if mode < 2
+        else torch.float8_e4m3fn
+        if mode == 2
+        else torch.uint8
+    )
+    q_scale_shape = (
+        (tokens, 4, 1) if mode == 2 else (int(tokens != 0),) if mode == 3 else (0,)
+    )
+    qr_scale_shape = (tokens, 32) if weight_mode == 1 else (int(tokens != 0),)
+    assert [(tuple(value.shape), value.dtype) for value in outputs] == [
+        ((tokens, 4, 576), q_dtype),
+        (q_scale_shape, torch.float32),
+        ((tokens, 1024), torch.float8_e4m3fn if weight_mode == 1 else torch.uint8),
+        (qr_scale_shape, torch.float8_e8m0fnu if weight_mode == 1 else torch.float32),
+    ]
+    assert all(value.device.type == "meta" for value in outputs)
+
+
+@pytest.mark.parametrize("entry", ("wrapper", "dispatcher"))
+@pytest.mark.parametrize(
+    "parameter", ("w_qr_quant_mode", "qkv_quant_mode", "cache_mode", "rope_mode")
+)
+@pytest.mark.parametrize("value", (False, True))
+def test_torch_rejects_bool_modes(quant_operator_module, entry, parameter, value):
+    module = quant_operator_module
+    operator = (
+        module.torch_quant_mla_prolog
+        if entry == "wrapper"
+        else torch.ops.cann_ops_transformer.quant_mla_prolog
+    )
+    attrs = dict(w_qr_quant_mode=1, qkv_quant_mode=0, cache_mode=0, rope_mode=1)
+    attrs[parameter] = value
+    rope = torch.empty((3, 64), device="meta", dtype=torch.bfloat16)
+    with pytest.raises(TypeError, match=parameter):
+        operator(*torch_meta_inputs(3, 1), rope_sin=rope, rope_cos=rope, **attrs)
 
 
 CASES = (
+    pytest.param(0, 1, False, 0, 128, 64, 1, 256, 640, 4, id="mxfp8_prefill_t256"),
     pytest.param(0, 1, False, 0, 128, 64, 1, 3, 1024, 4, id="mxfp8_mode0_t3_rope_tail"),
     pytest.param(
         1, 1, True, 0, 192, 64, 1, 16, 1536, 4, id="mxfp8_mode1_t16_head_handoff"
@@ -2437,17 +2522,64 @@ def test_quant_mla_prolog(
     storage_pointer = cache.untyped_storage().data_ptr()
     cache_format = torch_npu.get_npu_format(cache)
     selected_configs = []
+    prefill_launches = []
+    is_prefill = tokens == 256
+    if qm in (2, 3):
+        scale = device_args[13]
+        original_scale = scale.clone()
+        try:
+            with patch.object(module, "_program") as program:
+                scale.fill_(-1)
+                with pytest.raises(ValueError, match="quant_scale_kv"):
+                    module.quant_mla_prolog_precheck(
+                        *device_args, **public_attributes(operator, attrs)
+                    )
+                scale.fill_(0)
+                module.quant_mla_prolog_precheck(
+                    *device_args, **public_attributes(operator, attrs)
+                )
+                program.assert_not_called()
+        finally:
+            scale.copy_(original_scale)
 
     def checked_program(*config):
         selected_configs.append(config)
         assert config[-1] == (0, 0)
         if qm == 2:
             assert config[10] >= 32 and tokens % 8 != 0
-        return factory(*config)
+        program = factory(*config)
+        if not is_prefill:
+            return program
+
+        def checked_launch(*arguments):
+            values = dict(zip(module._HOST_ARGUMENTS, arguments))
+            assert len(config[0]) == 1 and wm == 1 and qm == 0
+            actual_tokens = values["x"].shape[0]
+            assert (
+                actual_tokens > 128
+                and actual_tokens >= module.mx_prefill_min_tokens(qm)
+            )
+            padded_kv_width = ((values["q"].shape[1] + 127) // 128) * 128
+            qa_columns = values["qa_partial"].shape[1] - padded_kv_width
+            qr_width = values["norm_weight_qa"].shape[1]
+            assert qa_columns == 2 * qr_width or (
+                qa_columns == qr_width
+                and values["qa_partial"].shape[0] >= actual_tokens
+            )
+            prefill_launches.append(actual_tokens)
+            return program(*arguments)
+
+        return checked_launch
 
     module.quant_mla_prolog_precheck(*device_args, **public_attributes(operator, attrs))
-    with patch.dict(operator.__globals__, {"_program": checked_program}):
+    with (
+        patch.dict(operator.__globals__, {"_program": checked_program}),
+        patch.object(module, "prefill_plan", wraps=module.prefill_plan) as plan,
+    ):
         actual = operator(*device_args, **public_attributes(operator, attrs))
+        if is_prefill:
+            assert plan.call_count == 1
+            assert prefill_launches == [tokens]
     assert len(selected_configs) == 1
     torch.npu.synchronize()
 

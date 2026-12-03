@@ -1808,6 +1808,86 @@ def enum_contract():
     check_enum_contract(op)
 
 
+def torch_meta_inputs(tokens):
+    values = [torch.empty((tokens, 1024), device="meta", dtype=torch.bfloat16)] * 9
+    values[4] = torch.empty((4, 128, 512), device="meta", dtype=torch.bfloat16)
+    values[5] = torch.empty((1024,), device="meta", dtype=torch.float32)
+    return values
+
+
+@pytest.mark.parametrize("entry", ("wrapper", "dispatcher"))
+@pytest.mark.parametrize("mode", range(4))
+@pytest.mark.parametrize("use_enum", (False, True))
+@pytest.mark.parametrize("tokens", (0, 3))
+def test_torch_meta_contract(entry, mode, use_enum, tokens):
+    operator = (
+        op.torch_mla_prolog_v2
+        if entry == "wrapper"
+        else torch.ops.cann_ops_transformer.mla_prolog_v2
+    )
+    attrs = dict(qkv_quant_mode=mode, cache_mode=0, rope_mode=1, return_qr=True)
+    if use_enum:
+        attrs.update(
+            qkv_quant_mode=op.QkvQuantMode(mode),
+            cache_mode=op.CacheMode.PA_BSND,
+            rope_mode=op.RopeMode.ROPE_INTERLEAVE_HALF,
+        )
+    outputs = operator(*torch_meta_inputs(tokens), **attrs)
+    q_dtype = (
+        torch.bfloat16
+        if mode < 2
+        else torch.float8_e4m3fn
+        if mode == 2
+        else torch.uint8
+    )
+    scale_shape = (
+        (tokens, 4, 1) if mode == 2 else (1,) if mode == 3 and tokens else (0,)
+    )
+    assert [(tuple(value.shape), value.dtype) for value in outputs] == [
+        ((tokens, 4, 576), q_dtype),
+        (scale_shape, torch.float32),
+        ((tokens, 1024), torch.bfloat16),
+    ]
+    assert all(value.device.type == "meta" for value in outputs)
+
+
+@pytest.mark.parametrize("entry", ("wrapper", "dispatcher"))
+@pytest.mark.parametrize("parameter", ("qkv_quant_mode", "cache_mode", "rope_mode"))
+@pytest.mark.parametrize("value", (False, True))
+def test_torch_rejects_bool_modes(entry, parameter, value):
+    operator = (
+        op.torch_mla_prolog_v2
+        if entry == "wrapper"
+        else torch.ops.cann_ops_transformer.mla_prolog_v2
+    )
+    attrs = dict(qkv_quant_mode=0, cache_mode=0, rope_mode=1)
+    attrs[parameter] = value
+    with pytest.raises(TypeError, match=parameter):
+        operator(*torch_meta_inputs(3), **attrs)
+
+
+def test_torch_cache_layout_string():
+    values = torch_meta_inputs(3)
+    wrapper = op.torch_mla_prolog_v2(*values, qkv_quant_mode=0, cache_mode="PA_BSND")
+    direct = torch.ops.cann_ops_transformer.mla_prolog_v2.cache_layout(
+        *values, qkv_quant_mode=0, cache_mode="PA_BSND"
+    )
+    assert [(value.shape, value.dtype) for value in wrapper] == [
+        (value.shape, value.dtype) for value in direct
+    ]
+
+
+@pytest.mark.parametrize("scale", (-1.0, 0.0))
+def test_quant_scale_value_contract(scale):
+    with patch.object(torch.npu, "is_current_stream_capturing", return_value=False):
+        value = torch.tensor([scale], dtype=torch.float32)
+        if scale < 0:
+            with pytest.raises(ValueError, match="quant_scale_kv"):
+                op.validate_quant_scale_value(value)
+        else:
+            op.validate_quant_scale_value(value)
+
+
 @pytest.mark.parametrize("case", CASES, ids=("mode0", "mode1", "mode2", "mode3"))
 def test_mla_prolog_v2(case):
     cache_factor, cache_gap, cache_offset = CACHE_LAYOUTS[case[0]]
@@ -1824,6 +1904,17 @@ def test_mla_prolog_v2(case):
     )
     before = cpu["kv_cache"].clone()
     identity = cache_identity(actual["kv_cache"])
+    if case[0] in (2, 3):
+        invalid = dict(
+            actual, quant_scale_kv=torch.tensor([-1.0], device=actual["x"].device)
+        )
+        with patch.object(op, "launch") as launch:
+            with pytest.raises(ValueError, match="quant_scale_kv"):
+                op.mla_prolog_v2(**invalid, **public_attrs)
+            launch.assert_not_called()
+        assert torch.equal(
+            actual["kv_cache"].cpu().view(torch.uint8), before.view(torch.uint8)
+        )
     execution = os.environ.get("MLA_PROLOG_EXECUTION", "eager")
     output_root = os.environ.get("MLA_PROLOG_TRACE_DIR")
     trace_dir = (
