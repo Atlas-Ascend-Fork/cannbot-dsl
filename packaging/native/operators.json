@@ -197,5 +197,34 @@
         "attention/mega_reindex/reindex_mx.py"
       ]
     }
+  },
+  "aicpu": {
+    "mqsmla": {
+      "kernels": [
+        {
+          "module": "mixed_quant_sparse_flash_mla_metadata",
+          "kernel": "_mqsmla_metadata_kernel",
+          "filename": "mqsmla_metadata_kernel.so"
+        }
+      ]
+    },
+    "qli": {
+      "kernels": [
+        {
+          "module": "quant_lightning_indexer_metadata",
+          "kernel": "metadata_kernel",
+          "filename": "metadata_kernel.so"
+        }
+      ]
+    },
+    "qsli": {
+      "kernels": [
+        {
+          "module": "quant_sparse_lightning_indexer_metadata",
+          "kernel": "metadata_kernel",
+          "filename": "qsli_metadata_kernel.so"
+        }
+      ]
+    }
   }
 }

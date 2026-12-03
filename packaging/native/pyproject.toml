@@ -14,7 +14,6 @@ build-backend = "setuptools.build_meta"
 name = "cannbot-dsl-ops"
 version = "0.3.0"
 description = "Selected CANNBotDSL operators and compiled Native resources"
-requires-python = ">=3.10,<3.14"
 dependencies = ["cannbot-dsl>=0.8.0", "torch"]
 
 [tool.setuptools.packages.find]

@@ -92,7 +92,7 @@ python -c 'import cannbotdsl; print(cannbotdsl.__version__)'
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 python3 -m pip install 'setuptools>=70.1' wheel
 python3 packaging/native/build.py --list
-python3 packaging/native/build.py --group=k3 --no-partial
+python3 packaging/native/build.py --group=k3
 python3 -m pip install --force-reinstall --no-deps packaging/native/output/cannbot_dsl_ops_k3-0.3.0-cp312-cp312-linux_x86_64.whl
 python3 -c 'import ops; print(ops.__file__)'
 ```

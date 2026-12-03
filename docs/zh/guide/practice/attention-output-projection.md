@@ -269,7 +269,7 @@ python3 -m pytest -q 'test/attention/attn_epilogue/test_attn_epilogue.py::test_a
 将配置传给构建工具。生成的 wheel 包含上述三个 Python 模块、AI Core 二进制和产物清单。按构建输出的 wheel 路径安装即可。[Native 构建说明](https://gitcode.com/cann/cannbot-dsl/blob/master/packaging/README.md)
 
 ```bash
-CANNBOTDSL_DS41_PROFILES="$PWD/profiles.json" python3 packaging/native/build.py --operator attn_epilogue
+CANNBOTDSL_DS41_PROFILES="$PWD/profiles.json" python3 packaging/native/build.py --ops=attn_epilogue
 ```
 
 **安装后执行。** 应用从 `ops` 导入公开函数，仍传入相同的七个 Tensor。对于 wheel 已包含的规格，启用 Native 产物匹配后，运行时的 `_compile` 可以取得预编译程序，再由 `launch` 使用本次数据执行投影。部署验证可设置 `CANNBOTDSL_NATIVE_BINARY_MODE=require`，确保本例匹配到 wheel 中的产物。

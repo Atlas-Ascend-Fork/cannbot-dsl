@@ -32,6 +32,7 @@ import sys
 import tempfile
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from contextlib import ExitStack, contextmanager, nullcontext
+from inspect import signature
 from pathlib import Path
 from threading import Event, Thread
 from time import monotonic
@@ -125,13 +126,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--group", help="build one group from packaging/net/network.json"
     )
     selection.add_argument(
-        "--operators",
-        "--operator",
-        nargs="+",
-        action="extend",
-        dest="operators",
-        metavar="NAME",
-        help="build one or more registered operator names",
+        "--ops",
+        metavar="NAME[,NAME...]",
+        help="build one operator or a comma-separated list of operators",
     )
     parser.add_argument(
         "--list", action="store_true", help="list operators and groups, then exit"
@@ -147,7 +144,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--jobs",
         type=int,
         default=32,
-        help="cap parallel operator builds (default: %(default)s)",
+        help="cap operator and AOT variant build jobs (default: %(default)s)",
     )
     parser.add_argument(
         "-v",
@@ -155,19 +152,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="show CANNBotDSL compiler logs and kernel progress",
     )
-    parser.add_argument(
-        "--no-partial",
-        dest="allow_partial",
-        action="store_false",
-        help="publish a wheel only if all selected operators build successfully",
-    )
-    parser.add_argument(
-        "--allow-partial",
-        dest="allow_partial",
-        action="store_true",
-        default=argparse.SUPPRESS,
-        help=argparse.SUPPRESS,
-    )
+    parser.add_argument("--no-partial", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument(
         "--output-dir",
         type=Path,
@@ -183,6 +168,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.jobs < 1:
         parser.error("--jobs must be at least 1")
+    if args.ops is not None:
+        args.ops = [name.strip() for name in args.ops.split(",")]
+        if not all(args.ops):
+            parser.error("--ops contains an empty operator name")
     return args
 
 
@@ -203,7 +192,7 @@ def choose_operators(
             )
         return groups[args.group]
 
-    if args.operators:
+    if args.ops:
         file_to_operator = {
             filename: operator
             for operator, filenames in operators.items()
@@ -214,7 +203,7 @@ def choose_operators(
             for filename in filenames:
                 basename_exports.setdefault(Path(filename).name, set()).add(operator)
         requested = []
-        for name in args.operators:
+        for name in args.ops:
             if name in operators:
                 requested.append(name)
             elif name in file_to_operator:
@@ -291,7 +280,7 @@ def observe_aicore_artifacts(aot, label, started, output):
 
 
 @contextmanager
-def report_aicore_progress(aot, output):
+def report_aicore_progress(aot, output, *, observe_artifacts, heartbeat_enabled=True):
     started = monotonic()
     done = Event()
 
@@ -303,14 +292,21 @@ def report_aicore_progress(aot, output):
                 flush=True,
             )
 
-    thread = Thread(target=heartbeat)
-    thread.start()
+    observer = (
+        observe_aicore_artifacts(aot, "", started, output)
+        if observe_artifacts
+        else nullcontext()
+    )
+    thread = Thread(target=heartbeat) if heartbeat_enabled else None
+    if thread is not None:
+        thread.start()
     try:
-        with observe_aicore_artifacts(aot, "", started, output):
+        with observer:
             yield
     finally:
-        done.set()
-        thread.join()
+        if thread is not None:
+            done.set()
+            thread.join()
     print(
         f"  Compilation finished in {monotonic() - started:.1f}s",
         file=output,
@@ -319,9 +315,9 @@ def report_aicore_progress(aot, output):
 
 
 @contextmanager
-def compiler_output(verbose: bool):
+def compiler_output(verbose: bool, diagnostics=os.devnull):
     """Keep explicit build events and DSL logs apart from dependency output."""
-    with open(os.devnull, "wb") as dependency_output, ExitStack() as stack:
+    with open(diagnostics, "wb") as dependency_output, ExitStack() as stack:
         output = stack.enter_context(os.fdopen(os.dup(sys.stdout.fileno()), "w"))
         streams = (sys.stdout, sys.stderr)
         for stream in streams:
@@ -352,6 +348,45 @@ def compiler_output(verbose: bool):
                 stream.flush()
 
 
+def compile_with_sdk(aot, selected, sources, target, output, work, jobs):
+    diagnostics = work / "logs"
+    diagnostics.mkdir(exist_ok=True)
+    log = diagnostics / "aicore.log"
+    print(f"  Shared AOT compile slots: {jobs}", flush=True)
+    with compiler_output(False, log) as progress:
+        logger = logging.getLogger("cannbotdsl.aot.publication")
+        interactive = supports_terminal_progress(progress)
+        if interactive:
+            handler = SdkTerminalHandler(progress, selected)
+        else:
+            handler = logging.StreamHandler(progress)
+            handler.setFormatter(logging.Formatter("%(message)s"))
+        previous_level, previous_propagate = logger.level, logger.propagate
+        logger.setLevel(logging.INFO)
+        logger.propagate = False
+        logger.addHandler(handler)
+        try:
+            with report_aicore_progress(
+                aot,
+                progress,
+                observe_artifacts=False,
+                heartbeat_enabled=not interactive,
+            ):
+                aot.build(
+                    collectors=sources,
+                    operators=selected,
+                    target=target,
+                    output=output,
+                    jobs=jobs,
+                )
+                if interactive:
+                    handler.finish()
+        finally:
+            logger.removeHandler(handler)
+            logger.setLevel(previous_level)
+            logger.propagate = previous_propagate
+
+
 def compile_operator(
     operator: str,
     sources: Path,
@@ -360,14 +395,17 @@ def compile_operator(
     shard: Path,
     verbose: bool,
     interactive: bool,
+    aot_options: dict[str, int],
 ) -> tuple[Path, float]:
     started = monotonic()
     shard.mkdir()
     if not interactive:
         print(f"  {operator} started", flush=True)
     output = shard / "artifacts"
+    diagnostics = work / "logs"
+    diagnostics.mkdir(exist_ok=True)
     with (
-        compiler_output(verbose) as progress,
+        compiler_output(verbose, diagnostics / f"{operator}.log") as progress,
         configure_intermediate_environment(work, shard),
     ):
         from cannbotdsl import aot
@@ -379,13 +417,22 @@ def compile_operator(
         )
         with observer:
             aot.build(
-                collectors=sources, operators=[operator], target=target, output=output
+                collectors=sources,
+                operators=[operator],
+                target=target,
+                output=output,
+                **aot_options,
             )
     return output, monotonic() - started
 
 
-class AicoreTerminalProgress:
-    def __init__(self):
+def supports_terminal_progress(output):
+    return output.isatty() and os.getenv("TERM") not in (None, "", "dumb")
+
+
+class TerminalProgress:
+    def __init__(self, output):
+        self.output = output
         self.results = []
         self.rows = 0
         self.color = not os.getenv("NO_COLOR")
@@ -394,7 +441,12 @@ class AicoreTerminalProgress:
         return f"\x1b[{color}m{message}\x1b[0m" if self.color else message
 
     def show(self, status):
-        columns, lines = shutil.get_terminal_size()
+        try:
+            columns, lines = os.get_terminal_size(self.output.fileno())
+        except OSError:
+            columns, lines = shutil.get_terminal_size()
+        columns = columns or 80
+        lines = lines or 24
         visible_results = max(1, lines - 3)
         contents = [(status, "1;36"), *self.results[-visible_results:]]
         width = max(1, columns - 1)
@@ -409,9 +461,45 @@ class AicoreTerminalProgress:
         ]
         # Truncate before adding color so the cursor moves by physical lines.
         rewind = f"\x1b[{self.rows}F" if self.rows else ""
-        sys.stdout.write(rewind + "\x1b[J" + "\n".join(rendered) + "\n")
-        sys.stdout.flush()
+        self.output.write(rewind + "\x1b[J" + "\n".join(rendered) + "\n")
+        self.output.flush()
         self.rows = len(rendered)
+
+
+class SdkTerminalHandler(logging.Handler):
+    def __init__(self, output, operators):
+        super().__init__()
+        self.screen = TerminalProgress(output)
+        self.remaining = dict.fromkeys(operators)
+        self.total = len(operators)
+        self.show_remaining()
+
+    def show_remaining(self):
+        completed = self.total - len(self.remaining)
+        names = ", ".join(self.remaining) or "-"
+        self.screen.show(f"  [{completed}/{self.total}] remaining: {names}")
+
+    def emit(self, record):
+        message = record.getMessage()
+        # compiler_output routes stderr to the diagnostic file during the build.
+        print(message, file=sys.stderr, flush=True)
+        match = re.match(
+            r"Native operator (\S+) (finished in|failed after) (\S+)", message
+        )
+        if match is None or match[1] not in self.remaining:
+            return
+        operator, status, duration = match.groups()
+        del self.remaining[operator]
+        count = self.total - len(self.remaining)
+        line = f"  [{count}/{self.total}] {operator} {status} {duration.rstrip(':')}"
+        color = "32" if status == "finished in" else "1;31"
+        self.screen.results.append((line, color))
+        self.show_remaining()
+
+    def finish(self):
+        if self.remaining:
+            self.remaining.clear()
+            self.show_remaining()
 
 
 @contextmanager
@@ -481,10 +569,9 @@ def compile_parallel(
     work,
     stage,
     jobs,
+    aot_options,
     jobserver,
     verbose,
-    group,
-    allow_partial,
 ):
     pending = iter(enumerate(selected))
     active = {}
@@ -493,23 +580,20 @@ def compile_parallel(
     completed = 0
     started = monotonic()
     next_report = started + AICORE_PROGRESS_INTERVAL
-    interactive = (
-        sys.stdout.isatty()
-        and os.getenv("TERM") not in (None, "", "dumb")
-        and not verbose
-    )
-    screen = AicoreTerminalProgress() if interactive else None
-    scope = f"[{group}] " if group else ""
+    interactive = not verbose and supports_terminal_progress(sys.stdout)
+    screen = TerminalProgress(sys.stdout) if interactive else None
 
     def show_running():
         names = ", ".join(selected[index] for index, _ in active.values()) or "-"
-        status = f"  {scope}[{completed}/{len(selected)}] running: {names}"
+        status = f"  [{completed}/{len(selected)}] running: {names}"
         screen.show(status)
 
+    context = multiprocessing.get_context("spawn")
     with defer_jobserver_interrupts(jobserver is not None) as check_interrupt:
         try:
             with ProcessPoolExecutor(
-                max_workers=jobs, mp_context=multiprocessing.get_context("spawn")
+                max_workers=jobs,
+                mp_context=context,
             ) as executor:
                 while next_operator is not None or active:
                     check_interrupt()
@@ -536,6 +620,7 @@ def compile_parallel(
                                 stage / f"aicore-{operator}",
                                 verbose,
                                 interactive,
+                                aot_options,
                             )
                         except BaseException:
                             if token is not None:
@@ -558,18 +643,6 @@ def compile_parallel(
                         try:
                             shards[index], duration = future.result()
                         except Exception as error:
-                            if allow_partial:
-                                message = f"  {operator} FAILED"
-                                if screen:
-                                    screen.results.append((message, "1;31"))
-                                    show_running()
-                                else:
-                                    print(
-                                        f"{message}: {error}",
-                                        file=sys.stderr,
-                                        flush=True,
-                                    )
-                                continue
                             if screen:
                                 show_running()
                             failure = f"  {operator} failed; waiting for running workers to exit"
@@ -593,7 +666,7 @@ def compile_parallel(
                             selected[index] for index, _ in active.values()
                         )
                         print(
-                            f"  {scope}[{completed}/{len(selected)}] {now - started:.0f}s elapsed"
+                            f"  [{completed}/{len(selected)}] {now - started:.0f}s elapsed"
                             f" | running: {names}",
                             flush=True,
                         )
@@ -738,61 +811,62 @@ def build_aicpu_metadata(
     work: Path,
     target: str,
     *,
-    allow_partial=False,
     verbose=False,
-) -> list[str]:
+) -> None:
     """Compile each metadata kernel separately to avoid same-name collisions."""
-    metadata = {
-        "mqsmla": (
-            "mixed_quant_sparse_flash_mla_metadata",
-            "_mqsmla_metadata_kernel",
-            "mqsmla_metadata_kernel.so",
-        ),
-        "qli": (
-            "quant_lightning_indexer_metadata",
-            "metadata_kernel",
-            "metadata_kernel.so",
-        ),
-        "qsli": (
-            "quant_sparse_lightning_indexer_metadata",
-            "metadata_kernel",
-            "qsli_metadata_kernel.so",
-        ),
-    }
+    metadata = json.loads((PROJECT / "operators.json").read_text(encoding="utf-8")).get(
+        "aicpu", {}
+    )
     required = [operator for operator in selected if operator in metadata]
     if not required:
         print("[3/5] Skipping AICPU metadata (none required)", flush=True)
-        return []
+        return
 
     print(f"[3/5] Building AICPU metadata: {', '.join(required)}", flush=True)
-    with compiler_output(verbose):
+    kernels = [
+        (operator, entry)
+        for operator in required
+        for entry in metadata[operator]["kernels"]
+    ]
+    total = len(kernels)
+    with compiler_output(verbose) as progress:
         from cannbotdsl.aicpu.toolchain import compile_aicpu_kernel
 
-    failed = []
-    for operator in required:
-        module_name, kernel_name, filename = metadata[operator]
-        try:
-            with compiler_output(verbose):
-                module = importlib.import_module(module_name)
+        interactive = not verbose and supports_terminal_progress(progress)
+        screen = TerminalProgress(progress) if interactive else None
+        for index, (operator, entry) in enumerate(kernels, 1):
+            label = f"  [{index}/{total}] {operator}: {entry['filename']}"
+            if screen:
+                screen.show(f"{label} compiling")
+            else:
+                print(f"{label} compiling", file=progress, flush=True)
+            started = monotonic()
+            try:
+                module = importlib.import_module(entry["module"])
+                kernel = entry["kernel"]
                 compiled = compile_aicpu_kernel(
-                    getattr(module, kernel_name),
-                    workdir=str(work / operator),
+                    getattr(module, kernel),
+                    workdir=str(work / operator / kernel),
                     launch_mode="interface",
                     npu_arch=target,
                 )
-        except Exception as error:
-            if not allow_partial:
+                output.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(compiled.so_path, output / entry["filename"])
+            except Exception:
+                failure = f"{label} failed after {monotonic() - started:.1f}s"
+                if screen:
+                    screen.results.append((failure, "1;31"))
+                    screen.show("  AICPU metadata compilation failed")
+                else:
+                    print(failure, file=progress, flush=True)
                 raise
-            print(
-                f"  {operator} FAILED (AICPU metadata): {error}",
-                file=sys.stderr,
-                flush=True,
-            )
-            failed.append(operator)
-            continue
-        output.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(compiled.so_path, output / filename)
-    return failed
+            result = f"{label} finished in {monotonic() - started:.1f}s"
+            if screen:
+                screen.results.append((result, "32"))
+            else:
+                print(result, file=progress, flush=True)
+        if screen:
+            screen.show(f"  [{total}/{total}] AICPU metadata compilation finished")
 
 
 def publish_wheel(wheel: Path, output: Path) -> Path:
@@ -864,28 +938,54 @@ def main(argv: list[str] | None = None) -> int:
             sys.path.insert(0, str(sources))
 
         package = stage / "wheel-project"
-        allow_partial = args.allow_partial and len(selected) > 1
-        if not allow_partial:
-            stage_python_package(package, sources, args.group)
+        stage_python_package(package, sources, args.group)
 
         staged_ops = package / "src" / "ops"
         print(f"[2/5] Compiling AICore kernels ({len(selected)} selected)", flush=True)
         native_output = staged_ops / "_native"
         jobs = min(args.jobs, len(selected))
-        connection = connect_jobserver(auth) if auth and jobs > 1 else nullcontext()
+        sdk_scheduling = False
+        if not args.verbose:
+            with compiler_output(False):
+                from cannbotdsl import aot
+
+            sdk_scheduling = "jobs" in signature(aot.build).parameters
+        connection = (
+            connect_jobserver(auth)
+            if auth and jobs > 1 and not sdk_scheduling
+            else nullcontext()
+        )
         with connection as jobserver:
-            if auth and jobserver is None:
+            if auth and jobserver is None and not sdk_scheduling:
                 jobs = 1
-            if jobs == 1 and not allow_partial:
-                with compiler_output(args.verbose) as progress:
+            # The SDK owns Make tokens on the combined path. Legacy
+            # per-operator calls reserve slots here and run one compile each.
+            aot_options = {}
+            if sdk_scheduling:
+                compile_with_sdk(
+                    aot, selected, sources, target, native_output, work_root, args.jobs
+                )
+            elif jobs == 1:
+                diagnostics = work_root / "logs"
+                diagnostics.mkdir(exist_ok=True)
+                log = (
+                    diagnostics / f"{selected[0]}.log"
+                    if len(selected) == 1
+                    else diagnostics / "aicore.log"
+                )
+                with compiler_output(args.verbose, log) as progress:
                     from cannbotdsl import aot
 
-                    with report_aicore_progress(aot, progress):
+                    # The SDK keeps an observed export in the caller process.
+                    with report_aicore_progress(
+                        aot, progress, observe_artifacts=not aot_options
+                    ):
                         aot.build(
                             collectors=sources,
                             operators=selected,
                             target=target,
                             output=native_output,
+                            **aot_options,
                         )
             else:
                 if jobserver:
@@ -899,66 +999,18 @@ def main(argv: list[str] | None = None) -> int:
                     work_root,
                     stage,
                     jobs,
+                    aot_options,
                     jobserver,
                     args.verbose,
-                    args.group,
-                    allow_partial,
                 )
-                if not allow_partial:
-                    merge_native_shards(selected, shards, native_output, target)
-        if allow_partial:
-            built = {
-                operator: shard
-                for operator, shard in zip(selected, shards, strict=True)
-                if shard is not None
-            }
-            if not built:
-                raise SystemExit(
-                    "No operators compiled successfully; no wheel published"
-                )
-            aicpu_output = stage / "aicpu-output"
-            for operator in build_aicpu_metadata(
-                list(built),
-                aicpu_output,
-                stage / "compile-aicpu",
-                target,
-                allow_partial=True,
-                verbose=args.verbose,
-            ):
-                del built[operator]
-            if not built:
-                raise SystemExit(
-                    "No operators compiled successfully; no wheel published"
-                )
-            wheel_sources = sources
-            distribution_suffix = args.group
-            if len(built) != len(selected):
-                failed = ", ".join(
-                    operator for operator in selected if operator not in built
-                )
-                print(
-                    f"Partial build: {len(built)}/{len(selected)} succeeded; failed: {failed}",
-                    flush=True,
-                )
-                distribution_suffix = (
-                    f"{args.group}-partial" if args.group else "partial"
-                )
-                wheel_sources = stage / "wheel-sources"
-                materialize_flat_sources(wheel_sources, list(built), operators)
-            stage_python_package(package, wheel_sources, distribution_suffix)
-            merge_native_shards(
-                list(built), list(built.values()), native_output, target
-            )
-            if aicpu_output.is_dir():
-                aicpu_output.rename(staged_ops / "_aicpu")
-        else:
-            build_aicpu_metadata(
-                selected,
-                staged_ops / "_aicpu",
-                stage / "compile-aicpu",
-                target,
-                verbose=args.verbose,
-            )
+                merge_native_shards(selected, shards, native_output, target)
+        build_aicpu_metadata(
+            selected,
+            staged_ops / "_aicpu",
+            stage / "compile-aicpu",
+            target,
+            verbose=args.verbose,
+        )
         wheels = stage / "wheel-output"
         print("[4/5] Building wheel", flush=True)
         subprocess.run(
