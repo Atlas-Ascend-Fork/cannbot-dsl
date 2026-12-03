@@ -168,8 +168,9 @@ Host和Kernel格式化输出不进入`get_debug_prints()`。只有旧采集模�
 - 不存在一个同时适用于Host、普通Kernel、SIMD VF和SIMT的统一“最多字符数”。Kernel的格式、参数及字符串内容都会占用CANN记录空间。
 - SIMD VF与dump及原生断言共享2 KiB UB调测区。printf每条另占32字节管理信息，整条按8字节对齐，必须能完整放入记录区；不能将2 KiB直接当作可打印字符数。
 - 当所用CANN版本支持排空并复用调试缓冲区时，可在同一次VF中重复利用缓冲空间，累计记录可以超过2 KiB；不支持该能力时，仍受单批次容量限制。该能力不取消单条大小及GM日志容量限制。
-- 含SIMD VF格式化print时总计预留10 KiB UB，其中2 KiB是格式及常量字符串临时区；用户手工存储也须避开保留区域。容量按UTF-8字节数计算，包含零终止符和自动追加的end。格式与常量字符串合计超出2 KiB时，翻译阶段拒绝，stderr提示`SIMD printf constant strings exceed the 2 KiB scratch budget`；Python侧可能只显示通用的`Translation to AscendC failed`。
-- 常量区放得下不代表单条记录一定放得下。若运行时整条printf记录超过VF调测记录区容量，会置缓冲错误标志并跳过该记录；本次VF后续的print及dump也会被跳过，通常不抛Python异常。下一次重新初始化的VF调用可恢复输出。运行时`%s`内容同样计入记录大小，不能只检查格式字符串长度。
+- 含SIMD VF格式化print时总计预留10 KiB UB，其中2 KiB是格式及常量字符串临时区；用户手工存储也须避开保留区域。
+- 字符串临时区的2 KiB（2048字节）预算按**单次print调用**所需空间检查，包括该次调用的格式串、编译期字符串参数、各字符串的零终止符和自动追加的end，按UTF-8字节数计算。**多次print调用会复用该临时区**，即使字符串内容不同，也不累计计算整个VF内所有调用的字符串总长度。单次调用所需空间超出预算时，翻译阶段拒绝，stderr提示`SIMD printf constant strings exceed the 2 KiB scratch budget`；Python侧可能只显示通用的`Translation to AscendC failed`。
+- 单次调用的字符串临时空间满足预算，不代表运行时整条printf记录一定放得下。若运行时整条printf记录超过VF调测记录区容量，会置缓冲错误标志并跳过该记录；本次VF后续的print及dump也会被跳过，通常不抛Python异常。下一次重新初始化的VF调用可恢复输出。运行时`%s`内容同样计入记录大小，不能只检查格式字符串长度。
 - CANN公开文档的SIMD默认打印缓冲限制为30 KB，SIMT默认缓冲为2 MB；相应配置字段为`simd_printf_fifo_size_per_core`和`simt_printf_fifo_size`。可配置范围、启动方式及SDK限制以实际环境为准，PyTorch调用及算子入图场景不能假定可调整SIMD缓冲。
 - Host输出使用CPU标准输出，没有DSL VF的2 KiB限制，但仍受CPU运行库及存储有效性约束。
 
