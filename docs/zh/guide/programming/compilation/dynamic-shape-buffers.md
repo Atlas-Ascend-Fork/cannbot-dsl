@@ -37,11 +37,11 @@ tile = cbd.Buffer(
 > [!NOTE]容量与有效范围
 > 运行时使用的范围必须位于已分配存储内。框架按声明的物理布局准备存储，实际行数不会使已分配容量自动增大，也不会自动生成通用的越界检查。
 
-RingBuffer也可以采用相同方法声明逻辑布局和物理布局，容量需同时计入缓冲区深度。具体参数见[Buffer](../../../api/data-structures/storage/buffer/overview.md)和[RingBuffer](../../../api/data-structures/storage/ring-buffer/RingBuffer.md)。
+RingBuffer也可以采用相同方法声明逻辑布局和物理布局，容量需同时计入缓冲区深度。具体参数见[Buffer](../../../api/simd/data-structures/tensor-types/buffer/Buffer.md)和[RingBuffer](../../../api/simd/data-structures/tensor-types/ring-buffer/RingBuffer.md)。
 
 ## 使用动态大小的数据块
 
-行块大小由运行时参数`rows`指定时，使用[make_tiler](../../../api/data-structures/tiler/make_tiler.md)描述分块大小及其对齐要求。下面的`gm_x`为形状`(250, 300)`的GM Tensor，元素类型为`float32`；`rows`沿用前面的取值范围：
+行块大小由运行时参数`rows`指定时，使用[make_tiler](../../../api/simd/data-structures/tensor-types/tiler/make_tiler.md)描述分块大小及其对齐要求。下面的`gm_x`为形状`(250, 300)`的GM Tensor，元素类型为`float32`；`rows`沿用前面的取值范围：
 
 ```python
 tiler = cbd.make_tiler((rows, 128), alignment=(1, 16))
@@ -51,6 +51,6 @@ cbd.mem_copy(tile, src)
 
 本例取得第一个数据块，形状为`(rows, 128)`，与`tile`相同。`alignment=(1, 16)`分别声明行、列块长为1和16的整数倍；列块长128满足这一要求。
 
-固定块大小也可以用`make_tiler`声明，例如`make_tiler((64, 128), alignment=(16, 16))`。对齐参数约束块大小，矩阵边缘的数据块仍按剩余行列数确定有效范围。搬运路径对地址和 Tensor `stride` 的要求见[mem_copy](../../../api/data-movement/mem-copy.md)。
+固定块大小也可以用`make_tiler`声明，例如`make_tiler((64, 128), alignment=(16, 16))`。对齐参数约束块大小，矩阵边缘的数据块仍按剩余行列数确定有效范围。搬运路径对地址和 Tensor `stride` 的要求见[mem_copy](../../../api/simd/data-movement/basic/mem-copy.md)。
 
 动态参数改变的是程序本次处理的数据范围；涉及静态块大小或其他代码生成配置的选择，见[Tiling参数计算与传递](../model/tiling-parameters.md)。

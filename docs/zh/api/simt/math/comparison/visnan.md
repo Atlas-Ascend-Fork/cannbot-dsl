@@ -11,7 +11,7 @@
 ## 函数原型
 
 ```python
-simt.visnan(x) -> dtypes.float16x2 | dtypes.bfloat16x2
+simt.visnan(x: ShortVector) -> dtypes.float16x2 | dtypes.bfloat16x2
 ```
 
 ## 参数说明
@@ -35,29 +35,25 @@ simt.visnan(x) -> dtypes.float16x2 | dtypes.bfloat16x2
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        x = simt.make_short_vector(src[0], src[1])
-        y = simt.make_short_vector(src[2], src[3])
-        a = simt.visnan(x)
-        b = simt.visnan(y)
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        x = cbd.simt.make_short_vector(src[0], src[1])
+        y = cbd.simt.make_short_vector(src[2], src[3])
+        a = cbd.simt.visnan(x)
+        b = cbd.simt.visnan(y)
         dst[0] = a.x
         dst[1] = a.y
         dst[2] = b.x
         dst[3] = b.y
 
 
-@host
+@cbd.host
 def run(src, dst):
-    compute[dim3(1), dim3(1)](src, dst)
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 def main():
     src = torch.tensor([float('nan'), 1.0, float('inf'), float('nan')], dtype=torch.float16, device='npu')
     dst = torch.empty((4,), dtype=torch.float16, device='npu')

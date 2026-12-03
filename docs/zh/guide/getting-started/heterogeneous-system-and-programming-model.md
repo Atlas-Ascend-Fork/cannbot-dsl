@@ -19,7 +19,7 @@
 | **Device代码** | NPU（Device侧） | CANNBot-DSL（Python语法） | 以核函数（Kernel）的形式执行并行计算任务 |
 
 > [!NOTE]说明
-> 在CANNBot-DSL中，使用[@host](../../api/language/host.md)定义Host函数，使用[@kernel](../../api/language/kernel.md)定义AI Core核函数。Host函数通过`kernel[启动配置](实参)`启动核函数。
+> 在CANNBot-DSL中，使用[@host](../../api/utils/decorators/host.md)定义Host函数，使用[@kernel](../../api/utils/decorators/kernel.md)定义AI Core核函数。Host函数通过`kernel[启动配置](实参)`启动核函数。
 
 ## Host与Device的协作流程
 
@@ -65,11 +65,11 @@ SIMD（Single Instruction, Multiple Data，单指令多数据）与SIMT（Single
 
 ### SIMD核函数（Kernel）编程基本步骤（遵循SPMD模型）
 
-> **SIMD的SPMD模型（Single Program, Multiple Data）**：以逻辑Block为并行执行单元，通过[**get_block_idx()**](../../api/execution/device/get-block-idx.md)获取Block索引。每个Block执行同一份算子核函数（Kernel）代码，基于Block索引划分各Block的数据处理范围，便于进行多核负载均衡与并行调度。
+> **SIMD的SPMD模型（Single Program, Multiple Data）**：以逻辑Block为并行执行单元，通过[**get_block_idx()**](../../api/simd/execution/system-variables/get-block-idx.md)获取Block索引。每个Block执行同一份算子核函数（Kernel）代码，基于Block索引划分各Block的数据处理范围，便于进行多核负载均衡与并行调度。
 
 1. **Tiling（分块）**：为各逻辑Block划分负责的数据块，并确定核内每次计算的数据范围。
-2. **数据搬入**：使用[mem_copy](../../api/data-movement/mem-copy.md)将输入从GM搬入相应的片上存储。
-3. **数据计算**：矢量计算使用[vload](../../api/compute/vector/load/vload.md)加载数据，调用矢量计算接口后通过[vstore](../../api/compute/vector/store/vstore.md)写回；矩阵计算使用[matmul](../../api/compute/matrix/matmul.md)完成矩阵乘加。
+2. **数据搬入**：使用[mem_copy](../../api/simd/data-movement/basic/mem-copy.md)将输入从GM搬入相应的片上存储。
+3. **数据计算**：矢量计算使用[vload](../../api/simd/compute/vector/load/vload.md)加载数据，调用矢量计算接口后通过[vstore](../../api/simd/compute/vector/store/vstore.md)写回；矩阵计算使用[matmul](../../api/simd/compute/matrix/mmad/matmul.md)完成矩阵乘加。
 4. **数据搬出**：使用`mem_copy`将片上存储中的结果写回GM。
 
 > [!NOTE]说明
@@ -79,7 +79,7 @@ SIMD（Single Instruction, Multiple Data，单指令多数据）与SIMT（Single
 
 > **SIMT的SPMD模型（Single Program, Multiple Data）**：每个线程运行同一份程序，通过线程块索引和线程索引确定各线程处理的数据。
 
-1. **Tiling（分块）**：使用[dim3](../../api/simt/launch.md#dim3配置)配置线程块和线程数量，通过[simt.block_idx()](../../api/simt/thread/block-idx.md)、[simt.thread_dim()](../../api/simt/thread/thread-dim.md)和[simt.thread_idx()](../../api/simt/thread/thread-idx.md)计算当前线程处理的数据位置。
+1. **Tiling（分块）**：使用[dim3](../programming/model/simt-programming.md#配置多维线程)配置线程块和线程数量，通过[simt.block_idx()](../../api/simt/thread/block-idx.md)、[simt.thread_dim()](../../api/simt/thread/thread-dim.md)和[simt.thread_idx()](../../api/simt/thread/thread-idx.md)计算当前线程处理的数据位置。
 2. **数据搬入**：通过Tensor下标直接读取GM中的元素，由相应的线程访问指令加载数据。
 3. **数据计算**：使用标量表达式、分支和循环完成当前线程的计算。线程间交换数据时，按[线程协作](../programming/model/simt-cooperation.md)组织同步。
 4. **数据搬出**：通过Tensor下标将结果写回GM中的输出位置。

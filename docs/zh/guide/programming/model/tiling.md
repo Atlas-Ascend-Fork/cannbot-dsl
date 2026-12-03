@@ -17,7 +17,7 @@
 
 ## 按Block编号分配数据块
 
-[get_block_idx](../../../api/execution/device/get-block-idx.md)和[get_block_num](../../../api/execution/device/get-block-num.md)分别取得当前Block编号和本次启动的Block总数。
+[get_block_idx](../../../api/simd/execution/system-variables/get-block-idx.md)和[get_block_num](../../../api/simd/execution/system-variables/get-block-num.md)分别取得当前Block编号和本次启动的Block总数。
 
 下面以分块复制说明表中的任务分配。`x`和`out`均为包含1000个`float32`元素的连续GM Tensor。Host函数启动4个Block，每个Block在UB中分配一个可容纳128个元素的缓冲区。
 
@@ -62,7 +62,7 @@ CANNBot-DSL框架根据原Tensor的长度、块大小和块编号，自动推导
 
 ## 选择启动核数
 
-启动核数需要结合任务数量、各任务的工作量和可用计算资源确定。可用核数通过[get_platform_info](../../../api/compilation/host/platform/get-platform-info.md)查询，并受相应执行流的核配额影响。
+启动核数需要结合任务数量、各任务的工作量和可用计算资源确定。可用核数通过[get_platform_info](../../../api/utils/platform/get-platform-info.md)查询，并受相应执行流的核配额影响。
 
 > [!NOTE]核数与任务数
 > 一个Block可以循环处理多个数据块。以上例为例，8块数据分给4个Block，每个Block处理两块。块数、块大小和启动核数是相互关联的配置，应一起考虑。

@@ -39,7 +39,7 @@ with cbd.vf(mode="simd"):
 
 `vreduce_sum`将选中元素的和保存在结果寄存器的第0个位置，`vstore_first`把该位置的值写入`sum_ub`。例如，输入的64个元素都为1时，保存的结果为64。
 
-求和是一种归约操作。需要从一组元素中取得最大值或最小值时，可以分别使用[vreduce_max](../../../../api/compute/vector/reg_reduce/vreduce-max.md)和[vreduce_min](../../../../api/compute/vector/reg_reduce/vreduce-min.md)。各接口支持的类型与参数见对应API说明。
+求和是一种归约操作。需要从一组元素中取得最大值或最小值时，可以分别使用[vreduce_max](../../../../api/simd/compute/vector/reduce/vreduce-max.md)和[vreduce_min](../../../../api/simd/compute/vector/reduce/vreduce-min.md)。各接口支持的类型与参数见对应API说明。
 
 **广播加载**
 
@@ -55,7 +55,7 @@ with cbd.vf(mode="simd"):
 ![单元素广播把UB中的一个系数复制到寄存器的所有元素位置。](../../../figures/vector-single-value-broadcast.svg)
 
 > [!NOTE]说明
-> 默认`vload_broadcast`只读取一个元素。上例的`float32`系数占4字节，读取地址须按4字节对齐，Tensor的逻辑形状可以为`(1,)`。该接口还支持重复一组数据等广播方式，具体读取范围和地址要求见[vload_broadcast](../../../../api/compute/vector/load/vload-broadcast.md)。
+> 默认`vload_broadcast`只读取一个元素。上例的`float32`系数占4字节，读取地址须按4字节对齐，Tensor的逻辑形状可以为`(1,)`。该接口还支持重复一组数据等广播方式，具体读取范围和地址要求见[vload_broadcast](../../../../api/simd/compute/vector/load/vload-broadcast.md)。
 
 ## 按组归约与广播
 
@@ -120,4 +120,4 @@ with cbd.vf(mode="simd"):
 | 归约 | `vreduce_sum`、`vreduce_max` | 求和、求最大值 |
 | 广播 | `vdup`、`vload_broadcast` | 将一个值复制到多个元素位置 |
 
-完整接口目录见[Reg矢量接口](../../../../api/compute/vector/overview.md)。
+完整接口目录见[Reg矢量接口](../../../../api/simd/compute/vector/overview.md)。

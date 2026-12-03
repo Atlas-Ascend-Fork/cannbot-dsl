@@ -8,10 +8,16 @@
 
 对x向零截断，舍弃小数部分。取整后仍返回浮点值，不执行整数类型转换。
 
+对有限输入，取整结果满足：
+
+$$
+r=\operatorname{sgn}(x)\lfloor |x|\rfloor
+$$
+
 ## 函数原型
 
 ```python
-simt.trunc(x) -> ScalarValue
+simt.trunc(x: ScalarValue | int | float) -> ScalarValue
 ```
 
 ## 参数说明
@@ -41,27 +47,23 @@ simt.trunc(x) -> ScalarValue
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.trunc(src[0])
-        dst[1] = simt.trunc(src[1])
-        dst[2] = simt.trunc(src[2])
-        dst[3] = simt.trunc(src[3])
-        dst[4] = simt.trunc(src[4])
-        dst[5] = simt.trunc(src[5])
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.trunc(src[0])
+        dst[1] = cbd.simt.trunc(src[1])
+        dst[2] = cbd.simt.trunc(src[2])
+        dst[3] = cbd.simt.trunc(src[3])
+        dst[4] = cbd.simt.trunc(src[4])
+        dst[5] = cbd.simt.trunc(src[5])
 
 
-@host
+@cbd.host
 def run(src, dst):
-    compute[dim3(1), dim3(1)](src, dst)
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

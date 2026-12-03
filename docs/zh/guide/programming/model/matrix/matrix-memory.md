@@ -43,7 +43,7 @@ a_read = a_buffers.next_read()
 > [!NOTE]说明
 > 本节声明的缓冲区容量在编译时确定。框架根据布局计算物理空间，并为各缓冲区安排满足要求的地址；开发者指定块大小和缓冲深度，控制各级存储的总占用。
 
-需要精细规划已有片上存储时，也可以先创建Tensor视图，再通过[make_buffer](../../../../api/data-structures/storage/buffer/make_buffer.md)或[make_ring_buffer](../../../../api/data-structures/storage/ring-buffer/make_ring_buffer.md)绑定缓冲区。
+需要精细规划已有片上存储时，也可以先创建Tensor视图，再通过[make_buffer](../../../../api/simd/data-structures/tensor-types/buffer/make_buffer.md)或[make_ring_buffer](../../../../api/simd/data-structures/tensor-types/ring-buffer/make_ring_buffer.md)绑定缓冲区。
 
 ## 矩阵计算内存布局
 
@@ -113,7 +113,7 @@ b_kn = b_l0.permute(1, 0)
 > - `b_kn`：`shape=(32, 48)`，`data_format="zn"`，按`b_kn[k, j]`访问。
 > - 两种下标指向同一元素，均对应数学矩阵的`B[k, j]`。两个视图共享存储，[完整示例](./matrix-multiply.md#cube矩阵计算示例)使用`b_l0`作为右操作数，K轴长度为32。
 
-更多格式的定义见[矩阵分形格式](../../../../api/compute/matrix/fractal-formats.md)。
+更多格式的定义见[矩阵分形格式](../../../../api/simd/compute/matrix/fractal-formats/fractal-formats.md)。
 
 ## 格式转换
 
@@ -132,9 +132,9 @@ cbd.mem_copy(l1_tile, gm_tile)
 
 | 查看内容 | 本例的含义 |
 | --- | --- |
-| [layout](../../../../api/data-structures/tensor/properties/layouts.md) | 逻辑形状为`(20, 28)`，用于描述有效数据的坐标 |
-| [physical_layout](../../../../api/data-structures/tensor/properties/layouts.md) | 4个16×16分形的排布，包含补齐所需空间 |
-| [data_format](../../../../api/data-structures/tensor/properties/data-format.md) | `"nz"`，决定元素按NZ分形存放 |
+| [layout](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#属性) | 逻辑形状为`(20, 28)`，用于描述有效数据的坐标 |
+| [physical_layout](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#属性) | 4个16×16分形的排布，包含补齐所需空间 |
+| [data_format](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#属性) | `"nz"`，决定元素按NZ分形存放 |
 
 本例的有效数据占1120字节，L1按4个分形分配2048字节。物理补齐不改变Tensor的逻辑形状。
 

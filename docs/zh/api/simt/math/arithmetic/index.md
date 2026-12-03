@@ -1,29 +1,31 @@
 # 基础算术
 
-- [add](./add.md)
-- [vadd](./vadd.md)
-- [sub](./sub.md)
-- [vsub](./vsub.md)
-- [mul](./mul.md)
-- [vmul](./vmul.md)
-- [div](./div.md)
-- [vdiv](./vdiv.md)
-- [neg](./neg.md)
-- [vneg](./vneg.md)
-- [abs](./abs.md)
-- [vabs](./vabs.md)
-- [fma](./fma.md)
-- [vfma](./vfma.md)
-- [fma_relu](./fma-relu.md)
-- [vfma_relu](./vfma-relu.md)
-- [fdivide](./fdivide.md)
-- [min](./min.md)
-- [max](./max.md)
-- [vmax](./vmax.md)
-- [fmin](./fmin.md)
-- [vfmin](./vfmin.md)
-- [fmax](./fmax.md)
-- [vmax_nan](./vmax-nan.md)
-- [vmin_nan](./vmin-nan.md)
-- [vcmadd](./vcmadd.md)
-- [fdim](./fdim.md)
+| 入口 | 内容 |
+| --- | --- |
+| [simt.add](./add.md) | 计算两个输入标量之和 |
+| [simt.vadd](./vadd.md) | 对矢量元素逐元素求和 |
+| [simt.sub](./sub.md) | 计算被减数与减数之差 |
+| [simt.vsub](./vsub.md) | 将两个短向量的对应分量相减 |
+| [simt.mul](./mul.md) | 计算两个输入的乘积 |
+| [simt.vmul](./vmul.md) | 将两个短向量的对应分量相乘 |
+| [simt.div](./div.md) | 计算被除数除以除数的商 |
+| [simt.vdiv](./vdiv.md) | 将两个短向量的对应分量相除 |
+| [simt.neg](./neg.md) | 返回输入的相反数 |
+| [simt.vneg](./vneg.md) | 逐分量返回短向量的相反数 |
+| [simt.abs](./abs.md) | 返回输入的绝对值 |
+| [simt.vabs](./vabs.md) | 逐分量返回短向量的绝对值 |
+| [simt.fma](./fma.md) | 将前两个输入相乘后加上第三个输入，中间乘积不单独舍入，最终结果只舍入一次 |
+| [simt.vfma](./vfma.md) | 将两个短向量的对应分量相乘后加上第三个短向量的对应分量，中间乘积不单独舍入，每个分量的最终结果只舍入一次 |
+| [simt.fma_relu](./fma-relu.md) | 执行融合乘加，并将负结果截断为零 |
+| [simt.vfma_relu](./vfma-relu.md) | 对短向量的对应分量执行融合乘加，并将负结果截断为零 |
+| [simt.fdivide](./fdivide.md) | 计算被除数除以除数的浮点商 |
+| [simt.min](./min.md) | 返回两个输入中的较小值 |
+| [simt.max](./max.md) | 返回两个输入中的较大值 |
+| [simt.vmax](./vmax.md) | 逐分量返回两个短向量中的较大值 |
+| [simt.fmin](./fmin.md) | 返回两个输入中的较小值 |
+| [simt.vfmin](./vfmin.md) | 逐分量返回两个短向量中的较小值 |
+| [simt.fmax](./fmax.md) | 返回两个输入中的较大值 |
+| [simt.vmax_nan](./vmax-nan.md) | 逐分量返回两个短向量中的较大值 |
+| [simt.vmin_nan](./vmin-nan.md) | 逐分量返回两个短向量中的较小值 |
+| [simt.vcmadd](./vcmadd.md) | 将双分量视为复数执行乘加，第一分量表示实部，第二分量表示虚部 |
+| [simt.fdim](./fdim.md) | 计算两个输入的正差 |

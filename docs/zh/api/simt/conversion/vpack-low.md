@@ -11,7 +11,7 @@
 ## 函数原型
 
 ```python
-simt.vpack_low(x, y=None) -> 短向量
+simt.vpack_low(x: ShortVector, y: ShortVector | None = None) -> ShortVector
 ```
 
 ## 参数说明
@@ -37,29 +37,25 @@ simt.vpack_low(x, y=None) -> 短向量
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def demo(src: Tensor, dst: Tensor, old: Tensor):
-    with vf(mode='simt'):
-        x = simt.make_short_vector(src[0], src[1])
-        y = simt.make_short_vector(src[2], src[3])
-        z = simt.vpack_low(x, y)
+@cbd.kernel
+def demo(src, dst, old):
+    with cbd.vf(mode='simt'):
+        x = cbd.simt.make_short_vector(src[0], src[1])
+        y = cbd.simt.make_short_vector(src[2], src[3])
+        z = cbd.simt.vpack_low(x, y)
         dst[0] = z.x
         dst[1] = z.y
-        r = simt.vpack_low(x)
+        r = cbd.simt.vpack_low(x)
         old[0] = r.x
         old[1] = r.y
 
 
-@host
+@cbd.host
 def run(src, dst, old):
-    demo[dim3(1), dim3(1)](src, dst, old)
+    demo[cbd.dim3(1), cbd.dim3(1)](src, dst, old)
 
 
 def main():

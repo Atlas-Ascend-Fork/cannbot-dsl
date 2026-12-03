@@ -11,7 +11,7 @@
 ## 函数原型
 
 ```python
-simt.l2cache_store(ptr, value) -> None
+simt.l2cache_store(ptr: Pointer, value: ScalarValue | int | float) -> None
 ```
 
 ## 参数说明
@@ -29,7 +29,7 @@ simt.l2cache_store(ptr, value) -> None
 
 - UB和通用地址空间指针被拒绝。
 - ptr地址按元素类型自然对齐并处于有效内存范围。
-- 同一地址的数据已存入读取核的Data Cache后，其他核或原子操作更新GM不会使该缓存行自动失效。读取核再次通过Data Cache访问前，须先使对应缓存行失效，参见[缓存控制](../../execution/synchronization/cache/overview.md)。线程间通过完成标志交接数据时，还须满足[内存可见性与顺序要求](../synchronization/threadfence.md)。
+- 同一地址的数据已存入读取核的Data Cache后，其他核或原子操作更新GM不会使该缓存行自动失效。读取核再次通过Data Cache访问前，须先使对应缓存行失效，参见[缓存控制](../../simd/execution/cache/overview.md)。线程间通过完成标志交接数据时，还须满足[内存可见性与顺序要求](../synchronization/threadfence.md)。
 
 ## 调用示例
 
@@ -38,22 +38,18 @@ simt.l2cache_store(ptr, value) -> None
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def demo(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        simt.l2cache_store(dst.ptr(0), src[0])
+@cbd.kernel
+def demo(src, dst):
+    with cbd.vf(mode='simt'):
+        cbd.simt.l2cache_store(dst.ptr(0), src[0])
 
 
-@host
+@cbd.host
 def run(src, dst):
-    demo[dim3(1), dim3(1)](src, dst)
+    demo[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

@@ -22,7 +22,7 @@ element = cbd.TensorSpec((64,), cbd.dtypes.float32)
 xs_spec = cbd.TensorListSpec(element, length=2)
 ```
 
-这里 `64` 是每个Tensor的元素个数，`2` 是列表中的Tensor个数。Host入口用 `xs: cbd.TensorList` 接收这个列表。完整调用示例见 [TensorListSpec](../../../api/compilation/host/specs/tensor_list_spec.md)。
+这里 `64` 是每个Tensor的元素个数，`2` 是列表中的Tensor个数。Host入口用 `xs: cbd.TensorList` 接收这个列表。完整调用示例见 [TensorListSpec](../../../api/utils/compilation/specs/tensor_list_spec.md)。
 
 ## 静态shape与动态shape
 

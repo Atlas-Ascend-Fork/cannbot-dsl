@@ -15,7 +15,7 @@ $$
 ## 函数原型
 
 ```python
-simt.ldexp(x, exp) -> tuple[float32, int32]
+simt.ldexp(x: ScalarValue | int | float, exp: int | ScalarValue) -> tuple[float32, int32]
 ```
 
 ## 参数说明
@@ -23,7 +23,7 @@ simt.ldexp(x, exp) -> tuple[float32, int32]
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | x | 输入 | `float32`标量。 |
-| exp | 输入 | 以2为底的缩放指数，`int32` 标量。 |
+| exp | 输入 | 以2为底的缩放指数，`int32`标量。 |
 
 ## 返回值说明
 
@@ -46,24 +46,20 @@ simt.ldexp(x, exp) -> tuple[float32, int32]
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor, orders: Tensor):
-    with vf(mode='simt'):
-        a, b = simt.ldexp(src[0], orders[0])
+@cbd.kernel
+def compute(src, dst, orders):
+    with cbd.vf(mode='simt'):
+        a, b = cbd.simt.ldexp(src[0], orders[0])
         dst[0] = a
-        dst[1] = simt.cast(b, dtype=dtypes.float32)
+        dst[1] = cbd.simt.cast(b, dtype=cbd.dtypes.float32)
 
 
-@host
-def run(src: Tensor, dst: Tensor, orders: Tensor):
-    compute[dim3(1), dim3(1)](src, dst, orders)
+@cbd.host
+def run(src, dst, orders):
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst, orders)
 
 
 def main():

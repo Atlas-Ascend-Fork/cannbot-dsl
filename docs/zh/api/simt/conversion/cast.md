@@ -11,7 +11,7 @@
 ## 函数原型
 
 ```python
-simt.cast(value, *, dtype, rounding=RoundingMode.RN, saturate=False) -> 目标类型标量
+simt.cast(value: ScalarValue | int | float, *, dtype: DType, rounding: RoundingMode | str = RoundingMode.RN, saturate: bool = False) -> ScalarValue
 ```
 
 ## 参数说明
@@ -20,7 +20,7 @@ simt.cast(value, *, dtype, rounding=RoundingMode.RN, saturate=False) -> 目标�
 | --- | --- | --- |
 | value | 输入 | 带明确数据类型的标量；本页源类型范围为`int8`、`uint8`、`int16`、`uint16`、`int32`、`uint32`、`int64`、`uint64`、`float16`、`bfloat16`、`float32`或`bool`。 |
 | dtype | 输入 | 目标标量数据类型；可选`int8`、`uint8`、`int16`、`uint16`、`int32`、`uint32`、`int64`、`uint64`、`float16`、`bfloat16`、`float32`、`bool`。必须与源类型不同，合法组合见约束说明。 |
-| rounding | 输入 | 可选，公共[RoundingMode](../../compute/roundingmode.md)枚举或名称字符串，默认值为`RoundingMode.RN`。各类型组合的可选值见[约束说明](#约束说明)。 |
+| rounding | 输入 | 可选，公共[RoundingMode](../../simd/data-structures/rounding-mode.md)枚举或名称字符串，默认值为`RoundingMode.RN`。各类型组合的可选值见[约束说明](#约束说明)。 |
 | saturate | 输入 | 可选，是否启用饱和转换，类型为`bool`，默认值为`False`。各类型组合的支持情况和`CTRL[60]`设置要求见[约束说明](#约束说明)。 |
 
 ## 返回值说明
@@ -29,7 +29,7 @@ simt.cast(value, *, dtype, rounding=RoundingMode.RN, saturate=False) -> 目标�
 
 ## 约束说明
 
-源和目标均须为标量，且数据类型不同。下表列出支持的转换组合。表中的舍入模式均为[RoundingMode](../../compute/roundingmode.md)成员。
+源和目标均须为标量，且数据类型不同。下表列出支持的转换组合。表中的舍入模式均为[RoundingMode](../../simd/data-structures/rounding-mode.md)成员。
 
 | 源类型 | 目标类型 | `rounding` | `saturate` |
 | --- | --- | --- | --- |
@@ -51,10 +51,10 @@ simt.cast(value, *, dtype, rounding=RoundingMode.RN, saturate=False) -> 目标�
 
 - `float32`转换为`int32`、`uint32`、`int64`、`uint64`时，省略`rounding`使用`RN`。需要向零截断时，可指定`RZ`。
 - 不支持表外类型组合。`int8`、`uint8`转换为`float16`或`bfloat16`时，须先转换为`int32`。
-- `float32`转换为`float16`或`bfloat16`、`bfloat16`转换为`float16`时，饱和行为受`CTRL[60]`控制：SIMD与SIMT混合执行时，须在进入SIMT函数前，在SIMD侧将`CTRL[60]`置为`0`；纯SIMT Kernel中不能通过该参数启用这些转换的饱和模式。寄存器设置接口见[set_ctrl](../../execution/device/spr/set-ctrl.md)。
+- `float32`转换为`float16`或`bfloat16`、`bfloat16`转换为`float16`时，饱和行为受`CTRL[60]`控制：SIMD与SIMT混合执行时，须在进入SIMT函数前，在SIMD侧将`CTRL[60]`置为`0`；纯SIMT Kernel中不能通过该参数启用这些转换的饱和模式。寄存器设置接口见[set_ctrl](../../simd/execution/special-registers/set-ctrl.md)。
 - 此处的饱和转换将超范围结果限制为目标类型的有限值，不是将结果限制到`[0, 1]`。
 
-### 特殊值处理
+**特殊值处理**
 
 | 源类型 → 目标类型 | `NaN` | `+Inf` | `-Inf` | `+0` | `-0` |
 | --- | --- | --- | --- | --- | --- |
@@ -80,23 +80,19 @@ simt.cast(value, *, dtype, rounding=RoundingMode.RN, saturate=False) -> 目标�
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def demo(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        x = simt.cast(src[0], dtype=dtypes.float16)
-        dst[0] = simt.cast(x, dtype=dtypes.float32)
+@cbd.kernel
+def demo(src, dst):
+    with cbd.vf(mode='simt'):
+        x = cbd.simt.cast(src[0], dtype=cbd.dtypes.float16)
+        dst[0] = cbd.simt.cast(x, dtype=cbd.dtypes.float32)
 
 
-@host
+@cbd.host
 def run(src, dst):
-    demo[dim3(1), dim3(1)](src, dst)
+    demo[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

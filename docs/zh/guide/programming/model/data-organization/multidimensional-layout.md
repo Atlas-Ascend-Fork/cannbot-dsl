@@ -9,7 +9,7 @@
 
 ## 确定二维数据块
 
-分块大小确定每个完整块的行数、列数，块序号确定当前处理哪个块。在核函数中，使用[tile_slice](../../../../api/compute/tensor/tile-slice.md)取得块序号为`(2, 1)`的数据：
+分块大小确定每个完整块的行数、列数，块序号确定当前处理哪个块。在核函数中，使用[tile_slice](../../../../api/simd/data-structures/tensor-types/tensor-compute/tile-slice.md)取得块序号为`(2, 1)`的数据：
 
 ```python
 import cannbotdsl as cbd
@@ -30,7 +30,7 @@ gm_tile = cbd.tile_slice(gm_x, tile_shape, (2, 1))
 
 ## 将矩阵块搬入UB
 
-为当前块分配UB缓冲区，并用[make_layout](../../../../api/data-structures/tensor/make_layout.md)指定布局：
+为当前块分配UB缓冲区，并用[make_layout](../../../../api/simd/data-structures/tensor-types/tensor/make_layout.md)指定布局：
 
 ```python
 ub_tile = cbd.Buffer(
@@ -48,7 +48,7 @@ ub_tile = cbd.Buffer(
 | 源切片`gm_tile` | `(300, 1)` | `tile_slice`沿用原矩阵的步长，相邻两行起点仍相隔300个元素 |
 | UB Tensor `ub_tile` | `(128, 1)` | 本例将缓冲区设为每行128个元素，`make_layout`据此生成连续布局 |
 
-使用[mem_copy](../../../../api/data-movement/mem-copy.md)将这个64行128列的数据块搬入UB：
+使用[mem_copy](../../../../api/simd/data-movement/basic/mem-copy.md)将这个64行128列的数据块搬入UB：
 
 ```python
 cbd.mem_copy(ub_tile, gm_tile)
@@ -146,6 +146,6 @@ def run(gm_x, gm_out):
     copy_matrix[1](gm_x, gm_out)
 ```
 
-[ceil_div](../../../../api/compute/tensor/ceil_div.md)分别计算行块数4和列块数3。`copy_matrix[1]`启动一个逻辑Block，按表中的顺序处理全部12块。每一轮均先搬入UB，再写入输出矩阵；最后一轮处理58行44列的尾块。
+[ceil_div](../../../../api/simd/data-structures/tensor-types/tensor-compute/ceil_div.md)分别计算行块数4和列块数3。`copy_matrix[1]`启动一个逻辑Block，按表中的顺序处理全部12块。每一轮均先搬入UB，再写入输出矩阵；最后一轮处理58行44列的尾块。
 
 上面的循环反复使用同一块UB缓冲区。连续处理多个数据块时，还可以用RingBuffer管理多块缓冲区，下一节[使用RingBuffer复用缓冲区](./ring-buffer.md)介绍其读写方式。

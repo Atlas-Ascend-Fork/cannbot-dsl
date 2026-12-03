@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="220" viewBox="0 0 1000 220" role="img" aria-labelledby="title desc" content="&lt;mxfile host=&quot;app.diagrams.net&quot; compressed=&quot;true&quot;&gt;&lt;diagram id=&quot;gm2ub_normal_padding.svg&quot; name=&quot;Normal模式32字节补齐示意图&quot;&gt;7VrLbqMwFP0aby2/eC2bpGk3o6kUjWY58oBDrOERGbdN+vUjAuQBZpIiKJqIrODavo7P4V4frgF0Hu+eFN9uvqWBiABBoZIBoAtACAKEAIK2PBSFAZ8MK59HTetPGehNaUXobPyzkOFGFy2lY/oI6FylqS6u4t1cRPn8l7MvW1qPkyqR6FsGSC1iw6DS9CaUFrtLE49eyxUWhkzvqyVvdBwBukCAzjKt0j9inkapAnSRpIkAdLaWUVSZAKHrw+/YuUIJQ5LbNnybu1XC1zwJ8ylmKn1NAhGUUxzRindPIo2FVntA0O6CpP3F3buJh02TA4J4VhjCo+MThoAsSxjbIaUdIQ0yDR6XYDYHrvtjVl16DaS12GlAZ+eAb7kvk/BW+EsTj2SYALqIxDr3l/856fPooTTHMggK5EUmP/jvw/S5/3Wa6CWPZZQD/MxVnCb77ytA0IonWdm+kh95d+yW92fM44BiVtlX5bKucmpZF6TaFrQavHoMMgOvtB9a2eCRAgh1HA9xtxkuvhP4a2eYcKlB63kNYAlB0G0iy7x+kLU6IrvgmgOCmDsbPEZ8kWihhooSp68owYRCSi7oxJg0+HQZxLYpA/bDp92RTzQ8j0PmOmugXIctQ0QyU0D2tYM5Y6a69VrQ32iYVEccq8KtPds5FBqCo69k53bE9oUHgCBsT7nujEviXs11DoO2SRX0lOu8e1UFlHmVmhpNGGDUEd1JGdTpZNiBzujKAHd93bTZpA1awtIkDyiFZDh5UD0396cPLAdBci3pDasPcNfywSQQ6mTaHrRHFwj4busGNqPXxfTQCmGqHfQVLg4mEI+vELoWDzD5Air/C4nQjEuTRGDYtIv1JhHutoTg2qwCbjSJMNUQegqVnEw0vkRoLyKIoHbQeGNkMM/GjmfmqB4U1sHGlX5QKn0/9RNJULMcei1lvpgFLnqc3R1aS4rsovXszsyDEhHX8u1yjSY8y6EvqUx0a6WUoNpZT5a+Kl+Ug85PQmt+mm9VDVeaq1DohqsDv8cF3Uw5aa9sTJR/hnLsud0obzw67qB8txc+Jr7/ybeh4NGVclOUD8t610JJkOlfmVYyEICggwl9RQVs2F2b9XbKSS3Iaru2Sw0fBGBKITNs3PjzQgyQ5enDnOJxOH0hRB//Ag==&lt;/diagram&gt;&lt;/mxfile&gt;">
+<title id="title">Normal模式32字节补齐示意图</title>
+<desc id="desc">Normal模式32字节补齐示意图。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L7 3L0 6Z" fill="#496179"/></marker></defs>
+<g font-family="HarmonyOS Sans, Microsoft YaHei, sans-serif">
+<rect x="0" y="0" width="1000" height="220" fill="#ffffff" stroke="none" stroke-width="1.2"/>
+<text x="55" y="77" fill="#1d3148" font-size="18" text-anchor="start" dominant-baseline="middle">dst（UB）</text>
+<rect x="55" y="99" width="220.79999999999998" height="49" fill="#c7dcf7" stroke="#7790a8" stroke-width="1.2"/>
+<text x="165.39999999999998" y="123" fill="#1d3148" font-size="17" text-anchor="middle" dominant-baseline="middle">Data 48B</text>
+<text x="55" y="169" fill="#1d3148" font-size="15" text-anchor="start" dominant-baseline="middle">0B</text>
+<rect x="275.79999999999995" y="99" width="73.6" height="49" fill="#ffe3b0" stroke="#7790a8" stroke-width="1.2"/>
+<text x="312.59999999999997" y="123" fill="#1d3148" font-size="17" text-anchor="middle" dominant-baseline="middle">Pad 16B</text>
+<rect x="349.4" y="99" width="220.79999999999998" height="49" fill="#c7dcf7" stroke="#7790a8" stroke-width="1.2"/>
+<text x="459.79999999999995" y="123" fill="#1d3148" font-size="17" text-anchor="middle" dominant-baseline="middle">Data 48B</text>
+<text x="349.4" y="169" fill="#1d3148" font-size="15" text-anchor="start" dominant-baseline="middle">64B</text>
+<rect x="570.1999999999999" y="99" width="73.6" height="49" fill="#ffe3b0" stroke="#7790a8" stroke-width="1.2"/>
+<text x="606.9999999999999" y="123" fill="#1d3148" font-size="17" text-anchor="middle" dominant-baseline="middle">Pad 16B</text>
+<rect x="643.8" y="99" width="220.79999999999998" height="49" fill="#c7dcf7" stroke="#7790a8" stroke-width="1.2"/>
+<text x="754.1999999999999" y="123" fill="#1d3148" font-size="17" text-anchor="middle" dominant-baseline="middle">Data 48B</text>
+<text x="643.8" y="169" fill="#1d3148" font-size="15" text-anchor="start" dominant-baseline="middle">128B</text>
+<rect x="864.5999999999999" y="99" width="73.6" height="49" fill="#ffe3b0" stroke="#7790a8" stroke-width="1.2"/>
+<text x="901.3999999999999" y="123" fill="#1d3148" font-size="17" text-anchor="middle" dominant-baseline="middle">Pad 16B</text>
+<line x1="55" y1="203" x2="349.4" y2="203" stroke="#496179" stroke-width="1.5"/>
+<line x1="55" y1="198" x2="55" y2="208" stroke="#496179" stroke-width="1.5"/>
+<line x1="349.4" y1="198" x2="349.4" y2="208" stroke="#496179" stroke-width="1.5"/>
+<text x="202.2" y="193" fill="#1d3148" font-size="14" text-anchor="middle" dominant-baseline="middle">dst_stride = 64B</text>
+</g>
+</svg>

@@ -15,7 +15,7 @@ $$
 ## 函数原型
 
 ```python
-simt.tan(x) -> float32
+simt.tan(x: ScalarValue | int | float) -> float32
 ```
 
 ## 参数说明
@@ -36,7 +36,7 @@ simt.tan(x) -> float32
 
 ## 约束说明
 
-- 避开 π/2+kπ 附近的极点。
+- 避开 $\pi/2+k\pi$ 附近的极点。
 
 ## 调用示例
 
@@ -45,22 +45,18 @@ simt.tan(x) -> float32
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.tan(src[0])
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.tan(src[0])
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    compute[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

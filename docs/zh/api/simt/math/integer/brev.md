@@ -6,19 +6,19 @@
 
 ## 功能说明
 
-将输入的全部位逐位反转。`uint32` 的第 i 位变为第 31−i 位，`uint64` 的第 i 位变为第 63−i 位。
+将输入的全部位逐位反转。`uint32`的第i位变为第31−i位，`uint64`的第i位变为第63−i位。
 
 ## 函数原型
 
 ```python
-simt.brev(x) -> uint32 | uint64
+simt.brev(x: ScalarValue) -> uint32 | uint64
 ```
 
 ## 参数说明
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `x` | 输入 | 待处理的输入值，`uint32` 或 `uint64` 标量。 |
+| `x` | 输入 | 待处理的输入值，`uint32`或`uint64`标量。 |
 
 ## 返回值说明
 
@@ -35,22 +35,18 @@ simt.brev(x) -> uint32 | uint64
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.brev(src[0])
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.brev(src[0])
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    compute[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

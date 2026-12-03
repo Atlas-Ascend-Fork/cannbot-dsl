@@ -8,7 +8,7 @@
 
 使用包含 AICPU Tensor profiling 的安装包，并重新编译 `interface` 动态库。此路径已在 Ascend 950PR&950DT系列产品的一款设备上使用 CANN 9.2 验证。
 
-接口定义见 [@aicpu_kernel](../api/aicpu/programming/aicpu-kernel.md)、[launch](../api/aicpu/runtime/launch.md) 和 [ProfileSpec](../api/diag/profiling.md#aicpu-接口配置)。
+接口定义见 [@aicpu_kernel](../api/utils/decorators/aicpu-kernel.md)、[launch](../api/aicpu/launch.md) 和 [ProfileSpec](../api/utils/diagnostics/profiling.md#aicpu-接口配置)。
 
 ## 运行与验证
 
@@ -92,7 +92,7 @@ msprof --application="python aicpu_copy.py" --task-time=on --ai-core=on --output
 
 在 `op_summary_*.csv` 中查看对应 `AI_CPU` 任务的名称、类型，以及 Input/Output 的
 Shapes、Data Types、Formats 字段。上述默认示例上报 shape `32`、dtype `INT32`、format `ND`。
-报告字段的展示由采集工具版本决定，通用说明见 [Profiling Tensor 信息上报](../api/diag/profiling.md)。
+报告字段的展示由采集工具版本决定，通用说明见 [Profiling Tensor 信息上报](../api/utils/diagnostics/profiling.md)。
 
 ## 常见问题
 

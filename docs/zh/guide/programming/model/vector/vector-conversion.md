@@ -72,7 +72,7 @@ with cbd.vf(mode="simd"):
 ![RegLayout.ZERO选择下标0、2等偶数位置，ONE选择下标1、3等奇数位置，转换结果分别对应代码中的even和odd。](../../../figures/vector-cast-element-selection.svg)
 
 > [!NOTE]说明
-> 上表解释`bfloat16`转`float32`的源位置选择。部分转为更窄类型的操作用`reg_layout`选择结果的存放位置。其他类型组合支持的位置、舍入和饱和参数见[vcast](../../../../api/compute/vector/reg_convert/vcast.md)。
+> 上表解释`bfloat16`转`float32`的源位置选择。部分转为更窄类型的操作用`reg_layout`选择结果的存放位置。其他类型组合支持的位置、舍入和饱和参数见[vcast](../../../../api/simd/compute/vector/conversion/vcast.md)。
 
 ## 数值转换与位模式重解释
 
@@ -93,4 +93,4 @@ with cbd.vf(mode="simd"):
 | --- | --- | --- |
 | 数值类型转换 | `vcast` | 在整数、浮点数等类型间转换数值 |
 
-完整接口目录见[Reg矢量接口](../../../../api/compute/vector/overview.md)。
+完整接口目录见[Reg矢量接口](../../../../api/simd/compute/vector/overview.md)。

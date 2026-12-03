@@ -12,4 +12,4 @@ The following sections cover debugging and profiling on Ascend NPUs.
 - [Input Tensor snapshots](../../zh/guide/input-tensor-dump.md)
 - [Tiling result collection](../../zh/guide/tiling-dump.md)
 - [AICPU Tensor arguments and profiling](../../zh/guide/aicpu-profiling.md)
-- [Hardware pipeline ablation](../../zh/api/diag/debug.md)
+- [Hardware pipeline ablation](../../zh/api/utils/diagnostics/debug.md)

@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-返回余数和商的低位信息`(r, qbits)`；`q`为`x / y`舍入到最近整数所得的值，恰好处于中点时取偶数，`qbits`包含商的符号及低位信息。
+返回余数和商的低位信息`(r, qbits)`；`q`为$x/y$舍入到最近整数所得的值，恰好处于中点时取偶数，`qbits`包含商的符号及低位信息。
 
 $$
 r=x-qy,\quad q=\operatorname{rint}\left(\frac{x}{y}\right)
@@ -15,7 +15,7 @@ $$
 ## 函数原型
 
 ```python
-simt.remquo(x, y) -> tuple[float32, int32]
+simt.remquo(x: ScalarValue | int | float, y: ScalarValue | int | float) -> tuple[float32, int32]
 ```
 
 ## 参数说明
@@ -46,24 +46,20 @@ simt.remquo(x, y) -> tuple[float32, int32]
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        a, b = simt.remquo(src[0], src[1])
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        a, b = cbd.simt.remquo(src[0], src[1])
         dst[0] = a
-        dst[1] = simt.cast(b, dtype=dtypes.float32)
+        dst[1] = cbd.simt.cast(b, dtype=cbd.dtypes.float32)
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    compute[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

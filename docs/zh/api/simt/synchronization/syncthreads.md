@@ -58,24 +58,21 @@ simt.syncthreads() -> None
 ```python
 import torch
 import torch_npu
-from cannbotdsl import dim3, host, simt
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def exchange(data: Tensor, result: Tensor):
-    with vf(mode="simt"):
-        i = simt.thread_idx()[0]
+@cbd.kernel
+def exchange(data, result):
+    with cbd.vf(mode="simt"):
+        i = cbd.simt.thread_idx()[0]
         data[i] = i + 1
-        simt.syncthreads()  # 全部线程写完后，再读取相邻线程的数据
-        result[i] = simt.l2cache_load(data.ptr((i + 1) % 4))
+        cbd.simt.syncthreads()  # 全部线程写完后，再读取相邻线程的数据
+        result[i] = cbd.simt.l2cache_load(data.ptr((i + 1) % 4))
 
 
-@host
+@cbd.host
 def run(data, result):
-    exchange[dim3(1), dim3(4)](data, result)
+    exchange[cbd.dim3(1), cbd.dim3(4)](data, result)
 
 
 def main():

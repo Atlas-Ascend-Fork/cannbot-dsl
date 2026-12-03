@@ -15,14 +15,14 @@ $$
 ## 函数原型
 
 ```python
-simt.yn(n, x) -> float32
+simt.yn(n: int | ScalarValue, x: ScalarValue | int | float) -> float32
 ```
 
 ## 参数说明
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| n | 输入 | 贝塞尔阶数，`int32` 标量。 |
+| n | 输入 | 贝塞尔阶数，`int32`标量。 |
 | x | 输入 | float32自变量。 |
 
 ## 返回值说明
@@ -31,7 +31,7 @@ simt.yn(n, x) -> float32
 
 ## 约束说明
 
-- `n`的范围为0≤n≤128。
+- `n`的范围为$0\le n\le128$。
 - `x`应大于0。
 - 每个逻辑块的线程数不超过256。
 
@@ -42,22 +42,18 @@ simt.yn(n, x) -> float32
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor, orders: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.yn(orders[0], src[0])
+@cbd.kernel
+def compute(src, dst, orders):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.yn(orders[0], src[0])
 
 
-@host
-def run(src: Tensor, dst: Tensor, orders: Tensor):
-    compute[dim3(1), dim3(1)](src, dst, orders)
+@cbd.host
+def run(src, dst, orders):
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst, orders)
 
 
 def main():

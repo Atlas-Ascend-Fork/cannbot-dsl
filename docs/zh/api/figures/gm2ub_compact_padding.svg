@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="220" viewBox="0 0 1000 220" role="img" aria-labelledby="title desc" content="&lt;mxfile host=&quot;app.diagrams.net&quot; compressed=&quot;true&quot;&gt;&lt;diagram id=&quot;gm2ub_compact_padding.svg&quot; name=&quot;Compact模式32字节补齐示意图&quot;&gt;7VnLbqMwFP0aby2/eC2bpGk3o6kUjWY5crEh1vCIjNsm/foRAfLCTBMEjVolKzi2r+NzuAdzDeg0XT9ovlr+yIVMAEGxVgLQGSAEAUIAQSseywrAe2AR8qSN/lbCLGsUoYPxj1LFS1O11IHpPaBTneemukrXU5mU8x/PPu9o3U2qZWbOGaCMTC2DauhVaiPXxxBPXuoVVkBhNs2SlyZNAJ0hQCeF0flfOc2TXAM6y/JMAjqJVJI0ECA02v52nRuWMCQltuSrMqyWoeFZXE4x0flLJqSop9ixla4fZJ5KozeAoPWRSJujuzebDsu2BgTxogLiXeA9h4DMaxq7KaU9KRWFAfdzMJkC3/81aS6DFtNGrg2gk0PCVzxUWXwu/TXEExVngM4SGZXxyj+nQp7c1XCqhKiYl4V658/b6cv4UZ6ZOU9VUhL8yHWaZ5ufC0DQgmdF3b5Q72V37Nf3B8pjQTFr8EW9rA81dZwjUV0HOi1dAwaZRVc6jKxs9EwBhHpegLjfTpfQE2HkjZMuJ9QGQYtYQhD028yyYBhmnZ7MzrjhgCDmT0bPkVBmRuqxssQbKkswoZCSIzkxJi09fQaxa3PAYfR0e+qJxtdxTK9zRvI67FgyktkScqg3mPddrY54TsPb1dzOv7ndQHlCGYP46m4X9NTzM4T8EnbXTkqb41EKyXiOh9F3tTwWuNC9suXhvl+ZN89r7Q1cBoOre14z48WCBu7N9DrS8gqm17dSMYjpRZGkz2gc0/Ow15QCuk3Po9CSIoN5Xt96wRMXgCD8CYnyRSzPwy70/Q8tz2PQtZV/hrK8vlUKzNjN8zqy0uZ5DNvScjDP6y5OSHFS1D/T4FjgYi+w63Pqbc4W49rcaZ2/7fvJTJwg215zVS5mhqseB3fb1logt2o9uLOroGXCjXo9XqONz3roU64y01mVIOikrlrkLzqU9aDDU4eTOO3tfiuU4TqWphVqq+9uQedL3l3OuEl+ieQ48PtJ3np0/FH17q6w3PT+r96WL/G+ktuyfFzV+9ZhRGH+FEYrIQFBW+gbfG+yod7ZgQ/dk0fCp5azN0wpZJbtF758Ow3IfH8GXj0N+8N4ev8P&lt;/diagram&gt;&lt;/mxfile&gt;">
+<title id="title">Compact模式32字节补齐示意图</title>
+<desc id="desc">Compact模式32字节补齐示意图。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L7 3L0 6Z" fill="#496179"/></marker></defs>
+<g font-family="HarmonyOS Sans, Microsoft YaHei, sans-serif">
+<rect x="0" y="0" width="1000" height="220" fill="#ffffff" stroke="none" stroke-width="1.2"/>
+<text x="55" y="77" fill="#1d3148" font-size="18" text-anchor="start" dominant-baseline="middle">dst（UB）</text>
+<rect x="55" y="99" width="220.79999999999998" height="49" fill="#c7dcf7" stroke="#7790a8" stroke-width="1.2"/>
+<text x="165.39999999999998" y="123" fill="#1d3148" font-size="17" text-anchor="middle" dominant-baseline="middle">Data 48B</text>
+<text x="55" y="169" fill="#1d3148" font-size="15" text-anchor="start" dominant-baseline="middle">0B</text>
+<rect x="275.79999999999995" y="99" width="220.79999999999998" height="49" fill="#c7dcf7" stroke="#7790a8" stroke-width="1.2"/>
+<text x="386.19999999999993" y="123" fill="#1d3148" font-size="17" text-anchor="middle" dominant-baseline="middle">Data 48B</text>
+<text x="275.79999999999995" y="169" fill="#1d3148" font-size="15" text-anchor="start" dominant-baseline="middle">48B</text>
+<rect x="496.59999999999997" y="99" width="220.79999999999998" height="49" fill="#c7dcf7" stroke="#7790a8" stroke-width="1.2"/>
+<text x="607" y="123" fill="#1d3148" font-size="17" text-anchor="middle" dominant-baseline="middle">Data 48B</text>
+<text x="496.59999999999997" y="169" fill="#1d3148" font-size="15" text-anchor="start" dominant-baseline="middle">96B</text>
+<rect x="717.4" y="99" width="73.6" height="49" fill="#ffe3b0" stroke="#7790a8" stroke-width="1.2"/>
+<text x="754.1999999999999" y="123" fill="#1d3148" font-size="17" text-anchor="middle" dominant-baseline="middle">Pad 16B</text>
+<text x="717.4" y="169" fill="#1d3148" font-size="15" text-anchor="start" dominant-baseline="middle">144B</text>
+<line x1="55" y1="203" x2="275.79999999999995" y2="203" stroke="#496179" stroke-width="1.5"/>
+<line x1="55" y1="198" x2="55" y2="208" stroke="#496179" stroke-width="1.5"/>
+<line x1="275.79999999999995" y1="198" x2="275.79999999999995" y2="208" stroke="#496179" stroke-width="1.5"/>
+<text x="165.39999999999998" y="193" fill="#1d3148" font-size="14" text-anchor="middle" dominant-baseline="middle">dst_stride = 48B</text>
+</g>
+</svg>

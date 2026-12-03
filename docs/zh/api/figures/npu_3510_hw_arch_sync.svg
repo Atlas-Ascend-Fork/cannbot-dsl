@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="971" height="902" viewBox="0 0 971 902" role="img" aria-labelledby="title" content="&lt;mxfile host=&quot;app.diagrams.net&quot; compressed=&quot;true&quot;&gt;&lt;diagram id=&quot;npu_3510_hw_arch_sync.svg&quot; name=&quot;NPU架构版本3510下的AI Core硬件架构与同步关系&quot;&gt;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&lt;/diagram&gt;&lt;/mxfile&gt;">
+<title id="title">NPU架构版本3510下的AI Core硬件架构与同步关系</title>
+<defs><marker id="arr" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L7 3L0 6Z" fill="#526a80"/></marker></defs>
+<g font-family="HarmonyOS Sans, Microsoft YaHei, sans-serif">
+<rect x="0" y="0" width="971" height="902" fill="#fff" stroke="none" stroke-width="1"/>
+<rect x="211" y="35" width="717" height="808" fill="#fff" stroke="#526a80" stroke-width="1" rx="11"/>
+<text x="215" y="46" font-size="18" dominant-baseline="middle" text-anchor="start" fill="#243548">AI Core</text>
+<rect x="259" y="59" width="658" height="338" fill="#fafdff" stroke="#526a80" stroke-width="1" rx="11"/>
+<text x="263" y="70" font-size="18" dominant-baseline="middle" text-anchor="start" fill="#243548">AIC</text>
+<rect x="259" y="476" width="633" height="353" fill="#fff" stroke="#526a80" stroke-width="1" rx="11"/>
+<rect x="270" y="463" width="649" height="355" fill="#fafdff" stroke="#526a80" stroke-width="1" rx="11"/>
+<text x="275" y="477" font-size="18" dominant-baseline="middle" text-anchor="start" fill="#243548">AIV</text>
+<rect x="589" y="604" width="185" height="104" fill="#f1f5f8" stroke="#526a80" stroke-width="1" stroke-dasharray="4 3"/>
+<rect x="589" y="712" width="185" height="104" fill="#f1f5f8" stroke="#526a80" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="605" y="623" font-size="16" dominant-baseline="middle" text-anchor="start" fill="#243548">SIMT</text>
+<text x="605" y="782" font-size="16" dominant-baseline="middle" text-anchor="start" fill="#243548">SIMD</text>
+<line x1="133" y1="299" x2="105" y2="299" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<line x1="105" y1="394" x2="133" y2="394" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<line x1="197" y1="173" x2="388" y2="173" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<line x1="468" y1="108" x2="585" y2="108" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<line x1="668" y1="108" x2="719" y2="108" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="585" y="95" width="83" height="26" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="626.5" y="108" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">L0A Buffer</text>
+<rect x="499" y="98" width="60" height="21" fill="#ffdb88" stroke="#526a80" stroke-width="1" rx="10"/>
+<text x="529" y="108.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">MTE1</text>
+<line x1="468" y1="150" x2="585" y2="150" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<line x1="668" y1="150" x2="719" y2="150" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="585" y="137" width="83" height="26" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="626.5" y="150" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">L0B Buffer</text>
+<rect x="499" y="140" width="60" height="21" fill="#ffdb88" stroke="#526a80" stroke-width="1" rx="10"/>
+<text x="529" y="150.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">MTE1</text>
+<line x1="468" y1="189" x2="585" y2="189" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<line x1="668" y1="189" x2="719" y2="189" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="585" y="176" width="83" height="26" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="626.5" y="189" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">BT Buffer</text>
+<rect x="499" y="179" width="60" height="21" fill="#ffdb88" stroke="#526a80" stroke-width="1" rx="10"/>
+<text x="529" y="189.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">MTE1</text>
+<line x1="468" y1="227" x2="585" y2="227" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="585" y="214" width="83" height="26" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="626.5" y="227" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">FP Buffer</text>
+<rect x="499" y="217" width="60" height="21" fill="#ffdb88" stroke="#526a80" stroke-width="1" rx="10"/>
+<text x="529" y="227.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">FIXPIPE</text>
+<line x1="773" y1="138" x2="842" y2="138" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M668 226H878V259L871 267H197" fill="none" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<line x1="628" y1="239" x2="628" y2="266" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<line x1="429" y1="267" x2="429" y2="234" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M453 285H859V574H470V624" fill="none" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<line x1="453" y1="285" x2="453" y2="234" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M398 234V302H333V582H393V624" fill="none" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M878 162V595H506V624" fill="none" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M559 543V560H441V624" fill="none" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<line x1="333" y1="410" x2="333" y2="465" stroke="#8395a9" stroke-width="1.15"/>
+<line x1="197" y1="328" x2="399" y2="328" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<line x1="472" y1="328" x2="522" y2="328" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<line x1="197" y1="366" x2="399" y2="366" stroke="#d28439" stroke-width="1.15" marker-end="url(#arr)" stroke-dasharray="2 3"/>
+<line x1="472" y1="366" x2="522" y2="366" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" stroke-dasharray="2 3"/>
+<line x1="593" y1="348" x2="614" y2="348" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" stroke-dasharray="2 3"/>
+<path d="M645 318L678 348L645 378L614 348Z" fill="#e8ecef" stroke="none" stroke-width="1"/>
+<text x="645" y="349" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">指令序列</text>
+<path d="M678 348H692V297H716" fill="none" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" stroke-dasharray="2 3"/>
+<rect x="716" y="287" width="123" height="20" fill="#fff" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="777.5" y="297" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">Cube 指令序列</text>
+<path d="M678 348H692V322H716" fill="none" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" stroke-dasharray="2 3"/>
+<rect x="716" y="312" width="123" height="20" fill="#fff" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="777.5" y="322" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">FixPipe指令序列</text>
+<path d="M678 348H692V347H716" fill="none" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" stroke-dasharray="2 3"/>
+<rect x="716" y="337" width="133" height="20" fill="#fff" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="782.5" y="347" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">MTE1指令序列</text>
+<path d="M678 348H692V372H716" fill="none" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" stroke-dasharray="2 3"/>
+<rect x="716" y="362" width="133" height="20" fill="#fff" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="782.5" y="372" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">MTE2指令序列</text>
+<rect x="399" y="316" width="73" height="25" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="435.5" y="328.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">DCache</text>
+<rect x="399" y="354" width="73" height="25" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="435.5" y="366.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">ICache</text>
+<rect x="522" y="318" width="71" height="60" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="557.5" y="348" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">Scalar</text>
+<line x1="197" y1="501" x2="399" y2="501" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<line x1="472" y1="501" x2="522" y2="501" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<line x1="197" y1="539" x2="399" y2="539" stroke="#d28439" stroke-width="1.15" marker-end="url(#arr)" stroke-dasharray="2 3"/>
+<line x1="472" y1="539" x2="522" y2="539" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" stroke-dasharray="2 3"/>
+<line x1="593" y1="521" x2="614" y2="521" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" stroke-dasharray="2 3"/>
+<path d="M645 491L678 521L645 551L614 521Z" fill="#e8ecef" stroke="none" stroke-width="1"/>
+<text x="645" y="522" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">指令序列</text>
+<path d="M678 521H692V470H716" fill="none" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" stroke-dasharray="2 3"/>
+<rect x="716" y="460" width="123" height="20" fill="#fff" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="777.5" y="470" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">MTE2指令序列</text>
+<path d="M678 521H692V495H716" fill="none" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" stroke-dasharray="2 3"/>
+<rect x="716" y="485" width="123" height="20" fill="#fff" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="777.5" y="495" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">MTE3指令序列</text>
+<path d="M678 521H692V520H716" fill="none" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" stroke-dasharray="2 3"/>
+<rect x="716" y="510" width="133" height="20" fill="#fff" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="782.5" y="520" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">SIMD VF指令序列</text>
+<path d="M678 521H692V545H716" fill="none" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" stroke-dasharray="2 3"/>
+<rect x="716" y="535" width="133" height="20" fill="#fff" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="782.5" y="545" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">SIMT VF指令序列</text>
+<rect x="399" y="489" width="73" height="25" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="435.5" y="501.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">DCache</text>
+<rect x="399" y="527" width="73" height="25" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="435.5" y="539.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">ICache</text>
+<rect x="522" y="491" width="71" height="53" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="557.5" y="517.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">Scalar</text>
+<line x1="559" y1="378" x2="559" y2="409" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<line x1="559" y1="443" x2="559" y2="488" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<line x1="197" y1="710" x2="369" y2="710" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<line x1="369" y1="749" x2="197" y2="749" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<line x1="197" y1="678" x2="384" y2="678" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<line x1="505" y1="678" x2="602" y2="678" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<line x1="523" y1="669" x2="602" y2="669" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<line x1="523" y1="733" x2="602" y2="733" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<line x1="750" y1="679" x2="823" y2="679" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<line x1="750" y1="733" x2="823" y2="733" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<line x1="105" y1="795" x2="279" y2="795" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M352 795H446V763" fill="none" stroke="#8395a9" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="44" y="37" width="61" height="804" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="74.5" y="431.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">Global</text>
+<text x="74.5" y="446.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">Memory</text>
+<rect x="133" y="39" width="64" height="802" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="165" y="432.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">L2</text>
+<text x="165" y="447.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">Cache</text>
+<rect x="388" y="82" width="80" height="152" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="428" y="158" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">L1 Buffer</text>
+<rect x="719" y="77" width="54" height="123" fill="#8fe4ca" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="746" y="138.5" font-size="15" dominant-baseline="middle" text-anchor="middle" fill="#243548">Cube</text>
+<rect x="842" y="114" width="71" height="49" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="877.5" y="138.5" font-size="12" dominant-baseline="middle" text-anchor="middle" fill="#243548">L0C Buffer</text>
+<rect x="522" y="409" width="71" height="34" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="557.5" y="426" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">SSBuffer</text>
+<rect x="369" y="623" width="154" height="140" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="446" y="693" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548"></text>
+<text x="446" y="726" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">Unified Buffer</text>
+<rect x="384" y="665" width="121" height="25" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="444.5" y="677.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">SIMT DCache</text>
+<rect x="649" y="610" width="101" height="35" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="699.5" y="620.5" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">Warp</text>
+<text x="699.5" y="634.5" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">Scheduler</text>
+<rect x="602" y="663" width="148" height="33" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="676" y="679.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">SIMT Register File</text>
+<rect x="602" y="719" width="148" height="29" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="676" y="733.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">SIMD Register File</text>
+<rect x="653" y="762" width="99" height="41" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="702.5" y="775.5" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">Aux</text>
+<text x="702.5" y="789.5" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">Scalar</text>
+<rect x="823" y="654" width="81" height="102" fill="#8fe4ca" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="863.5" y="705" font-size="17" dominant-baseline="middle" text-anchor="middle" fill="#243548">Vector</text>
+<rect x="279" y="779" width="73" height="30" fill="#e8ecef" stroke="#526a80" stroke-width="1" rx="6"/>
+<text x="315.5" y="787.5" font-size="12" dominant-baseline="middle" text-anchor="middle" fill="#243548">ND-DMA</text>
+<text x="315.5" y="800.5" font-size="12" dominant-baseline="middle" text-anchor="middle" fill="#243548">Cache</text>
+<rect x="284" y="163" width="60" height="21" fill="#ffdb88" stroke="#526a80" stroke-width="1" rx="10"/>
+<text x="314" y="173.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">MTE2</text>
+<rect x="870" y="183" width="20" height="60" fill="#ffdb88" stroke="#526a80" stroke-width="1" rx="10"/>
+<text x="880" y="213" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(90 880 213)">FIXPIPE</text>
+<rect x="324" y="401" width="20" height="60" fill="#ffdb88" stroke="#526a80" stroke-width="1" rx="10"/>
+<text x="334" y="431" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(90 334 431)">MTE1</text>
+<rect x="605" y="564" width="60" height="21" fill="#ffdb88" stroke="#526a80" stroke-width="1" rx="10"/>
+<text x="635" y="574.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">MTE3</text>
+<rect x="283" y="698" width="60" height="21" fill="#ffdb88" stroke="#526a80" stroke-width="1" rx="10"/>
+<text x="313" y="708.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">MTE2</text>
+<rect x="283" y="738" width="60" height="21" fill="#ffdb88" stroke="#526a80" stroke-width="1" rx="10"/>
+<text x="313" y="748.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">MTE3</text>
+<rect x="369" y="784" width="61" height="21" fill="#ffdb88" stroke="#526a80" stroke-width="1" rx="10"/>
+<text x="399.5" y="794.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">MTE2</text>
+</g>
+</svg>

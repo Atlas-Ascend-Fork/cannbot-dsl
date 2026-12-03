@@ -150,7 +150,7 @@ with cbd.vf(mode="simd"):
 `block_stride=2`表示相邻两次读取的DataBlock起点相隔64字节。`repeat_stride=0`表示从`src`偏移0的位置开始读取。两个参数均以DataBlock为单位，`offset`仍以元素为单位。
 
 > [!NOTE]说明
-> 本例按完整DataBlock读取。需要以相应间隔写回数据时，可使用[vstore_strided](../../../../api/compute/vector/store/vstore-strided.md)。加载与存储的参数要求分别见对应API。
+> 本例按完整DataBlock读取。需要以相应间隔写回数据时，可使用[vstore_strided](../../../../api/simd/compute/vector/store/vstore-strided.md)。加载与存储的参数要求分别见对应API。
 
 ## PostUpdate模式
 

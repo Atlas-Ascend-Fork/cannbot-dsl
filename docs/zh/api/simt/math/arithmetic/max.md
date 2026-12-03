@@ -8,10 +8,16 @@
 
 返回两个输入中的较大值。
 
+当输入均为有限数时，结果满足：
+
+$$
+r=\max(\mathrm{lhs},\mathrm{rhs})
+$$
+
 ## 函数原型
 
 ```python
-simt.max(lhs, rhs) -> ScalarValue
+simt.max(lhs: ScalarValue | int | float, rhs: ScalarValue | int | float) -> ScalarValue
 ```
 
 ## 参数说明
@@ -41,25 +47,21 @@ simt.max(lhs, rhs) -> ScalarValue
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
+@cbd.kernel
+def example_kernel(src, dst):
+    with cbd.vf(mode='simt'):
         lhs = src[0]
         rhs = src[1]
-        result = simt.max(lhs, rhs)
+        result = cbd.simt.max(lhs, rhs)
         dst[0] = result
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    example_kernel[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    example_kernel[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

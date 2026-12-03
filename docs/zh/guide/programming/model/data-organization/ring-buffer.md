@@ -1,6 +1,6 @@
 # 使用RingBuffer复用缓冲区
 
-前面的分块循环使用Buffer分配一块UB缓冲区，依次搬入、搬出各个数据块。[RingBuffer](../../../../api/data-structures/storage/ring-buffer/RingBuffer.md)管理可循环复用的缓冲区，用于连续处理多个数据块。
+前面的分块循环使用Buffer分配一块UB缓冲区，依次搬入、搬出各个数据块。[RingBuffer](../../../../api/simd/data-structures/tensor-types/ring-buffer/RingBuffer.md)管理可循环复用的缓冲区，用于连续处理多个数据块。
 
 下面创建包含两块UB缓冲区的RingBuffer：
 

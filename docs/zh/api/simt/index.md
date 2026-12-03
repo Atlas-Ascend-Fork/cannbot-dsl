@@ -1,16 +1,12 @@
-# SIMT接口
+# SIMT API
 
-本节收录242个公开SIMT函数入口（含6个兼容别名）及`RoundingMode`枚举，按DSL的实际功能组织目录。各接口页提供原型、参数、返回值、约束及完整调用示例。
-
-接口在`with vf(mode="simt"):`执行域使用，纯SIMT Kernel的启动方式参见[SIMT Kernel启动配置](./launch.md)。短向量是单线程中的多分量值，不等同于Warp内多个线程的数据；相关术语见[术语表](../../guide/appendix/glossary.md)。
-
-
-- [SIMT Kernel启动配置](./launch.md)
-- [短向量数据类型](./data-types.md)
-- [线程信息](./thread/index.md)
-- [同步与内存栅栏](./synchronization/index.md)
-- [原子操作](./atomic/index.md)
-- [Warp函数](./warp/index.md)
-- [数学函数](./math/index.md)
-- [类型转换](./conversion/index.md)
-- [访存与缓存控制](./memory/index.md)
+| 分类 | 内容 |
+| --- | --- |
+| [短向量数据类型](./data-types.md) | SIMT线程内使用的多分量值 |
+| [线程信息](./thread/index.md) | 查询线程、线程块及其维度 |
+| [同步与内存栅栏](./synchronization/index.md) | 协调线程执行顺序和访存可见性 |
+| [原子计算](./atomic/index.md) | 对共享数据执行原子读改写 |
+| [Warp 函数](./warp/index.md) | Warp内的投票、交换、归约和线程位置查询 |
+| [数学函数](./math/index.md) | 算术、比较、舍入及特殊数学运算 |
+| [类型转换](./conversion/index.md) | 标量和短向量的类型转换 |
+| [访存与缓存控制](./memory/index.md) | 访问设备数据及管理缓存 |

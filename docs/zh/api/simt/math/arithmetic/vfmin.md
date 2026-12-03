@@ -8,10 +8,16 @@
 
 逐分量返回两个短向量中的较小值。
 
+当输入均为有限数时，结果满足：
+
+$$
+r_i=\min(x_i,y_i),\qquad i\in\{0,1\}
+$$
+
 ## 函数原型
 
 ```python
-simt.vfmin(x, y) -> dtypes.float16x2 | dtypes.bfloat16x2
+simt.vfmin(x: ShortVector, y: ShortVector) -> dtypes.float16x2 | dtypes.bfloat16x2
 ```
 
 ## 参数说明
@@ -43,26 +49,22 @@ simt.vfmin(x, y) -> dtypes.float16x2 | dtypes.bfloat16x2
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        x = simt.make_short_vector(src[0], src[1])
-        y = simt.make_short_vector(src[2], src[3])
-        result = simt.vfmin(x, y)
+@cbd.kernel
+def example_kernel(src, dst):
+    with cbd.vf(mode='simt'):
+        x = cbd.simt.make_short_vector(src[0], src[1])
+        y = cbd.simt.make_short_vector(src[2], src[3])
+        result = cbd.simt.vfmin(x, y)
         dst[0] = result.x
         dst[1] = result.y
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    example_kernel[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    example_kernel[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

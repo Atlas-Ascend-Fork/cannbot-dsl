@@ -8,10 +8,16 @@
 
 逐分量计算以2为底、输入为指数的幂。
 
+在实数定义域内，数学关系为：
+
+$$
+r_i=2^{x_i},\qquad i\in\{0,1\}
+$$
+
 ## 函数原型
 
 ```python
-simt.vexp2(x) -> dtypes.float16x2 | dtypes.bfloat16x2
+simt.vexp2(x: ShortVector) -> dtypes.float16x2 | dtypes.bfloat16x2
 ```
 
 ## 参数说明
@@ -45,25 +51,21 @@ simt.vexp2(x) -> dtypes.float16x2 | dtypes.bfloat16x2
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        x = simt.make_short_vector(src[0], src[1])
-        result = simt.vexp2(x)
+@cbd.kernel
+def example_kernel(src, dst):
+    with cbd.vf(mode='simt'):
+        x = cbd.simt.make_short_vector(src[0], src[1])
+        result = cbd.simt.vexp2(x)
         dst[0] = result.x
         dst[1] = result.y
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    example_kernel[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    example_kernel[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

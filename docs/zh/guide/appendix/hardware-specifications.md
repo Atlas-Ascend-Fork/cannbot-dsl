@@ -59,7 +59,7 @@ info.ai_cpu_num        # AI CPU 数
 | FBUF_ACT | `MemLoc.FBUF_ACT` | 2 KiB | Fixpipe 数据通路 | 存放激活系数，例如 `negative_scale` 为各输出通道指定的负值缩放系数 | ND |
 | SSBUF | `MemLoc.SSBUF` | **3 KB（Mix）/ 1 KB（纯核）** | Scalar共享Buffer | AIC与AIV之间交换少量标量 | ND |
 
-Buffer支持的存储位置和参数见[Buffer](../../api/data-structures/storage/buffer/overview.md)。RingBuffer支持UB、L1、L0A、L0B、L0C和BIAS。
+Buffer支持的存储位置和参数见[Buffer](../../api/simd/data-structures/tensor-types/buffer/Buffer.md)。RingBuffer支持UB、L1、L0A、L0B、L0C和BIAS。
 
 > [!NOTE]每个核的片上存储容量
 > Ascend 950PR&950DT系列产品中，UB容量按每个Vector核计算，L1容量按每个Cube核计算。使用256KiB的单Vector核UB物理容量规划数据时，不能将两个Vector核的UB容量合并为一块可连续分配空间。
@@ -84,7 +84,7 @@ Ascend 950PR&950DT系列产品中，每个AIV的UB物理容量为262144字节（
 
 ### 提示
 
-片上Buffer容量在Host侧用 [`get_mem_size`](../../api/compilation/host/platform/get-mem-size.md) 查询，参数取 `"ub"`、`"l1"`、`"l0a"`、`"l0b"`、`"l0c"`、`"bt"`（BiasTable）、`"fb0"`（Fixpipe Buffer），大小写不敏感，返回字节数。例如，`get_mem_size("ub")` 返回编译目标的 UB 容量。GM 容量请查阅设备的产品规格。
+片上Buffer容量在Host侧用 [`get_mem_size`](../../api/utils/platform/get-mem-size.md) 查询，参数取 `"ub"`、`"l1"`、`"l0a"`、`"l0b"`、`"l0c"`、`"bt"`（BiasTable）、`"fb0"`（Fixpipe Buffer），大小写不敏感，返回字节数。例如，`get_mem_size("ub")` 返回编译目标的 UB 容量。GM 容量请查阅设备的产品规格。
 
 `get_mem_size`不接受L2或SSBUF查询。不要将未提供的查询类型当作返回0处理。
 

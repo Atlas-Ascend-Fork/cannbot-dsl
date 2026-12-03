@@ -8,24 +8,30 @@
 
 计算被除数除以除数的浮点商。
 
+在实数定义域内，数学关系为：
+
+$$
+r=\frac{\mathrm{lhs}}{\mathrm{rhs}}
+$$
+
 ## 函数原型
 
 ```python
-simt.fdivide(lhs, rhs) -> float16 | bfloat16 | float32
+simt.fdivide(lhs: ScalarValue | int | float, rhs: ScalarValue | int | float) -> float16 | bfloat16 | float32
 ```
 
 ## 参数说明
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| lhs | 输入 | 被除数，`float16`、`bfloat16` 或 `float32` 标量。 |
-| rhs | 输入 | 除数，`float16`、`bfloat16` 或 `float32` 标量；数据类型与`lhs`相同。 |
+| lhs | 输入 | 被除数，`float16`、`bfloat16`或`float32`标量。 |
+| rhs | 输入 | 除数，`float16`、`bfloat16`或`float32`标量；数据类型与`lhs`相同。 |
 
 ## 返回值说明
 
 返回计算结果，数据类型与输入相同，不修改输入。
 
-下表适用于 `float32`，以及非饱和模式下的低精度输入。
+下表适用于`float32`，以及非饱和模式下的低精度输入。
 
 | 输入情况 | 返回值 |
 | --- | --- |
@@ -37,7 +43,7 @@ simt.fdivide(lhs, rhs) -> float16 | bfloat16 | float32
 
 非`NaN`结果在两输入同号时为正、异号时为负。
 
-对于 `float16` 和 `bfloat16`，饱和模式下应返回 `NaN` 的结果变为 `0`，应返回无穷值的结果变为同符号的该类型最大有限值。
+对于`float16`和`bfloat16`，饱和模式下应返回`NaN`的结果变为`0`，应返回无穷值的结果变为同符号的该类型最大有限值。
 
 ## 约束说明
 
@@ -50,25 +56,21 @@ simt.fdivide(lhs, rhs) -> float16 | bfloat16 | float32
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
+@cbd.kernel
+def example_kernel(src, dst):
+    with cbd.vf(mode='simt'):
         lhs = src[0]
         rhs = src[1]
-        result = simt.fdivide(lhs, rhs)
+        result = cbd.simt.fdivide(lhs, rhs)
         dst[0] = result
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    example_kernel[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    example_kernel[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

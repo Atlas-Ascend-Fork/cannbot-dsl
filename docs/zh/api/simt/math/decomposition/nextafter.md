@@ -6,12 +6,12 @@
 
 ## 功能说明
 
-返回从lhs沿rhs方向的下一个float32可表示数；lhs=rhs时返回lhs。
+返回从lhs沿rhs方向的下一个float32可表示数；$\mathrm{lhs}=\mathrm{rhs}$时返回lhs。
 
 ## 函数原型
 
 ```python
-simt.nextafter(lhs, rhs) -> float32
+simt.nextafter(lhs: ScalarValue | int | float, rhs: ScalarValue | int | float) -> float32
 ```
 
 ## 参数说明
@@ -38,22 +38,18 @@ simt.nextafter(lhs, rhs) -> float32
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.nextafter(src[0], src[1])
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.nextafter(src[0], src[1])
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    compute[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

@@ -11,7 +11,7 @@
 ## 函数原型
 
 ```python
-simt.isinf(x) -> bool
+simt.isinf(x: ScalarValue | int | float) -> bool
 ```
 
 ## 参数说明
@@ -35,26 +35,22 @@ simt.isinf(x) -> bool
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.cast(simt.isinf(src[0]), dtype=dtypes.int32)
-        dst[1] = simt.cast(simt.isinf(src[1]), dtype=dtypes.int32)
-        dst[2] = simt.cast(simt.isinf(src[2]), dtype=dtypes.int32)
-        dst[3] = simt.cast(simt.isinf(src[3]), dtype=dtypes.int32)
-        dst[4] = simt.cast(simt.isinf(src[4]), dtype=dtypes.int32)
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.cast(cbd.simt.isinf(src[0]), dtype=cbd.dtypes.int32)
+        dst[1] = cbd.simt.cast(cbd.simt.isinf(src[1]), dtype=cbd.dtypes.int32)
+        dst[2] = cbd.simt.cast(cbd.simt.isinf(src[2]), dtype=cbd.dtypes.int32)
+        dst[3] = cbd.simt.cast(cbd.simt.isinf(src[3]), dtype=cbd.dtypes.int32)
+        dst[4] = cbd.simt.cast(cbd.simt.isinf(src[4]), dtype=cbd.dtypes.int32)
 
 
-@host
+@cbd.host
 def run(src, dst):
-    compute[dim3(1), dim3(1)](src, dst)
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 def main():
     src = torch.tensor([0.0, -2.0, float('inf'), -float('inf'), float('nan')], dtype=torch.float32, device='npu')
     dst = torch.empty((5,), dtype=torch.int32, device='npu')

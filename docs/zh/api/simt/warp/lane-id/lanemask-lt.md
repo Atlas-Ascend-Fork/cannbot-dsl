@@ -36,22 +36,19 @@ simt.lanemask_lt() -> int32
 ```python
 import torch
 import torch_npu
-from cannbotdsl import dim3, host, simt
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(dst: Tensor):
-    with vf(mode='simt'):
-        i = simt.thread_idx()[0]
-        dst[i] = simt.lanemask_lt()
+@cbd.kernel
+def example_kernel(dst):
+    with cbd.vf(mode='simt'):
+        i = cbd.simt.thread_idx()[0]
+        dst[i] = cbd.simt.lanemask_lt()
 
 
-@host
+@cbd.host
 def run(dst):
-    example_kernel[dim3(1), dim3(32)](dst)
+    example_kernel[cbd.dim3(1), cbd.dim3(32)](dst)
 
 
 def main():

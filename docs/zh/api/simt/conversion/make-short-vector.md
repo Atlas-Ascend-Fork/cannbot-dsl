@@ -11,7 +11,7 @@
 ## 函数原型
 
 ```python
-simt.make_short_vector(*values) -> 短向量
+simt.make_short_vector(*values: ScalarValue | int | float) -> ShortVector
 ```
 
 ## 参数说明
@@ -38,24 +38,20 @@ simt.make_short_vector(*values) -> 短向量
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def demo(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        x = simt.make_short_vector(src[0], src[1])
+@cbd.kernel
+def demo(src, dst):
+    with cbd.vf(mode='simt'):
+        x = cbd.simt.make_short_vector(src[0], src[1])
         dst[0] = x.x
         dst[1] = x.y
 
 
-@host
+@cbd.host
 def run(src, dst):
-    demo[dim3(1), dim3(1)](src, dst)
+    demo[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

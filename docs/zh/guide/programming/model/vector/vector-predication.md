@@ -76,7 +76,7 @@ with cbd.vf(mode="simd"):
 | `create_mask("vl16", elem_bits=32)` | 使用固定模式，选中前16个位置 |
 | `veqs`、`vgt`等比较接口 | 根据逐元素比较结果生成条件掩码 |
 
-完整的固定模式见[create_mask](../../../../api/compute/vector/reg_mask/create-mask.md)。循环中需要传递剩余计数时，还可以使用[mask_counter](../../../../api/compute/vector/reg_mask/mask-counter.md)。
+完整的固定模式见[create_mask](../../../../api/simd/compute/vector/mask/create-mask.md)。循环中需要传递剩余计数时，还可以使用[mask_counter](../../../../api/simd/compute/vector/mask/mask-counter.md)。
 
 ## 掩码逻辑运算
 
@@ -131,4 +131,4 @@ kept = cbd.reg.vdups(
 | 比较与选择 | `veq`、`vgt`、`vselect` | 比较产生条件掩码，按条件选择结果；示例见[比较与选择](vector-predication.md#比较与选择) |
 | 掩码操作 | `create_mask`、`update_mask`、`mask_and` | 设置及组合参与计算的元素范围 |
 
-完整接口目录见[Reg矢量接口](../../../../api/compute/vector/overview.md)。
+完整接口目录见[Reg矢量接口](../../../../api/simd/compute/vector/overview.md)。

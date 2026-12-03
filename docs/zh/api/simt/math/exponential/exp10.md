@@ -8,10 +8,16 @@
 
 计算以10为底、输入为指数的幂。
 
+在实数定义域内，数学关系为：
+
+$$
+r=10^{x}
+$$
+
 ## 函数原型
 
 ```python
-simt.exp10(x) -> ScalarValue
+simt.exp10(x: ScalarValue | int | float) -> ScalarValue
 ```
 
 ## 参数说明
@@ -43,24 +49,20 @@ simt.exp10(x) -> ScalarValue
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
+@cbd.kernel
+def example_kernel(src, dst):
+    with cbd.vf(mode='simt'):
         x = src[0]
-        result = simt.exp10(x)
+        result = cbd.simt.exp10(x)
         dst[0] = result
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    example_kernel[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    example_kernel[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

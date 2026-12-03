@@ -15,7 +15,7 @@ $$
 ## 函数原型
 
 ```python
-simt.scalbln(lhs, rhs) -> float32
+simt.scalbln(lhs: ScalarValue | int | float, rhs: int | ScalarValue) -> float32
 ```
 
 ## 参数说明
@@ -23,7 +23,7 @@ simt.scalbln(lhs, rhs) -> float32
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | lhs | 输入 | float32被缩放值。 |
-| rhs | 输入 | 二进制指数，`int64` 标量。 |
+| rhs | 输入 | 二进制指数，`int64`标量。 |
 
 ## 返回值说明
 
@@ -40,22 +40,18 @@ simt.scalbln(lhs, rhs) -> float32
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor, orders: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.scalbln(src[0], orders[0])
+@cbd.kernel
+def compute(src, dst, orders):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.scalbln(src[0], orders[0])
 
 
-@host
-def run(src: Tensor, dst: Tensor, orders: Tensor):
-    compute[dim3(1), dim3(1)](src, dst, orders)
+@cbd.host
+def run(src, dst, orders):
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst, orders)
 
 
 def main():

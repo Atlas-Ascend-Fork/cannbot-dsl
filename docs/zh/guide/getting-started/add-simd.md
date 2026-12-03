@@ -27,15 +27,15 @@ $$
 
 1. **设备端核函数**
 
-   - 核函数定义：通过[@kernel](../../api/language/kernel.md)声明设备上执行的核函数。
-   - 缓冲区分配：使用[Buffer](../../api/data-structures/storage/buffer/overview.md)在UB（Unified Buffer，统一缓冲区）中为两个输入和一个输出分别分配缓冲区，使用[make_layout](../../api/data-structures/tensor/make_layout.md)指定形状。
-   - 数据搬入：使用[mem_copy](../../api/data-movement/mem-copy.md)将输入数据从GM（Global Memory，全局内存）搬入UB。
-   - 数据计算：在`vf(mode="simd")`区域中，使用[update_mask](../../api/compute/vector/reg_mask/update-mask.md)设置参与计算的元素，通过[vload](../../api/compute/vector/load/vload.md)读取数据、[vadd](../../api/compute/vector/reg_arith/vadd.md)逐元素相加、[vstore](../../api/compute/vector/store/vstore.md)将结果写回UB。
-   - 数据搬出：使用[mem_copy](../../api/data-movement/mem-copy.md)将相加结果从UB写回GM中的输出Tensor。
+   - 核函数定义：通过[@kernel](../../api/utils/decorators/kernel.md)声明设备上执行的核函数。
+   - 缓冲区分配：使用[Buffer](../../api/simd/data-structures/tensor-types/buffer/Buffer.md)在UB（Unified Buffer，统一缓冲区）中为两个输入和一个输出分别分配缓冲区，使用[make_layout](../../api/simd/data-structures/tensor-types/tensor/make_layout.md)指定形状。
+   - 数据搬入：使用[mem_copy](../../api/simd/data-movement/basic/mem-copy.md)将输入数据从GM（Global Memory，全局内存）搬入UB。
+   - 数据计算：在`vf(mode="simd")`区域中，使用[update_mask](../../api/simd/compute/vector/mask/update-mask.md)设置参与计算的元素，通过[vload](../../api/simd/compute/vector/load/vload.md)读取数据、[vadd](../../api/simd/compute/vector/arithmetic/vadd.md)逐元素相加、[vstore](../../api/simd/compute/vector/store/vstore.md)将结果写回UB。
+   - 数据搬出：使用[mem_copy](../../api/simd/data-movement/basic/mem-copy.md)将相加结果从UB写回GM中的输出Tensor。
 
 2. **Host侧调用**
 
-   通过[@host](../../api/language/host.md)声明启动入口，使用`_reg_add_kernel[1](src0, src1, dst)`启动一个逻辑Block，并传入两个输入和一个输出。[方括号中的`1`](../../api/language/launch.md)表示启动的Block数量。
+   通过[@host](../../api/utils/decorators/host.md)声明启动入口，使用`_reg_add_kernel[1](src0, src1, dst)`启动一个逻辑Block，并传入两个输入和一个输出。[方括号中的`1`](../../api/simd/execution/launch.md)表示启动的Block数量。
 
 3. **结果验证**
 

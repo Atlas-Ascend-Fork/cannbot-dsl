@@ -15,7 +15,7 @@ $$
 ## 函数原型
 
 ```python
-simt.sincospi(x) -> tuple[float32, float32]
+simt.sincospi(x: ScalarValue | int | float) -> tuple[float32, float32]
 ```
 
 ## 参数说明
@@ -44,24 +44,20 @@ simt.sincospi(x) -> tuple[float32, float32]
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        a, b = simt.sincospi(src[0])
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        a, b = cbd.simt.sincospi(src[0])
         dst[0] = a
         dst[1] = b
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    compute[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

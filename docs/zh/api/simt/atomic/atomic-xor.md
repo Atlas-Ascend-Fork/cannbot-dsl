@@ -12,12 +12,12 @@
 
 ```python
 simt.atomic_xor(
-    ptr,
+    ptr: Pointer,
     value: ScalarValue | int,
 ) -> ScalarValue
 ```
 
-`ScalarValue`表示[标量值](../../data-structures/data-types.md#标量值)，即单个数值。支持的数据类型及匹配要求见参数说明。
+`ScalarValue`表示单个数值。支持的数据类型及匹配要求见参数说明。
 
 ## 参数说明
 
@@ -50,22 +50,18 @@ Unified Buffer或Global Memory上的初始数据。
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def demo(dst: Tensor, old: Tensor):
-    with vf(mode='simt'):
-        old[0] = simt.atomic_xor(dst.ptr(0), 3)
+@cbd.kernel
+def demo(dst, old):
+    with cbd.vf(mode='simt'):
+        old[0] = cbd.simt.atomic_xor(dst.ptr(0), 3)
 
 
-@host
+@cbd.host
 def run(dst, old):
-    demo[dim3(1), dim3(1)](dst, old)
+    demo[cbd.dim3(1), cbd.dim3(1)](dst, old)
 
 
 def main():

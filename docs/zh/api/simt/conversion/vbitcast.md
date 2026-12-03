@@ -11,7 +11,7 @@
 ## 函数原型
 
 ```python
-simt.vbitcast(value, *, dtype) -> 短向量
+simt.vbitcast(value: ShortVector, *, dtype: DType) -> ShortVector
 ```
 
 ## 参数说明
@@ -38,25 +38,21 @@ simt.vbitcast(value, *, dtype) -> 短向量
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def demo(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        x = simt.make_short_vector(src[0], src[1])
-        bits = simt.vbitcast(x, dtype=dtypes.int32x2)
+@cbd.kernel
+def demo(src, dst):
+    with cbd.vf(mode='simt'):
+        x = cbd.simt.make_short_vector(src[0], src[1])
+        bits = cbd.simt.vbitcast(x, dtype=cbd.dtypes.int32x2)
         dst[0] = bits.x
         dst[1] = bits.y
 
 
-@host
+@cbd.host
 def run(src, dst):
-    demo[dim3(1), dim3(1)](src, dst)
+    demo[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

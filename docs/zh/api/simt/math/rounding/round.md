@@ -8,23 +8,29 @@
 
 对x舍入到最近整数，恰好处于中点时向远离零的方向取整。取整后仍返回浮点值，不执行整数类型转换。
 
+对有限输入，取整结果满足：
+
+$$
+r=\operatorname{sgn}(x)\lfloor |x|+1/2\rfloor
+$$
+
 ## 函数原型
 
 ```python
-simt.round(x) -> float16 | bfloat16 | float32
+simt.round(x: ScalarValue | int | float) -> float16 | bfloat16 | float32
 ```
 
 ## 参数说明
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| x | 输入 | 待舍入的 `float16`、`bfloat16` 或 `float32` 标量。 |
+| x | 输入 | 待舍入的`float16`、`bfloat16`或`float32`标量。 |
 
 ## 返回值说明
 
 返回计算结果，数据类型与输入相同。
 
-下表适用于 `float32`，以及非饱和模式下的低精度输入。
+下表适用于`float32`，以及非饱和模式下的低精度输入。
 
 | 输入或结果情况 | 返回值 |
 | --- | --- |
@@ -32,7 +38,7 @@ simt.round(x) -> float16 | bfloat16 | float32
 | `±inf` | 保留原值 |
 | 取整结果为零 | `+0` |
 
-对于 `float16` 和 `bfloat16`，饱和模式下应返回 `NaN` 的结果变为 `0`，应返回无穷值的结果变为同符号的该类型最大有限值。
+对于`float16`和`bfloat16`，饱和模式下应返回`NaN`的结果变为`0`，应返回无穷值的结果变为同符号的该类型最大有限值。
 
 ## 约束说明
 
@@ -45,27 +51,23 @@ simt.round(x) -> float16 | bfloat16 | float32
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.round(src[0])
-        dst[1] = simt.round(src[1])
-        dst[2] = simt.round(src[2])
-        dst[3] = simt.round(src[3])
-        dst[4] = simt.round(src[4])
-        dst[5] = simt.round(src[5])
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.round(src[0])
+        dst[1] = cbd.simt.round(src[1])
+        dst[2] = cbd.simt.round(src[2])
+        dst[3] = cbd.simt.round(src[3])
+        dst[4] = cbd.simt.round(src[4])
+        dst[5] = cbd.simt.round(src[5])
 
 
-@host
+@cbd.host
 def run(src, dst):
-    compute[dim3(1), dim3(1)](src, dst)
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

@@ -5,7 +5,7 @@
 
 ## 功能说明
 
-`compile_aicpu_kernel`将`@aicpu_kernel`声明的函数编译为可在NPU上执行的AI CPU 算子，并返回可用于启动该算子的对象。
+`compile_aicpu_kernel`将`@aicpu_kernel`声明的函数编译为可在NPU上执行的AI CPU算子，并返回可用于启动该算子的对象。
 
 ## 函数原型
 
@@ -13,10 +13,11 @@
 compile_aicpu_kernel(
     kernel: Kernel,
     *,
-    workdir: str | None = None,
-    launch_mode: str,
+    workdir: str | PathLike[str] | None = None,
+    launch_mode: str = "interface",
     npu_arch: str = "dav-3510",
     enable_host_lib_build: bool = False,
+    keep_sources: bool | None = None,
 ) -> CompiledAicpuKernel
 ```
 
@@ -27,19 +28,20 @@ compile_aicpu_kernel(
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `kernel` | 输入 | `@aicpu_kernel`返回的函数句柄。 |
-| `workdir` | 输入 | 可选，保存编译结果的目录。默认值为 `None`。省略或传入 `None` 时，框架会创建临时目录。指定目录不存在时会自动创建，调用方需要具有写权限。 |
-| `launch_mode` | 输入 | 参数传递方式。必填，无默认值。常规使用传入`"interface"`，启动时按参数类字段名称传入参数。`"legacy"`为保留模式，启动时通过`param_addr`传入已打包参数结构的设备地址。 |
+| `workdir` | 输入 | 可选，保存编译结果的目录。默认值为`None`。省略或传入`None`时，框架会创建临时目录。指定目录不存在时会自动创建，调用方需要具有写权限。接受路径字符串或实现`os.PathLike[str]`的对象。 |
+| `launch_mode` | 输入 | 参数传递方式。默认值为`"interface"`。常规使用传入`"interface"`，启动时按参数类字段名称传入参数。`"legacy"`为保留模式，启动时通过`param_addr`传入已打包参数结构的设备地址。 |
 | `npu_arch` | 输入 | 可选，目标NPU架构，默认值为`"dav-3510"`。应与实际运行设备和编译环境匹配。 |
-| `enable_host_lib_build` | 输入 | 可选，是否额外生成用于主机 CPU 验证的动态库。默认值为 `False`，只编译设备库。设为 `True` 时，还会用主机 C++ 编译器生成 `<kernel名>_host.so`，可通过返回对象的 `run_host_lib(...)` 调用该库。 |
+| `enable_host_lib_build` | 输入 | 可选，是否额外生成用于主机CPU验证的动态库。默认值为`False`，只编译设备库。设为`True`时，还会用主机C++ 编译器生成 `<kernel名>_host.so`，可通过返回对象的`run_host_lib(...)` 调用该库。 |
+| `keep_sources` | 输入 | 可选。默认值为`None`，保留生成的源文件。设为`False`时，编译完成后删除生成的源文件。 |
 
 ## 返回值说明
 
-返回已编译的AI CPU 算子对象，可传入stream和参数调用[launch](../runtime/launch.md)启动。
+返回已编译的AI CPU算子对象，可传入stream和参数调用[launch](../launch.md)启动。
 
 ## 约束说明
 
-编译前需安装对应版本的 CANN Toolkit，并加载该安装目录的 `set_env.sh`。
-`ASCEND_HOME_PATH` 必须指向该 CANN 安装目录，`compile_aicpu_kernel()` 通过它查找 Bisheng 和 AI CPU 交叉编译工具链。
+编译前需安装对应版本的CANN Toolkit，并加载该安装目录的`set_env.sh`。
+`ASCEND_HOME_PATH`必须指向该CANN安装目录，`compile_aicpu_kernel()` 通过它查找Bisheng和AI CPU交叉编译工具链。
 
 ## 调用示例
 
@@ -49,19 +51,20 @@ compile_aicpu_kernel(
 import tempfile
 
 import torch
-import torch_npu  # noqa: F401
+import torch_npu
 
-from cannbotdsl.aicpu import aicpu_kernel, current_raw_stream, gm_in, gm_out, I64
+import cannbotdsl as cbd
+import cannbotdsl.aicpu
 from cannbotdsl.aicpu.toolchain import compile_aicpu_kernel
 
 
 class CopyArgs:
-    source: gm_in(I64)
-    output: gm_out(I64)
-    count: I64
+    source: cbd.aicpu.gm_in(cbd.aicpu.I64)
+    output: cbd.aicpu.gm_out(cbd.aicpu.I64)
+    count: cbd.aicpu.I64
 
 
-@aicpu_kernel
+@cbd.aicpu.aicpu_kernel
 def copy_values(args: CopyArgs):
     for i in range(args.count):
         args.output[i] = args.source[i]
@@ -80,7 +83,7 @@ def main():
             launch_mode="interface",
         )
         compiled.launch(
-            current_raw_stream(0),
+            cbd.aicpu.current_raw_stream(0),
             source=source.data_ptr(),
             output=output.data_ptr(),
             count=source.numel(),

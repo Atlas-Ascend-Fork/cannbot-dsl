@@ -6,12 +6,18 @@
 
 ## 功能说明
 
-对双分量短向量x、y的对应分量判断`x[i] >= y[i]`。
+对双分量短向量x、y的对应分量判断$x_i\ge y_i$。
+
+对有序输入，比较结果满足：
+
+$$
+p_i=(x_i \ge y_i),\qquad i\in\{0,1\},\qquad r_i=\mathbf{1}_{p_i}
+$$
 
 ## 函数原型
 
 ```python
-simt.vge(x, y) -> dtypes.float16x2 | dtypes.bfloat16x2
+simt.vge(x: ShortVector, y: ShortVector) -> dtypes.float16x2 | dtypes.bfloat16x2
 ```
 
 ## 参数说明
@@ -40,31 +46,27 @@ simt.vge(x, y) -> dtypes.float16x2 | dtypes.bfloat16x2
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        x0 = simt.make_short_vector(src[0], src[1])
-        y0 = simt.make_short_vector(src[2], src[3])
-        z0 = simt.vge(x0, y0)
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        x0 = cbd.simt.make_short_vector(src[0], src[1])
+        y0 = cbd.simt.make_short_vector(src[2], src[3])
+        z0 = cbd.simt.vge(x0, y0)
         dst[0] = z0.x
         dst[1] = z0.y
-        x1 = simt.make_short_vector(src[4], src[5])
-        y1 = simt.make_short_vector(src[6], src[7])
-        z1 = simt.vge(x1, y1)
+        x1 = cbd.simt.make_short_vector(src[4], src[5])
+        y1 = cbd.simt.make_short_vector(src[6], src[7])
+        z1 = cbd.simt.vge(x1, y1)
         dst[2] = z1.x
         dst[3] = z1.y
 
 
-@host
+@cbd.host
 def run(src, dst):
-    compute[dim3(1), dim3(1)](src, dst)
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 def main():
     src = torch.tensor([1, 3, 1, 2, 3, 1, 2, 1], dtype=torch.float16, device='npu')
     dst = torch.empty((4,), dtype=torch.float16, device='npu')

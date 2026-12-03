@@ -33,22 +33,19 @@ simt.lane_idx() -> int32
 ```python
 import torch
 import torch_npu
-from cannbotdsl import dim3, host, simt
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(dst: Tensor):
-    with vf(mode='simt'):
-        i = simt.thread_idx()[0]
-        dst[i] = simt.lane_idx()
+@cbd.kernel
+def example_kernel(dst):
+    with cbd.vf(mode='simt'):
+        i = cbd.simt.thread_idx()[0]
+        dst[i] = cbd.simt.lane_idx()
 
 
-@host
+@cbd.host
 def run(dst):
-    example_kernel[dim3(1), dim3(64)](dst)
+    example_kernel[cbd.dim3(1), cbd.dim3(64)](dst)
 
 
 def main():

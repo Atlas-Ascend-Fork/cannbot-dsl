@@ -19,7 +19,7 @@ aiv_index = cbd.get_block_idx() * cbd.get_subblock_dim() + cbd.get_subblock_id()
 
 在1∶2配置下，Block 1的两个Vector核分别取得编号2和3。它们可以据此分别处理同一矩阵块的上半部分和下半部分。
 
-纯Cube核函数和纯Vector核函数分别使用各自的计算核；混合核的资源比例及启动配置见[Kernel启动配置](../../../api/language/launch.md)。
+纯Cube核函数和纯Vector核函数分别使用各自的计算核；混合核的资源比例及启动配置见[Kernel启动配置](../../../api/simd/execution/launch.md)。
 
 ## 在计算阶段之间传递数据
 
@@ -41,7 +41,7 @@ Cube 将矩阵计算结果写入 L0C。使用 UnitFlag 时，Fixpipe 可以在 C
 
 RingBuffer保存连续处理的数据块，计算阶段使用`next_write()`与`next_read()`取得本次读写的Tensor。声明的形状、数据类型与物理布局需满足前后阶段的访问要求。
 
-Tensor的分区由[partition](../../../api/data-structures/tensor/partition.md)描述，实际数据搬运由[mem_copy](../../../api/data-movement/mem-copy.md)完成。Cube生成矩阵结果后，Vector可以取得自己负责的区域，继续进行矢量计算。
+Tensor的分区由[partition](../../../api/simd/data-structures/tensor-types/tensor/partition.md)描述，实际数据搬运由[mem_copy](../../../api/simd/data-movement/basic/mem-copy.md)完成。Cube生成矩阵结果后，Vector可以取得自己负责的区域，继续进行矢量计算。
 
 程序通过Tensor表达实际读写，框架据此处理支持的缓冲区依赖，详见[缓冲区自动同步](./memory-model.md)。
 

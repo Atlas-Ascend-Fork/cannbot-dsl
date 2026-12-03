@@ -82,7 +82,7 @@ program = cbd.compile(op.__call__, spec, spec)
 program(x, out)
 ```
 
-这里的[get_platform_info](../../../api/compilation/host/platform/get-platform-info.md)按输入 `x` 所在设备的当前执行流查询可用核数。相同输入规格和Tiling配置下，可以保留`program`，用于后续调用。
+这里的[get_platform_info](../../../api/utils/platform/get-platform-info.md)按输入 `x` 所在设备的当前执行流查询可用核数。相同输入规格和Tiling配置下，可以保留`program`，用于后续调用。
 
 本例按输入形状编译。需要让同一份程序处理不同长度的输入时，可使用[参数规格与形状](../compilation/jit-arguments.md)声明动态维度。
 

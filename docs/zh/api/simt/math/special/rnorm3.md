@@ -15,7 +15,7 @@ $$
 ## 函数原型
 
 ```python
-simt.rnorm3(a, b, c) -> float32
+simt.rnorm3(a: ScalarValue | int | float, b: ScalarValue | int | float, c: ScalarValue | int | float) -> float32
 ```
 
 ## 参数说明
@@ -47,22 +47,18 @@ simt.rnorm3(a, b, c) -> float32
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.rnorm3(src[0], src[1], src[2])
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.rnorm3(src[0], src[1], src[2])
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    compute[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

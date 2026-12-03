@@ -12,9 +12,9 @@
 
 ### 通知与等待
 
-公开的核间通知、等待和全局同步接口见[核间同步](../../../api/execution/synchronization/resource-management/index.md)。通知与等待的对象、编号、参与核及调用次序应符合对应API要求。不能让部分参与核因分支或提前结束而跳过必要操作。
+公开的核间通知、等待和全局同步接口见[核间同步](../../../api/simd/execution/synchronization/resource-management/index.md)。通知与等待的对象、编号、参与核及调用次序应符合对应API要求。不能让部分参与核因分支或提前结束而跳过必要操作。
 
-以多个AIC分别向GM工作空间写入部分结果为例。如果每个AIC随后都要读取全部结果，需要让所有参与的AIC完成写入后再进入读取阶段。[cube_sync_block_arrive](../../../api/execution/synchronization/resource-management/cube-sync-block-arrive.md)和[cube_sync_block_wait](../../../api/execution/synchronization/resource-management/cube-sync-block-wait.md)的`mode=0`用于这一组间同步，参与核须满足同时驻留要求。默认的`mode=2`用于同一组内的AIC与AIV。配对操作应使用相同的模式和`flag_id`，标记编号取0至15。
+以多个AIC分别向GM工作空间写入部分结果为例。如果每个AIC随后都要读取全部结果，需要让所有参与的AIC完成写入后再进入读取阶段。[cube_sync_block_arrive](../../../api/simd/execution/synchronization/cube-sync-block-arrive.md)和[cube_sync_block_wait](../../../api/simd/execution/synchronization/cube-sync-block-wait.md)的`mode=0`用于这一组间同步，参与核须满足同时驻留要求。默认的`mode=2`用于同一组内的AIC与AIV。配对操作应使用相同的模式和`flag_id`，标记编号取0至15。
 
 如果部分结果通过标量指令写入缓存，还需按数据访问路径处理缓存写回与失效，见下文“标量GM访问与缓存控制”。
 
@@ -40,7 +40,7 @@ Stream-K使用前一种方式保留FP32部分和，再执行归约。原子操�
 
 `*_sync_block_arrive`与`*_sync_block_wait`默认使用模式2；需要同类核之间的全体同步时，显式指定`mode=0`。通知与等待使用相同模式和标记编号，`flag_id`范围为0至15。
 
-`global_sync_all()`默认使用标记0、1、2。与其他显式同步同时使用时，应避免执行期间的标记冲突。模式的含义与参与核要求见[系统同步能力概述](../../../api/execution/synchronization/resource-management/system-sync-overview.md)。
+`global_sync_all()`默认使用标记0、1、2。与其他显式同步同时使用时，应避免执行期间的标记冲突。模式的含义与参与核要求见[系统同步能力概述](../../../api/simd/execution/synchronization/system-sync-overview.md)。
 
 > [!CAUTION]注意
 > **`sync_intra` 的计数器有上限**
@@ -53,13 +53,13 @@ Stream-K使用前一种方式保留FP32部分和，再执行归约。原子操�
 
 ## 按轮次复用共享缓冲区
 
-当一组核反复写入中间结果、另一组核逐轮读取时，可以使用 [GroupSync](../../../api/execution/synchronization/resource-management/group-sync.md) 协调缓冲区的复用。初始化时在GM中为同步状态准备已清零的工作区，并指定每轮的生产者和消费者贡献次数。
+当一组核反复写入中间结果、另一组核逐轮读取时，可以使用 [GroupSync](../../../api/simd/execution/synchronization/group-sync.md) 协调缓冲区的复用。初始化时在GM中为同步状态准备已清零的工作区，并指定每轮的生产者和消费者贡献次数。
 
 例如，生产者先用 `acquire` 取得本轮可写的位置，写完本块数据后用 `commit` 提交。消费者通过 `wait` 等到本轮数据就绪，读完后调用 `release`。只有相应消费者都完成了这一轮，生产者才能安全地复用同一位置。同步工作区记录轮次和状态，算子的中间结果存放在双方约定的数据缓冲区。
 
 ## 通过SSBUF传递标量
 
-在混合核中，同一组内的AIC和AIV可以通过[SSBUF](../../../api/data-structures/tensor/properties/memloc.md)交接少量标量。例如，AIV计算出有效元素数并写入共享位置，AIC读取该位置后据此安排后续计算。读写语句应明确在哪一侧执行。若组内有两个AIV且仅需一个写入者，还要按子核编号指定写入的AIV。完整数据块的交接见[Cube与Vector混合计算](../model/cube-and-mix.md)。
+在混合核中，同一组内的AIC和AIV可以通过[SSBUF](../../../api/simd/data-structures/tensor-types/tensor/overview.md#存储位置)交接少量标量。例如，AIV计算出有效元素数并写入共享位置，AIC读取该位置后据此安排后续计算。读写语句应明确在哪一侧执行。若组内有两个AIV且仅需一个写入者，还要按子核编号指定写入的AIV。完整数据块的交接见[Cube与Vector混合计算](../model/cube-and-mix.md)。
 
 ## 标量GM访问与缓存控制
 
@@ -67,12 +67,12 @@ Scalar对GM的读写可能经过本核数据缓存。多个核共享数据时，
 
 | 接口 | 作用 |
 | --- | --- |
-| [dcci_single](../../../api/execution/synchronization/cache/dcci-single.md) | 维护指定GM地址所在的缓存行 |
-| [dcci_entire_out](../../../api/execution/synchronization/cache/dcci-entire-out.md) | 按接口规定写回并失效本核相关缓存内容 |
-| [dcci_entire_atomic](../../../api/execution/synchronization/cache/dcci-entire-atomic.md) | 维护标量原子访问涉及的缓存内容 |
-| [dci](../../../api/execution/synchronization/cache/dci.md) | 使本核数据缓存失效 |
+| [dcci_single](../../../api/simd/execution/cache/dcci-single.md) | 维护指定GM地址所在的缓存行 |
+| [dcci_entire_out](../../../api/simd/execution/cache/dcci-entire-out.md) | 按接口规定写回并失效本核相关缓存内容 |
+| [dcci_entire_atomic](../../../api/simd/execution/cache/dcci-entire-atomic.md) | 维护标量原子访问涉及的缓存内容 |
+| [dci](../../../api/simd/execution/cache/dci.md) | 使本核数据缓存失效 |
 
-缓存接口的写回、失效及数据丢弃行为不同，必须根据API要求选择，不能互相替代。DMA搬运和标量访问的数据路径也不同，详见[缓存控制概述](../../../api/execution/synchronization/cache/overview.md)。
+缓存接口的写回、失效及数据丢弃行为不同，必须根据API要求选择，不能互相替代。DMA搬运和标量访问的数据路径也不同，详见[缓存控制概述](../../../api/simd/execution/cache/overview.md)。
 
 ### 选择缓存维护或直读直写
 
@@ -82,8 +82,8 @@ Scalar对GM的读写可能经过本核数据缓存。多个核共享数据时，
 
 | 方式 | 接口 | 适用 |
 | --- | --- | --- |
-| 按需清理 / 失效Cache行 | [`dcci_single`](../../../api/execution/synchronization/cache/dcci-single.md)、[`dcci_entire_out`](../../../api/execution/synchronization/cache/dcci-entire-out.md)、[`dcci_entire_atomic`](../../../api/execution/synchronization/cache/dcci-entire-atomic.md)、[`dci`](../../../api/execution/synchronization/cache/dci.md) | 地址可控、需要保留Cache收益 |
-| 绕过DCache直读直写 | [`load_bypass`](../../../api/compute/scalar/scalar_load/load-bypass.md)、[`vec_store_bypass`](../../../api/compute/scalar/scalar_store/vec-store-bypass.md)、[`cube_store_bypass`](../../../api/compute/scalar/scalar_store/cube-store-bypass.md) | 多核操作的GM地址无法对齐到Cache Line |
+| 按需清理 / 失效Cache行 | [`dcci_single`](../../../api/simd/execution/cache/dcci-single.md)、[`dcci_entire_out`](../../../api/simd/execution/cache/dcci-entire-out.md)、[`dcci_entire_atomic`](../../../api/simd/execution/cache/dcci-entire-atomic.md)、[`dci`](../../../api/simd/execution/cache/dci.md) | 地址可控、需要保留Cache收益 |
+| 绕过DCache直读直写 | [`load_bypass`](../../../api/simd/compute/scalar/load-bypass.md)、[`vec_store_bypass`](../../../api/simd/compute/scalar/vec-store-bypass.md)、[`cube_store_bypass`](../../../api/simd/compute/scalar/cube-store-bypass.md) | 多核操作的GM地址无法对齐到Cache Line |
 
 > [!CAUTION]共享缓存行的写入
 > 多个核经DCache写入同一缓存行的不同部分时，整行回写会互相覆盖。应避免这种写入划分，或按接口要求使用绕过DCache的写入方式。缓存维护不能代替核间完成同步。
@@ -94,4 +94,4 @@ Scalar对GM的读写可能经过本核数据缓存。多个核共享数据时，
 2. 核对参与通知和等待的核，确保每条执行路径都完成所需的同步。
 3. 通过 Scalar 读写共享 GM 时，检查写回与失效的范围，确保读取方能取得最新值。
 
-核内两条流水访问同一地址时，见[流水事件的通知与等待](./onchip-memory.md#流水事件的通知与等待)。同一 VF 内访问重叠的 UB 地址时，按访存顺序使用 [vmem_bar](../../../api/compute/vector/reg_sync/vmem-bar.md)。Host 提交多个设备任务时，见[执行流与结果读取](../compilation/torch-interop.md#执行流与结果读取)。
+核内两条流水访问同一地址时，见[流水事件的通知与等待](./onchip-memory.md#流水事件的通知与等待)。同一 VF 内访问重叠的 UB 地址时，按访存顺序使用 [vmem_bar](../../../api/simd/compute/vector/synchronization/vmem-bar.md)。Host 提交多个设备任务时，见[执行流与结果读取](../compilation/torch-interop.md#执行流与结果读取)。

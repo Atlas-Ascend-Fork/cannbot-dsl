@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1035" height="1040" viewBox="0 0 1035 1040" role="img" aria-labelledby="title" content="&lt;mxfile host=&quot;app.diagrams.net&quot; compressed=&quot;true&quot;&gt;&lt;diagram id=&quot;nz2nd_l0c2ub_dual_dst.svg&quot; name=&quot;L0C→UB NZ→ND 双目标搬运&quot;&gt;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&lt;/diagram&gt;&lt;/mxfile&gt;">
+<title id="title">L0C→UB NZ→ND 双目标搬运</title>
+<defs><marker id="arr" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L7 3L0 6Z" fill="#526a80"/></marker></defs>
+<g font-family="HarmonyOS Sans, Microsoft YaHei, sans-serif">
+<rect x="0" y="0" width="1035" height="1040" fill="#fff" stroke="none" stroke-width="1"/>
+<rect x="14" y="96" width="376" height="395" fill="#fff" stroke="#526a80" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="33" y="120" font-size="17" dominant-baseline="middle" text-anchor="start" fill="#243548">SRC</text>
+<text x="81" y="142" font-size="13" dominant-baseline="middle" text-anchor="start" fill="#243548">src</text>
+<line x1="112" y1="146" x2="112" y2="156" stroke="#526a80" stroke-width="1"/>
+<line x1="218" y1="146" x2="218" y2="156" stroke="#526a80" stroke-width="1"/>
+<line x1="112" y1="151" x2="218" y2="151" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="165" y="142" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">n_size = 32</text>
+<line x1="60" y1="163" x2="70" y2="163" stroke="#526a80" stroke-width="1"/>
+<line x1="60" y1="379" x2="70" y2="379" stroke="#526a80" stroke-width="1"/>
+<line x1="65" y1="163" x2="65" y2="379" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="56" y="271" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-90 56 271)">src_stride = 64</text>
+<line x1="83" y1="163" x2="93" y2="163" stroke="#526a80" stroke-width="1"/>
+<line x1="83" y1="325" x2="93" y2="325" stroke="#526a80" stroke-width="1"/>
+<line x1="88" y1="163" x2="88" y2="325" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="79" y="244" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-90 79 244)">m_size = 48</text>
+<line x1="112" y1="393" x2="112" y2="403" stroke="#526a80" stroke-width="1"/>
+<line x1="271" y1="393" x2="271" y2="403" stroke="#526a80" stroke-width="1"/>
+<line x1="112" y1="398" x2="271" y2="398" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="191.5" y="389" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">src_nd_stride = 240</text>
+<rect x="218" y="163" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<rect x="218" y="217" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<rect x="218" y="271" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<rect x="218" y="325" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<rect x="112" y="163" width="53" height="54" fill="#fff1cc" stroke="#526a80" stroke-width="1"/>
+<text x="138.5" y="175" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<rect x="112" y="217" width="53" height="54" fill="#fff1cc" stroke="#526a80" stroke-width="1"/>
+<text x="138.5" y="229" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<rect x="112" y="271" width="53" height="54" fill="#ece6f4" stroke="#526a80" stroke-width="1"/>
+<text x="138.5" y="283" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<rect x="112" y="325" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<text x="138.5" y="337" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<rect x="165" y="163" width="53" height="54" fill="#f9d574" stroke="#526a80" stroke-width="1"/>
+<text x="191.5" y="175" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<rect x="165" y="217" width="53" height="54" fill="#f9d574" stroke="#526a80" stroke-width="1"/>
+<text x="191.5" y="229" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<rect x="165" y="271" width="53" height="54" fill="#cabeD8" stroke="#526a80" stroke-width="1"/>
+<text x="191.5" y="283" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<rect x="165" y="325" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<text x="191.5" y="337" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<line x1="120" y1="186" x2="154" y2="186" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="154" y1="186" x2="120" y2="367" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="120" y1="367" x2="154" y2="367" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="173" y1="186" x2="207" y2="186" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="207" y1="186" x2="173" y2="367" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="173" y1="367" x2="207" y2="367" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<rect x="271" y="163" width="53" height="54" fill="#f0dbd7" stroke="#526a80" stroke-width="1"/>
+<rect x="271" y="217" width="53" height="54" fill="#f0dbd7" stroke="#526a80" stroke-width="1"/>
+<rect x="271" y="271" width="53" height="54" fill="#e8f0dc" stroke="#526a80" stroke-width="1"/>
+<rect x="271" y="325" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<rect x="324" y="163" width="53" height="54" fill="#d69690" stroke="#526a80" stroke-width="1"/>
+<rect x="324" y="217" width="53" height="54" fill="#d69690" stroke="#526a80" stroke-width="1"/>
+<rect x="324" y="271" width="53" height="54" fill="#bdd49c" stroke="#526a80" stroke-width="1"/>
+<rect x="324" y="325" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<rect x="430" y="16" width="587" height="498" fill="#fff" stroke="#526a80" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="453" y="40" font-size="17" dominant-baseline="middle" text-anchor="start" fill="#243548">DUAL DST</text>
+<text x="453" y="63" font-size="16" dominant-baseline="middle" text-anchor="start" fill="#243548">split N:</text>
+<line x1="472" y1="111" x2="482" y2="111" stroke="#526a80" stroke-width="1"/>
+<line x1="472" y1="282" x2="482" y2="282" stroke="#526a80" stroke-width="1"/>
+<line x1="477" y1="111" x2="477" y2="282" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="468" y="196.5" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-90 468 196.5)">dst_nd_stride = 64×dst_stride</text>
+<line x1="746" y1="111" x2="756" y2="111" stroke="#526a80" stroke-width="1"/>
+<line x1="746" y1="238" x2="756" y2="238" stroke="#526a80" stroke-width="1"/>
+<line x1="751" y1="111" x2="751" y2="238" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="742" y="174.5" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-90 742 174.5)">m_size = 48</text>
+<rect x="515" y="111" width="200" height="347" fill="none" stroke="#526a80" stroke-width="1"/>
+<line x1="515" y1="93" x2="515" y2="103" stroke="#526a80" stroke-width="1"/>
+<line x1="569" y1="93" x2="569" y2="103" stroke="#526a80" stroke-width="1"/>
+<line x1="515" y1="98" x2="569" y2="98" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="542" y="89" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">n_size = 16</text>
+<rect x="515" y="111" width="54" height="64" fill="#fff1cc" stroke="#526a80" stroke-width="1"/>
+<rect x="515" y="175" width="54" height="63" fill="#ece6f4" stroke="#526a80" stroke-width="1"/>
+<line x1="515" y1="154" x2="569" y2="154" stroke="#526a80" stroke-width="1"/>
+<rect x="515" y="282" width="54" height="64" fill="#f0dbd7" stroke="#526a80" stroke-width="1"/>
+<rect x="515" y="346" width="54" height="63" fill="#e8f0dc" stroke="#526a80" stroke-width="1"/>
+<line x1="515" y1="325" x2="569" y2="325" stroke="#526a80" stroke-width="1"/>
+<line x1="525" y1="130" x2="694" y2="130" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="694" y1="130" x2="525" y2="447" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="525" y1="447" x2="694" y2="447" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="515" y1="467" x2="515" y2="477" stroke="#526a80" stroke-width="1"/>
+<line x1="715" y1="467" x2="715" y2="477" stroke="#526a80" stroke-width="1"/>
+<line x1="515" y1="472" x2="715" y2="472" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="615" y="463" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">dst_stride = 64</text>
+<text x="615" y="495" font-size="18" dominant-baseline="middle" text-anchor="middle" fill="#243548">UB0</text>
+<rect x="782" y="111" width="200" height="347" fill="none" stroke="#526a80" stroke-width="1"/>
+<line x1="782" y1="93" x2="782" y2="103" stroke="#526a80" stroke-width="1"/>
+<line x1="836" y1="93" x2="836" y2="103" stroke="#526a80" stroke-width="1"/>
+<line x1="782" y1="98" x2="836" y2="98" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="809" y="89" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">n_size = 16</text>
+<rect x="782" y="111" width="54" height="64" fill="#f9d574" stroke="#526a80" stroke-width="1"/>
+<rect x="782" y="175" width="54" height="63" fill="#cabeD8" stroke="#526a80" stroke-width="1"/>
+<line x1="782" y1="154" x2="836" y2="154" stroke="#526a80" stroke-width="1"/>
+<rect x="782" y="282" width="54" height="64" fill="#d69690" stroke="#526a80" stroke-width="1"/>
+<rect x="782" y="346" width="54" height="63" fill="#bdd49c" stroke="#526a80" stroke-width="1"/>
+<line x1="782" y1="325" x2="836" y2="325" stroke="#526a80" stroke-width="1"/>
+<text x="882" y="495" font-size="18" dominant-baseline="middle" text-anchor="middle" fill="#243548">UB1</text>
+<rect x="14" y="612" width="376" height="395" fill="#fff" stroke="#526a80" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="33" y="636" font-size="17" dominant-baseline="middle" text-anchor="start" fill="#243548">SRC</text>
+<text x="81" y="658" font-size="13" dominant-baseline="middle" text-anchor="start" fill="#243548">src</text>
+<line x1="112" y1="662" x2="112" y2="672" stroke="#526a80" stroke-width="1"/>
+<line x1="218" y1="662" x2="218" y2="672" stroke="#526a80" stroke-width="1"/>
+<line x1="112" y1="667" x2="218" y2="667" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="165" y="658" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">n_size = 32</text>
+<line x1="60" y1="679" x2="70" y2="679" stroke="#526a80" stroke-width="1"/>
+<line x1="60" y1="895" x2="70" y2="895" stroke="#526a80" stroke-width="1"/>
+<line x1="65" y1="679" x2="65" y2="895" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="56" y="787" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-90 56 787)">src_stride = 64</text>
+<line x1="83" y1="679" x2="93" y2="679" stroke="#526a80" stroke-width="1"/>
+<line x1="83" y1="841" x2="93" y2="841" stroke="#526a80" stroke-width="1"/>
+<line x1="88" y1="679" x2="88" y2="841" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="79" y="760" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-90 79 760)">m_size = 48</text>
+<line x1="112" y1="909" x2="112" y2="919" stroke="#526a80" stroke-width="1"/>
+<line x1="271" y1="909" x2="271" y2="919" stroke="#526a80" stroke-width="1"/>
+<line x1="112" y1="914" x2="271" y2="914" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="191.5" y="905" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">src_nd_stride = 240</text>
+<rect x="218" y="679" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<rect x="218" y="733" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<rect x="218" y="787" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<rect x="218" y="841" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<rect x="112" y="679" width="53" height="54" fill="#fff1cc" stroke="#526a80" stroke-width="1"/>
+<text x="138.5" y="691" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<rect x="112" y="733" width="53" height="54" fill="#fff1cc" stroke="#526a80" stroke-width="1"/>
+<text x="138.5" y="745" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<rect x="112" y="787" width="53" height="54" fill="#ece6f4" stroke="#526a80" stroke-width="1"/>
+<text x="138.5" y="799" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<rect x="112" y="841" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<text x="138.5" y="853" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<rect x="165" y="679" width="53" height="54" fill="#f9d574" stroke="#526a80" stroke-width="1"/>
+<text x="191.5" y="691" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<rect x="165" y="733" width="53" height="54" fill="#f9d574" stroke="#526a80" stroke-width="1"/>
+<text x="191.5" y="745" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<rect x="165" y="787" width="53" height="54" fill="#cabeD8" stroke="#526a80" stroke-width="1"/>
+<text x="191.5" y="799" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<rect x="165" y="841" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<text x="191.5" y="853" font-size="11" dominant-baseline="middle" text-anchor="middle" fill="#243548">16×16</text>
+<line x1="120" y1="702" x2="154" y2="702" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="154" y1="702" x2="120" y2="883" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="120" y1="883" x2="154" y2="883" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="173" y1="702" x2="207" y2="702" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="207" y1="702" x2="173" y2="883" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="173" y1="883" x2="207" y2="883" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<rect x="271" y="679" width="53" height="54" fill="#f0dbd7" stroke="#526a80" stroke-width="1"/>
+<rect x="271" y="733" width="53" height="54" fill="#f0dbd7" stroke="#526a80" stroke-width="1"/>
+<rect x="271" y="787" width="53" height="54" fill="#e8f0dc" stroke="#526a80" stroke-width="1"/>
+<rect x="271" y="841" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<rect x="324" y="679" width="53" height="54" fill="#d69690" stroke="#526a80" stroke-width="1"/>
+<rect x="324" y="733" width="53" height="54" fill="#d69690" stroke="#526a80" stroke-width="1"/>
+<rect x="324" y="787" width="53" height="54" fill="#bdd49c" stroke="#526a80" stroke-width="1"/>
+<rect x="324" y="841" width="53" height="54" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<rect x="430" y="532" width="587" height="498" fill="#fff" stroke="#526a80" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="453" y="556" font-size="17" dominant-baseline="middle" text-anchor="start" fill="#243548">DUAL DST</text>
+<text x="453" y="579" font-size="16" dominant-baseline="middle" text-anchor="start" fill="#243548">split M:</text>
+<line x1="472" y1="627" x2="482" y2="627" stroke="#526a80" stroke-width="1"/>
+<line x1="472" y1="798" x2="482" y2="798" stroke="#526a80" stroke-width="1"/>
+<line x1="477" y1="627" x2="477" y2="798" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="468" y="712.5" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-90 468 712.5)">dst_nd_stride = 64×dst_stride</text>
+<line x1="746" y1="627" x2="756" y2="627" stroke="#526a80" stroke-width="1"/>
+<line x1="746" y1="701" x2="756" y2="701" stroke="#526a80" stroke-width="1"/>
+<line x1="751" y1="627" x2="751" y2="701" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="742" y="664" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-90 742 664)">m_size = 24</text>
+<rect x="515" y="627" width="200" height="347" fill="none" stroke="#526a80" stroke-width="1"/>
+<line x1="515" y1="609" x2="515" y2="619" stroke="#526a80" stroke-width="1"/>
+<line x1="569" y1="609" x2="569" y2="619" stroke="#526a80" stroke-width="1"/>
+<line x1="515" y1="614" x2="569" y2="614" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="542" y="605" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">n_size = 16</text>
+<rect x="515" y="627" width="54" height="74" fill="#fff1cc" stroke="#526a80" stroke-width="1"/>
+<rect x="569" y="627" width="54" height="74" fill="#f9d574" stroke="#526a80" stroke-width="1"/>
+<line x1="515" y1="670" x2="623" y2="670" stroke="#526a80" stroke-width="1"/>
+<rect x="515" y="798" width="54" height="74" fill="#f0dbd7" stroke="#526a80" stroke-width="1"/>
+<rect x="569" y="798" width="54" height="74" fill="#d69690" stroke="#526a80" stroke-width="1"/>
+<line x1="515" y1="841" x2="623" y2="841" stroke="#526a80" stroke-width="1"/>
+<line x1="525" y1="646" x2="694" y2="646" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="694" y1="646" x2="525" y2="963" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="525" y1="963" x2="694" y2="963" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="515" y1="983" x2="515" y2="993" stroke="#526a80" stroke-width="1"/>
+<line x1="715" y1="983" x2="715" y2="993" stroke="#526a80" stroke-width="1"/>
+<line x1="515" y1="988" x2="715" y2="988" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="615" y="979" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">dst_stride = 64</text>
+<text x="615" y="1011" font-size="18" dominant-baseline="middle" text-anchor="middle" fill="#243548">UB0</text>
+<rect x="782" y="627" width="200" height="347" fill="none" stroke="#526a80" stroke-width="1"/>
+<line x1="782" y1="609" x2="782" y2="619" stroke="#526a80" stroke-width="1"/>
+<line x1="836" y1="609" x2="836" y2="619" stroke="#526a80" stroke-width="1"/>
+<line x1="782" y1="614" x2="836" y2="614" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="809" y="605" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">n_size = 16</text>
+<rect x="782" y="627" width="54" height="74" fill="#ece6f4" stroke="#526a80" stroke-width="1"/>
+<rect x="836" y="627" width="54" height="74" fill="#cabeD8" stroke="#526a80" stroke-width="1"/>
+<line x1="782" y1="670" x2="890" y2="670" stroke="#526a80" stroke-width="1"/>
+<rect x="782" y="798" width="54" height="74" fill="#e8f0dc" stroke="#526a80" stroke-width="1"/>
+<rect x="836" y="798" width="54" height="74" fill="#bdd49c" stroke="#526a80" stroke-width="1"/>
+<line x1="782" y1="841" x2="890" y2="841" stroke="#526a80" stroke-width="1"/>
+<text x="882" y="1011" font-size="18" dominant-baseline="middle" text-anchor="middle" fill="#243548">UB1</text>
+</g>
+</svg>

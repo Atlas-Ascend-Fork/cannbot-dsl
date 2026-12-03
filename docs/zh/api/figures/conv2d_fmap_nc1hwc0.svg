@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="433" viewBox="0 0 720 433" role="img" aria-labelledby="title" content="&lt;mxfile host=&quot;app.diagrams.net&quot; compressed=&quot;true&quot;&gt;&lt;diagram id=&quot;conv2d_fmap_nc1hwc0.svg&quot; name=&quot;NCHW/NHWC 转换为 NC1HWC0 的排布&quot;&gt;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&lt;/diagram&gt;&lt;/mxfile&gt;">
+<title id="title">NCHW/NHWC 转换为 NC1HWC0 的排布</title>
+<defs><marker id="arr" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L7 3L0 6Z" fill="#526a80"/></marker></defs>
+<g font-family="HarmonyOS Sans, Microsoft YaHei, sans-serif">
+<rect x="0" y="0" width="720" height="433" fill="#fff" stroke="none" stroke-width="1"/>
+<path d="M44 193L116 113H200L128 193Z" fill="#c9d9f2" stroke="#526a80" stroke-width="1"/>
+<path d="M128 193L200 113V197L128 277Z" fill="#c9d9f2" stroke="#526a80" stroke-width="1"/>
+<rect x="44" y="193" width="84" height="84" fill="#c9d9f2" stroke="#526a80" stroke-width="1"/>
+<line x1="24" y1="193" x2="34" y2="193" stroke="#526a80" stroke-width="1"/>
+<line x1="24" y1="277" x2="34" y2="277" stroke="#526a80" stroke-width="1"/>
+<line x1="29" y1="193" x2="29" y2="277" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="20" y="235" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-90 20 235)">H</text>
+<line x1="44" y1="289" x2="44" y2="299" stroke="#526a80" stroke-width="1"/>
+<line x1="128" y1="289" x2="128" y2="299" stroke="#526a80" stroke-width="1"/>
+<line x1="44" y1="294" x2="128" y2="294" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="86" y="285" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">W</text>
+<line x1="30" y1="190" x2="104" y2="114" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="66" y="144" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">C</text>
+<text x="88" y="337" font-size="15" dominant-baseline="middle" text-anchor="middle" fill="#243548">NHWC/NCHW</text>
+<line x1="190" y1="240" x2="263" y2="240" stroke="#526a80" stroke-width="3" marker-end="url(#arr)"/>
+<text x="226" y="223" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">Transfer</text>
+<path d="M367 136L386 115H470L451 136Z" fill="#afe2f2" stroke="#526a80" stroke-width="1"/>
+<path d="M451 136L470 115V199L451 220Z" fill="#afe2f2" stroke="#526a80" stroke-width="1"/>
+<rect x="367" y="136" width="84" height="84" fill="#afe2f2" stroke="#526a80" stroke-width="1"/>
+<path d="M348 155L367 134H451L432 155Z" fill="#ffe3a0" stroke="#526a80" stroke-width="1"/>
+<path d="M432 155L451 134V218L432 239Z" fill="#ffe3a0" stroke="#526a80" stroke-width="1"/>
+<rect x="348" y="155" width="84" height="84" fill="#ffe3a0" stroke="#526a80" stroke-width="1"/>
+<path d="M329 174L348 153H432L413 174Z" fill="#abe4d7" stroke="#526a80" stroke-width="1"/>
+<path d="M413 174L432 153V237L413 258Z" fill="#abe4d7" stroke="#526a80" stroke-width="1"/>
+<rect x="329" y="174" width="84" height="84" fill="#abe4d7" stroke="#526a80" stroke-width="1"/>
+<path d="M310 193L329 172H413L394 193Z" fill="#c9d9f2" stroke="#526a80" stroke-width="1"/>
+<path d="M394 193L413 172V256L394 277Z" fill="#c9d9f2" stroke="#526a80" stroke-width="1"/>
+<rect x="310" y="193" width="84" height="84" fill="#c9d9f2" stroke="#526a80" stroke-width="1"/>
+<line x1="289" y1="193" x2="299" y2="193" stroke="#526a80" stroke-width="1"/>
+<line x1="289" y1="277" x2="299" y2="277" stroke="#526a80" stroke-width="1"/>
+<line x1="294" y1="193" x2="294" y2="277" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="285" y="235" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-90 285 235)">H</text>
+<line x1="310" y1="289" x2="310" y2="299" stroke="#526a80" stroke-width="1"/>
+<line x1="394" y1="289" x2="394" y2="299" stroke="#526a80" stroke-width="1"/>
+<line x1="310" y1="294" x2="394" y2="294" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="352" y="285" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">W</text>
+<line x1="294" y1="190" x2="369" y2="114" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="326" y="143" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">C</text>
+<line x1="395" y1="283" x2="412" y2="264" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="407" y="296" font-size="12" dominant-baseline="middle" text-anchor="middle" fill="#243548">C0</text>
+<line x1="414" y1="263" x2="431" y2="244" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="426" y="276" font-size="12" dominant-baseline="middle" text-anchor="middle" fill="#243548">C0</text>
+<line x1="433" y1="243" x2="450" y2="224" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="445" y="256" font-size="12" dominant-baseline="middle" text-anchor="middle" fill="#243548">C0</text>
+<line x1="452" y1="223" x2="469" y2="204" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="464" y="236" font-size="12" dominant-baseline="middle" text-anchor="middle" fill="#243548">C0</text>
+<text x="364" y="337" font-size="15" dominant-baseline="middle" text-anchor="middle" fill="#243548">C维度 Split</text>
+<line x1="486" y1="240" x2="568" y2="240" stroke="#526a80" stroke-width="3" marker-end="url(#arr)"/>
+<text x="527" y="223" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">Transfer</text>
+<path d="M597 309L617 289H701L681 309Z" fill="#afe2f2" stroke="#526a80" stroke-width="1"/>
+<path d="M681 309L701 289V368L681 388Z" fill="#afe2f2" stroke="#526a80" stroke-width="1"/>
+<rect x="597" y="309" width="84" height="79" fill="#afe2f2" stroke="#526a80" stroke-width="1"/>
+<path d="M597 230L617 210H701L681 230Z" fill="#ffe3a0" stroke="#526a80" stroke-width="1"/>
+<path d="M681 230L701 210V289L681 309Z" fill="#ffe3a0" stroke="#526a80" stroke-width="1"/>
+<rect x="597" y="230" width="84" height="79" fill="#ffe3a0" stroke="#526a80" stroke-width="1"/>
+<path d="M597 151L617 131H701L681 151Z" fill="#abe4d7" stroke="#526a80" stroke-width="1"/>
+<path d="M681 151L701 131V210L681 230Z" fill="#abe4d7" stroke="#526a80" stroke-width="1"/>
+<rect x="597" y="151" width="84" height="79" fill="#abe4d7" stroke="#526a80" stroke-width="1"/>
+<path d="M597 72L617 52H701L681 72Z" fill="#c9d9f2" stroke="#526a80" stroke-width="1"/>
+<path d="M681 72L701 52V131L681 151Z" fill="#c9d9f2" stroke="#526a80" stroke-width="1"/>
+<rect x="597" y="72" width="84" height="79" fill="#c9d9f2" stroke="#526a80" stroke-width="1"/>
+<line x1="597" y1="57" x2="597" y2="67" stroke="#526a80" stroke-width="1"/>
+<line x1="681" y1="57" x2="681" y2="67" stroke="#526a80" stroke-width="1"/>
+<line x1="597" y1="62" x2="681" y2="62" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="639" y="53" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">W</text>
+<line x1="573" y1="72" x2="583" y2="72" stroke="#526a80" stroke-width="1"/>
+<line x1="573" y1="151" x2="583" y2="151" stroke="#526a80" stroke-width="1"/>
+<line x1="578" y1="72" x2="578" y2="151" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="569" y="111.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-90 569 111.5)">H</text>
+<line x1="683" y1="61" x2="704" y2="40" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="691" y="30" font-size="13" dominant-baseline="middle" text-anchor="middle" fill="#243548">C0</text>
+<text x="649" y="18" font-size="15" dominant-baseline="middle" text-anchor="middle" fill="#243548">(N)C1HWC0</text>
+<text x="643" y="415" font-size="15" dominant-baseline="middle" text-anchor="middle" fill="#243548">NC1HWC0</text>
+</g>
+</svg>

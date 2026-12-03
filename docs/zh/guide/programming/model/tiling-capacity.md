@@ -52,7 +52,7 @@ out_buffers = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, layout, depth=2)
 
 ## 查询容量并检查配置
 
-使用[get_mem_size](../../../api/compilation/host/platform/get-mem-size.md)查询编译目标的片上存储容量。在Host侧，可以先检查所选分块需要多少空间：
+使用[get_mem_size](../../../api/utils/platform/get-mem-size.md)查询编译目标的片上存储容量。在Host侧，可以先检查所选分块需要多少空间：
 
 ```python
 import cannbotdsl as cbd

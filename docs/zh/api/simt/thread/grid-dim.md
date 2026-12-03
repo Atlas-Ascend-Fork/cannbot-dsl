@@ -35,25 +35,22 @@ simt.grid_dim() -> tuple
 ```python
 import torch
 import torch_npu
-from cannbotdsl import dim3, host, simt
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(dst: Tensor):
-    with vf(mode="simt"):
-        x, y, z = simt.grid_dim()
-        i = simt.block_idx()[0]
+@cbd.kernel
+def example_kernel(dst):
+    with cbd.vf(mode="simt"):
+        x, y, z = cbd.simt.grid_dim()
+        i = cbd.simt.block_idx()[0]
         dst[i, 0] = x
         dst[i, 1] = y
         dst[i, 2] = z
 
 
-@host
+@cbd.host
 def run(dst):
-    example_kernel[dim3(2), dim3(1)](dst)
+    example_kernel[cbd.dim3(2), cbd.dim3(1)](dst)
 
 
 def main():

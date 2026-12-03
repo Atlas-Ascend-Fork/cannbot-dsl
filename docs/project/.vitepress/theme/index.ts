@@ -14,13 +14,12 @@ import './learning-path.css'
 import './doc-callouts.css'
 import './guide.css'
 import SidebarTitleToggle from './SidebarTitleToggle.vue'
-import GuideFragmentRedirect from './GuideFragmentRedirect.vue'
 
 export default {
   extends: DefaultTheme,
   Layout() {
     return h(DefaultTheme.Layout, null, {
-      'layout-bottom': () => [h(SidebarTitleToggle), h(GuideFragmentRedirect)],
+      'layout-bottom': () => h(SidebarTitleToggle),
     })
   },
 }

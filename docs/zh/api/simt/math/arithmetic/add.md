@@ -8,10 +8,16 @@
 
 计算两个输入标量之和。
 
+在实数定义域内，数学关系为：
+
+$$
+r=\mathrm{lhs}+\mathrm{rhs}
+$$
+
 ## 函数原型
 
 ```python
-simt.add(lhs, rhs, rounding=RoundingMode.RN) -> ScalarValue
+simt.add(lhs: ScalarValue | int | float, rhs: ScalarValue | int | float, rounding: RoundingMode | str = RoundingMode.RN) -> ScalarValue
 ```
 
 ## 参数说明
@@ -20,7 +26,7 @@ simt.add(lhs, rhs, rounding=RoundingMode.RN) -> ScalarValue
 | --- | --- | --- |
 | lhs | 输入 | 左加数，类型为`float16`、`bfloat16`或`float32`。 |
 | rhs | 输入 | 右加数，数据类型必须与`lhs`相同。 |
-| rounding | 输入 | 可选，舍入模式，类型为公共[RoundingMode](../../../compute/roundingmode.md)或名称字符串，默认值为`RoundingMode.RN`。 |
+| rounding | 输入 | 可选，舍入模式，类型为公共[RoundingMode](../../../simd/data-structures/rounding-mode.md)或名称字符串，默认值为`RoundingMode.RN`。 |
 
 ## 返回值说明
 
@@ -48,25 +54,21 @@ simt.add(lhs, rhs, rounding=RoundingMode.RN) -> ScalarValue
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
+@cbd.kernel
+def example_kernel(src, dst):
+    with cbd.vf(mode='simt'):
         lhs = src[0]
         rhs = src[1]
-        result = simt.add(lhs, rhs)
+        result = cbd.simt.add(lhs, rhs)
         dst[0] = result
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    example_kernel[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    example_kernel[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

@@ -8,10 +8,16 @@
 
 对双分量短向量x的每个分量向零截断，舍弃小数部分，两个分量互不影响。
 
+对有限输入，取整结果满足：
+
+$$
+r_i=\operatorname{sgn}(x_i)\lfloor |x_i|\rfloor,\qquad i\in\{0,1\}
+$$
+
 ## 函数原型
 
 ```python
-simt.vtrunc(x) -> dtypes.float16x2 | dtypes.bfloat16x2
+simt.vtrunc(x: ShortVector) -> dtypes.float16x2 | dtypes.bfloat16x2
 ```
 
 ## 参数说明
@@ -43,33 +49,29 @@ simt.vtrunc(x) -> dtypes.float16x2 | dtypes.bfloat16x2
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        x0 = simt.make_short_vector(src[0], src[1])
-        y0 = simt.vtrunc(x0)
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        x0 = cbd.simt.make_short_vector(src[0], src[1])
+        y0 = cbd.simt.vtrunc(x0)
         dst[0] = y0.x
         dst[1] = y0.y
-        x1 = simt.make_short_vector(src[2], src[3])
-        y1 = simt.vtrunc(x1)
+        x1 = cbd.simt.make_short_vector(src[2], src[3])
+        y1 = cbd.simt.vtrunc(x1)
         dst[2] = y1.x
         dst[3] = y1.y
-        x2 = simt.make_short_vector(src[4], src[5])
-        y2 = simt.vtrunc(x2)
+        x2 = cbd.simt.make_short_vector(src[4], src[5])
+        y2 = cbd.simt.vtrunc(x2)
         dst[4] = y2.x
         dst[5] = y2.y
 
 
-@host
+@cbd.host
 def run(src, dst):
-    compute[dim3(1), dim3(1)](src, dst)
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

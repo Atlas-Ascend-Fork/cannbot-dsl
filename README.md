@@ -2,7 +2,7 @@
 
 > 基于 CANNBot-DSL 的 Huawei Ascend NPU 复杂算子样例集合，配套完整的文档站与精度测试。
 
-[📖 概述](docs/zh/guide/overview.md) · [💻 软硬件配套](docs/zh/guide/getting-started/environment.md) · [⚡️ 快速上手](docs/zh/install/source-build.md) · [📦 算子列表](samples/) · [📚 文档导航](docs/zh/api/index.md) · [📂 目录结构](#目录结构) · [🔥 更新日志](CHANGELOG.md) · [📜 许可证](LICENSE)
+[📖 概述](docs/zh/guide/overview.md) · [💻 软硬件配套](docs/zh/guide/getting-started/environment.md) · [⚡️ 快速上手](docs/zh/install/source-build.md) · [📦 算子列表](samples/) · [📚 文档导航](docs/zh/api/index_hiascend.md) · [📂 目录结构](#目录结构) · [🔥 更新日志](CHANGELOG.md) · [📜 许可证](LICENSE)
 
 
 ---
@@ -156,13 +156,11 @@ CANN 安装在其他位置时，使用实际的 `set_env.sh` 路径。构建 DS4
 
 | 内容 | 说明 | 入口 |
 | :--- | :--- | :--- |
-| API 总览 | 按语言、数据结构、操作、执行、编译发布和 AI CPU 组织的 API 参考 | [docs/zh/api/index.md](docs/zh/api/index.md) |
-| 语言 API | 装饰器、控制流、VF、编译期表达式和 Kernel 启动 | [docs/zh/api/language/index.md](docs/zh/api/language/index.md) |
-| 数据结构 | 数据类型、Tensor、布局、片上存储、Buffer、RingBuffer 和数组 | [docs/zh/api/data-structures/index.md](docs/zh/api/data-structures/index.md) |
-| 操作 API | 数据搬运、标量、矢量、矩阵、原子和张量操作 | [docs/zh/api/compute/index.md](docs/zh/api/compute/index.md) |
-| 设备执行 | 设备执行上下文、流水类型、调试和已公开的同步接口 | [docs/zh/api/execution/index.md](docs/zh/api/execution/index.md) |
-| 编译与发布 | Host 参数规格、JIT/AOT 编译、Native 发布和 ACLNN 工程接入 | [docs/zh/api/compilation/index.md](docs/zh/api/compilation/index.md) |
-| AI CPU API | AI CPU Kernel 的声明、参数、编译、验证和启动 | [docs/zh/api/aicpu/index.md](docs/zh/api/aicpu/index.md) |
+| API 索引 | 完整的 API 文档清单 | [API 参考](docs/zh/api/index_hiascend.md) |
+| SIMD API | 数据结构、数据搬运、计算和设备执行 | [SIMD API](docs/zh/api/simd/index.md) |
+| SIMT API | 线程、同步、运算、类型转换与访存 | [SIMT API](docs/zh/api/simt/index.md) |
+| Utils API | 装饰器、语法糖、平台信息、编译发布和调试 | [Utils API](docs/zh/api/utils/index.md) |
+| AI CPU API | AI CPU 核函数的参数、编译、验证和启动 | [AI CPU API](docs/zh/api/aicpu/index.md) |
 | 算子样例 | 各样例目录下的 README：接口签名、数据类型约束与运行方式 | [samples/](samples/README.md) |
 | 精度测试 | 与样例一一对应的 pytest 用例 | [test/](test/) |
 | Native 打包 | 把 `samples/` 下的算子编译打包为 Native wheel | [packaging/README.md](packaging/README.md) |

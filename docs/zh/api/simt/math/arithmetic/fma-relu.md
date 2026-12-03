@@ -17,7 +17,7 @@ $$
 ## 函数原型
 
 ```python
-simt.fma_relu(x, y, z) -> ScalarValue
+simt.fma_relu(x: ScalarValue | int | float, y: ScalarValue | int | float, z: ScalarValue | int | float) -> ScalarValue
 ```
 
 ## 参数说明
@@ -51,26 +51,22 @@ simt.fma_relu(x, y, z) -> ScalarValue
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
+@cbd.kernel
+def example_kernel(src, dst):
+    with cbd.vf(mode='simt'):
         x = src[0]
         y = src[1]
         z = src[2]
-        result = simt.fma_relu(x, y, z)
+        result = cbd.simt.fma_relu(x, y, z)
         dst[0] = result
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    example_kernel[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    example_kernel[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

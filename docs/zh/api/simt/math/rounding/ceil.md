@@ -8,10 +8,16 @@
 
 对x向正无穷舍入，取大于或等于x的最小整数值。取整后仍返回浮点值，不执行整数类型转换。
 
+对有限输入，取整结果满足：
+
+$$
+r=\lceil x\rceil
+$$
+
 ## 函数原型
 
 ```python
-simt.ceil(x) -> ScalarValue
+simt.ceil(x: ScalarValue | int | float) -> ScalarValue
 ```
 
 ## 参数说明
@@ -41,27 +47,23 @@ simt.ceil(x) -> ScalarValue
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.ceil(src[0])
-        dst[1] = simt.ceil(src[1])
-        dst[2] = simt.ceil(src[2])
-        dst[3] = simt.ceil(src[3])
-        dst[4] = simt.ceil(src[4])
-        dst[5] = simt.ceil(src[5])
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.ceil(src[0])
+        dst[1] = cbd.simt.ceil(src[1])
+        dst[2] = cbd.simt.ceil(src[2])
+        dst[3] = cbd.simt.ceil(src[3])
+        dst[4] = cbd.simt.ceil(src[4])
+        dst[5] = cbd.simt.ceil(src[5])
 
 
-@host
+@cbd.host
 def run(src, dst):
-    compute[dim3(1), dim3(1)](src, dst)
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

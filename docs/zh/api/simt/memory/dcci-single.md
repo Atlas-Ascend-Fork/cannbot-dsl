@@ -15,7 +15,7 @@
 ## 函数原型
 
 ```python
-simt.dcci_single(point) -> None
+simt.dcci_single(point: Pointer) -> None
 ```
 
 ## 参数说明
@@ -41,23 +41,19 @@ simt.dcci_single(point) -> None
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def demo(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        simt.dcci_single(src.ptr(0))
+@cbd.kernel
+def demo(src, dst):
+    with cbd.vf(mode='simt'):
+        cbd.simt.dcci_single(src.ptr(0))
         dst[0] = src[0]
 
 
-@host
+@cbd.host
 def run(src, dst):
-    demo[dim3(1), dim3(1)](src, dst)
+    demo[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

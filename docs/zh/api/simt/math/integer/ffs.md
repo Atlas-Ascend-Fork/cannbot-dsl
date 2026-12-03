@@ -6,12 +6,12 @@
 
 ## 功能说明
 
-返回x从最低位起第一个置位的位置，位置从1计数；x=0返回0。
+返回x从最低位起第一个置位的位置，位置从1计数；$x=0$返回0。
 
 ## 函数原型
 
 ```python
-simt.ffs(x) -> int32
+simt.ffs(x: int | ScalarValue) -> int32
 ```
 
 ## 参数说明
@@ -35,22 +35,18 @@ simt.ffs(x) -> int32
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.ffs(src[0])
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.ffs(src[0])
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    compute[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

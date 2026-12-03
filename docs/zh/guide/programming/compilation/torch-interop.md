@@ -29,7 +29,7 @@ Host侧调用函数可以返回一个Tensor、多个Tensor，或更新约定的�
 
 按字节传递低精度数据时，调用方必须按算子约定准备实际编码和存储格式。例如，逻辑形状为`(16, 64)`的FP4输入包含1024个4位元素，可由`(16, 32)`的8位Tensor保存。FP4 的编码见[浮点数据类型](../../appendix/data-types.md#低精度浮点格式)。
 
-Tensor列表可使用[TensorListSpec](../../../api/compilation/host/specs/tensor_list_spec.md)描述，结构化参数可使用`StructSpec`。参数声明方法见[参数规格与形状](./jit-arguments.md)。
+Tensor列表可使用[TensorListSpec](../../../api/utils/compilation/specs/tensor_list_spec.md)描述，结构化参数可使用`StructSpec`。参数声明方法见[参数规格与形状](./jit-arguments.md)。
 
 ## 准备输出与工作空间
 

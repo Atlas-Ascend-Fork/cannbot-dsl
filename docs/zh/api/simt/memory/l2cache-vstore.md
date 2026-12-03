@@ -11,7 +11,7 @@
 ## 函数原型
 
 ```python
-simt.l2cache_vstore(ptr, value) -> None
+simt.l2cache_vstore(ptr: Pointer, value: ShortVector) -> None
 ```
 
 ## 参数说明
@@ -29,7 +29,7 @@ simt.l2cache_vstore(ptr, value) -> None
 
 - UB和通用地址空间指针被拒绝。
 - ptr元素必须与短向量分量一致，所有分量须连续、在界内，起始地址按向量ABI对齐。调用者需保证元素类型与边界正确。
-- 同一地址的数据已存入读取核的Data Cache后，其他核或原子操作更新GM不会使该缓存行自动失效。读取核再次通过Data Cache访问前，须先使对应缓存行失效，参见[缓存控制](../../execution/synchronization/cache/overview.md)。线程间通过完成标志交接数据时，还须满足[内存可见性与顺序要求](../synchronization/threadfence.md)。
+- 同一地址的数据已存入读取核的Data Cache后，其他核或原子操作更新GM不会使该缓存行自动失效。读取核再次通过Data Cache访问前，须先使对应缓存行失效，参见[缓存控制](../../simd/execution/cache/overview.md)。线程间通过完成标志交接数据时，还须满足[内存可见性与顺序要求](../synchronization/threadfence.md)。
 
 ## 调用示例
 
@@ -38,23 +38,19 @@ simt.l2cache_vstore(ptr, value) -> None
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def demo(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        x = simt.make_short_vector(src[0], src[1])
-        simt.l2cache_vstore(dst.ptr(0), x)
+@cbd.kernel
+def demo(src, dst):
+    with cbd.vf(mode='simt'):
+        x = cbd.simt.make_short_vector(src[0], src[1])
+        cbd.simt.l2cache_vstore(dst.ptr(0), x)
 
 
-@host
+@cbd.host
 def run(src, dst):
-    demo[dim3(1), dim3(1)](src, dst)
+    demo[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

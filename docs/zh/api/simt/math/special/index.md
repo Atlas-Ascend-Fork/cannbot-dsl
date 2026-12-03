@@ -1,27 +1,29 @@
 # 特殊数学函数
 
-- [hypot](./hypot.md)
-- [rhypot](./rhypot.md)
-- [norm](./norm.md)
-- [rnorm](./rnorm.md)
-- [norm3](./norm3.md)
-- [rnorm3](./rnorm3.md)
-- [norm4](./norm4.md)
-- [rnorm4](./rnorm4.md)
-- [erf](./erf.md)
-- [erfc](./erfc.md)
-- [erfinv](./erfinv.md)
-- [erfcinv](./erfcinv.md)
-- [erfcx](./erfcx.md)
-- [tgamma](./tgamma.md)
-- [lgamma](./lgamma.md)
-- [normcdf](./normcdf.md)
-- [normcdfinv](./normcdfinv.md)
-- [cyl_bessel_i0](./cyl-bessel-i0.md)
-- [cyl_bessel_i1](./cyl-bessel-i1.md)
-- [j0](./j0.md)
-- [j1](./j1.md)
-- [jn](./jn.md)
-- [y0](./y0.md)
-- [y1](./y1.md)
-- [yn](./yn.md)
+| 入口 | 内容 |
+| --- | --- |
+| [simt.hypot](./hypot.md) | 计算两个输入分量的欧氏范数 |
+| [simt.rhypot](./rhypot.md) | 计算两个输入分量的欧氏范数的倒数 |
+| [simt.norm](./norm.md) | 读取`ptr`起始的`n`个元素，计算这些元素的欧氏范数 |
+| [simt.rnorm](./rnorm.md) | 读取`ptr`起始的`n`个元素，计算这些元素的欧氏范数的倒数 |
+| [simt.norm3](./norm3.md) | 计算三个输入分量的欧氏范数 |
+| [simt.rnorm3](./rnorm3.md) | 计算三个输入分量的欧氏范数的倒数 |
+| [simt.norm4](./norm4.md) | 计算四个输入分量的欧氏范数 |
+| [simt.rnorm4](./rnorm4.md) | 计算四个输入分量的欧氏范数的倒数 |
+| [simt.erf](./erf.md) | 返回误差函数值 |
+| [simt.erfc](./erfc.md) | 返回互补误差函数值 |
+| [simt.erfinv](./erfinv.md) | 返回误差函数的反函数值，结果满足 |
+| [simt.erfcinv](./erfcinv.md) | 返回互补误差函数的反函数值，结果满足 |
+| [simt.erfcx](./erfcx.md) | 返回缩放互补误差函数值 |
+| [simt.tgamma](./tgamma.md) | 返回伽马函数值 |
+| [simt.lgamma](./lgamma.md) | 返回伽马函数绝对值的自然对数，不返回伽马函数的符号 |
+| [simt.normcdf](./normcdf.md) | 返回标准正态分布的累积分布函数值 |
+| [simt.normcdfinv](./normcdfinv.md) | 返回标准正态分布累积分布函数的反函数值 |
+| [simt.cyl_bessel_i0](./cyl-bessel-i0.md) | 返回零阶第一类修正圆柱贝塞尔函数值 |
+| [simt.cyl_bessel_i1](./cyl-bessel-i1.md) | 返回一阶第一类修正圆柱贝塞尔函数值 |
+| [simt.j0](./j0.md) | 返回0阶第一类贝塞尔函数值，即贝塞尔方程在原点正则的解 |
+| [simt.j1](./j1.md) | 返回1阶第一类贝塞尔函数值，即贝塞尔方程在原点正则的解 |
+| [simt.jn](./jn.md) | 计算`n`阶第一类贝塞尔函数 |
+| [simt.y0](./y0.md) | 返回0阶第二类贝塞尔函数值，即贝塞尔方程的第二个独立解 |
+| [simt.y1](./y1.md) | 返回1阶第二类贝塞尔函数值，即贝塞尔方程的第二个独立解 |
+| [simt.yn](./yn.md) | 计算`n`阶第二类贝塞尔函数 |

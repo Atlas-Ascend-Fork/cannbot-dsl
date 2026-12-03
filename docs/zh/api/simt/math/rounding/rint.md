@@ -8,10 +8,16 @@
 
 对x按`CAST_RINT`模式舍入到整数。取整后仍返回浮点值，不执行整数类型转换。
 
+用`roundEven`表示舍入到最近整数、中点取偶数，对有限输入有：
+
+$$
+r=\operatorname{roundEven}(x)
+$$
+
 ## 函数原型
 
 ```python
-simt.rint(x) -> ScalarValue
+simt.rint(x: ScalarValue | int | float) -> ScalarValue
 ```
 
 ## 参数说明
@@ -41,27 +47,23 @@ simt.rint(x) -> ScalarValue
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.rint(src[0])
-        dst[1] = simt.rint(src[1])
-        dst[2] = simt.rint(src[2])
-        dst[3] = simt.rint(src[3])
-        dst[4] = simt.rint(src[4])
-        dst[5] = simt.rint(src[5])
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.rint(src[0])
+        dst[1] = cbd.simt.rint(src[1])
+        dst[2] = cbd.simt.rint(src[2])
+        dst[3] = cbd.simt.rint(src[3])
+        dst[4] = cbd.simt.rint(src[4])
+        dst[5] = cbd.simt.rint(src[5])
 
 
-@host
+@cbd.host
 def run(src, dst):
-    compute[dim3(1), dim3(1)](src, dst)
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

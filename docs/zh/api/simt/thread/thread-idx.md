@@ -35,24 +35,21 @@ simt.thread_idx() -> tuple
 ```python
 import torch
 import torch_npu
-from cannbotdsl import dim3, host, simt
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(dst: Tensor):
-    with vf(mode="simt"):
-        x, y, z = simt.thread_idx()
+@cbd.kernel
+def example_kernel(dst):
+    with cbd.vf(mode="simt"):
+        x, y, z = cbd.simt.thread_idx()
         dst[x, 0] = x
         dst[x, 1] = y
         dst[x, 2] = z
 
 
-@host
+@cbd.host
 def run(dst):
-    example_kernel[dim3(1), dim3(4)](dst)
+    example_kernel[cbd.dim3(1), cbd.dim3(4)](dst)
 
 
 def main():

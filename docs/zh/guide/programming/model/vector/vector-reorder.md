@@ -27,7 +27,7 @@ with cbd.vf(mode="simd"):
 ![输入的a元素对应代码中的even，b元素对应odd，每个结果包含64个float32元素。](../../../figures/vector-deinterleave-load.svg)
 
 > [!NOTE]说明
-> 解交织加载分开两组元素，数值类型保持不变。计算后需要恢复交替顺序时，可使用[vstore_interleave](../../../../api/compute/vector/store/vstore-interleave.md)将两个寄存器交错写回UB。
+> 解交织加载分开两组元素，数值类型保持不变。计算后需要恢复交替顺序时，可使用[vstore_interleave](../../../../api/simd/compute/vector/store/vstore-interleave.md)将两个寄存器交错写回UB。
 
 ## 按索引重排寄存器数据
 
@@ -44,7 +44,7 @@ with cbd.vf(mode="simd"):
     cbd.reg.vstore(dst, 0, swapped, mask)
 ```
 
-这里`indices`保存源寄存器内的元素下标，取值范围为0至63。其他源类型对应的索引类型见[vgather_reg](../../../../api/compute/vector/reg_gather/vgather-reg.md)。
+这里`indices`保存源寄存器内的元素下标，取值范围为0至63。其他源类型对应的索引类型见[vgather_reg](../../../../api/simd/compute/vector/gather/vgather-reg.md)。
 
 ### 相关计算接口
 
@@ -52,6 +52,6 @@ with cbd.vf(mode="simd"):
 | --- | --- | --- |
 | 数据重排 | `vinterleave`、`vgather_reg` | 交错排列元素或按索引选择源元素 |
 
-完整接口目录见[Reg矢量接口](../../../../api/compute/vector/overview.md)。
+完整接口目录见[Reg矢量接口](../../../../api/simd/compute/vector/overview.md)。
 
 完成计算组织后，可进一步从UB读写、寄存器占用和循环结构三个方面分析性能，见[矢量计算优化](./vector-performance.md)。

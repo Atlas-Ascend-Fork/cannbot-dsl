@@ -8,18 +8,24 @@
 
 返回两个输入中的较小值。
 
+当输入均为有限数时，结果满足：
+
+$$
+r=\min(\mathrm{lhs},\mathrm{rhs})
+$$
+
 ## 函数原型
 
 ```python
-simt.fmin(lhs, rhs) -> float16 | bfloat16 | float32
+simt.fmin(lhs: ScalarValue | int | float, rhs: ScalarValue | int | float) -> float16 | bfloat16 | float32
 ```
 
 ## 参数说明
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| lhs | 输入 | 左输入值，`float16`、`bfloat16` 或 `float32` 标量。 |
-| rhs | 输入 | 右输入值，`float16`、`bfloat16` 或 `float32` 标量；数据类型与`lhs`相同。 |
+| lhs | 输入 | 左输入值，`float16`、`bfloat16`或`float32`标量。 |
+| rhs | 输入 | 右输入值，`float16`、`bfloat16`或`float32`标量；数据类型与`lhs`相同。 |
 
 ## 返回值说明
 
@@ -41,25 +47,21 @@ simt.fmin(lhs, rhs) -> float16 | bfloat16 | float32
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
+@cbd.kernel
+def example_kernel(src, dst):
+    with cbd.vf(mode='simt'):
         lhs = src[0]
         rhs = src[1]
-        result = simt.fmin(lhs, rhs)
+        result = cbd.simt.fmin(lhs, rhs)
         dst[0] = result
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    example_kernel[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    example_kernel[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

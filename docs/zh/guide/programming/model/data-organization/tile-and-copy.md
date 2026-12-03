@@ -31,7 +31,7 @@
 
 ## 分配UB缓冲区
 
-使用[Buffer](../../../../api/data-structures/storage/buffer/overview.md)为本次处理的数据块分配UB缓冲区：
+使用[Buffer](../../../../api/simd/data-structures/tensor-types/buffer/Buffer.md)为本次处理的数据块分配UB缓冲区：
 
 ```python
 import cannbotdsl as cbd
@@ -41,18 +41,18 @@ x_ub = cbd.Buffer(
 )
 ```
 
-`x_ub`是Buffer返回的Tensor，数据位于UB中。[make_layout](../../../../api/data-structures/tensor/make_layout.md)指定其形状；本例传入`(128,)`并省略`stride`，生成连续步长。因此，这个Tensor具有以下属性：
+`x_ub`是Buffer返回的Tensor，数据位于UB中。[make_layout](../../../../api/simd/data-structures/tensor-types/tensor/make_layout.md)指定其形状；本例传入`(128,)`并省略`stride`，生成连续步长。因此，这个Tensor具有以下属性：
 
 | 属性 | 本例取值 | 含义 |
 | --- | --- | --- |
-| [shape](../../../../api/data-structures/tensor/properties/shape-and-rank.md) | `(128,)` | 一维Tensor，包含128个元素 |
-| [stride](../../../../api/data-structures/tensor/properties/stride.md) | `(1,)` | 元素下标每增加1，存储偏移增加1个元素，即连续排列 |
+| [shape](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#属性) | `(128,)` | 一维Tensor，包含128个元素 |
+| [stride](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#属性) | `(1,)` | 元素下标每增加1，存储偏移增加1个元素，即连续排列 |
 
 本例中，每个`float32`元素占4字节，因此缓冲区占用`128 × 4 = 512`字节。
 
 ## 按块创建Tensor切片
 
-使用[tile_slice](../../../../api/compute/tensor/tile-slice.md)访问第`t`块数据：
+使用[tile_slice](../../../../api/simd/data-structures/tensor-types/tensor-compute/tile-slice.md)访问第`t`块数据：
 
 ```python
 src_tile = cbd.tile_slice(x, (128,), (t,))
@@ -74,12 +74,12 @@ ub_tile = x_ub[:count,]
 cbd.mem_copy(ub_tile, src_tile)
 ```
 
-[mem_copy](../../../../api/data-movement/mem-copy.md)的第一个参数是目的Tensor，第二个参数是源Tensor。
+[mem_copy](../../../../api/simd/data-movement/basic/mem-copy.md)的第一个参数是目的Tensor，第二个参数是源Tensor。
 
 - 处理第0至6块时，`count=128`，将当前块的128个元素搬入UB。
 - 处理第7块时，`count=104`，将输入的最后104个元素搬入UB的前104个位置。
 
-`x_ub`的容量始终为128个元素，`ub_tile`的形状则为`(count,)`。Tensor下标的用法见[Tensor索引与切片](../../../../api/data-structures/tensor/indexing.md)。
+`x_ub`的容量始终为128个元素，`ub_tile`的形状则为`(count,)`。Tensor下标的用法见[Tensor坐标与切片规则](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#坐标)。
 
 ## 将结果写回GM
 
@@ -104,7 +104,7 @@ cbd.mem_copy(dst_tile, ub_tile)
 
 ## 完整示例
 
-核函数使用一个Vector Core依次复制所有数据块。[ceil_div](../../../../api/compute/tensor/ceil_div.md)将输入长度除以块大小并向上取整：1000个元素按每块128个元素处理，循环共执行8次。
+核函数使用一个Vector Core依次复制所有数据块。[ceil_div](../../../../api/simd/data-structures/tensor-types/tensor-compute/ceil_div.md)将输入长度除以块大小并向上取整：1000个元素按每块128个元素处理，循环共执行8次。
 
 ```python
 import cannbotdsl as cbd

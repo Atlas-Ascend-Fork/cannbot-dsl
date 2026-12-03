@@ -11,7 +11,7 @@
 ## 函数原型
 
 ```python
-simt.vcast(value, *, dtype, rounding=RoundingMode.RN, saturate=False) -> 短向量
+simt.vcast(value: ShortVector, *, dtype: DType, rounding: RoundingMode | str = RoundingMode.RN, saturate: bool = False) -> ShortVector
 ```
 
 ## 参数说明
@@ -20,7 +20,7 @@ simt.vcast(value, *, dtype, rounding=RoundingMode.RN, saturate=False) -> 短向�
 | --- | --- | --- |
 | value | 输入 | 双分量短向量，类型为`float32x2`、`float16x2`、`bfloat16x2`、`fp8x2_e4m3fn`、`fp8x2_e5m2`、`hifloat8x2`；具体源、目标组合见约束说明。 |
 | dtype | 输入 | 目标双分量短向量数据类型，可选`float32x2`、`float16x2`、`bfloat16x2`、`fp8x2_e4m3fn`、`fp8x2_e5m2`、`hifloat8x2`；必须与源类型不同。 |
-| rounding | 输入 | 可选，公共[RoundingMode](../../compute/roundingmode.md)枚举或名称字符串，默认值为`RoundingMode.RN`。各类型组合的可选值见[约束说明](#约束说明)。 |
+| rounding | 输入 | 可选，公共[RoundingMode](../../simd/data-structures/rounding-mode.md)枚举或名称字符串，默认值为`RoundingMode.RN`。各类型组合的可选值见[约束说明](#约束说明)。 |
 | saturate | 输入 | 可选，是否启用饱和转换，类型为`bool`，默认值为`False`。各类型组合的支持情况和`CTRL[60]`设置要求见[约束说明](#约束说明)。 |
 
 ## 返回值说明
@@ -43,7 +43,7 @@ simt.vcast(value, *, dtype, rounding=RoundingMode.RN, saturate=False) -> 短向�
 
 - 不支持表外类型组合，包括`float16x2`与`bfloat16x2`直接互转。
 - 涉及`fp8x2_e4m3fn`、`fp8x2_e5m2`或`hifloat8x2`的转换，仅用于SIMD与SIMT混合执行场景。
-- 表中标明支持`saturate=True`的转换受`CTRL[60]`控制：须在进入SIMT函数前，在SIMD侧将`CTRL[60]`置为`0`。纯SIMT Kernel中不能通过该参数启用这些转换的饱和模式。寄存器设置接口见[set_ctrl](../../execution/device/spr/set-ctrl.md)。
+- 表中标明支持`saturate=True`的转换受`CTRL[60]`控制：须在进入SIMT函数前，在SIMD侧将`CTRL[60]`置为`0`。纯SIMT Kernel中不能通过该参数启用这些转换的饱和模式。寄存器设置接口见[set_ctrl](../../simd/execution/special-registers/set-ctrl.md)。
 
 ## 调用示例
 
@@ -52,26 +52,22 @@ simt.vcast(value, *, dtype, rounding=RoundingMode.RN, saturate=False) -> 短向�
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def demo(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        x = simt.make_short_vector(src[0], src[1])
-        y = simt.vcast(x, dtype=dtypes.float16x2)
-        z = simt.vcast(y, dtype=dtypes.float32x2)
+@cbd.kernel
+def demo(src, dst):
+    with cbd.vf(mode='simt'):
+        x = cbd.simt.make_short_vector(src[0], src[1])
+        y = cbd.simt.vcast(x, dtype=cbd.dtypes.float16x2)
+        z = cbd.simt.vcast(y, dtype=cbd.dtypes.float32x2)
         dst[0] = z.x
         dst[1] = z.y
 
 
-@host
+@cbd.host
 def run(src, dst):
-    demo[dim3(1), dim3(1)](src, dst)
+    demo[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

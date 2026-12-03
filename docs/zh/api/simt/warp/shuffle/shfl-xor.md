@@ -6,9 +6,9 @@
 
 ## 功能说明
 
-读取当前分组内Lane编号为`LaneId ^ lane_mask`的线程持有的`value`，其中`LaneId`为当前线程在Warp内的编号。`width`将Warp划分为大小相同的分组；在`0 <= lane_mask < width`的范围内，交换只发生在当前分组中。
+读取当前分组内Lane编号为$\mathrm{LaneId}\oplus\mathrm{lane\_mask}$的线程持有的`value`，其中`LaneId`为当前线程在Warp内的编号。`width`将Warp划分为大小相同的分组；在$0\le\mathrm{lane\_mask}<\mathrm{width}$的范围内，交换只发生在当前分组中。
 
-例如，Warp内32个活跃线程调用`simt.shfl_xor(LaneId, 1, 16)`时，每个线程读取同组内Lane编号为`LaneId ^ 1`的线程持有的值，即相邻两个线程交换数据。
+例如，Warp内32个活跃线程调用`simt.shfl_xor(LaneId, 1, 16)`时，每个线程读取同组内Lane编号为$\mathrm{LaneId}\oplus 1$的线程持有的值，即相邻两个线程交换数据。
 
 ![simt.shfl_xor结果示意图](figures/shfl-xor-example.svg)
 
@@ -29,7 +29,7 @@ simt.shfl_xor(
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | value | 输入 | 待交换的值。标量支持`int32`、`int64`、`float16`、`bfloat16`、`float32`；短向量支持`float16x2`（两个`float16`分量）、`bfloat16x2`（两个`bfloat16`分量），两个分量来自同一个源线程。也接受Python整数或浮点数，分别按`int32`、`float32`处理。 |
-| lane_mask | 输入 | 与当前线程Lane编号进行异或的掩码，类型为`int32`标量或Python整数，取值范围为`0 <= lane_mask < width`。 |
+| lane_mask | 输入 | 与当前线程Lane编号进行异或的掩码，类型为`int32`标量或Python整数，取值范围为$0\le\mathrm{lane\_mask}<\mathrm{width}$。 |
 | width | 输入 | 可选，分组的线程数，必须是编译期Python整数，可选`1`、`2`、`4`、`8`、`16`、`32`，默认值为`32`。 |
 
 ## 返回值说明
@@ -48,23 +48,20 @@ simt.shfl_xor(
 ```python
 import torch
 import torch_npu
-from cannbotdsl import dim3, host, simt
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        i = simt.thread_idx()[0]
+@cbd.kernel
+def example_kernel(src, dst):
+    with cbd.vf(mode='simt'):
+        i = cbd.simt.thread_idx()[0]
         value = src[i] * 2
-        dst[i] = simt.shfl_xor(value, 1)
+        dst[i] = cbd.simt.shfl_xor(value, 1)
 
 
-@host
+@cbd.host
 def run(src, dst):
-    example_kernel[dim3(1), dim3(32)](src, dst)
+    example_kernel[cbd.dim3(1), cbd.dim3(32)](src, dst)
 
 
 def main():

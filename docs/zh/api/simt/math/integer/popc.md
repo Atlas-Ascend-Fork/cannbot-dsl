@@ -6,23 +6,23 @@
 
 ## 功能说明
 
-统计输入的全部位中值为 1 的位数。
+统计输入的全部位中值为1的位数。
 
 ## 函数原型
 
 ```python
-simt.popc(x) -> int32
+simt.popc(x: ScalarValue) -> int32
 ```
 
 ## 参数说明
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `x` | 输入 | 待处理的输入值，`uint32` 或 `uint64` 标量。 |
+| `x` | 输入 | 待处理的输入值，`uint32`或`uint64`标量。 |
 
 ## 返回值说明
 
-返回 `int32` 标量。`uint32` 输入的结果范围为 0～32，`uint64` 输入的结果范围为 0～64。
+返回`int32`标量。`uint32`输入的结果范围为0～32，`uint64`输入的结果范围为0～64。
 
 ## 约束说明
 
@@ -35,22 +35,18 @@ simt.popc(x) -> int32
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.popc(src[0])
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.popc(src[0])
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    compute[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

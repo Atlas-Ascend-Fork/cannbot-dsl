@@ -89,7 +89,7 @@ acc = cbd.matmul(acc, a_l0, b_l0, bias=bias_buf, init=True)
 > [!NOTE]说明
 > 根据两端的`shape=(48,)`及连续ND布局，框架将48个偏置值加载到BIAS，供本次乘加初始化使用。
 
-若矩阵输入均为1、K为32，Bias各项均为2，则输出各项为34。沿K维继续计算时，后续乘加使用已有累加值，Bias的组合要求见[matmul](../../../../api/compute/matrix/matmul.md#初始化与累加)。
+若矩阵输入均为1、K为32，Bias各项均为2，则输出各项为34。沿K维继续计算时，后续乘加使用已有累加值，Bias的组合要求见[matmul](../../../../api/simd/compute/matrix/mmad/matmul.md#初始化与累加)。
 
 ## 输入类型与累加类型
 
@@ -101,7 +101,7 @@ acc = cbd.matmul(acc, a_l0, b_l0, bias=bias_buf, init=True)
 | 均为`bfloat16` | `float32` |
 | 均为`int8` | `int32` |
 
-最终输出类型还可以在搬出时转换。更多组合、HF32及矩阵计算配置见[matmul](../../../../api/compute/matrix/matmul.md)。使用 MX 格式时，还需为左右操作数分别准备[共享缩放因子](../../../appendix/data-types.md#mx数据格式)。
+最终输出类型还可以在搬出时转换。更多组合、HF32及矩阵计算配置见[matmul](../../../../api/simd/compute/matrix/mmad/matmul.md)。使用 MX 格式时，还需为左右操作数分别准备[共享缩放因子](../../../appendix/data-types.md#mx数据格式)。
 
 ## 矩阵计算的同步
 

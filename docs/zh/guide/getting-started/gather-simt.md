@@ -30,14 +30,14 @@ $$
 
 1. **设备端核函数**
 
-   - 核函数定义：使用[@kernel](../../api/language/kernel.md)声明核函数，在`vf(mode="simt")`区域中编写每个线程执行的操作。
+   - 核函数定义：使用[@kernel](../../api/utils/decorators/kernel.md)声明核函数，在`vf(mode="simt")`区域中编写每个线程执行的操作。
    - 数据划分：使用[simt.block_idx()](../../api/simt/thread/block-idx.md)、[simt.thread_dim()](../../api/simt/thread/thread-dim.md)和[simt.thread_idx()](../../api/simt/thread/thread-idx.md)获取线程块编号、每块线程数和块内线程编号，计算当前线程负责的输出位置。
    - 数据读取：使用`indices[offset]`读取索引，再通过`x[selected]`选取输入元素。
    - 结果写回：使用`y[offset] = x[selected]`将选取的元素写入输出。
 
 2. **Host侧调用**
 
-   使用[@host](../../api/language/host.md)声明启动入口，通过`gather_kernel[dim3(1), dim3(32)](x, indices, y)`启动核函数。两个[dim3](../../api/simt/launch.md#dim3配置)分别指定一个线程块和每块32个线程，`x`、`indices`和`y`是输入、索引及输出Tensor。
+   使用[@host](../../api/utils/decorators/host.md)声明启动入口，通过`gather_kernel[dim3(1), dim3(32)](x, indices, y)`启动核函数。两个[dim3](../programming/model/simt-programming.md#配置多维线程)分别指定一个线程块和每块32个线程，`x`、`indices`和`y`是输入、索引及输出Tensor。
 
 3. **结果验证**
 

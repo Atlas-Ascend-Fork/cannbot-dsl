@@ -8,21 +8,27 @@
 
 对x舍入到最近整数，中点向远离零的方向取整。
 
+对有限输入，取整结果满足：
+
+$$
+r=\operatorname{sgn}(x)\lfloor |x|+1/2\rfloor
+$$
+
 ## 函数原型
 
 ```python
-simt.lround(x) -> int64
+simt.lround(x: ScalarValue | int | float) -> int64
 ```
 
 ## 参数说明
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| x | 输入 | 待舍入的 `float16`、`bfloat16` 或 `float32` 标量。 |
+| x | 输入 | 待舍入的`float16`、`bfloat16`或`float32`标量。 |
 
 ## 返回值说明
 
-返回 `int64` 类型的整数。`NaN` 转换为 `0`；正、负无穷以及越界值分别饱和到 `int64` 的最大值、最小值。
+返回`int64`类型的整数。`NaN`转换为`0`；正、负无穷以及越界值分别饱和到`int64`的最大值、最小值。
 
 ## 约束说明
 
@@ -35,27 +41,23 @@ simt.lround(x) -> int64
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.lround(src[0])
-        dst[1] = simt.lround(src[1])
-        dst[2] = simt.lround(src[2])
-        dst[3] = simt.lround(src[3])
-        dst[4] = simt.lround(src[4])
-        dst[5] = simt.lround(src[5])
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.lround(src[0])
+        dst[1] = cbd.simt.lround(src[1])
+        dst[2] = cbd.simt.lround(src[2])
+        dst[3] = cbd.simt.lround(src[3])
+        dst[4] = cbd.simt.lround(src[4])
+        dst[5] = cbd.simt.lround(src[5])
 
 
-@host
+@cbd.host
 def run(src, dst):
-    compute[dim3(1), dim3(1)](src, dst)
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

@@ -11,20 +11,20 @@
 ## 函数原型
 
 ```python
-simt.byte_perm(x, y, selector) -> uint32
+simt.byte_perm(x: int | ScalarValue, y: int | ScalarValue, selector: int | ScalarValue) -> uint32
 ```
 
 ## 参数说明
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `x` | 输入 | 提供编号 0～3 的字节，`uint32` 标量。 |
-| `y` | 输入 | 提供编号 4～7 的字节，`uint32` 标量。 |
-| `selector` | 输入 | 低四个半字节分别指定四个结果字节的来源，`uint32` 标量。 |
+| `x` | 输入 | 提供编号0～3的字节，`uint32`标量。 |
+| `y` | 输入 | 提供编号4～7的字节，`uint32`标量。 |
+| `selector` | 输入 | 低四个半字节分别指定四个结果字节的来源，`uint32`标量。 |
 
 ## 返回值说明
 
-返回所选字节组成的 `uint32` 标量。
+返回所选字节组成的`uint32`标量。
 
 ## 约束说明
 
@@ -37,22 +37,18 @@ simt.byte_perm(x, y, selector) -> uint32
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.byte_perm(src[0], src[1], src[2])
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.byte_perm(src[0], src[1], src[2])
 
 
-@host
-def run(src: Tensor, dst: Tensor):
-    compute[dim3(1), dim3(1)](src, dst)
+@cbd.host
+def run(src, dst):
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 
 
 def main():

@@ -6,11 +6,11 @@
 
 ## 功能说明
 
-获取Warp内当前线程向后偏移delta（当前线程LaneId+delta）的线程输入的用于交换的value值；如果目标线程是非活跃状态，获取到寄存器中未初始化的值。其中，参数width用于划分Warp内线程的分组。参数width设置参与交换的32个线程的分组宽度，默认值为32，即所有线程分为1组。
+获取Warp内当前线程向后偏移delta（当前线程$\mathrm{LaneId}+\mathrm{delta}$）的线程输入的用于交换的value值；如果目标线程是非活跃状态，获取到寄存器中未初始化的值。其中，参数width用于划分Warp内线程的分组。参数width设置参与交换的32个线程的分组宽度，默认值为32，即所有线程分为1组。
 
-在多个分组场景（width小于32）下，每个分组交换操作是独立的，每个线程获取本组内当前线程向后偏移delta的线程的value值。如果当前线程向后偏移delta的线程编号，即LaneId+delta，大于所在分组的最大LaneId，则返回当前线程的value值。
+在多个分组场景（width小于32）下，每个分组交换操作是独立的，每个线程获取本组内当前线程向后偏移delta的线程的value值。如果当前线程向后偏移delta的线程编号，即$\mathrm{LaneId}+\mathrm{delta}$，大于所在分组的最大LaneId，则返回当前线程的value值。
 
-例如，Warp内32个活跃线程调用simt.shfl_down(LaneId, 2, 16)接口，每个线程的返回值为当前线程LaneId+2对应线程的value值，或者当前线程的value值。
+例如，Warp内32个活跃线程调用simt.shfl_down(LaneId, 2, 16)接口，每个线程的返回值为当前线程$\mathrm{LaneId}+2$对应线程的value值，或者当前线程的value值。
 
 ![simt.shfl_down结果示意图](figures/shfl-down-example.svg)
 
@@ -51,23 +51,20 @@ simt.shfl_down(
 ```python
 import torch
 import torch_npu
-from cannbotdsl import dim3, host, simt
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        i = simt.thread_idx()[0]
+@cbd.kernel
+def example_kernel(src, dst):
+    with cbd.vf(mode='simt'):
+        i = cbd.simt.thread_idx()[0]
         value = src[i] * 2
-        dst[i] = simt.shfl_down(value, 1)
+        dst[i] = cbd.simt.shfl_down(value, 1)
 
 
-@host
+@cbd.host
 def run(src, dst):
-    example_kernel[dim3(1), dim3(32)](src, dst)
+    example_kernel[cbd.dim3(1), cbd.dim3(32)](src, dst)
 
 
 def main():

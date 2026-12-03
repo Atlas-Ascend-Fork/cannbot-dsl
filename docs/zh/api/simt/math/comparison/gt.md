@@ -6,12 +6,18 @@
 
 ## 功能说明
 
-判断标量`lhs > rhs`是否成立，结果为一个布尔值。
+判断标量$\mathrm{lhs}>\mathrm{rhs}$是否成立，结果为一个布尔值。
+
+对有序输入，比较结果满足：
+
+$$
+r=(\mathrm{lhs} > \mathrm{rhs})
+$$
 
 ## 函数原型
 
 ```python
-simt.gt(lhs, rhs) -> bool
+simt.gt(lhs: ScalarValue | int | float, rhs: ScalarValue | int | float) -> bool
 ```
 
 ## 参数说明
@@ -36,25 +42,21 @@ simt.gt(lhs, rhs) -> bool
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        dst[0] = simt.cast(simt.gt(src[0], src[1]), dtype=dtypes.int32)
-        dst[1] = simt.cast(simt.gt(src[2], src[3]), dtype=dtypes.int32)
-        dst[2] = simt.cast(simt.gt(src[4], src[5]), dtype=dtypes.int32)
-        dst[3] = simt.cast(simt.gt(src[6], src[7]), dtype=dtypes.int32)
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        dst[0] = cbd.simt.cast(cbd.simt.gt(src[0], src[1]), dtype=cbd.dtypes.int32)
+        dst[1] = cbd.simt.cast(cbd.simt.gt(src[2], src[3]), dtype=cbd.dtypes.int32)
+        dst[2] = cbd.simt.cast(cbd.simt.gt(src[4], src[5]), dtype=cbd.dtypes.int32)
+        dst[3] = cbd.simt.cast(cbd.simt.gt(src[6], src[7]), dtype=cbd.dtypes.int32)
 
 
-@host
+@cbd.host
 def run(src, dst):
-    compute[dim3(1), dim3(1)](src, dst)
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 def main():
     src = torch.tensor([1, 2, 2, 1, 1, 1, float('nan'), 1], dtype=torch.float32, device='npu')
     dst = torch.empty((4,), dtype=torch.int32, device='npu')

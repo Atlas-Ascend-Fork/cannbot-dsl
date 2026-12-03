@@ -89,14 +89,14 @@ inputs = cbd.make_ring_buffer((input0, input1))
 temp = cbd.make_buffer(temporary)
 ```
 
-`UB.view`取得整个UB空间的字节视图，参数为该架构的UB物理容量。[from_tensor](../../../api/data-structures/tensor/from_tensor.md)按指定的字节偏移、元素类型和布局创建Tensor视图。本例中的三个区域依次占用前1536字节，起始地址均满足UB的32字节对齐要求。
+`UB.view`取得整个UB空间的字节视图，参数为该架构的UB物理容量。[from_tensor](../../../api/simd/data-structures/tensor-types/tensor/from_tensor.md)按指定的字节偏移、元素类型和布局创建Tensor视图。本例中的三个区域依次占用前1536字节，起始地址均满足UB的32字节对齐要求。
 
 下图的连线标出每块缓冲区对应的 UB 区域。
 
 ![UB前两个512字节区域组成inputs RingBuffer，第三个512字节区域绑定为临时Tensor temp；它们使用各自已有的存储。](../../figures/onchip-buffer-regions.svg)
 
-- [make_ring_buffer](../../../api/data-structures/storage/ring-buffer/make_ring_buffer.md)将`input0`和`input1`组织为深度为2的RingBuffer，后续通过`next_write()`和`next_read()`取得Tensor。
-- [make_buffer](../../../api/data-structures/storage/buffer/make_buffer.md)将`temporary`绑定为一块缓冲区，返回的`temp`用于后续计算。
+- [make_ring_buffer](../../../api/simd/data-structures/tensor-types/ring-buffer/make_ring_buffer.md)将`input0`和`input1`组织为深度为2的RingBuffer，后续通过`next_write()`和`next_read()`取得Tensor。
+- [make_buffer](../../../api/simd/data-structures/tensor-types/buffer/make_buffer.md)将`temporary`绑定为一块缓冲区，返回的`temp`用于后续计算。
 
 这两个接口复用已经划定的存储。采用这类手动划分方式时，各区域的地址、容量和复用顺序由开发者安排。
 
@@ -140,7 +140,7 @@ cbd.ops.sync.onchip_rewind(reset_sync_id=False)
 
 ## 保存流水中的任务参数
 
-数据块的搬运与使用位于不同循环迭代时，还需保留这个块对应的任务编号等标量参数。可使用[Array](../../../api/data-structures/array/Array.md)保存这些值，数组下标与RingBuffer的读写位置分别由程序维护。
+数据块的搬运与使用位于不同循环迭代时，还需保留这个块对应的任务编号等标量参数。可使用[Array](../../../api/simd/data-structures/Array.md)保存这些值，数组下标与RingBuffer的读写位置分别由程序维护。
 
 - 数组长度应覆盖仍在使用的任务参数，第一次读取前先写入对应位置。
 - 预取、主循环和收尾使用一致的任务编号规则，避免把新任务的参数用于旧数据块。
@@ -150,7 +150,7 @@ cbd.ops.sync.onchip_rewind(reset_sync_id=False)
 
 流水安排需要与数据路径一致。普通GM→UB搬运、GM→L1格式转换和L1→L0操作数准备使用的执行单元不同，调整预取顺序时应按实际读写检查依赖。
 
-格式转换、类型转换和ReLU可在支持的路径上随搬运完成。矩阵搬运的源、目的布局对照与代码在[矩阵数据搬运](../model/matrix/matrix-data-movement.md)中介绍。多维非连续搬运需要NDDMA时，用`copy_options(engine="nddma")`显式选择；逻辑填充使用源Tensor的`pad`表达，参数范围见[mem_copy](../../../api/data-movement/mem-copy.md)。
+格式转换、类型转换和ReLU可在支持的路径上随搬运完成。矩阵搬运的源、目的布局对照与代码在[矩阵数据搬运](../model/matrix/matrix-data-movement.md)中介绍。多维非连续搬运需要NDDMA时，用`copy_options(engine="nddma")`显式选择；逻辑填充使用源Tensor的`pad`表达，参数范围见[mem_copy](../../../api/simd/data-movement/basic/mem-copy.md)。
 
 ## UB bank冲突
 

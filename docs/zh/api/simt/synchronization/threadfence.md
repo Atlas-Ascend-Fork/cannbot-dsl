@@ -60,29 +60,26 @@ simt.threadfence() -> None
 ```python
 import torch
 import torch_npu
-from cannbotdsl import dim3, host, simt
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def publish_and_sum(data: Tensor, count: Tensor, result: Tensor):
-    with vf(mode="simt"):
-        block = simt.block_idx()[0]
+@cbd.kernel
+def publish_and_sum(data, count, result):
+    with cbd.vf(mode="simt"):
+        block = cbd.simt.block_idx()[0]
         data[block] = block + 1
-        simt.threadfence()  # 先发布数据，再更新完成计数
-        old = simt.atomic_add(count.ptr(0), 1)
+        cbd.simt.threadfence()  # 先发布数据，再更新完成计数
+        old = cbd.simt.atomic_add(count.ptr(0), 1)
         if old == 1:  # 第二个完成的逻辑块负责汇总
-            simt.threadfence()  # 将完成通知的读取与后续数据读取分隔
-            a = simt.l2cache_load(data.ptr(0))
-            b = simt.l2cache_load(data.ptr(1))
+            cbd.simt.threadfence()  # 将完成通知的读取与后续数据读取分隔
+            a = cbd.simt.l2cache_load(data.ptr(0))
+            b = cbd.simt.l2cache_load(data.ptr(1))
             result[0] = a + b
 
 
-@host
+@cbd.host
 def run(data, count, result):
-    publish_and_sum[dim3(2), dim3(1)](data, count, result)
+    publish_and_sum[cbd.dim3(2), cbd.dim3(1)](data, count, result)
 
 
 def main():

@@ -14,7 +14,7 @@ Warp内的线程可分为多个组，用户通过参数width配置分组宽度�
 
 - **数据交换**
 
-本接口主要是获取分组内指定线程持有的value值，用户通过参数src_lane指定线程。如果src_lane大于等于width，指定线程的逻辑LaneId是src_lane%width。
+本接口主要是获取分组内指定线程持有的value值，用户通过参数src_lane指定线程。如果src_lane大于等于width，指定线程的逻辑LaneId是$\mathrm{src\_lane}\bmod\mathrm{width}$。
 
 **主要使用场景**
 
@@ -42,7 +42,7 @@ simt.shfl(
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | value | 输入 | 待交换的值。标量支持`int32`、`int64`、`float16`、`bfloat16`、`float32`；短向量支持`float16x2`（两个`float16`分量）、`bfloat16x2`（两个`bfloat16`分量），两个分量来自同一个源线程。也接受Python整数或浮点数，分别按`int32`、`float32`处理。 |
-| src_lane | 输入 | 源线程在分组内的编号，类型为`int32`标量或可表示为`int32`的Python整数，取值为非负数；大于或等于`width`时按`src_lane % width`选择源线程。 |
+| src_lane | 输入 | 源线程在分组内的编号，类型为`int32`标量或可表示为`int32`的Python整数，取值为非负数；大于或等于`width`时按$\mathrm{src\_lane}\bmod\mathrm{width}$选择源线程。 |
 | width | 输入 | 可选，分组的线程数，必须是编译期Python整数，可选`1`、`2`、`4`、`8`、`16`、`32`，默认值为`32`。 |
 
 ## 返回值说明
@@ -61,23 +61,20 @@ simt.shfl(
 ```python
 import torch
 import torch_npu
-from cannbotdsl import dim3, host, simt
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        i = simt.thread_idx()[0]
+@cbd.kernel
+def example_kernel(src, dst):
+    with cbd.vf(mode='simt'):
+        i = cbd.simt.thread_idx()[0]
         value = src[i] * 2
-        dst[i] = simt.shfl(value, 7)
+        dst[i] = cbd.simt.shfl(value, 7)
 
 
-@host
+@cbd.host
 def run(src, dst):
-    example_kernel[dim3(1), dim3(32)](src, dst)
+    example_kernel[cbd.dim3(1), cbd.dim3(32)](src, dst)
 
 
 def main():

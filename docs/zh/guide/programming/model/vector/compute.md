@@ -67,7 +67,7 @@ Vector Core（矢量计算核，简称Vector核）内的UB用于保存数据块�
 ![同一256字节寄存器中的float32和float16元素数量不同。](../../../figures/vector-register-lanes.svg)
 
 > [!NOTE]说明
-> [get_vf_len](../../../../api/execution/device/get-vf-len.md)可在核函数中查询矢量寄存器宽度，单位为字节。确定一次处理的元素数量时，还需结合元素类型及加载接口的具体用法。
+> [get_vf_len](../../../../api/simd/execution/system-variables/get-vf-len.md)可在核函数中查询矢量寄存器宽度，单位为字节。确定一次处理的元素数量时，还需结合元素类型及加载接口的具体用法。
 
 ## 编程模型
 
@@ -139,7 +139,7 @@ def add_kernel(src0, src1, dst):
 | --- | --- | --- |
 | VF内部连续使用寄存器值 | 后一条指令使用前一条指令的结果 | 硬件保证寄存器依赖 |
 | GM与UB搬运、VF计算之间使用同一缓冲区 | 计算等待搬入完成；搬出等待计算完成；复用等待上次访问完成 | 使用框架管理的Buffer、RingBuffer，CANNBot-DSL根据实际读写生成同步 |
-| 同一VF内通过重叠的UB区域传递或覆盖数据 | 不同加载、存储操作之间存在读写或写写依赖 | 根据访问方向使用[vmem_bar](../../../../api/compute/vector/reg_sync/vmem-bar.md)控制顺序 |
+| 同一VF内通过重叠的UB区域传递或覆盖数据 | 不同加载、存储操作之间存在读写或写写依赖 | 根据访问方向使用[vmem_bar](../../../../api/simd/compute/vector/synchronization/vmem-bar.md)控制顺序 |
 
 例如，前一阶段计算出64个`float32`系数，保存在寄存器值`coefficients`中；后一阶段需要通过UB重新加载这些系数。`work`是容纳64个`float32`元素的UB Tensor，`mask`选中全部64个位置。以下片段写在同一VF内：
 

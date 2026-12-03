@@ -51,23 +51,20 @@ simt.shfl_up(
 ```python
 import torch
 import torch_npu
-from cannbotdsl import dim3, host, simt
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def example_kernel(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        i = simt.thread_idx()[0]
+@cbd.kernel
+def example_kernel(src, dst):
+    with cbd.vf(mode='simt'):
+        i = cbd.simt.thread_idx()[0]
         value = src[i] * 2
-        dst[i] = simt.shfl_up(value, 1)
+        dst[i] = cbd.simt.shfl_up(value, 1)
 
 
-@host
+@cbd.host
 def run(src, dst):
-    example_kernel[dim3(1), dim3(32)](src, dst)
+    example_kernel[cbd.dim3(1), cbd.dim3(32)](src, dst)
 
 
 def main():

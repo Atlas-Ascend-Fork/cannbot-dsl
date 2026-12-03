@@ -6,12 +6,18 @@
 
 ## 功能说明
 
-对双分量短向量x、y的对应分量判断`x[i] > y[i]`。将两个分量的比较结果合并为一个整数掩码。
+对双分量短向量x、y的对应分量判断$x_i>y_i$。将两个分量的比较结果合并为一个整数掩码。
+
+对有序输入，比较结果满足：
+
+$$
+p_i=(x_i > y_i),\qquad i\in\{0,1\},\qquad \operatorname{bits}_{16i+15:16i}(r)=65535\,\mathbf{1}_{p_i}
+$$
 
 ## 函数原型
 
 ```python
-simt.vgtu_mask(x, y) -> int32
+simt.vgtu_mask(x: ShortVector, y: ShortVector) -> int32
 ```
 
 ## 参数说明
@@ -47,29 +53,25 @@ simt.vgtu_mask(x, y) -> int32
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def compute(src: Tensor, dst: Tensor):
-    with vf(mode='simt'):
-        x0 = simt.make_short_vector(src[0], src[1])
-        y0 = simt.make_short_vector(src[2], src[3])
-        z0 = simt.vgtu_mask(x0, y0)
+@cbd.kernel
+def compute(src, dst):
+    with cbd.vf(mode='simt'):
+        x0 = cbd.simt.make_short_vector(src[0], src[1])
+        y0 = cbd.simt.make_short_vector(src[2], src[3])
+        z0 = cbd.simt.vgtu_mask(x0, y0)
         dst[0] = z0
-        x1 = simt.make_short_vector(src[4], src[5])
-        y1 = simt.make_short_vector(src[6], src[7])
-        z1 = simt.vgtu_mask(x1, y1)
+        x1 = cbd.simt.make_short_vector(src[4], src[5])
+        y1 = cbd.simt.make_short_vector(src[6], src[7])
+        z1 = cbd.simt.vgtu_mask(x1, y1)
         dst[1] = z1
 
 
-@host
+@cbd.host
 def run(src, dst):
-    compute[dim3(1), dim3(1)](src, dst)
+    compute[cbd.dim3(1), cbd.dim3(1)](src, dst)
 def main():
     src = torch.tensor([1, 3, 1, 2, 3, 1, 2, 1], dtype=torch.float16, device='npu')
     dst = torch.empty((2,), dtype=torch.int32, device='npu')

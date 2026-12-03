@@ -3,7 +3,7 @@
 这一节从最小的向量加开始，分五步加到「多核 + tiling + double buffer + torch 接口 + 精度测试」，把前面几节的概念串起来。
 
 ::: info 示例范围
-Step 1 介绍 [Reg 矢量计算](docs/zh/api/compute/vector/overview.md)，后续步骤介绍分块、归约和 Host 封装。
+Step 1 介绍 [Reg 矢量计算](./docs/zh/api/simd/compute/vector/overview.md)，后续步骤介绍分块、归约和 Host 封装。
 完整算子的接口、运行条件和测试方法见 [算子样例](samples/README.md)。
 :::
 

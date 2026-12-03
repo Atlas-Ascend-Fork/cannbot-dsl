@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="277" viewBox="0 0 900 277" role="img" aria-labelledby="title" content="&lt;mxfile host=&quot;app.diagrams.net&quot; compressed=&quot;true&quot;&gt;&lt;diagram id=&quot;conv2d_output_nc1hwc0_nchw.svg&quot; name=&quot;卷积结果通过 NZ2DN 转为 NCHW&quot;&gt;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&lt;/diagram&gt;&lt;/mxfile&gt;">
+<title id="title">卷积结果通过 NZ2DN 转为 NCHW</title>
+<defs><marker id="arr" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L7 3L0 6Z" fill="#526a80"/></marker></defs>
+<g font-family="HarmonyOS Sans, Microsoft YaHei, sans-serif">
+<rect x="0" y="0" width="900" height="277" fill="#fff" stroke="none" stroke-width="1"/>
+<text x="30" y="22" font-size="14" dominant-baseline="middle" text-anchor="start" fill="#243548">src</text>
+<line x1="49" y1="26" x2="65" y2="47" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="65" y1="12" x2="65" y2="22" stroke="#526a80" stroke-width="1"/>
+<line x1="266" y1="12" x2="266" y2="22" stroke="#526a80" stroke-width="1"/>
+<line x1="65" y1="17" x2="266" y2="17" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="165.5" y="8" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">C1, C0</text>
+<line x1="65" y1="33" x2="65" y2="43" stroke="#526a80" stroke-width="1"/>
+<line x1="106" y1="33" x2="106" y2="43" stroke="#526a80" stroke-width="1"/>
+<line x1="65" y1="38" x2="106" y2="38" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="85.5" y="29" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">C0</text>
+<line x1="47" y1="47" x2="57" y2="47" stroke="#526a80" stroke-width="1"/>
+<line x1="47" y1="84" x2="57" y2="84" stroke="#526a80" stroke-width="1"/>
+<line x1="52" y1="47" x2="52" y2="84" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="43" y="65.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-90 43 65.5)">16</text>
+<line x1="19" y1="47" x2="29" y2="47" stroke="#526a80" stroke-width="1"/>
+<line x1="19" y1="242" x2="29" y2="242" stroke="#526a80" stroke-width="1"/>
+<line x1="24" y1="47" x2="24" y2="242" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="15" y="144.5" font-size="12" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-90 15 144.5)">N,(H,W)/16,16</text>
+<rect x="65" y="45" width="201" height="198" fill="none" stroke="#526a80" stroke-width="1" rx="4"/>
+<line x1="75" y1="55" x2="112.75" y2="55" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="112.75" y1="55" x2="75" y2="92" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="75" y1="92" x2="112.75" y2="92" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="112.75" y1="92" x2="75" y2="102" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<line x1="75" y1="102" x2="112.75" y2="102" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="112.75" y1="102" x2="75" y2="139" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="75" y1="139" x2="112.75" y2="139" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="112.75" y1="139" x2="75" y2="149" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<line x1="75" y1="149" x2="112.75" y2="149" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="112.75" y1="149" x2="75" y2="186" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="75" y1="186" x2="112.75" y2="186" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="112.75" y1="186" x2="75" y2="196" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<line x1="75" y1="196" x2="112.75" y2="196" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="112.75" y1="196" x2="75" y2="233" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="75" y1="233" x2="112.75" y2="233" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="122.75" y1="55" x2="160.5" y2="55" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="160.5" y1="55" x2="122.75" y2="92" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="122.75" y1="92" x2="160.5" y2="92" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="160.5" y1="92" x2="122.75" y2="102" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<line x1="122.75" y1="102" x2="160.5" y2="102" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="160.5" y1="102" x2="122.75" y2="139" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="122.75" y1="139" x2="160.5" y2="139" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="160.5" y1="139" x2="122.75" y2="149" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<line x1="122.75" y1="149" x2="160.5" y2="149" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="160.5" y1="149" x2="122.75" y2="186" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="122.75" y1="186" x2="160.5" y2="186" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="160.5" y1="186" x2="122.75" y2="196" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<line x1="122.75" y1="196" x2="160.5" y2="196" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="160.5" y1="196" x2="122.75" y2="233" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="122.75" y1="233" x2="160.5" y2="233" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="170.5" y1="55" x2="208.25" y2="55" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="208.25" y1="55" x2="170.5" y2="92" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="170.5" y1="92" x2="208.25" y2="92" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="208.25" y1="92" x2="170.5" y2="102" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<line x1="170.5" y1="102" x2="208.25" y2="102" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="208.25" y1="102" x2="170.5" y2="139" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="170.5" y1="139" x2="208.25" y2="139" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="208.25" y1="139" x2="170.5" y2="149" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<line x1="170.5" y1="149" x2="208.25" y2="149" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="208.25" y1="149" x2="170.5" y2="186" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="170.5" y1="186" x2="208.25" y2="186" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="208.25" y1="186" x2="170.5" y2="196" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<line x1="170.5" y1="196" x2="208.25" y2="196" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="208.25" y1="196" x2="170.5" y2="233" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="170.5" y1="233" x2="208.25" y2="233" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="218.25" y1="55" x2="256" y2="55" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="256" y1="55" x2="218.25" y2="92" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="218.25" y1="92" x2="256" y2="92" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="256" y1="92" x2="218.25" y2="102" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<line x1="218.25" y1="102" x2="256" y2="102" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="256" y1="102" x2="218.25" y2="139" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="218.25" y1="139" x2="256" y2="139" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="256" y1="139" x2="218.25" y2="149" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<line x1="218.25" y1="149" x2="256" y2="149" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="256" y1="149" x2="218.25" y2="186" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="218.25" y1="186" x2="256" y2="186" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="256" y1="186" x2="218.25" y2="196" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<line x1="218.25" y1="196" x2="256" y2="196" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="256" y1="196" x2="218.25" y2="233" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="218.25" y1="233" x2="256" y2="233" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="112.75" y1="233" x2="122.75" y2="55" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<line x1="160.5" y1="233" x2="170.5" y2="55" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<line x1="208.25" y1="233" x2="218.25" y2="55" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="6 4"/>
+<text x="304" y="120" font-size="15" dominant-baseline="middle" text-anchor="middle" fill="#243548">NZ2DN</text>
+<line x1="277" y1="141" x2="333" y2="141" stroke="#526a80" stroke-width="3" marker-end="url(#arr)"/>
+<text x="351" y="22" font-size="14" dominant-baseline="middle" text-anchor="start" fill="#243548">dst</text>
+<line x1="368" y1="26" x2="389" y2="47" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="388" y1="12" x2="388" y2="22" stroke="#526a80" stroke-width="1"/>
+<line x1="599" y1="12" x2="599" y2="22" stroke="#526a80" stroke-width="1"/>
+<line x1="388" y1="17" x2="599" y2="17" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="493.5" y="8" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">H, W</text>
+<line x1="344" y1="47" x2="354" y2="47" stroke="#526a80" stroke-width="1"/>
+<line x1="344" y1="242" x2="354" y2="242" stroke="#526a80" stroke-width="1"/>
+<line x1="349" y1="47" x2="349" y2="242" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="340" y="144.5" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-90 340 144.5)">N, C</text>
+<rect x="389" y="47" width="210" height="195" fill="none" stroke="#526a80" stroke-width="1" rx="3"/>
+<line x1="399" y1="53" x2="589" y2="53" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="589" y1="53" x2="399" y2="232" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="399" y1="232" x2="589" y2="232" stroke="#526a80" stroke-width="1" marker-end="url(#arr)"/>
+<text x="629" y="140" font-size="38" dominant-baseline="middle" text-anchor="middle" fill="#243548">=</text>
+<text x="786" y="23" font-size="18" dominant-baseline="middle" text-anchor="middle" fill="#243548">NCHW</text>
+<path d="M678 167L799 48H894L773 167Z" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<path d="M773 167L894 48V113L773 232Z" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<rect x="678" y="167" width="95" height="65" fill="#fff" stroke="#526a80" stroke-width="1"/>
+<line x1="799" y1="113" x2="894" y2="113" stroke="#526a80" stroke-width="1"/>
+<line x1="799" y1="113" x2="744" y2="168" stroke="#526a80" stroke-width="1"/>
+<line x1="660" y1="167" x2="670" y2="167" stroke="#526a80" stroke-width="1"/>
+<line x1="660" y1="233" x2="670" y2="233" stroke="#526a80" stroke-width="1"/>
+<line x1="665" y1="167" x2="665" y2="233" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="656" y="200" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-90 656 200)">H</text>
+<line x1="679" y1="247" x2="679" y2="257" stroke="#526a80" stroke-width="1"/>
+<line x1="773" y1="247" x2="773" y2="257" stroke="#526a80" stroke-width="1"/>
+<line x1="679" y1="252" x2="773" y2="252" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="726" y="243" font-size="14" dominant-baseline="middle" text-anchor="middle" fill="#243548">W</text>
+<line x1="670" y1="162" x2="788" y2="43" stroke="#526a80" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<text x="739" y="99" font-size="15" dominant-baseline="middle" text-anchor="middle" fill="#243548" transform="rotate(-45 739 99)">C</text>
+</g>
+</svg>

@@ -12,7 +12,7 @@
 
 ```python
 simt.vatomic_cas(
-    ptr,
+    ptr: Pointer,
     compare: float16x2 | bfloat16x2,
     value: float16x2 | bfloat16x2,
 ) -> float16x2 | bfloat16x2
@@ -53,26 +53,22 @@ Unified Buffer或Global Memory上的初始数据。
 ```python
 import torch
 import torch_npu
-from cannbotdsl import simt, dtypes, dim3
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.lang.vf import vf
-from cannbotdsl.tensor import Tensor
+import cannbotdsl as cbd
 
 
-@kernel
-def demo(src: Tensor, dst: Tensor, old: Tensor):
-    with vf(mode='simt'):
-        value = simt.make_short_vector(src[0], src[1])
-        compare = simt.make_short_vector(src[2], src[3])
-        previous = simt.vatomic_cas(dst.ptr(0), compare, value)
+@cbd.kernel
+def demo(src, dst, old):
+    with cbd.vf(mode='simt'):
+        value = cbd.simt.make_short_vector(src[0], src[1])
+        compare = cbd.simt.make_short_vector(src[2], src[3])
+        previous = cbd.simt.vatomic_cas(dst.ptr(0), compare, value)
         old[0] = previous.x
         old[1] = previous.y
 
 
-@host
+@cbd.host
 def run(src, dst, old):
-    demo[dim3(1), dim3(1)](src, dst, old)
+    demo[cbd.dim3(1), cbd.dim3(1)](src, dst, old)
 
 
 def main():
