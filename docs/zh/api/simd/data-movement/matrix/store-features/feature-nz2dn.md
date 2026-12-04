@@ -2,7 +2,7 @@
 
 ## 特性说明
 
-矩阵搬出时，将L0C Buffer中的NZ矩阵按列连续的顺序写入目标。对行连续的二维目标，可用交换两个轴的视图表示这种布局。卷积结果按通道写回NCHW的应用见[conv2d_store_output](../../convolution/conv2d/conv2d-store-output.md)。
+矩阵搬出时，将L0C Buffer中的NZ矩阵按列连续的顺序写入目标。对行连续的二维目标，可用交换两个轴的视图表示这种布局。
 
 ## 特性约束
 

@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-包装单元素存储编码，不执行数值转换。可用于 [convert](./convert.md) 的relu_limit，特别是必须显式给出位模式的FP8/HIF8截断阈值；它不是 [Load3DPadding.bits](../../../data-movement/convolution/load3d/load3d-padding.md)，后者只用于load3d的边界补值。
+包装单元素存储编码，不执行数值转换。可用于 [convert](./convert.md) 的relu_limit，特别是必须显式给出位模式的FP8/HIF8截断阈值；它不是 [Load3DPadding.bits](../../../data-movement/convolution/load3d-padding.md)，后者只用于load3d的边界补值。
 
 ## 函数原型
 

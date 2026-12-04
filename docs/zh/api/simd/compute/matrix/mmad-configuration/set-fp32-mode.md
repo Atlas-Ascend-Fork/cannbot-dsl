@@ -25,7 +25,7 @@ set_fp32_mode() -> None
 
 ## 约束说明
 
-- 本接口运行在`[PIPE](../../../data-structures/pipeline.md).S`流水上。
+- 本接口运行在[`PIPE.S`](../../../data-structures/pipeline.md)流水上。
 - 本接口非AIC调用直接返回。
 - 本接口需在矩阵乘加指令（`matmul`）执行前调用，以此来确保模式配置在矩阵乘加计算过程中生效。
 - 与`enable_hf32`作用相反，二者不同时生效。

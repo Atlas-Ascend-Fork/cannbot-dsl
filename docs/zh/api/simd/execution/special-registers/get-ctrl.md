@@ -23,7 +23,7 @@ get_ctrl() -> int
 
 ## 约束说明
 
-- 本接口运行在标量流水`[PIPE](../../data-structures/pipeline.md).S`上，只能在`@kernel`函数体或由其展开的设备侧辅助函数中调用，不能在Host或`vf(...)`作用域内直接调用。
+- 本接口运行在标量流水[`PIPE.S`](../../data-structures/pipeline.md)上，只能在`@kernel`函数体或由其展开的设备侧辅助函数中调用，不能在Host或`vf(...)`作用域内直接调用。
 
 ## 调用示例
 

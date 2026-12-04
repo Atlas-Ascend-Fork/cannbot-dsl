@@ -27,7 +27,7 @@ cast(value: ScalarValue | int | float, *, dtype: DType, rounding: RoundingMode |
 
 ## 约束说明
 
-- **执行流水**：本接口运行在标量流水（`[PIPE](../../data-structures/pipeline.md).S`）上。同一标量流水内的标量数据依赖由指令执行顺序保证，无需额外同步。
+- **执行流水**：本接口运行在标量流水（[`PIPE.S`](../../data-structures/pipeline.md)）上。同一标量流水内的标量数据依赖由指令执行顺序保证，无需额外同步。
 - **输入范围**：`value`须为有限数值，且舍入后的结果须落在`dtypes.int32`的可表示范围$[-2^{31}, 2^{31}-1]$内。
 - **目标类型**：`dtype`仅支持`dtypes.int32`，传入其他类型时抛出`TypeError`。
 - **舍入模式**：使用公共`RoundingMode`或其对应字符串。取值须满足本接口在参数说明中列出的范围。模式定义见[RoundingMode](../../data-structures/rounding-mode.md)。

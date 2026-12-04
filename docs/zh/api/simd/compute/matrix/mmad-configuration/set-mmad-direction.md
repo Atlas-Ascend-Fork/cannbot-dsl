@@ -35,7 +35,7 @@ set_mmad_direction(direction: str) -> None
 
 ## 约束说明
 
-- 本接口运行在`[PIPE](../../../data-structures/pipeline.md).S`流水上。
+- 本接口运行在[`PIPE.S`](../../../data-structures/pipeline.md)流水上。
 - 本接口需在矩阵乘加指令（`matmul`）执行前调用，以此来确保模式配置在矩阵乘加计算过程中生效。
 - 方向配置一旦写入会持续生效，后续矩阵乘加指令若不显式重新配置，将沿用当前方向配置。如需切换为逐行生成矩阵计算结果分形，请重新调用`set_mmad_direction("n")`接口。
 

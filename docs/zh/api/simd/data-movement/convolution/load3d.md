@@ -10,7 +10,7 @@
 
 窗口按`stride`移动，按`dilation`取点；超出特征图边界且位于声明填充范围内的位置使用`padding`指定的值。相邻窗口重叠时，同一输入值会出现在展开矩阵的不同行中。
 
-![Load3D按卷积窗口展开特征图](../../../../figures/conv2d_im2col_windows.svg)
+![Load3D按卷积窗口展开特征图](../../../figures/conv2d_im2col_windows.svg)
 
 图中红色、黄色窗口分别展开为第一行、第二行，Ci=4仅为简化示意。此图描述逻辑展开关系，写入L0A Buffer/L0B Buffer时仍须采用相应的分形排布。
 
@@ -54,8 +54,8 @@ load3d(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| dst | 输出 | L0A Buffer或L0B Buffer目标 [`Tensor`](../../../data-structures/tensor-types/tensor/overview.md) 。<br>必填，无默认值。类型为`Tensor`，起点须按512B对齐，存储须覆盖目标偏移及全部重复写入；未写入区域保持原值。 |
-| src | 输入 | 源L1 Buffer [`Tensor`](../../../data-structures/tensor-types/tensor/overview.md)，NC1HWC0排布。<br>必填，无默认值。类型为`Tensor`，起点须按32B对齐；元素类型须与`dst`相同，支持`int8`、`uint8`、`int16`、`uint16`、`int32`、`uint32`、`float16`、`bfloat16`、`float32`、`float8_e4m3fn`、`float8_e5m2`、`hifloat8`。 |
+| dst | 输出 | L0A Buffer或L0B Buffer目标 [`Tensor`](../../data-structures/tensor-types/tensor/overview.md) 。<br>必填，无默认值。类型为`Tensor`，起点须按512B对齐，存储须覆盖目标偏移及全部重复写入；未写入区域保持原值。 |
+| src | 输入 | 源L1 Buffer [`Tensor`](../../data-structures/tensor-types/tensor/overview.md)，NC1HWC0排布。<br>必填，无默认值。类型为`Tensor`，起点须按32B对齐；元素类型须与`dst`相同，支持`int8`、`uint8`、`int16`、`uint16`、`int32`、`uint32`、`float16`、`bfloat16`、`float32`、`float8_e4m3fn`、`float8_e5m2`、`hifloat8`。 |
 | feature | 输入 | 描述源特征图的高、宽、通道数及四周填充范围，见 [Load3DFeatureMap](./load3d-feature-map.md)。 |
 | window | 输入 | 指定转置前展开矩阵的起点及搬运范围，见 [Load3DWindow](./load3d-window.md)。 |
 | filter | 输入 | 可选，指定卷积核的高、宽，顺序为 `(filter_h, filter_w)`。<br>默认值为 `(1, 1)`。支持恰好包含2个元素的tuple或list，元素为Python整数或DSL整数标量，每项为0～511；0表示空搬运。 |

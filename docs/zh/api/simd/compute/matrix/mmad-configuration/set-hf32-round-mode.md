@@ -25,7 +25,7 @@ set_hf32_round_mode(mode: HF32RoundingMode) -> None
 
 ## 约束说明
 
-- 本接口运行在`[PIPE](../../../data-structures/pipeline.md).S`流水上。
+- 本接口运行在[`PIPE.S`](../../../data-structures/pipeline.md)流水上。
 - 首次开启HF32且此前未配置舍入模式时，默认使用`NEAREST_EVEN`；关闭后再次开启时保留已有舍入配置。
 - 本接口需在矩阵乘加指令（`matmul`）执行前调用，以此来确保模式配置在矩阵乘加计算过程中生效。
 - 本接口配置的舍入模式仅在HF32模式开启期间生效，需先调用`enable_hf32`开启HF32模式再调用本接口，否则会报错。

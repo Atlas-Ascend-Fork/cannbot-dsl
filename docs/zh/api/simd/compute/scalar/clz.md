@@ -25,7 +25,7 @@ clz(value: int | ScalarValue) -> ScalarValue
 
 ## 约束说明
 
-- **执行流水**：本接口运行在标量流水（`[PIPE](../../data-structures/pipeline.md).S`）上。同一标量流水内的标量数据依赖由指令执行顺序保证，无需额外同步。
+- **执行流水**：本接口运行在标量流水（[`PIPE.S`](../../data-structures/pipeline.md)）上。同一标量流水内的标量数据依赖由指令执行顺序保证，无需额外同步。
 
 ## 调用示例
 

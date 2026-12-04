@@ -77,7 +77,7 @@ first=1.0000, last=127.0000
 ## 通用约束
 
 - GM与UB间的数据搬运需通过 [`mem_copy`](../../data-movement/basic/mem-copy.md)完成。
-- Vector Function的流水类型为`[PIPE](../../data-structures/pipeline.md).V`，Vector Function内部如存在UB地址重叠或跨流水依赖，需要根据具体接口约束插入 [`vmem_bar`](./synchronization/vmem-bar.md)。
+- Vector Function的流水类型为[`PIPE.V`](../../data-structures/pipeline.md)，Vector Function内部如存在UB地址重叠或跨流水依赖，需要根据具体接口约束插入 [`vmem_bar`](./synchronization/vmem-bar.md)。
 - Reg矢量计算接口仅在AIV上生效，在非AIV上调用时不执行计算。
 - Reg矢量计算接口需要在VF作用域内调用，不支持在核函数中直接调用。
 - 对于支持配置`mask`参数的Reg矢量计算接口，`mask`需通过[掩码操作](./mask/create-mask.md)接口预先赋值后再传入，未赋值的掩码寄存器内容不确定，会导致有效元素位置错误。

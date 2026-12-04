@@ -31,7 +31,7 @@ vsqueeze_and_storeunalign_finalize(tensor: Tensor, offset: int | ScalarValue, ur
 
 ## 约束说明
 
-- 本接口运行在`[PIPE](../../../data-structures/pipeline.md).V`流水上。
+- 本接口运行在[`PIPE.V`](../../../data-structures/pipeline.md)流水上。
 
 ### 通用约束
 
