@@ -17,7 +17,7 @@ L0C结果矩阵的行对应输出空间位置（将输出高、宽按行展开�
 ## 函数原型
 
 ```python
-conv2d_store_output(dst: Tensor, src: Tensor, tile: Conv2dTile, *, l2_cache_ctl: int = 0) -> None
+conv2d_store_output(dst: Tensor, src: Tensor, tile: Conv2dTile, *, l2_cache_ctl: int = 0, unit_flag: int = 0) -> None
 ```
 
 ## 参数说明
@@ -28,6 +28,7 @@ conv2d_store_output(dst: Tensor, src: Tensor, tile: Conv2dTile, *, l2_cache_ctl:
 | src | 输入 | 待写回的L0C结果块。<br>必填，无默认值。类型为位于L0C的 [`Tensor`](../../../data-structures/tensor-types/tensor/overview.md)，元素类型为`float32`；使用`tile.l0c_view(...)` 获取当前块的有效视图。 |
 | tile | 输入 | 根据`batch`、`group`、输出位置块编号`coord[0]` 和输出通道块编号`coord[1]`，确定结果在完整输出中的位置及有效范围。<br>必填，无默认值。类型为 [Conv2dTile](./conv2d-tile.md)，由 [spec.tile](./tile.md) 创建，须与源结果块和目标输出对应。 |
 | l2_cache_ctl | 输入 | 可选，L2搬出缓存策略。<br>默认值为`0`。支持编译期整数`0`、`1`、`2`、`4`。 |
+| unit_flag | 输入 | 可选关键字参数，控制写回时对L0C单元标志位的操作。支持Python整数 `0`、`2`、`3`。<br>`0`（默认）：关闭UnitFlag。<br>`2`：等待标志位为1后读取L0C，搬出后保持为1，允许继续读取同一块结果。<br>`3`：等待标志位为1后读取L0C，搬出后复位为0，允许后续矩阵乘复用该块。 |
 
 ## 返回值说明
 
@@ -36,6 +37,8 @@ conv2d_store_output(dst: Tensor, src: Tensor, tile: Conv2dTile, *, l2_cache_ctl:
 ## 约束说明
 
 特征图加载、权重加载和结果写回须使用相同的卷积配置，并对应同一次分块计算。输入和权重须在加载完成后参与计算；沿输入通道分块计算时，只在第一块初始化累加结果，全部分块累加完成后再写回。
+
+启用UnitFlag时，写入同一L0C块的 `matmul` 和写回操作须配套配置。沿输入通道多次累加时，前几次 `matmul` 使用 `unit_flag=2`，最后一次使用 `unit_flag=3` 将结果标记为可读。随后一次写回整个结果块时，`conv2d_store_output` 使用 `unit_flag=3`。详见 [UnitFlag特性说明](../../../compute/matrix/mmad-features/key-features-unit-flag.md)。
 
 ## 调用示例
 
@@ -67,8 +70,8 @@ def conv2d(x, weight, output):
     c_view = tile.l0c_view(c)
     cbd.conv2d_load_im2col(a_view, fmap, tile)
     cbd.mem_copy(b_view, tile.l1b_view(weights))
-    cbd.matmul(c_view, a_view, b_view, init=True)
-    cbd.conv2d_store_output(output, c_view, tile)
+    cbd.matmul(c_view, a_view, b_view, init=True, unit_flag=3)
+    cbd.conv2d_store_output(output, c_view, tile, unit_flag=3)
 
 
 @cbd.host
