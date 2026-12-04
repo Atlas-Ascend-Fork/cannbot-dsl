@@ -1544,10 +1544,10 @@ class GateWeightedScoresAndDiagonalInverse:
         self._write_per_d_full_d_handoff(right_k_l1_operand, nd_write)
 
     @jit
-    def solve_diagonal_blocks(self, reference_low2):
+    def solve_diagonal_blocks(self, reference_low2=None):
         for start, count in ((0, INVERSE_PREFIX_ROWS), (INVERSE_PREFIX_ROWS, DIAGONAL_BLOCK_SIZE - INVERSE_PREFIX_ROWS)):
             with vf(mode="simd"):
-                self.solve_diagonal_inverse_rows(start, count, reference_low2)
+                self.solve_diagonal_inverse_rows(start, count)
 
     @jit
     def _write_per_d_full_d_handoff(self, full_ring_buffer, nd_slot):
