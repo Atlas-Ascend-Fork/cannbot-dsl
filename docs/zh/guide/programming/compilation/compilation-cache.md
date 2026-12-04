@@ -1,10 +1,10 @@
 # 编译结果复用
 
-调用 `cbd.compile(...)` 或加载离线产物后，可以保留返回的 `program`。后续输入符合该程序的规格时，直接调用 `program(x, out)` 即可。
+调用`cbd.compile(...)`或加载离线产物后，可以保留返回的`program`。后续输入符合该程序的规格时，直接调用`program(x, out)`即可。
 
 ## 按配置复用程序对象
 
-调用 `y = copy_tensor(x)`，可以在 NPU 上得到输入 `x` 的一份副本。本例的输入是连续一维 `float32` Tensor。构建 wheel 时，`export_copy()` 分别导出长度为 64 和 128 的两个静态 shape 程序。
+调用`y = copy_tensor(x)`，可以在NPU上得到输入`x`的一份副本。本例的输入是连续一维`float32` Tensor。构建wheel时，`export_copy()`分别导出长度为64和128的两个静态shape程序。
 
 ```python
 from functools import cache
@@ -53,9 +53,9 @@ def copy_tensor(x):
     return out
 ```
 
-`export_copy()` 在构建时先清空 Python 函数缓存，使每个待发布的长度都能执行到 `cbd.compile`。每个规格导出后关闭构建用的程序对象，退出导出函数时一并清除缓存中的引用。安装后，应用在自己的进程中调用 `copy_tensor`。Python 的 `@cache` 先按输入长度和设备查找已取得的程序。找到后直接调用 `program(x, out)` 复制数据，找不到才执行 `_compile` 函数体。
+`export_copy()`在构建时先清空Python函数缓存，使每个待发布的长度都能执行到`cbd.compile`。每个规格导出后关闭构建用的程序对象，退出导出函数时一并清除缓存中的引用。安装后，应用在自己的进程中调用`copy_tensor`。Python的`@cache`先按输入长度和设备查找已取得的程序。找到后直接调用`program(x, out)`复制数据，找不到才执行`_compile`函数体。
 
-以模块名 `copy_op` 为例，在同一设备上交替传入长度为 64 和 96 的 Tensor。
+以模块名`copy_op`为例，在同一设备上交替传入长度为64和96的Tensor。
 
 ```python
 import torch
@@ -68,32 +68,32 @@ for i, length in enumerate((64, 96, 64, 96)):
     torch.testing.assert_close(y.cpu(), x.cpu())
 ```
 
-默认配置下（`CANNBOTDSL_NATIVE_BINARY_MODE=prefer`），四次调用的过程如下。假设应用刚启动，框架也没有缓存长度 96 的编译产物。
+默认配置下（`CANNBOTDSL_NATIVE_BINARY_MODE=prefer`），四次调用的过程如下。假设应用刚启动，框架也没有缓存长度96的编译产物。
 
 | 调用顺序 | 输入长度 | 如何取得程序 |
 | --- | --- | --- |
-| 第 1 次 | 64 | `cbd.compile` 从 wheel 取得长度 64 的程序，`@cache` 保存该程序 |
-| 第 2 次 | 96 | wheel 和框架编译缓存均未命中，框架在线编译。`@cache` 为长度 96 新增一条记录 |
-| 第 3 次 | 64 | 命中第 1 次保存的记录，直接用长度 64 的程序复制本次输入 |
-| 第 4 次 | 96 | 命中第 2 次保存的记录，直接用长度 96 的程序复制本次输入 |
+| 第1次 | 64 | `cbd.compile`从wheel取得长度64的程序，`@cache`保存该程序 |
+| 第2次 | 96 | wheel和框架编译缓存均未命中，框架在线编译。`@cache`为长度96新增一条记录 |
+| 第3次 | 64 | 命中第1次保存的记录，直接用长度64的程序复制本次输入 |
+| 第4次 | 96 | 命中第2次保存的记录，直接用长度96的程序复制本次输入 |
 
-![首次调用时，长度 64 从 wheel 取得程序，长度 96 在框架编译缓存未命中后在线编译。再次调用时，两种长度都从 Python 函数缓存直接取得程序并执行。](../../figures/copy-program-reuse.svg)
+![长度64与96反复调用时的程序获取路径对比：首次分别取自wheel与在线编译，再次均命中Python函数缓存](../../figures/copy-program-reuse.svg)
 
 > [!NOTE]只允许使用预编译产物
-> 如果应用以 `CANNBOTDSL_NATIVE_BINARY_MODE=require` 启动，长度 64 和 128 都可以从 wheel 取得程序。传入长度 96 时，框架找不到匹配的 Native 产物，会直接报错。
+> 如果应用以`CANNBOTDSL_NATIVE_BINARY_MODE=require`启动，长度64和128都可以从wheel取得程序。传入长度96时，框架找不到匹配的Native产物，会直接报错。
 
-### 使用 `@cache` 后省去了哪些步骤？
+### 使用 @cache后省去了哪些步骤？
 
-以上表第 4 次调用为例，此时框架已缓存长度 96 的编译产物。是否给 `_compile` 加上 `@cache`，决定了这次调用如何取得程序。
+以上表第4次调用为例，此时框架已缓存长度96的编译产物。是否给`_compile`加上`@cache`，决定了这次调用如何取得程序。
 
-| 第 4 次调用的步骤 | 使用 `@cache`，命中 Python 函数缓存 | 不使用 `@cache`，命中框架编译缓存 |
+| 第4次调用的步骤 | 使用`@cache`，命中Python函数缓存 | 不使用`@cache`，命中框架编译缓存 |
 | --- | --- | --- |
-| 调用 `_compile(length, device)` | 按长度和设备取回已保存的 `program` | 进入 `_compile` 函数体，重新构造 `TensorSpec` |
-| 调用 `cbd.compile` 匹配产物 | 跳过 | 构建中间表示（IR），先查 wheel，再查框架编译缓存，用命中的产物创建 `program` |
+| 调用`_compile(length, device)` | 按长度和设备取回已保存的`program` | 进入`_compile`函数体，重新构造`TensorSpec` |
+| 调用`cbd.compile`匹配产物 | 跳过 | 构建中间表示（IR），先查wheel，再查框架编译缓存，用命中的产物创建`program` |
 | 后端编译 | 跳过 | 跳过 |
-| 执行本次复制 | 分配输出，调用 `program(x, out)` | 分配输出，调用 `program(x, out)` |
+| 执行本次复制 | 分配输出，调用`program(x, out)` | 分配输出，调用`program(x, out)` |
 
-如果数据类型、格式或核数也影响程序选择，应将它们一并作为缓存键。`functools.cache` 会保留每种配置对应的程序，适合配置数量有限的场景。
+如果数据类型、格式或核数也影响程序选择，应将它们一并作为缓存键。`functools.cache`会保留每种配置对应的程序，适合配置数量有限的场景。
 
 ## 编译缓存
 
@@ -104,7 +104,7 @@ for i, length in enumerate((64, 96, 64, 96)):
 | 内存（默认启用） | 在当前进程中复用已缓存的产物 |
 | 磁盘（需配置目录） | 在兼容环境中，后续进程也可复用相同编译条件下生成的产物 |
 
-需要在后续进程中复用编译产物时，在启动 Python 前设置磁盘缓存目录。
+需要在后续进程中复用编译产物时，在启动Python前设置磁盘缓存目录。
 
 ```bash
 export CANNBOTDSL_CACHE_DIR="$HOME/.cache/cannbotdsl"
@@ -112,13 +112,13 @@ export CANNBOTDSL_CACHE_DIR="$HOME/.cache/cannbotdsl"
 
 ## 清理缓存
 
-排查编译结果时，可用 `cbd.clear_compile_cache` 清理框架的编译缓存。
+排查编译结果时，可用`cbd.clear_compile_cache`清理框架的编译缓存。
 
 ```python
 cbd.clear_compile_cache()                 # 清理进程内缓存
 cbd.clear_compile_cache(clear_disk=True)  # 同时清理已配置的磁盘缓存
 ```
 
-要清空本例中 `@cache` 保存的程序对象，调用 `_compile.cache_clear()`。
+要清空本例中`@cache`保存的程序对象，调用`_compile.cache_clear()`。
 
 编译缓存的容量、禁用开关和读取时机见[编译配置参考](./compiler-options.md#编译缓存)。

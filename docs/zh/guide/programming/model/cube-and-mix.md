@@ -23,9 +23,9 @@ aiv_index = cbd.get_block_idx() * cbd.get_subblock_dim() + cbd.get_subblock_id()
 
 ## 在计算阶段之间传递数据
 
-Cube 将矩阵计算结果写入 L0C。使用 UnitFlag 时，Fixpipe 可以在 Cube 计算后续结果块的同时，将已完成的结果块从 L0C 搬出。
+Cube将矩阵计算结果写入L0C。使用UnitFlag时，Fixpipe可以在Cube计算后续结果块的同时，将已完成的结果块从L0C搬出。
 
-后续 Vector 计算从 UB 读取这些结果。Vector 生成的数据也可以通过支持的路径搬入 L1，供后续 Cube 计算使用。
+后续Vector计算从UB读取这些结果。Vector生成的数据也可以通过支持的路径搬入L1，供后续Cube计算使用。
 
 | 方式 | 用途 | 需要确定的内容 |
 | --- | --- | --- |
@@ -49,11 +49,11 @@ Tensor的分区由[partition](../../../api/simd/data-structures/tensor-types/ten
 
 融合Kernel也可以将中间数据保存在GM中。例如，多个Vector核写入量化结果后，Cube核再按矩阵计算所需的分块读取这些数据。前后阶段不必采用完全相同的任务划分。
 
-各 Vector 核写入不同的数据区域。Cube 核等相关写入完成后再读取结果。复用这块工作空间前，还需等待此前的读取完成。对应的核间通知与等待在[核间同步与数据共享](../advanced/synchronization.md)中介绍。
+各Vector核写入不同的数据区域。Cube核等相关写入完成后再读取结果。复用这块工作空间前，还需等待此前的读取完成。对应的核间通知与等待在[核间同步与数据共享](../advanced/synchronization.md)中介绍。
 
 ## 组织阶段与数据交接
 
-下图以一个逻辑 Block 为例，展示 Cube 产出的行块如何交给两个 Vector 核。
+下图以一个逻辑Block为例，展示Cube产出的行块如何交给两个Vector核。
 
 ![Cube在L0C产生结果，两个Vector核分别接收各自的行块到UB并继续计算。](../../figures/cube-vector-stage-handoff.svg)
 

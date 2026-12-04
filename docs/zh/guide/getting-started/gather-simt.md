@@ -1,8 +1,10 @@
 # Gather算子快速入门（SIMT）
 
+本文档介绍一维Gather算子的CANNBot-DSL SIMT开发流程，涵盖核函数编写、Host调用、编译运行和结果验证，适用于需要为线程分配输出元素并按索引读取输入数据的用户。
+
 ## 任务与目标
 
-本节以一维Gather算子为例，介绍CANNBot-DSL SIMT算子的开发流程，涵盖核函数编写、Host调用、编译运行和结果验证。通过本示例，您可以了解如何为线程分配输出元素，以及如何根据索引读取输入数据。
+本节以一维Gather算子为例，介绍CANNBot-DSL SIMT算子的开发流程，涵盖核函数编写、Host调用、编译运行和结果验证。通过本示例，读者可以了解如何为线程分配输出元素，以及如何根据索引读取输入数据。
 
 Gather按索引选取输入中的元素。例如，输入为`[0, 10, 20, 30, 40, 50, 60, 70]`、索引为`[6, 2, 0, 7, 2, 4]`时，输出为`[60, 20, 0, 70, 20, 40]`。同一个输入位置可以被多次选取。
 
@@ -41,7 +43,7 @@ $$
 
 3. **结果验证**
 
-   在 `main()` 中准备输入和索引，调用 `gather(x, indices)`，再将返回值与按索引取得的预期结果比较。
+   在`main()`中准备输入和索引，调用`gather(x, indices)`，再将返回值与按索引取得的预期结果比较。
 
 ## 导入CANNBot-DSL模块
 
@@ -89,7 +91,7 @@ def gather_kernel(x, indices, y):
 
 ### 定义Host启动入口
 
-`gather` 按索引的形状分配输出 `y`，再调用 Host 入口 `run`。`dim3(1)` 和 `dim3(32)` 分别指定一个线程块和每块 32 个线程。
+`gather`按索引的形状分配输出`y`，再调用Host入口`run`。`dim3(1)`和`dim3(32)`分别指定一个线程块和每块32个线程。
 
 ```python
 @cbd.host
@@ -105,7 +107,7 @@ def gather(x, indices):
 
 ## 结果验证
 
-准备长度为 8 的输入和 6 个索引，调用 `gather(x, indices)`。将返回的 6 个元素读回 CPU，与预期值比较。
+准备长度为8的输入和6个索引，调用`gather(x, indices)`。将返回的6个元素读回CPU，与预期值比较。
 
 ```python
 def main():
@@ -129,6 +131,7 @@ if __name__ == "__main__":
 保存为`gather_simt.py`。
 
 <!-- runnable-example:start -->
+
 ```python
 import torch
 import torch_npu  # noqa: F401
@@ -171,6 +174,7 @@ def main():
 if __name__ == "__main__":
     main()
 ```
+
 <!-- runnable-example:end -->
 
 ## 编译与执行

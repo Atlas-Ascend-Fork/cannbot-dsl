@@ -1,6 +1,6 @@
 # 矩阵乘加
 
-操作数准备到L0A、L0B后，使用`matmul`执行矩阵乘加。本节介绍计算范围、累加与Bias初始化，以及同步和完整示例。
+操作数准备到L0A、L0B后，使用`matmul`执行矩阵乘加。本文档介绍矩阵形状与计算结果的对应关系、初始化与累加的区别、Bias初始化方法、输入类型与累加类型的搭配，并给出完整的Cube矩阵计算示例，适用于需要编写矩阵计算核函数的开发者。
 
 ## 矩阵形状与计算结果
 
@@ -43,7 +43,7 @@ acc = cbd.matmul(acc, a_second, b_second, init=False)
 1. 第一次调用使用`a_first`、`b_first`，沿长度为32的K轴计算，并从0开始累加，`acc`中的每个元素变为32。
 2. 第二次调用使用`a_second`、`b_second`，又得到每个元素均为32的乘积，并加到已有`acc`上，`acc`中的每个元素变为64。
 
-`matmul` 返回表示本次结果的 Tensor。上例将它保存为 `acc`，两次调用使用同一块 L0C 缓冲区。第二次 `matmul` 直接在第一次的部分和上累加，两次调用之间无需手动插入同步。完成两段 K 的计算后，`acc` 中就是形状为 `(16, 48)` 的最终结果。
+`matmul`返回表示本次结果的Tensor。上例将它保存为`acc`，两次调用使用同一块L0C缓冲区。第二次`matmul`直接在第一次的部分和上累加，两次调用之间无需手动插入同步。完成两段K的计算后，`acc`中就是形状为`(16, 48)`的最终结果。
 
 ## Bias初始化
 
@@ -67,11 +67,11 @@ acc = cbd.matmul(acc, a_l0, b_l0, bias=bias_buf, init=True)
 
 | 属性 | 源Tensor `gm_bias` | 目的Tensor `bias_l1` |
 | --- | --- | --- |
-| 形状 `shape` | `(48,)` | `(48,)` |
-| 数据类型 `dtype` | `float32` | `float32` |
-| 存储位置 `memloc` | GM | L1 |
-| 数据格式 `data_format` | `"nd"` | `"nd"` |
-| 存储排布 `physical_layout` | 48个元素连续存放 | 48个元素连续存放 |
+| 形状`shape` | `(48,)` | `(48,)` |
+| 数据类型`dtype` | `float32` | `float32` |
+| 存储位置`memloc` | GM | L1 |
+| 数据格式`data_format` | `"nd"` | `"nd"` |
+| 存储排布`physical_layout` | 48个元素连续存放 | 48个元素连续存放 |
 
 > [!NOTE]说明
 > 根据两端的`shape=(48,)`及连续ND布局，框架完成Bias的GM→L1搬运。
@@ -80,11 +80,11 @@ acc = cbd.matmul(acc, a_l0, b_l0, bias=bias_buf, init=True)
 
 | 属性 | 源Tensor `bias_l1` | 目的Tensor `bias_buf` |
 | --- | --- | --- |
-| 形状 `shape` | `(48,)` | `(48,)` |
-| 数据类型 `dtype` | `float32` | `float32` |
-| 存储位置 `memloc` | L1 | BIAS |
-| 数据格式 `data_format` | `"nd"` | `"nd"` |
-| 存储排布 `physical_layout` | 48个元素连续存放 | 48个元素连续存放 |
+| 形状`shape` | `(48,)` | `(48,)` |
+| 数据类型`dtype` | `float32` | `float32` |
+| 存储位置`memloc` | L1 | BIAS |
+| 数据格式`data_format` | `"nd"` | `"nd"` |
+| 存储排布`physical_layout` | 48个元素连续存放 | 48个元素连续存放 |
 
 > [!NOTE]说明
 > 根据两端的`shape=(48,)`及连续ND布局，框架将48个偏置值加载到BIAS，供本次乘加初始化使用。
@@ -101,7 +101,7 @@ acc = cbd.matmul(acc, a_l0, b_l0, bias=bias_buf, init=True)
 | 均为`bfloat16` | `float32` |
 | 均为`int8` | `int32` |
 
-最终输出类型还可以在搬出时转换。更多组合、HF32及矩阵计算配置见[matmul](../../../../api/simd/compute/matrix/mmad/matmul.md)。使用 MX 格式时，还需为左右操作数分别准备[共享缩放因子](../../../appendix/data-types.md#mx数据格式)。
+最终输出类型还可以在搬出时转换。更多组合、HF32及矩阵计算配置见[matmul](../../../../api/simd/compute/matrix/mmad/matmul.md)。使用MX格式时，还需为左右操作数分别准备[共享缩放因子](../../../appendix/data-types.md#mx数据格式)。
 
 ## 矩阵计算的同步
 

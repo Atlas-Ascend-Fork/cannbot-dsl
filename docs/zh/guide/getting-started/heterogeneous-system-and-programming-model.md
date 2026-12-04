@@ -1,6 +1,8 @@
 # 异构系统与编程模型
 
-## 什么是异构系统？
+本文档介绍昇腾异构系统与编程模型，说明Host与Device的协作流程、AI Core计算单元，以及SIMD与SIMT两种并行编程模型与选型建议，适用于需要了解昇腾异构系统与编程模型的用户。
+
+## 什么是异构系统
 
 基于昇腾处理器的异构系统，通过CPU与昇腾NPU协同工作，分别承担通用处理与高密度并行计算。
 
@@ -23,7 +25,7 @@
 
 ## Host与Device的协作流程
 
-Host Memory与Device Memory具有独立的内存空间，数据通过运行时接口在两者之间传递。以Host准备输入并读取计算结果为例，典型流程如下。
+Host Memory与Device Memory具有独立的内存空间，数据通过运行时接口在两者之间传递。以Host准备输入并读取计算结果为例，典型流程如下：
 
 1. **分配内存**：在Device Memory中分配输入、输出及工作空间。
 2. **数据搬入**：将输入数据从Host Memory拷贝到Device Memory。
@@ -43,7 +45,7 @@ AI Core是昇腾NPU的计算核心。NPU可通过多个计算核并行处理不�
 - **标量处理单元**：执行地址计算、分支与循环控制。
 - **矢量处理单元**：执行逐元素运算、归约等矢量计算，支持SIMD和SIMT编程方式。
 - **矩阵运算单元**：执行矩阵乘加，使用SIMD编程方式。
-- **Device侧本地存储（Local Memory）**：暂存计算所需的数据，例如UB（Unified Buffer，统一缓冲区），用于数据复用并减少对设备全局内存（Global Memory，GM）的访问。
+- **Device侧片上存储（Local Memory）**：暂存计算所需的数据，例如UB（Unified Buffer，统一缓冲区），用于数据复用并减少对设备全局内存（Global Memory，GM）的访问。
 
 GM用于保存核函数的输入、输出和工作空间。数据搬运单元负责GM与片上存储、不同片上存储之间的数据传输。
 
@@ -109,4 +111,4 @@ SIMD适合高密度的矢量与矩阵计算；SIMT为离散数据访问和复杂
 - **Host**侧：统筹资源、调度任务。
 - **Device**侧：核心是**AI Core**，支持以**SIMD为主、SIMT为辅**的新同构编程模型。
 
-可通过[SIMD矢量加法](./add-simd.md)或[SIMT Gather](./gather-simt.md)继续学习核函数实现、Host调用及编译运行。
+可通过[矢量加法快速入门（SIMD）](./add-simd.md)或[Gather算子快速入门（SIMT）](./gather-simt.md)继续学习核函数实现、Host调用及编译运行。

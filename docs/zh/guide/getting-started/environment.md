@@ -1,8 +1,8 @@
 # 环境准备
 
-开发和运行CANNBot-DSL算子，需要准备配有昇腾NPU的Linux环境，并完成以下安装和检查。
+开发和运行CANNBot-DSL算子，需要准备配有昇腾NPU的Linux环境，并完成以下安装和检查：
 
-- **安装CANN。** 根据设备型号和主机架构，参考[《CANN快速安装》](https://www.hiascend.com/cann/download)安装驱动、固件和CANN软件包。
+- **安装CANN。** 根据设备型号和主机架构，参考《[CANN快速安装](https://www.hiascend.com/cann/download)》安装驱动、固件和CANN软件包。
 
   > [!NOTE]说明
   > 安装完成后，使用运行算子的用户登录环境，执行`source ${INSTALL_DIR}/set_env.sh`设置环境变量。`${INSTALL_DIR}`为CANN的实际安装目录，例如`/usr/local/Ascend/cann`。
@@ -18,7 +18,7 @@
   将`<版本号>`替换为所需的配套版本，安装信息见[发布说明](../../release-notes.md)。
 
   > [!NOTE]说明
-  > 运行快速入门示例还需安装与CANN配套的PyTorch和`torch_npu`，用于准备输入数据和验证结果。请安装到运行示例所用的Python环境中，具体方法见[TorchNPU安装文档](https://www.hiascend.com/cn/developer/software/ai-frameworks/pytorch/develop)。
+  > 运行快速入门示例还需安装与CANN配套的PyTorch和`torch_npu`，用于准备输入数据和验证结果。请安装到运行示例所用的Python环境中，具体方法见[TorchNPU安装](https://www.hiascend.com/developer/software/ai-frameworks/pytorch/download)。
 
 - **检查环境。** 执行以下命令，检查设备状态、CANNBot-DSL版本以及NPU是否可用。
 

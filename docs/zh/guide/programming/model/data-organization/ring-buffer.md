@@ -41,7 +41,7 @@ for t in range(cbd.ceil_div(x.shape[0], 128)):
 
 ![depth为2时，本例读写操作依次选取第一块、第二块，再回到第一块缓冲区。](../../../figures/ring-buffer-iteration.svg)
 
-Buffer和RingBuffer可以在同一个核函数中配合使用。例如，索引表或临时结果可以保存在Buffer分配的缓冲区中，循环处理的输入数据可以由RingBuffer管理。结合预取和计算安排使用多块缓冲区的方法，见[片上存储复用与流水](../../advanced/onchip-memory.md)。
+Buffer和RingBuffer可以在同一个核函数中配合使用。例如，索引表或临时结果可以保存在Buffer分配的缓冲区中，循环处理的输入数据可以由RingBuffer管理。结合预取和计算安排使用多块缓冲区的方法，见[片上内存复用与流水](../../advanced/onchip-memory.md)。
 
 ## 处理RingBuffer尾块
 

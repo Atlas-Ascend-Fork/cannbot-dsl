@@ -1,6 +1,6 @@
 # Ascend C概念对照
 
-本节供熟悉Ascend C的开发者查找相应DSL写法。概念相近不表示接口可逐项替换，尤其需要区分存储分配、缓冲区选择和实际数据依赖。
+本文档供熟悉Ascend C的开发者查找相应DSL写法。概念相近不表示接口可逐项替换，尤其需要区分存储分配、缓冲区选择和实际数据依赖。
 
 ## 编程方式对照
 
@@ -56,17 +56,17 @@
 
 | 后缀 | 含义 | 例子 |
 | --- | --- | --- |
-| `_rb` | 一个 `RingBuffer` 对象（通过next_write或next_read取得Tensor） | `x_rb`、`qk_rb` |
-| `_buf` | 一个 `Buffer`（直接就是Tensor） | `gamma_buf`、`softmax_max_buf` |
+| `_rb` | 一个`RingBuffer`对象（通过next_write或next_read取得Tensor） | `x_rb`、`qk_rb` |
+| `_buf` | 一个`Buffer`（直接就是Tensor） | `gamma_buf`、`softmax_max_buf` |
 | `_t` / `_tensor` | 从RingBuffer取出的缓冲区Tensor | `l1_a_tensor` |
-| `_tile` | 一个tile视图（`tile_slice` 的结果） | `gm_a_tile` |
+| `_tile` | 一个tile视图（`tile_slice`的结果） | `gm_a_tile` |
 | `_slice` | 第二级tile视图 | `l1_a_slice` |
 | `_acc` | 累加器（整个循环共用一块） | `l0c_acc` |
 | `_idx` | tile序号（以对应样例定义为准） | `m_idx`、`k_l1_idx`、`tile_idx` |
 | `_num` / `_tiles` | 数量 | `used_core_num`、`n_tiles` |
-| `_options` | `copy_options(...)` 创建的不可变搬运配置 | `load_options`、`store_options` |
+| `_options` | `copy_options(...)`创建的不可变搬运配置 | `load_options`、`store_options` |
 
-#### tiling参数
+#### Tiling参数
 
 | 名字 | 含义 |
 | --- | --- |
@@ -77,7 +77,7 @@
 | `l0c_db` | L0C是否双缓冲（2或1） |
 | `used_core_num` | 实际启动的核数 |
 | `row_factor` / `col_factor` | 一次处理多少行 / 列（Vector侧） |
-| `VL` | 矢量lane数（fp32下64），见[矢量寄存器](../programming/model/vector/compute.md#寄存器矢量计算编程) |
+| `VL` | 矢量Lane数（FP32下64），见[矢量寄存器](../programming/model/vector/compute.md#寄存器矢量计算编程) |
 
 #### 常见缩写
 

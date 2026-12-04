@@ -1,12 +1,12 @@
 # 编译配置参考
 
-本节集中列出开发时常用的编译、缓存和日志配置。配置应在启动编译前设置；已创建的程序对象与已捕获的设备图继续使用原有产物。
+本文档集中列出开发时常用的编译、缓存和日志配置项，并说明各配置的含义、默认值与生效时机。配置应在启动编译前设置；已创建的程序对象与已捕获的设备图继续使用原有产物。
 
 ## 查看编译结果
 
 | 配置 | 作用 |
 | --- | --- |
-| CANNBOTDSL_DUMP_ASCENDC=1 | 保存编译生成的 Ascend C 源码、执行前的输入 Tensor 快照和提交前的 Tiling 信息 |
+| CANNBOTDSL_DUMP_ASCENDC=1 | 保存编译生成的Ascend C源码、执行前的输入Tensor快照和提交前的Tiling信息 |
 | CANNBOTDSL_DUMP_MLIR=1 | 保存中间表示，供编译问题定位 |
 | CANNBOTDSL_DUMP_DIR | 指定保存目录，默认是当前目录下的.dump |
 | CANNBOTDSL_JIT_TIME_PROFILING=1 | 输出编译阶段耗时 |

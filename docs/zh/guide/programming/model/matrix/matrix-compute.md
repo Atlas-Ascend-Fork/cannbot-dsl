@@ -1,6 +1,6 @@
 # Cube矩阵计算编程
 
-Cube计算单元位于Cube Core（Cube核，简称AIC）中，执行矩阵乘加。L0A Buffer保存左矩阵，L0B Buffer保存右矩阵，L0C Buffer保存初始累加值和计算结果。本组章节以Ascend 950PR&950DT系列产品为例，介绍矩阵算子的编写方法。
+Cube计算单元位于Cube Core（Cube核，简称AIC）中，执行矩阵乘加。L0A Buffer保存左矩阵，L0B Buffer保存右矩阵，L0C Buffer保存初始累加值和计算结果。本章节以Ascend 950PR&950DT系列产品为例，介绍矩阵算子的编写方法。
 
 ## 开发方式与框架能力
 

@@ -1,14 +1,14 @@
 # 核间同步与数据共享
 
-多个核共同计算一个结果时，每个核可以先将自己的部分结果写入 GM，再由后续阶段读取并合并。设计这种协作时，应明确谁写入、谁读取，以及读取方如何确认写入已经完成。
+多个核共同计算一个结果时，每个核可以先将自己的部分结果写入GM，再由后续阶段读取并合并。设计这种协作时，应明确谁写入、谁读取，以及读取方如何确认写入已经完成。
 
 ## 通过GM工作空间交接数据
 
-多个 Block 可以先将部分结果写入 GM 工作空间，再由负责合并的 Block 读取并归约。下图标出了读写之间的同步位置。
+多个Block可以先将部分结果写入GM工作空间，再由负责合并的Block读取并归约。下图标出了读写之间的同步位置。
 
 ![先写入GM工作空间，经核间同步后再读取归约。](../../figures/workspace-handoff.svg)
 
-每个核写入工作空间中的不同区域。负责归约的核在相关写入全部完成后，读取各区域的部分结果。Host 侧按照中间结果的形状和类型[分配工作空间](../compilation/torch-interop.md#准备输出与工作空间)。
+每个核写入工作空间中的不同区域。负责归约的核在相关写入全部完成后，读取各区域的部分结果。Host侧按照中间结果的形状和类型[分配工作空间](../compilation/torch-interop.md#准备输出与工作空间)。
 
 ### 通知与等待
 
@@ -25,7 +25,7 @@
 | 方式 | 数据如何组织 | 需要处理的依赖 |
 | --- | --- | --- |
 | 分别保存部分和，再合并 | 每个Block写入工作空间中不同的位置，后续阶段读取并归约 | 读取前等待所有相关写入完成 |
-| 原子更新同一结果 | 在支持的类型与路径上，将各Block的部分和累加到共同位置 | 初始化结果，等待所有 Block 完成更新后再读取 |
+| 原子更新同一结果 | 在支持的类型与路径上，将各Block的部分和累加到共同位置 | 初始化结果，等待所有Block完成更新后再读取 |
 
 Stream-K使用前一种方式保留FP32部分和，再执行归约。原子操作适合的范围、类型和竞争开销需结合算法选择；原子更新某个地址不等于建立所有核之间的完成屏障。
 
@@ -43,9 +43,9 @@ Stream-K使用前一种方式保留FP32部分和，再执行归约。原子操�
 `global_sync_all()`默认使用标记0、1、2。与其他显式同步同时使用时，应避免执行期间的标记冲突。模式的含义与参与核要求见[系统同步能力概述](../../../api/simd/execution/synchronization/system-sync-overview.md)。
 
 > [!CAUTION]注意
-> **`sync_intra` 的计数器有上限**
+> **`sync_intra`的计数器有上限**
 >
-> 每个`sync_intra`计数器最多累计15次尚未匹配等待的通知。显式通知与等待使用的同步ID不能与框架管理Buffer、RingBuffer时分配的ID冲突。
+> 每个`sync_intra`计数器最多累计15次尚未匹配等待的通知。显式通知与等待使用的标记编号（`flag_id`）不能与框架管理Buffer、RingBuffer时分配的ID冲突。
 >
 > AIC需要分别通知或等待两个AIV时，对`b`和`b + 16`分别调用对应接口；需要与组内全部AIV同步时，使用模式2。
 
@@ -55,7 +55,7 @@ Stream-K使用前一种方式保留FP32部分和，再执行归约。原子操�
 
 当一组核反复写入中间结果、另一组核逐轮读取时，可以使用 [GroupSync](../../../api/simd/execution/synchronization/group-sync.md) 协调缓冲区的复用。初始化时在GM中为同步状态准备已清零的工作区，并指定每轮的生产者和消费者贡献次数。
 
-例如，生产者先用 `acquire` 取得本轮可写的位置，写完本块数据后用 `commit` 提交。消费者通过 `wait` 等到本轮数据就绪，读完后调用 `release`。只有相应消费者都完成了这一轮，生产者才能安全地复用同一位置。同步工作区记录轮次和状态，算子的中间结果存放在双方约定的数据缓冲区。
+例如，生产者先用`acquire`取得本轮可写的位置，写完本块数据后用`commit`提交。消费者通过`wait`等到本轮数据就绪，读完后调用`release`。只有相应消费者都完成了这一轮，生产者才能安全地复用同一位置。同步工作区记录轮次和状态，算子的中间结果存放在双方约定的数据缓冲区。
 
 ## 通过SSBUF传递标量
 
@@ -82,7 +82,7 @@ Scalar对GM的读写可能经过本核数据缓存。多个核共享数据时，
 
 | 方式 | 接口 | 适用 |
 | --- | --- | --- |
-| 按需清理 / 失效Cache行 | [`dcci_single`](../../../api/simd/execution/cache/dcci-single.md)、[`dcci_entire_out`](../../../api/simd/execution/cache/dcci-entire-out.md)、[`dcci_entire_atomic`](../../../api/simd/execution/cache/dcci-entire-atomic.md)、[`dci`](../../../api/simd/execution/cache/dci.md) | 地址可控、需要保留Cache收益 |
+| 按需清理 / 失效缓存行 | [dcci_single](../../../api/simd/execution/cache/dcci-single.md)、[dcci_entire_out](../../../api/simd/execution/cache/dcci-entire-out.md)、[dcci_entire_atomic](../../../api/simd/execution/cache/dcci-entire-atomic.md)、[dci](../../../api/simd/execution/cache/dci.md) | 地址可控、需要保留Cache收益 |
 | 绕过DCache直读直写 | [`load_bypass`](../../../api/simd/compute/scalar/load-bypass.md)、[`vec_store_bypass`](../../../api/simd/compute/scalar/vec-store-bypass.md)、[`cube_store_bypass`](../../../api/simd/compute/scalar/cube-store-bypass.md) | 多核操作的GM地址无法对齐到Cache Line |
 
 > [!CAUTION]共享缓存行的写入
@@ -92,6 +92,6 @@ Scalar对GM的读写可能经过本核数据缓存。多个核共享数据时，
 
 1. 核对各核写入的区域，确认工作空间足以保存全部部分结果。
 2. 核对参与通知和等待的核，确保每条执行路径都完成所需的同步。
-3. 通过 Scalar 读写共享 GM 时，检查写回与失效的范围，确保读取方能取得最新值。
+3. 通过Scalar读写共享GM时，检查写回与失效的范围，确保读取方能取得最新值。
 
-核内两条流水访问同一地址时，见[流水事件的通知与等待](./onchip-memory.md#流水事件的通知与等待)。同一 VF 内访问重叠的 UB 地址时，按访存顺序使用 [vmem_bar](../../../api/simd/compute/vector/synchronization/vmem-bar.md)。Host 提交多个设备任务时，见[执行流与结果读取](../compilation/torch-interop.md#执行流与结果读取)。
+核内两条流水访问同一地址时，见[流水事件的通知与等待](./onchip-memory.md#流水事件的通知与等待)。同一VF内访问重叠的UB地址时，按访存顺序使用 [vmem_bar](../../../api/simd/compute/vector/synchronization/vmem-bar.md)。Host提交多个设备任务时，见[执行流与结果读取](../compilation/torch-interop.md#执行流与结果读取)。

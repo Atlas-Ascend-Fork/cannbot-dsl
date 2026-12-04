@@ -15,7 +15,7 @@
 
 | 阶段 | 计算 | 主要执行资源 |
 | --- | --- | --- |
-| 输入变换 | 对输入执行旋转位置编码（RoPE） | Vector |
+| 输入变换 | 对输入执行旋转式位置嵌入（RoPE） | Vector |
 | 输入量化 | 生成低精度数据及缩放因子 | Vector |
 | 第一次矩阵乘 | 使用量化输入和权重计算中间结果 | Cube |
 | 中间结果量化 | 将第一次矩阵乘的结果转换为下一阶段的输入 | Vector |
@@ -34,7 +34,7 @@
 | GM工作空间 | 多核共享中间结果，或前后阶段采用不同的任务分配 | 读写开销、容量和核间同步 |
 
 > [!NOTE]融合与中间存储
-> 同一个Kernel可将当前分块的中间结果保存在片上缓冲区，将跨阶段使用的大块中间数据写入GM工作空间。存储方式由数据规模、分块和计算依赖共同决定。
+> 同一个Kernel可将当前分块的中间结果保存在片上Buffer，将跨阶段使用的大块中间数据写入GM工作空间。存储方式由数据规模、分块和计算依赖共同决定。
 
 ## 处理超过片上容量的数据
 
@@ -62,9 +62,9 @@ $$
 | Softmax | 最大值、指数、求和与归一化 | Vector |
 | PV | 归一化结果与V相乘 | Cube |
 
-FlashAttention沿KV方向分块计算Softmax，逐块更新行最大值、指数和以及累加输出。当新块的最大值增大时，需要修正之前的累积结果。
+Flash Attention沿KV方向分块计算Softmax，逐块更新行最大值、指数和以及累加输出。当新块的最大值增大时，需要修正之前的累积结果。
 
-设上一块之后的行最大值、指数和和累加输出为$m_{i-1}$、$\ell_{i-1}$和$O_{i-1}$，当前分数块为$\widetilde S_i$，则：
+设上一块之后的行最大值、指数和与累加输出为$m_{i-1}$、$\ell_{i-1}$和$O_{i-1}$，当前分数块为$\widetilde S_i$，则：
 
 $$
 m_i=\max(m_{i-1},\max\widetilde S_i),\qquad \alpha=e^{m_{i-1}-m_i},
@@ -107,7 +107,7 @@ $$
 
 | 开发问题 | 参考案例 |
 | --- | --- |
-| 逐块更新Attention的统计量与输出 | [FlashAttention样例](../../../../../samples/attention/flash_attn/README.md) |
+| 逐块更新Attention的统计量与输出 | [Flash Attention样例](../../../../../samples/attention/flash_attn/README.md) |
 | 跨块状态递推 | [FlashKDA样例](../../../../../samples/attention/flash_kda/flash_kda_staged.py) |
 | 融合Vector计算与归一化 | [融合RMSNorm样例](../../../../../samples/vector/block_attn_res_update_rms_norm/block_attn_res_update_rms_norm.py) |
 | 矩阵多核切分与部分和合并 | [性能优化中的Stream-K](../debugging/performance.md#参与计算的核较少或负载不均) |

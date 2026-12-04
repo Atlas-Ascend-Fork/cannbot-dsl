@@ -10,7 +10,7 @@ CANNBot-DSL是一门基于Python的领域专用语言（DSL），用于开发和
 
 ### 快速入门
 
-本阶段的目标是了解CANNBot-DSL的基本开发流程，并在 NPU 上运行第一个算子。
+本阶段的目标是了解CANNBot-DSL的基本开发流程，并在NPU上运行第一个算子。
 
 - **环境准备**
   - [安装开发环境并检查NPU](./getting-started/environment.md)
@@ -22,7 +22,7 @@ CANNBot-DSL是一门基于Python的领域专用语言（DSL），用于开发和
 
 ### 进阶编程
 
-本阶段帮助您掌握常用的算子编程方法，能够独立开发和验证矢量算子、矩阵算子和简单融合算子。
+本阶段帮助开发者掌握常用的算子编程方法，能够独立开发和验证矢量算子、矩阵算子和简单融合算子。
 
 - **共用基础**
   - [异构系统](./programming/model/hardware-model.md)
@@ -79,11 +79,11 @@ CANNBot-DSL是一门基于Python的领域专用语言（DSL），用于开发和
 
 ### 高级编程
 
-本阶段帮助您在多个计算阶段间共享数据、组织流水，开发融合算子，并将算子接入计算图。
+本阶段帮助开发者在多个计算阶段间共享数据、组织流水，开发融合算子，并将算子接入计算图。
 
 - **存储与同步**
   - [片上存储复用与流水](./programming/advanced/onchip-memory.md)
-  - [避免 UB 的 bank 冲突](./programming/advanced/ub-bank-conflict.md)
+  - [避免UB的bank冲突](./programming/advanced/ub-bank-conflict.md)
   - [核间同步与数据共享](./programming/advanced/synchronization.md)
 - **混合计算与融合算子**
   - [Cube与Vector混合计算](./programming/model/cube-and-mix.md)

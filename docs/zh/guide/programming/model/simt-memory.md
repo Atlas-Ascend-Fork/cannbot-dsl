@@ -4,7 +4,7 @@ SIMT的存储组织围绕三个问题展开：输入和输出保存在哪里，�
 
 ## 存储与共享范围
 
-下图按线程、线程块和核函数的访问范围展示 SIMT 的内存层级。
+下图按线程、线程块和核函数的访问范围展示SIMT的内存层级。
 
 ![SIMT内存层级与共享范围](./figures/simt-memory-hierarchy.svg)
 
@@ -55,7 +55,7 @@ def run_gather(x: cbd.Tensor, indices: cbd.Tensor, y: cbd.Tensor):
 
 ## 通过UB复用数据
 
-UB共享内存适合保存按块准备的数据。外层Kernel使用`mem_copy`搬入，SIMT线程对UB Tensor进行计算，再由`mem_copy`搬出。
+UB共享内存适合保存按块准备的数据。外层核函数使用`mem_copy`搬入，SIMT线程对UB Tensor进行计算，再由`mem_copy`搬出。
 
 下面计算64个非负`float32`元素的平方根，`src`、`dst`均为形状`(64,)`的GM Tensor：
 
@@ -74,7 +74,7 @@ def run_sqrt(src: cbd.Tensor, dst: cbd.Tensor):
     sqrt_tile[1](src, dst)
 ```
 
-下图展示三个阶段如何访问同一个 UB Tensor。
+下图展示三个阶段如何访问同一个UB Tensor。
 
 ![GM搬入、SIMT计算与GM搬出共享同一个UB Tensor](./figures/simt-buffer-handoff.svg)
 
@@ -102,16 +102,16 @@ with cbd.vf(mode="simt", thread=32):
 
 ## UB空间与容量规划
 
-SIMT使用的UB不只有用户缓冲区。共享缓冲区、运行时动态共享空间、底层内部预留及Data Cache共同使用UB资源：
+SIMT使用的UB不只有用户声明的缓冲区。UB中的用户缓冲区、运行时动态共享空间、底层内部预留及数据缓存共同占用UB资源：
 
-![UB中的用户缓冲区、动态空间、内部预留与Data Cache](./figures/simt-ub-resources.svg)
+![UB中的用户缓冲区、动态空间、内部预留与数据缓存](./figures/simt-ub-resources.svg)
 
 | 空间用途 | 开发者关注的内容 |
 | --- | --- |
 | Buffer、RingBuffer等用户缓冲区 | 所有输入、输出、中间数据及缓冲深度的存储占用 |
 | 动态共享空间 | 纯SIMT启动第三项`dyn_ub_buf`指定的字节数 |
 | 内部预留 | 编译和运行环境用于参数传递等用途的空间 |
-| Data Cache | SIMT普通GM访问所需的缓存空间 |
+| 数据缓存 | SIMT普通GM访问所需的缓存空间 |
 
 例如，Add使用两路输入、一路输出，每块128个`float32`元素，每路`depth=2`，用户缓冲区共占`3 × 2 × 128 × 4 = 3072`字节。这只是用户数据占用，还需要为SIMT其他用途保留空间。
 

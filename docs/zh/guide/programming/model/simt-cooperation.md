@@ -66,7 +66,7 @@ with cbd.vf(mode="simt", thread=32):
 
 ### 合并多个Warp的部分结果
 
-当一个Block有128个线程时，包含4个Warp。可以先让各Warp计算部分和，再通过UB把4个部分和交给第一个Warp合并。这是将Warp操作扩展到Block范围的一种常见组织方式。
+当一个线程块有128个线程时，包含4个Warp。可以先让各Warp计算部分和，再通过UB把4个部分和交给第一个Warp合并。这是将Warp操作扩展到Block范围的一种常见组织方式。
 
 ![4个Warp分别求和，经共享UB和线程块屏障合并结果](./figures/simt-block-reduction.svg)
 

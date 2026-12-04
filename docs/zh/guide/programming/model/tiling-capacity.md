@@ -35,7 +35,7 @@ out_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, layout)
 
 ### 改用双缓冲
 
-若为两个输入和输出分别使用深度为2的RingBuffer，声明改为：
+若为两块输入和一块输出分别使用深度为2的RingBuffer，声明改为：
 
 ```python
 x_buffers = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, layout, depth=2)
@@ -85,7 +85,7 @@ b_l0 = cbd.Buffer(cbd.MemLoc.L0B, cbd.dtypes.float16, cbd.make_layout((48, 32)))
 acc = cbd.Buffer(cbd.MemLoc.L0C, cbd.dtypes.float32, cbd.make_layout((16, 48)))
 ```
 
-下图展示同一块 L1 数据分两次加载到 L0，每次用于一轮乘加。
+下图展示同一块L1数据分两次加载到L0，每次用于一轮乘加。
 
 ![L1中A为16行64列、B为48行64列；L0每次使用32列，L0C保存16行48列的累加结果。](../../figures/tiling-storage-levels.svg)
 

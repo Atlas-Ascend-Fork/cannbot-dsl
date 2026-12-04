@@ -1,16 +1,16 @@
 # 离线编译与部署
 
-离线编译（Ahead-of-Time Compilation，AOT）是在部署前按指定规格编译算子。可以将一个程序保存为文件，在部署环境加载并执行。需要向应用发布算子时，也可以将 Python 接口和预编译产物一起打成 wheel。
+离线编译（Ahead-of-Time Compilation，AOT）是在部署前按指定规格编译算子。可以将一个程序保存为文件，在部署环境加载并执行。需要向应用发布算子时，也可以将Python接口和预编译产物一起打成wheel。
 
-部署时，Host 的 CPU 架构和 NPU 型号应与产物的编译目标匹配，并安装所需的 CANN 和 CANNBot-DSL。
+部署时，Host的CPU架构和NPU型号应与产物的编译目标匹配，并安装所需的CANN和CANNBot-DSL。
 
 两种交付方式如下图所示。
 
-![单个程序在构建环境保存，在部署环境加载执行。对外发布时可构建 wheel，安装后调用包中的 Python 接口。](../../figures/offline-program-delivery.svg)
+![单个程序在构建环境保存，在部署环境加载执行。对外发布时可构建wheel，安装后调用包中的Python接口。](../../figures/offline-program-delivery.svg)
 
 ## 定义复制算子
 
-以下示例将一维 Tensor `x` 复制到输出 `out`。输入长度在部署时确定，核函数根据 `x.shape[0]` 分块，每次只搬运当前块的有效元素。`compile_copy` 用同一个动态维度声明输入和输出的长度。本例的编译规格为长度 1 至 1024 的连续一维 `float32` Tensor。
+以下示例将一维Tensor `x`复制到输出`out`。输入长度在部署时确定，核函数根据`x.shape[0]`分块，每次只搬运当前块的有效元素。`compile_copy`用同一个动态维度声明输入和输出的长度。本例的编译规格为长度1至1024的连续一维`float32` Tensor。
 
 ```python
 import cannbotdsl as cbd
@@ -47,9 +47,9 @@ program.save("copy_tensor_npu.so")
 ```
 
 > [!NOTE]说明
-> 部署时，将 `copy_tensor_npu.so` 和 `copy_tensor_npu.so.meta.json` 放在同一目录。加载时向 `cbd.load` 传入 `.so` 的路径，框架会读取与其配套的元数据文件。
+> 部署时，将`copy_tensor_npu.so`和`copy_tensor_npu.so.meta.json`放在同一目录。加载时向`cbd.load`传入`.so`的路径，框架会读取与其配套的元数据文件。
 
-**部署时**，调用 `cbd.load` 一次，即可用同一个程序处理规格范围内的不同输入长度。下面用两组数据验证复制结果。
+**部署时**，调用`cbd.load`一次，即可用同一个程序处理规格范围内的不同输入长度。下面用两组数据验证复制结果。
 
 ```python
 import torch
@@ -68,7 +68,7 @@ for length in (64, 1000):
 
 ## 通过Native算子包发布
 
-下面以复制算子为例，`export_copy()` 供打包工具在构建时调用，`copy_tensor(x)` 供应用在安装后调用。
+下面以复制算子为例，`export_copy()`供打包工具在构建时调用，`copy_tensor(x)`供应用在安装后调用。
 
 ```python
 import torch
@@ -112,7 +112,7 @@ def copy_tensor(x):
 
 > [!NOTE]构建与调用
 >
-> - 生成的 wheel 文件包含算子的 Python 源码、预编译的 AI Core 二进制文件和产物清单。构建步骤见 [Native 编译与打包说明](https://gitcode.com/cann/cannbot-dsl/blob/master/packaging/README.md)。
-> - 安装 wheel 后，从算子模块导入 `copy_tensor`，调用 `y = copy_tensor(x)` 即可取得输入 Tensor 的副本。
+> - 生成的wheel文件包含算子的Python源码、预编译的AI Core二进制文件和产物清单。构建步骤见 [Native编译与打包说明](../../../../../packaging/README.md)。
+> - 安装wheel后，从算子模块导入`copy_tensor`，调用`y = copy_tensor(x)`即可取得输入Tensor的副本。
 
-默认配置下，未匹配到预编译产物时可以回退到在线编译。验证发布规格时，可设置 `CANNBOTDSL_NATIVE_BINARY_MODE=require`，使缺少匹配产物的调用直接报错。
+默认配置下，未匹配到预编译产物时可以回退到在线编译。验证发布规格时，可设置`CANNBOTDSL_NATIVE_BINARY_MODE=require`，使缺少匹配产物的调用直接报错。

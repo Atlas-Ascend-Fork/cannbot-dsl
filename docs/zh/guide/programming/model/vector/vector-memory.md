@@ -2,7 +2,7 @@
 
 寄存器矢量计算通过加载、计算和存储处理UB中的数据。本节介绍连续、非对齐和跨步访问方式。
 
-在Ascend 950PR&950DT系列产品上，一个矢量数据寄存器为256字节，普通连续加载可读取64个`float32`元素。DataBlock表示32字节的数据块，对应8个`float32`元素，用于描述相应访存接口的对齐和跨步单位。
+在Ascend 950PR&950DT系列产品上，一个矢量数据寄存器为256字节，普通连续加载可读取64个`float32`元素。DataBlock表示32字节的数据块，对应8个`float32`元素，用于描述相应访存接口的对齐和步长单位。
 
 ![普通连续加载一次读取256字节；32字节DataBlock用于描述相应接口的地址对齐和步长。](../../../figures/vector-access-granularity.svg)
 
@@ -135,7 +135,7 @@ with cbd.vf(mode="simd"):
     cbd.reg.vstore(dst, 0, value, mask)
 ```
 
-下图以 `block_stride=2` 为例，展示从源数据隔一个 DataBlock 取一块，再把取到的数据连续排列。
+下图以`block_stride=2`为例，展示从源数据隔一个DataBlock取一块，再把取到的数据连续排列。
 
 ![block_stride为2时，读取第0、2、4至14个DataBlock，每块8个float32元素，输出连续保存这8块数据。](../../../figures/vector-datablock-stride.svg)
 

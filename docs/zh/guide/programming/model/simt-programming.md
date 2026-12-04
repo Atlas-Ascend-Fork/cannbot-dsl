@@ -17,7 +17,7 @@ SIMT采用Grid、Thread Block、Thread三级线程组织。纯SIMT核函数描�
 线程块是程序中的逻辑工作单位，Vector核是执行它的硬件资源。Block编号用于划分任务，不表示一个永久绑定的物理核编号；也不能据此确定其他Block已经执行完成。
 
 > [!NOTE]说明
-> 线程块中的线程通过UB共享数据。不同Block的共享缓冲区不能直接当作同一块存储使用；跨Block交换数据需通过GM及相应同步协议组织。
+> 线程块中的线程通过UB共享数据。不同Block的共享缓冲区不能直接当作同一块内存使用；跨Block交换数据需通过GM及相应同步协议组织。
 
 ## 根据线程编号定位数据
 
@@ -56,7 +56,7 @@ for i in range(start, count, step):
 
 ![256个线程跨步处理1000个元素](./figures/simt-grid-stride.svg)
 
-循环终点限制访问范围。固定一个Block负责的数据块后，也可以用块内线程编号作为起点、块内线程数作为步长，分配该块内部的元素；UB分块计算采用这种方式。
+循环的终点参数`count`限制可访问的下标范围。此外，固定一个Block负责的数据块后，也可以用块内线程编号作为起点、块内线程数作为步长，分配该块内部的元素；UB分块计算采用这种方式。
 
 ## 定义与启动纯SIMT核函数
 
@@ -114,7 +114,7 @@ def run_matrix(src: cbd.Tensor, dst: cbd.Tensor):
 
 ## 混合核函数中的线程配置
 
-混合方式由Host使用整数Block数启动外层Kernel，在SIMT区域中指定线程数：
+混合方式由Host使用整数Block数启动外层核函数，在SIMT区域中指定线程数：
 
 ```python
 with cbd.vf(mode="simt", thread=128):
@@ -130,7 +130,7 @@ with cbd.vf(mode="simt", thread=128):
 | 混合方式 | `kernel[block_count](...)` | `vf(mode="simt", thread=N)` |
 
 > [!NOTE]说明
-> Host的Grid/Block配置与SIMT区域中的`thread=N`用于两种不同的启动形式，不应在纯SIMT入口同时填写。框架将区域编译为相应Device代码；混合Kernel中外层的标量逻辑不会因此按N个线程重复执行。
+> Host的Grid/Block配置与SIMT区域中的`thread=N`用于两种不同的启动形式，不应在纯SIMT入口同时填写。框架将区域编译为相应设备代码；混合核函数中外层的标量逻辑不会因此按N个线程重复执行。
 
 `vf`标记计算区域，循环使用常规控制流和`cbd.range`；循环展开由`cbd.range(..., unroll=N)`配置。
 

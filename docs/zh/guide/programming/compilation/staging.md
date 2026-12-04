@@ -1,5 +1,7 @@
 # 控制流
 
+本文档介绍cannbotdsl中控制流的写法与使用约束，包括执行时判断与编译时选择的分支处理方式、循环形式与普通Python的差异、以及使用约束与修正方法，适用于编写`@host`、`@kernel`和`@jit`函数的开发者。
+
 ## Python语法与内置函数
 
 以下Python语法和内置函数均可直接用于`@host`、`@kernel`及其调用的`@jit`函数，无需从`cannbotdsl`导入。三个装饰器支持相同的控制流写法；Host函数中的控制流在Host执行，核函数中的控制流在Device执行，`@jit`辅助函数随调用方确定。
@@ -89,11 +91,10 @@ for i in cbd.range_constexpr(4):
 
 > [!NOTE]循环展开选项
 > `cbd.range(4, unroll=2)`向编译器请求每组展开2次迭代；`cbd.range(4, unroll_full=True)`请求展开全部4次迭代。需要在生成程序时逐次执行循环体，则使用上例中的`cbd.range_constexpr(4)`。
-
 > [!CAUTION]避免在编译期展开大循环
-> `cbd.range_constexpr(n)` 要求 `n` 在编译时已知。框架在编译时逐次执行循环体。若每次迭代都生成搬运或计算操作，迭代次数越多，生成的代码就越多，编译可能长时间没有响应。
+> `cbd.range_constexpr(n)`要求`n`在编译时已知。框架在编译时逐次执行循环体。若每次迭代都生成搬运或计算操作，迭代次数越多，生成的代码就越多，编译可能长时间没有响应。
 >
-> 遍历大量数据块时，即使块数在编译时已知，也建议写成 `for t in cbd.range(blocks):`，让核函数在运行时循环处理。仅在迭代次数较少且需要按迭代展开代码时使用 `cbd.range_constexpr`。
+> 遍历大量数据块时，即使块数在编译时已知，也建议写成`for t in cbd.range(blocks):`，让核函数在运行时循环处理。仅在迭代次数较少且需要按迭代展开代码时使用`cbd.range_constexpr`。
 
 ## 使用约束
 

@@ -1,10 +1,10 @@
 # SIMD与SIMT混合编程
 
-同一核函数可以用SIMD处理规整的批量计算，用SIMT处理逐线程索引或控制逻辑。外层Kernel共享Tensor和片上缓冲区，并安排数据在各计算阶段之间传递。
+同一核函数可以用SIMD处理规整的批量计算，用SIMT处理逐线程索引或控制逻辑。外层核函数共享Tensor和片上缓冲区，并安排数据在各计算阶段之间传递。
 
 ## 在同一核函数中组合计算区域
 
-下面的SIMD区域向UB（Unified Buffer）缓冲区写入128个float32值；随后128个SIMT线程各读取一个元素，按线程编号0至127写入长度为128的 `float32` GM（Global Memory）输出Tensor。两个64元素的矢量存储共同覆盖整个缓冲区。
+下面的SIMD区域向UB（Unified Buffer）缓冲区写入128个float32值；随后128个SIMT线程各读取一个元素，按线程编号0至127写入长度为128的`float32` GM（Global Memory）输出Tensor。两个64元素的矢量存储共同覆盖整个缓冲区。
 
 ```python
 import cannbotdsl as cbd

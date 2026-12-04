@@ -9,7 +9,7 @@
 
 ## 确定二维数据块
 
-分块大小确定每个完整块的行数、列数，块序号确定当前处理哪个块。在核函数中，使用[tile_slice](../../../../api/simd/data-structures/tensor-types/tensor-compute/tile-slice.md)取得块序号为`(2, 1)`的数据：
+分块大小确定每个完整块的行数、列数，块编号确定当前处理哪个块。在核函数中，使用[tile_slice](../../../../api/simd/data-structures/tensor-types/tensor-compute/tile-slice.md)取得块序号为`(2, 1)`的数据：
 
 ```python
 import cannbotdsl as cbd
@@ -57,7 +57,7 @@ cbd.mem_copy(ub_tile, gm_tile)
 > [!NOTE]说明
 > 本例通过源、目的Tensor的形状和步长描述搬运范围与数据排列。CANNBot-DSL据此生成搬运行数、每行数据量及行间隔等参数，开发者无需逐项配置底层搬运参数。
 
-下图中的蓝色区域标出本次从 GM 读取和写入 UB 的数据范围。
+下图中的蓝色区域标出本次从GM读取和写入UB的数据范围。
 
 ![源矩阵中的当前块为64行128列，行步长300；mem_copy将其写入形状为64行128列、行步长128的UB缓冲区。](../../../figures/matrix-copy-transfer.svg)
 
@@ -86,7 +86,7 @@ cbd.mem_copy(ub_tail, src_tail)
 
 `src_tail`和`ub_tail`分别描述GM中的有效数据与UB中的写入区域。CANNBot-DSL框架根据两者的形状和步长，推导搬运行数、每行的数据长度和两端的行间距。
 
-下图中的绿色区域标出 GM 尾块和 UB 中接收它的有效范围。
+下图中的绿色区域标出GM尾块和UB中接收它的有效范围。
 
 ![绿色区域表示原矩阵中58行44列的尾块，以及UB中用于接收它的有效范围；UB行步长保持128。](../../../figures/matrix-copy-tail.svg)
 

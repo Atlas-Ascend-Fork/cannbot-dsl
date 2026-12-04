@@ -82,13 +82,13 @@ program = cbd.compile(op.__call__, spec, spec)
 program(x, out)
 ```
 
-这里的[get_platform_info](../../../api/utils/platform/get-platform-info.md)按输入 `x` 所在设备的当前执行流查询可用核数。相同输入规格和Tiling配置下，可以保留`program`，用于后续调用。
+这里的[get_platform_info](../../../api/utils/platform/get-platform-info.md)按输入`x`所在设备的当前执行流查询可用核数。相同输入规格和Tiling配置下，可以保留`program`，用于后续调用。
 
 本例按输入形状编译。需要让同一份程序处理不同长度的输入时，可使用[参数规格与形状](../compilation/jit-arguments.md)声明动态维度。
 
 ## 使用运行时任务范围
 
-任务起点与长度也可以由只读整数GM Tensor传入。以下片段写在Kernel中，offsets、lengths分别保存各Block的起点和长度，元素数量不少于启动Block数：
+任务起点与长度也可以由只读整数GM Tensor传入。以下片段写在核函数中，`offsets`、`lengths`分别保存各Block的起点和长度，元素数量不少于启动Block数：
 
 ```python
 block = cbd.get_block_idx()
@@ -96,4 +96,4 @@ begin = offsets[block]
 count = lengths[block]
 ```
 
-begin和count在设备执行时取得，用于后续的数据切片与处理循环。调用方需保证区间位于输入范围内，片上缓冲区容量及搬运要求仍按所选分块检查。
+`begin`和`count`在设备执行时取得，用于后续的数据切片与处理循环。调用方需保证区间位于输入范围内，片上缓冲区容量及搬运要求仍按所选分块检查。

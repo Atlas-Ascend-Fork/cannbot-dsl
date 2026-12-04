@@ -1,5 +1,7 @@
 # 矢量加法快速入门（SIMD）
 
+本文档介绍CANNBot-DSL SIMD算子的开发流程，涵盖设备端核函数编写、Host侧调用、编译运行和结果验证，适用于需要基于CANNBot-DSL开发矢量加法算子的开发者。
+
 ## 任务与目标
 
 本节以Add算子为例，介绍CANNBot-DSL SIMD算子的开发流程，涵盖设备端核函数（Kernel）的编写、Host侧调用、编译运行和结果验证。通过本示例，您可以了解如何组织一个完整的算子程序，以及如何使用数据搬运和矢量计算接口实现逐元素加法。
@@ -39,7 +41,7 @@ $$
 
 3. **结果验证**
 
-   在 `main()` 中准备两个输入，调用 `add(src0, src1)`，再将返回值与逐元素相加的预期结果比较。
+   在`main()`中准备两个输入，调用`add(src0, src1)`，再将返回值与逐元素相加的预期结果比较。
 
 ![Host函数启动设备上的矢量加法任务，核函数完成输入搬运、计算和结果写回。](../programming/model/figures/add-execution.svg)
 
@@ -68,7 +70,7 @@ src1_ub = cbd.Buffer(cbd.MemLoc.UB, src1.dtype, cbd.make_layout((64,)))
 dst_ub = cbd.Buffer(cbd.MemLoc.UB, dst.dtype, cbd.make_layout((64,)))
 ```
 
-以第一行为例，三个参数的含义如下。
+以第一行为例，三个参数的含义如下：
 
 | 参数 | 含义 |
 | --- | --- |
@@ -115,7 +117,7 @@ def _reg_add_kernel(src0, src1, dst):
 
 ### 定义Host启动入口
 
-`add` 分配输出 `dst`，再调用 Host 入口 `run`。核函数启动配置 `[1]` 表示使用一个 Block。
+`add`分配输出`dst`，再调用Host入口`run`。核函数启动配置`[1]`表示使用一个Block。
 
 ```python
 @cbd.host
@@ -131,7 +133,7 @@ def add(src0, src1):
 
 ## 结果验证
 
-构造两个长度为 64 的输入，调用 `add(src0, src1)`，将返回的 Tensor 读回 CPU 与预期结果比较。
+构造两个长度为64的输入，调用`add(src0, src1)`，将返回的Tensor读回CPU与预期结果比较。
 
 ```python
 def main():
@@ -149,13 +151,14 @@ if __name__ == "__main__":
     main()
 ```
 
-输入分别为 `0, 1, ..., 63` 和 `1, 2, ..., 64`，预期输出为 `1, 3, ..., 127`。
+输入分别为`0, 1, ..., 63`和`1, 2, ..., 64`，预期输出为`1, 3, ..., 127`。
 
 ## 完整代码
 
 文件名：`add_simd.py`。
 
 <!-- runnable-example:start -->
+
 ```python
 import torch
 import torch_npu  # noqa: F401  # 向 PyTorch 注册 Ascend NPU 后端
@@ -211,6 +214,7 @@ def main():
 if __name__ == "__main__":
     main()
 ```
+
 <!-- runnable-example:end -->
 
 ## 编译与执行

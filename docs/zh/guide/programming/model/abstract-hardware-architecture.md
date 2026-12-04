@@ -58,14 +58,14 @@ SIMD矢量计算使用寄存器保存操作数和中间结果，矩阵计算使�
 
 ### 搬运单元
 
-DMA（Direct Memory Access，直接内存访问）搬运单元负责GM与片上存储之间，以及不同片上存储之间的数据传输。MTE（Memory Transfer Engine，数据传递引擎）用于执行相应路径的搬运。Ascend 950PR&950DT系列产品中的主要搬运单元及其典型用途如下。
+DMA（Direct Memory Access，直接内存访问）搬运单元负责GM与片上存储之间，以及不同片上存储之间的数据传输。MTE（Memory Transfer Engine，内存传输引擎）用于执行相应路径的搬运。Ascend 950PR&950DT系列产品中的主要搬运单元及其典型用途如下：
 
 | 搬运单元 | 典型用途 |
 | --- | --- |
 | MTE1 | 将L1中的矩阵数据搬入L0A、L0B等存储 |
 | MTE2 | 将GM中的数据搬入L1或UB |
 | MTE3 | 将UB中的结果搬回GM |
-| FIXPIPE | 处理并搬出L0C中的矩阵计算结果 |
+| Fixpipe | 处理并搬出L0C中的矩阵计算结果 |
 
 在CANNBot-DSL中，使用`mem_copy`指定源和目的Tensor。框架根据存储位置、布局及搬运参数生成相应指令。UB与矢量寄存器之间的数据加载、写回分别使用`vload`和`vstore`。
 

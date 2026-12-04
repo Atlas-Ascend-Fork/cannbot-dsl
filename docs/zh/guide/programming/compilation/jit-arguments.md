@@ -1,6 +1,6 @@
 # 参数规格与形状
 
-编译前，可以用 `TensorSpec` 声明程序接受的Tensor形状、元素类型和 `stride`。例如，一维输入可以固定为1000个元素，也可以在1至1024个元素之间变化。
+编译前，可以用`TensorSpec`声明程序接受的Tensor形状、元素类型和`stride`。例如，一维输入可以固定为1000个元素，也可以在1至1024个元素之间变化。
 
 ## Tensor与参数规格
 
@@ -10,30 +10,30 @@
 | --- | --- | --- |
 | 形状 | 本次输入的实际维度长度 | 固定长度，或允许变化的维度 |
 | 元素类型 | 实际元素的数据类型 | 程序要求的数据类型 |
-| `stride` | 本次输入的 `stride`，例如 `(1,)` | 程序接受的 `stride` |
+| `stride` | 本次输入的`stride`，例如`(1,)` | 程序接受的`stride` |
 | 元素数值 | 本次参与计算的数据 | 不包含元素数值 |
 
 ### 单个Tensor参数与Tensor列表参数
 
-若Host入口分别接收输入和输出两个Tensor，显式编译时为每个参数各传一个 `TensorSpec`。当一个参数接收一整个Tensor列表时，使用 `TensorListSpec` 描述列表中每个Tensor的规格和列表长度。
+若Host入口分别接收输入和输出两个Tensor，显式编译时为每个参数各传一个`TensorSpec`。当一个参数接收一整个Tensor列表时，使用`TensorListSpec`描述列表中每个Tensor的规格和列表长度。
 
 ```python
 element = cbd.TensorSpec((64,), cbd.dtypes.float32)
 xs_spec = cbd.TensorListSpec(element, length=2)
 ```
 
-这里 `64` 是每个Tensor的元素个数，`2` 是列表中的Tensor个数。Host入口用 `xs: cbd.TensorList` 接收这个列表。完整调用示例见 [TensorListSpec](../../../api/utils/compilation/specs/tensor_list_spec.md)。
+这里`64`是每个Tensor的元素个数，`2`是列表中的Tensor个数。Host入口用`xs: cbd.TensorList`接收这个列表。完整调用示例见 [TensorListSpec](../../../api/utils/compilation/specs/tensor_list_spec.md)。
 
-## 静态shape与动态shape
+## 静态形状与动态形状
 
-以一维连续的 `float32` Tensor 为例，省略 `stride` 时，框架推导出的值为 `(1,)`。
+以一维连续的`float32` Tensor为例，省略`stride`时，框架推导出的值为`(1,)`。
 
-| 形状声明 | `TensorSpec` 中的shape | 程序接受的输入长度 |
+| 形状声明 | `TensorSpec`中的shape | 程序接受的输入长度 |
 | --- | --- | --- |
 | 静态shape | `(1000,)` | 固定为1000 |
-| 动态shape | `(N,)`，其中 `N = cbd.Dim("N", min=1, max=1024)` | 同一程序可接受1至1024之间的任一整数长度 |
+| 动态shape | `(N,)`，其中`N = cbd.Dim("N", min=1, max=1024)` | 同一程序可接受1至1024之间的任一整数长度 |
 
-## 同一核函数如何处理静态和动态shape
+## 同一核函数如何处理静态和动态形状
 
 本例将输入Tensor复制到相同形状的输出Tensor。核函数根据输入的实际长度确定需要处理多少个数据块，每块最多128个元素。
 
@@ -59,12 +59,12 @@ def run_copy(x: cbd.Tensor, out: cbd.Tensor):
 
 长度为1000时，核函数处理8个数据块，最后一块包含104个元素。`tile_slice`给出每块的实际形状，UB切片`active`使用相同的有效长度。
 
-以下三种调用方式使用同一个Host入口。假设 `x` 和 `out` 都是长度为1000、连续存储的一维 `float32` NPU Tensor。
+以下三种调用方式使用同一个Host入口。假设`x`和`out`都是长度为1000、连续存储的一维`float32` NPU Tensor。
 
 **静态shape**
 
-- **直接调用Host入口**。执行 `run_copy(x, out)` 时，框架按实际Tensor的shape `(1000,)` 等条件匹配程序。已有匹配产物时直接使用，默认配置下未命中时按该规格编译。
-- **显式编译**。用 `(1000,)` 声明固定长度。输入 `x` 和输出 `out` 的规格相同，编译时为两者传入同一个 `fixed_spec`。
+- **直接调用Host入口**。执行`run_copy(x, out)`时，框架按实际Tensor的shape `(1000,)`等条件匹配程序。已有匹配产物时直接使用，默认配置下未命中时按该规格编译。
+- **显式编译**。用`(1000,)`声明固定长度。输入`x`和输出`out`的规格相同，编译时为两者传入同一个`fixed_spec`。
 
 ```python
 fixed_spec = cbd.TensorSpec((1000,), cbd.dtypes.float32)
@@ -72,11 +72,11 @@ program = cbd.compile(run_copy, fixed_spec, fixed_spec)
 program(x, out)
 ```
 
-按静态shape编译时，框架将 `x.shape[0]` 作为常量1000，编译时即可将 `(1000 + 127) // 128` 算成8，这称为常量折叠。
+按静态shape编译时，框架将`x.shape[0]`作为常量1000，编译时即可将`(1000 + 127) // 128`算成8，这称为常量折叠。
 
 **动态shape**
 
-用 `Dim` 声明长度范围为1至1024，再用这个维度声明输入和输出的规格。
+用`Dim`声明长度范围为1至1024，再用这个维度声明输入和输出的规格。
 
 ```python
 length = cbd.Dim("N", min=1, max=1024)
@@ -85,11 +85,11 @@ program = cbd.compile(run_copy, dynamic_spec, dynamic_spec)
 program(x, out)
 ```
 
-这里的 `x.shape[0]` 在执行时才确定，因此编译时无法把块数 `(x.shape[0] + 127) // 128` 折叠成常量。每次执行时，核函数按实际长度计算 `blocks`，循环次数随之确定。同一份程序处理长度 1000 的输入时循环 8 次，处理长度 64 的输入时循环 1 次。
+这里的`x.shape[0]`在执行时才确定，因此编译时无法把块数`(x.shape[0] + 127) // 128`折叠成常量。每次执行时，核函数按实际长度计算`blocks`，循环次数随之确定。同一份程序处理长度1000的输入时循环8次，处理长度64的输入时循环1次。
 
-## 用 stride 声明二维输入的行间距
+## 用stride声明二维输入的行间距
 
-二维 Tensor 每行有 128 个元素。连续存储时，相邻两行的起点相隔 128 个元素，`stride` 为 `(128, 1)`。如果两行之间还留有 128 个元素的空间，`stride` 就是 `(256, 1)`。下面用动态维度 `S` 表示行间距，使同一个规格能接收这两种输入。
+二维Tensor每行有128个元素。连续存储时，相邻两行的起点相隔128个元素，`stride`为`(128, 1)`。如果两行之间还留有128个元素的空间，`stride`就是`(256, 1)`。下面用动态维度`S`表示行间距，使同一个规格能接收这两种输入。
 
 ```python
 rows = cbd.Dim("M", min=1)
@@ -99,4 +99,4 @@ spec_2d = cbd.TensorSpec(
 )
 ```
 
-本例固定每行128列，`stride[1]` 为1。执行时从实际Tensor取得行数和 `stride[0]`。核函数的访问和搬运须支持这些输入排列，二维搬运示例见[多维数据分块与搬运](../model/data-organization/multidimensional-layout.md)。
+本例固定每行128列，`stride[1]`为1。执行时从实际Tensor取得行数和`stride[0]`。核函数的访问和搬运须支持这些输入排列，二维搬运示例见[多维数据分块与搬运](../model/data-organization/multidimensional-layout.md)。

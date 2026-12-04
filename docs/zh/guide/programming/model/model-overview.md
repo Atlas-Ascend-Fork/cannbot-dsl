@@ -77,7 +77,7 @@ def run(src: cbd.Tensor, dst: cbd.Tensor):
 
 多个Block执行同一份核函数，并根据各自的编号处理不同的数据。
 
-核内的Scalar单元执行地址计算、循环控制等标量逻辑，配合矢量和矩阵计算。
+在每个Block内，Scalar单元执行地址计算、循环控制等标量逻辑，配合矢量和矩阵计算。
 
 SIMD中的矢量和矩阵计算分别使用Vector与Cube资源。同一核函数可以进行[Cube与Vector混合计算](./cube-and-mix.md)，也可以[组合SIMD与SIMT区域](../advanced/simd-simt-mixing.md#在同一核函数中组合计算区域)。
 
@@ -87,7 +87,7 @@ SIMD中的矢量和矩阵计算分别使用Vector与Cube资源。同一核函数
 
 例如，处理变长序列时，可以由AI CPU读取各条序列的实际长度，生成各核的任务范围，再由AI Core按这些范围执行计算。
 
-![Host代码启动Device上的AI Core与AI CPU核函数，核函数通过设备内存传递数据。](./figures/heterogeneous-system.svg)
+![Host函数启动Device上的AI Core与AI CPU核函数，核函数通过设备内存传递数据。](./figures/heterogeneous-system.svg)
 
 ## 继续阅读
 

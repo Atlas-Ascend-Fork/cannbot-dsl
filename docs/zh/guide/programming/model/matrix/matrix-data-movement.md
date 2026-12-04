@@ -23,11 +23,11 @@ cbd.mem_copy(bias_l1, gm_bias)
 
 | 属性 | 源Tensor `gm_bias` | 目的Tensor `bias_l1` |
 | --- | --- | --- |
-| 形状 `shape` | `(48,)` | `(48,)` |
-| 数据类型 `dtype` | `float32` | `float32` |
-| 存储位置 `memloc` | GM | L1 |
-| 数据格式 `data_format` | `"nd"` | `"nd"` |
-| 存储排布 `physical_layout` | 连续一维，`stride=(1,)` | 连续一维，`stride=(1,)` |
+| 形状`shape` | `(48,)` | `(48,)` |
+| 数据类型`dtype` | `float32` | `float32` |
+| 存储位置`memloc` | GM | L1 |
+| 数据格式`data_format` | `"nd"` | `"nd"` |
+| 存储排布`physical_layout` | 连续一维，`stride=(1,)` | 连续一维，`stride=(1,)` |
 
 > [!NOTE]说明
 > 根据两端的`shape=(48,)`及连续ND布局，框架将48个元素搬入L1。
@@ -45,11 +45,11 @@ cbd.mem_copy(a_l1, gm_a)
 
 | 属性 | 源Tensor `gm_a` | 目的Tensor `a_l1` |
 | --- | --- | --- |
-| 形状 `shape` | `(16, 32)` | `(16, 32)` |
-| 数据类型 `dtype` | `float16` | `float16` |
-| 存储位置 `memloc` | GM | L1 |
-| 数据格式 `data_format` | `"nd"` | `"nz"` |
-| 存储排布 `physical_layout` | 按行连续，`stride=(32, 1)` | 1行2列16×16分形，分形间列主序 |
+| 形状`shape` | `(16, 32)` | `(16, 32)` |
+| 数据类型`dtype` | `float16` | `float16` |
+| 存储位置`memloc` | GM | L1 |
+| 数据格式`data_format` | `"nd"` | `"nz"` |
+| 存储排布`physical_layout` | 按行连续，`stride=(32, 1)` | 1行2列16×16分形，分形间列主序 |
 
 > [!NOTE]说明
 > 根据两端的`shape=(16, 32)`及ND、NZ布局，框架完成GM→L1搬运和ND→NZ转换。
@@ -68,11 +68,11 @@ cbd.mem_copy(l1_col, gm_col)
 
 | 属性 | 源Tensor `gm_col` | 目的Tensor `l1_col` |
 | --- | --- | --- |
-| 形状 `shape` | `(16, 32)` | `(16, 32)` |
-| 数据类型 `dtype` | `float16` | `float16` |
-| 存储位置 `memloc` | GM | L1 |
-| 数据格式 `data_format` | `"nd"` | `"nz"` |
-| 存储排布 `physical_layout` | 按列连续，`stride=(1, 16)` | 1行2列16×16分形，分形间列主序 |
+| 形状`shape` | `(16, 32)` | `(16, 32)` |
+| 数据类型`dtype` | `float16` | `float16` |
+| 存储位置`memloc` | GM | L1 |
+| 数据格式`data_format` | `"nd"` | `"nz"` |
+| 存储排布`physical_layout` | 按列连续，`stride=(1, 16)` | 1行2列16×16分形，分形间列主序 |
 
 > [!NOTE]说明
 > 根据源的`shape=(16, 32)`、列连续步长及目的NZ布局，框架完成DN→NZ搬运。
@@ -92,14 +92,14 @@ cbd.mem_copy(b_l1_zn, gm_b)
 
 | 属性 | 源Tensor `gm_b` | 目的Tensor `b_l1_zn` |
 | --- | --- | --- |
-| 形状 `shape` | `(32, 48)` | `(32, 48)` |
-| 数据类型 `dtype` | `float16` | `float16` |
-| 存储位置 `memloc` | GM | L1 |
-| 数据格式 `data_format` | `"nd"` | `"zn"` |
-| 存储排布 `physical_layout` | 按行连续，`stride=(48, 1)` | 2行3列16×16分形，分形间行主序 |
+| 形状`shape` | `(32, 48)` | `(32, 48)` |
+| 数据类型`dtype` | `float16` | `float16` |
+| 存储位置`memloc` | GM | L1 |
+| 数据格式`data_format` | `"nd"` | `"zn"` |
+| 存储排布`physical_layout` | 按行连续，`stride=(48, 1)` | 2行3列16×16分形，分形间行主序 |
 
 > [!NOTE]说明
-> 根据源的`shape=(32, 48)`和ND布局，以及目的同形状的ZN视图，框架将矩阵搬入L1并保存为Zn排布。
+> 根据源的`shape=(32, 48)`和ND布局，以及目的同形状的ZN视图，框架将矩阵搬入L1并保存为ZN排布。
 
 ### NZ→NZ：搬入已按分形排列的数据
 
@@ -117,11 +117,11 @@ cbd.mem_copy(l1_nz, gm_nz)
 
 | 属性 | 源Tensor `gm_nz` | 目的Tensor `l1_nz` |
 | --- | --- | --- |
-| 形状 `shape` | `(16, 32)` | `(16, 32)` |
-| 数据类型 `dtype` | `float16` | `float16` |
-| 存储位置 `memloc` | GM | L1 |
-| 数据格式 `data_format` | `"nz"` | `"nz"` |
-| 存储排布 `physical_layout` | 1行2列16×16分形，分形间列主序 | 1行2列16×16分形，分形间列主序 |
+| 形状`shape` | `(16, 32)` | `(16, 32)` |
+| 数据类型`dtype` | `float16` | `float16` |
+| 存储位置`memloc` | GM | L1 |
+| 数据格式`data_format` | `"nz"` | `"nz"` |
+| 存储排布`physical_layout` | 1行2列16×16分形，分形间列主序 | 1行2列16×16分形，分形间列主序 |
 
 > [!NOTE]说明
 > 根据两端相同的`shape=(16, 32)`和NZ布局，框架将已有分形数据搬入L1并保留其排布。
@@ -145,11 +145,11 @@ cbd.mem_copy(a_l0, a_l1)
 
 | 属性 | 源Tensor `a_l1` | 目的Tensor `a_l0` |
 | --- | --- | --- |
-| 形状 `shape` | `(16, 32)` | `(16, 32)` |
-| 数据类型 `dtype` | `float16` | `float16` |
-| 存储位置 `memloc` | L1 | L0A |
-| 数据格式 `data_format` | `"nz"` | `"nz"` |
-| 存储排布 `physical_layout` | 1行2列16×16分形，分形间列主序 | 1行2列16×16分形，分形间列主序 |
+| 形状`shape` | `(16, 32)` | `(16, 32)` |
+| 数据类型`dtype` | `float16` | `float16` |
+| 存储位置`memloc` | L1 | L0A |
+| 数据格式`data_format` | `"nz"` | `"nz"` |
+| 存储排布`physical_layout` | 1行2列16×16分形，分形间列主序 | 1行2列16×16分形，分形间列主序 |
 
 > [!NOTE]说明
 > 根据两端的`shape=(16, 32)`及NZ布局，框架将左矩阵加载到L0A。
@@ -169,11 +169,11 @@ cbd.mem_copy(b_l0, b_l1.permute(1, 0))
 
 | 属性 | 源Tensor `b_l1.permute(1, 0)` | 目的Tensor `b_l0` |
 | --- | --- | --- |
-| 形状 `shape` | `(48, 32)` | `(48, 32)` |
-| 数据类型 `dtype` | `float16` | `float16` |
-| 存储位置 `memloc` | L1 | L0B |
-| 数据格式 `data_format` | `"zn"` | `"nz"` |
-| 存储排布 `physical_layout` | 3行2列16×16分形，分形间行主序 | 3行2列16×16分形，分形间列主序 |
+| 形状`shape` | `(48, 32)` | `(48, 32)` |
+| 数据类型`dtype` | `float16` | `float16` |
+| 存储位置`memloc` | L1 | L0B |
+| 数据格式`data_format` | `"zn"` | `"nz"` |
+| 存储排布`physical_layout` | 3行2列16×16分形，分形间行主序 | 3行2列16×16分形，分形间列主序 |
 
 > [!NOTE]说明
 > 根据源视图和目的Tensor同为`(48, 32)`的形状，以及ZN、NZ布局，框架完成右矩阵的转置加载。
@@ -194,11 +194,11 @@ cbd.mem_copy(gm_out, acc)
 
 | 属性 | 源Tensor `acc` | 目的Tensor `gm_out` |
 | --- | --- | --- |
-| 形状 `shape` | `(16, 48)` | `(16, 48)` |
-| 数据类型 `dtype` | `float32` | `float32` |
-| 存储位置 `memloc` | L0C | GM |
-| 数据格式 `data_format` | `"nz"` | `"nd"` |
-| 存储排布 `physical_layout` | 1行3列16×16分形，分形间列主序 | 按行连续，`stride=(48, 1)` |
+| 形状`shape` | `(16, 48)` | `(16, 48)` |
+| 数据类型`dtype` | `float32` | `float32` |
+| 存储位置`memloc` | L0C | GM |
+| 数据格式`data_format` | `"nz"` | `"nd"` |
+| 存储排布`physical_layout` | 1行3列16×16分形，分形间列主序 | 按行连续，`stride=(48, 1)` |
 
 > [!NOTE]说明
 > 根据源、目的的`shape=(16, 48)`及NZ、ND布局，框架完成L0C→GM搬运和NZ→ND转换。
@@ -215,11 +215,11 @@ cbd.mem_copy(out_f16, acc.convert(cbd.dtypes.float16))
 
 | 属性 | 源Tensor `acc` | 目的Tensor `out_f16` |
 | --- | --- | --- |
-| 形状 `shape` | `(16, 48)` | `(16, 48)` |
-| 数据类型 `dtype` | `float32` | `float16` |
-| 存储位置 `memloc` | L0C | GM |
-| 数据格式 `data_format` | `"nz"` | `"nd"` |
-| 存储排布 `physical_layout` | 1行3列16×16分形，分形间列主序 | 按行连续，`stride=(48, 1)` |
+| 形状`shape` | `(16, 48)` | `(16, 48)` |
+| 数据类型`dtype` | `float32` | `float16` |
+| 存储位置`memloc` | L0C | GM |
+| 数据格式`data_format` | `"nz"` | `"nd"` |
+| 存储排布`physical_layout` | 1行3列16×16分形，分形间列主序 | 按行连续，`stride=(48, 1)` |
 
 > [!NOTE]说明
 > 根据两端的`shape=(16, 48)`及布局，并按`convert(float16)`的要求，框架完成类型转换和NZ→ND搬出。
@@ -236,40 +236,40 @@ cbd.mem_copy(out_relu, acc.relu())
 
 | 属性 | 源Tensor `acc` | 目的Tensor `out_relu` |
 | --- | --- | --- |
-| 形状 `shape` | `(16, 48)` | `(16, 48)` |
-| 数据类型 `dtype` | `float32` | `float32` |
-| 存储位置 `memloc` | L0C | GM |
-| 数据格式 `data_format` | `"nz"` | `"nd"` |
-| 存储排布 `physical_layout` | 1行3列16×16分形，分形间列主序 | 按行连续，`stride=(48, 1)` |
+| 形状`shape` | `(16, 48)` | `(16, 48)` |
+| 数据类型`dtype` | `float32` | `float32` |
+| 存储位置`memloc` | L0C | GM |
+| 数据格式`data_format` | `"nz"` | `"nd"` |
+| 存储排布`physical_layout` | 1行3列16×16分形，分形间列主序 | 按行连续，`stride=(48, 1)` |
 
 > [!NOTE]说明
 > 根据两端的`shape=(16, 48)`及布局，并按`relu()`的要求，框架完成ReLU和NZ→ND搬出。
 
 ### L0C→UB：交给Vector继续计算
 
-矩阵结果需要继续做归一化或量化时，可以将 L0C 中的结果直接搬入 UB，供 Vector 核读取。以下示例将 `acc` 的整块结果搬入一个 Vector 核的 UB。
+矩阵结果需要继续做归一化或量化时，可以将L0C中的结果直接搬入UB，供Vector核读取。以下示例将`acc`的整块结果搬入一个Vector核的UB。
 
 ```python
 ub_result = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((16, 48)))
 cbd.mem_copy(ub_result, acc)
 ```
 
-下图对比 L0C 中的 NZ 分形排布和 UB 中的 ND 行连续排布。
+下图对比L0C中的NZ分形排布和UB中的ND行连续排布。
 
-![L0C 的 16 行 48 列 NZ 结果写入 UB 中同形状的 ND 缓冲区。](../../../figures/matrix-l0c-ub-layout.svg)
+![L0C的16行48列NZ结果写入UB中同形状的ND缓冲区。](../../../figures/matrix-l0c-ub-layout.svg)
 
 | 属性 | 源Tensor `acc` | 目的Tensor `ub_result` |
 | --- | --- | --- |
-| 形状 `shape` | `(16, 48)` | `(16, 48)` |
-| 数据类型 `dtype` | `float32` | `float32` |
-| 存储位置 `memloc` | L0C | UB |
-| 数据格式 `data_format` | `"nz"` | `"nd"` |
-| 存储排布 `physical_layout` | 1行3列16×16分形，分形间列主序 | 按行连续，`stride=(48, 1)` |
+| 形状`shape` | `(16, 48)` | `(16, 48)` |
+| 数据类型`dtype` | `float32` | `float32` |
+| 存储位置`memloc` | L0C | UB |
+| 数据格式`data_format` | `"nz"` | `"nd"` |
+| 存储排布`physical_layout` | 1行3列16×16分形，分形间列主序 | 按行连续，`stride=(48, 1)` |
 
 > [!NOTE]说明
-> 框架根据源、目的 Tensor 的形状和布局生成搬运参数，由 Fixpipe 将 NZ 分形数据按行写入 UB。
+> 框架根据源、目的Tensor的形状和布局生成搬运参数，由Fixpipe将NZ分形数据按行写入UB。
 
-本例省略目标子核参数，结果写入 AIV0 的 UB。两个 Vector 核共同处理时，可以沿 M 轴或 N 轴划分 L0C 结果，UB Tensor 按每个核实际接收的范围声明。分区和同步见[组织阶段与数据交接](../cube-and-mix.md#组织阶段与数据交接)。
+本例省略目标子核参数，结果写入AIV0的UB。两个Vector核共同处理时，可以沿M轴或N轴划分L0C结果，UB Tensor按每个核实际接收的范围声明。分区和同步见[组织阶段与数据交接](../cube-and-mix.md#组织阶段与数据交接)。
 
 ### L0C→L1：为后续矩阵计算保存结果
 
@@ -284,14 +284,13 @@ cbd.mem_copy(result_l1, acc.convert(cbd.dtypes.float16))
 
 | 属性 | 源Tensor `acc` | 目的Tensor `result_l1` |
 | --- | --- | --- |
-| 形状 `shape` | `(16, 48)` | `(16, 48)` |
-| 数据类型 `dtype` | `float32` | `float16` |
-| 存储位置 `memloc` | L0C | L1 |
-| 数据格式 `data_format` | `"nz"` | `"nz"` |
-| 存储排布 `physical_layout` | 1行3列16×16累加分形 | 1行3列16×16输入分形 |
+| 形状`shape` | `(16, 48)` | `(16, 48)` |
+| 数据类型`dtype` | `float32` | `float16` |
+| 存储位置`memloc` | L0C | L1 |
+| 数据格式`data_format` | `"nz"` | `"nz"` |
+| 存储排布`physical_layout` | 1行3列16×16累加分形 | 1行3列16×16输入分形 |
 
 > [!NOTE]说明
 > 根据两端的`shape=(16, 48)`及NZ布局，并按类型转换要求，框架将结果搬入L1。
-
 > [!CAUTION]注意
 > 当前L0C→L1搬运要求使用NZ目标，具体类型及随路功能组合见[mem_copy](../../../../api/simd/data-movement/basic/mem-copy.md)。

@@ -15,7 +15,7 @@ Tensor描述核函数访问的数据，包括形状、元素类型和存储位�
 | Buffer | 管理一块片上缓冲区 | 本节通过分配存储的方式创建，返回Tensor |
 | RingBuffer | 管理可循环复用的片上缓冲区 | 通过`next_write()`、`next_read()`取得本次使用的Tensor |
 
-下图的箭头标出哪些接口返回 Tensor，以及搬运和计算如何使用返回的 Tensor。
+下图的箭头标出哪些接口返回Tensor，以及搬运和计算如何使用返回的Tensor。
 
 ![Buffer直接返回Tensor；RingBuffer通过读写接口返回本次选中缓冲区的Tensor。](../../../figures/tensor-buffer-relationship.svg)
 
@@ -25,7 +25,7 @@ Tensor描述核函数访问的数据，包括形状、元素类型和存储位�
 | --- | --- |
 | [shape](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#属性) | 各维度的长度，例如`(2, 3)` |
 | [dtype](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#属性) | 每个元素的数据类型，例如`float32` |
-| [memloc](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#存储位置) | 数据所在的存储空间 |
+| [Tensor.memloc](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#存储位置) | 数据所在的存储空间 |
 | [rank](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#属性) | Tensor的维数，例如形状为`(2, 3)`时为2 |
 
 ### 形状、步长与坐标
@@ -68,7 +68,7 @@ Tensor中的数据可以位于GM或片上存储。
 - GM用于保存算子的输入、输出和工作空间。
 - 片上存储位于芯片内部，用于暂存计算所需的数据块和中间结果。矢量计算常用UB（Unified Buffer，统一缓冲区）；矩阵计算还会使用L1、L0A、L0B和L0C等存储空间。
 
-`MemLoc`用于指定存储位置。下表列出本章涉及的主要取值：
+`MemLoc`用于指定存储位置。下表列出本节涉及的主要取值：
 
 | 存储位置 | 用途 |
 | --- | --- |

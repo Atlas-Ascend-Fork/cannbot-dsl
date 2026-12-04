@@ -13,7 +13,7 @@ SuperKernel是一种算子二进制融合技术，将多个已编译的AI Core�
 
 ## 算子适配与图融合
 
-沿用[算子入图](./graph-integration.md)中注册的加法算子。先在设备实现 `add` 中为 Host 入口 `run` 开启 SuperKernel，再按上一节的方式注册这个实现。
+沿用[算子入图](./graph-integration.md)中注册的加法算子。先在设备实现`add`中为Host入口`run`开启SuperKernel，再按上一节的方式注册这个实现。
 
 ```python
 def add(x, y):
@@ -27,9 +27,9 @@ def add(x, y):
 ```
 
 > [!NOTE]在线编译与预编译产物
-> `superkernel.enabled=True` 让编译产物包含 SuperKernel 入口。本例同时设置 `compile={"force_jit": True}`，跳过 Native 预编译产物查找，优先复用与当前配置匹配的编译缓存，未命中时再在线编译。部署时若要使用已安装的 SuperKernel 预编译产物，将 `force_jit` 设为默认值 `False`。
+> `superkernel.enabled=True`让编译产物包含SuperKernel入口。本例同时设置`compile={"force_jit": True}`，跳过Native预编译产物查找，优先复用与当前配置匹配的编译缓存，未命中时再在线编译。部署时若要使用已安装的SuperKernel预编译产物，将`force_jit`设为默认值`False`。
 
-在模型中连续调用两次已注册的加法。第一个节点计算 `x + y`，第二个节点用这个中间结果再加一次 `y`。用融合范围标出两个节点，并在图编译时开启融合。
+在模型中连续调用两次已注册的加法。第一个节点计算`x + y`，第二个节点用这个中间结果再加一次`y`。用融合范围标出两个节点，并在图编译时开启融合。
 
 ```python
 import torch
@@ -70,7 +70,7 @@ torch.testing.assert_close(result.cpu(), (x + 2 * y).cpu())
 
 ![不开启EarlyStart时B等待A结束再准备；EarlyStart允许B的独立准备与A重叠，在受保护操作前等待。](../../figures/superkernel-early-start.svg)
 
-如果 B 使用独立的 Host 入口 `launch`，可以只在 B 上请求 EarlyStart。上例两次加法共用一个入口，对该入口的配置会用于两次调用。
+如果B使用独立的Host入口`launch`，可以只在B上请求EarlyStart。上例两次加法共用一个入口，对该入口的配置会用于两次调用。
 
 ```python
 launch.setOpConfig(
@@ -105,7 +105,7 @@ options = {
 | EarlyStart生效 | 检查框架诊断、生成的EarlyStart等待及图后端实际配置 |
 | 性能收益 | 在相同输入和环境下比较稳定执行及端到端时间 |
 
-使用全核同步、显式核间事件或标量共享GM时，仍需满足SuperKernel场景下的参与核与缓存一致性要求。框架声明的支持范围以当前配置校验为准。
+除上述检查项外，使用全核同步、显式核间事件或标量共享GM时，仍需满足SuperKernel场景下的参与核与缓存一致性要求。框架声明的支持范围以当前配置校验为准。
 
 普通调用、SuperKernel产物及带EarlyStart的产物按相应编译策略匹配。提前发布时，在导出回调中先设置策略，再提交编译请求；不能仅凭输入形状相同将不同策略的产物互换。
 
