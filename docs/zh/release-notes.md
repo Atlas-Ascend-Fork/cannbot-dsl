@@ -1,6 +1,18 @@
 # Release Notes
 
 <div class="release-timeline">
+<section class="release-entry" aria-labelledby="release-085">
+<div class="release-date"><time datetime="2026-12-04">2026-12-04</time><span>PyPI上架日期</span></div>
+<div class="release-summary">
+
+## [0.8.5](./release-notes/0.8.5.md) {#release-085}
+
+新增 BlockSync 核间硬件同步，扩展矢量搬运、AICPU 和编译诊断能力，并提供 CPython 3.9 至 3.14 的 wheel。
+
+[查看版本说明](./release-notes/0.8.5.md)
+
+</div>
+</section>
 <section class="release-entry" aria-labelledby="release-084">
 <div class="release-date"><time datetime="2026-11-18">2026-11-18</time><span>源码版本更新日期</span></div>
 <div class="release-summary">

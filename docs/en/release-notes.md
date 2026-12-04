@@ -1,6 +1,18 @@
 # Release Notes
 
 <div class="release-timeline">
+<section class="release-entry" aria-labelledby="release-085">
+<div class="release-date"><time datetime="2026-12-04">2026-12-04</time><span>Published to PyPI</span></div>
+<div class="release-summary">
+
+## [0.8.5](./release-notes/0.8.5.md) {#release-085}
+
+Adds BlockSync hardware synchronization, extends vector data movement, AICPU, and compiler diagnostics, and provides wheels for CPython 3.9 through 3.14.
+
+[Read the release notes](./release-notes/0.8.5.md)
+
+</div>
+</section>
 <section class="release-entry" aria-labelledby="release-084">
 <div class="release-date"><time datetime="2026-11-18">2026-11-18</time><span>Source update</span></div>
 <div class="release-summary">
