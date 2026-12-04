@@ -128,7 +128,7 @@ DEVICE_ID=0 python3 -m pytest \
     test/vector/block_attn_res_update_rms_norm/test_block_attn_res_update_rms_norm.py -v -s
 ```
 
-测试共 10 个用例：7 个网络 shape（`D = 7168`，`T = 1, 2, 4, 8, 32, 254, 512`），以及相消、score/ExpSub FTZ、倒数 FTZ 三个数值回归用例。另在网络用例内检查空输入、动态 T 和非法 D/dtype 的拒绝行为。
+精度测试固定 `D = 7168`，分别覆盖 `T = 1, 2, 4, 8, 32, 64, 254, 512`。`T = 1` 用例还检查空输入 `T = 0`、动态长度 `T = 3`，以及对非法 `D` 和 `delta` 数据类型的校验。
 
 测试使用内置的 Torch / NumPy CPU golden。Update 部分对齐 AscendC 配套 `spec.py` 的计算顺序，随后对舍入到 BF16 的 `h` 做 FP32 RMSNorm；同时校验更新后的 `partial_block` 和最终输出 `y`。
 

@@ -7,9 +7,8 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 """BF16 NPU accuracy test for block_attn_res_update_rms_norm.
 
-Ten cases: seven D=7168 network shapes (T=1,2,4,8,32,254,512), one seed each,
-plus three D=7168 cancellation/finite-FTZ regressions. The T=1 case also checks
-T=0/T=3 and rejects unsupported D/delta dtypes in eager and Meta entries.
+Each token count runs with D=7168 and a fixed seed. The T=1 case also checks
+T=0/T=3 and rejects unsupported D values and delta dtypes in eager and Meta entries.
 Reference: embedded CPU Torch/NumPy golden, matching ops-transformer spec.py,
 followed by FP32 RMSNorm of the rounded BF16 h. Validate partial and y.
 Precision: isclose rtol=0.001, ptol=0.001, atol=0; nonfinite values fail.
@@ -294,7 +293,8 @@ def _assert_results(inputs, gain, output, cpu_inputs, gamma, goldens, t, d):
             assert metric["pass"], f"{name}/{tensor_name}: {json.dumps(metric)}"
 
 
-_CASES = [pytest.param(t, 7168, id=f"T{t}_D7168") for t in (1, 254, 512)]
+_TOKEN_COUNTS = (1, 2, 4, 8, 32, 64, 254, 512)
+_CASES = [pytest.param(t, 7168, id=f"T{t}_D7168") for t in _TOKEN_COUNTS]
 _SEED = 20260907
 
 
