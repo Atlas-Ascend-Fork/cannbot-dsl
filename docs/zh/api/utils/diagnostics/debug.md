@@ -43,7 +43,7 @@ debug(options: str) -> Callable
 | `AIV.MTE2`、`AIV.MTE3`、`AIV.V` | 限定AIV核；`AIV.M`等其他组合无效。 |
 | `cube`、`vector` | 分别是`M`、`V`的别名，支持核类型前缀。`cube`不表示屏蔽整个AIC核。 |
 
-不带前缀的选择项覆盖所有有效核类型，例如`MTE2`同时选择AIC的GM→L1和AIV的GM→UB。`V`按完整SIMD VF调用筛选。合法选择项在kernel中不存在时，报告命中数为零。
+不带前缀的选择项覆盖所有有效核类型，例如`MTE2`同时选择AIC的GM→L1 Buffer和AIV的GM→UB。`V`按完整SIMD VF调用筛选。合法选择项在kernel中不存在时，报告命中数为零。
 
 ## 返回值说明
 
@@ -54,7 +54,7 @@ debug(options: str) -> Callable
 ## 约束说明
 
 - 需要包含`cannbotdsl.debug`流水消融能力的CANNBotDSL安装包。
-- 装饰器放在 `@kernel`或 `@jit`上方，支持kernel函数、实例方法、kernel类和设备端jit helper。同一目标不能叠加多个流水配置。
+- 装饰器放在 `@kernel`或 `@jit`上方，支持Kernel函数、实例方法、kernel类和设备端jit helper。同一目标不能叠加多个流水配置。
 - kernel类配置作为入口方法的默认值，方法自己的配置完整覆盖类默认值。
 - 内层jit配置完整覆盖外层；未配置的下层jit继承当前配置，返回后恢复调用者配置。正常兄弟调用保留原行为。
 - `@host`不支持流水配置，已配置的jit不能从Host域调用。

@@ -1,4 +1,4 @@
-# L0C→GM
+# L0C Buffer→GM {#l0c→gm}
 
 ## 产品支持情况
 
@@ -8,7 +8,7 @@
 
 <span id="搬运说明"></span>
 
-将L0C中的矩阵计算结果写回GM，支持按行、按列或按NZ分形保存。搬出时可按目标类型进行转换、量化或激活，也可对GM已有结果执行原子更新。
+将L0C Buffer中的矩阵计算结果写回GM，支持按行、按列或按NZ分形保存。搬出时可按目标类型进行转换、量化或激活，也可对GM已有结果执行原子更新。
 
 ## 函数原型
 
@@ -25,7 +25,7 @@ mem_copy(
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `dst` | 输入/输出 | GM目标Tensor。按行输出见[NZ2ND](../store-features/feature-nz2nd.md)，按列输出见[NZ2DN](../store-features/feature-nz2dn.md)，分形输出见[NZ2NZ](../store-features/feature-nz2nz.md)。原子模式下会读取目标原值。 |
-| `src` | 输入 | L0C累加结果Tensor。`src.relu()`启用随路ReLU，`src.convert(dtype, scale=...)`指定转换及缩放，转换结果的元素类型须与GM目标一致。 |
+| `src` | 输入 | L0C Buffer累加结果Tensor。`src.relu()`启用随路ReLU，`src.convert(dtype, scale=...)`指定转换及缩放，转换结果的元素类型须与GM目标一致。 |
 | `options` | 输入 | 可选，默认值为`None`。`l2_cache_ctl`可取0、1、2、4。`atomic`选择覆盖、加法、取小或取大（`"none"`、`"add"`、`"min"`、`"max"`），不能同时传`atomic_add`。FP32原值写入NZ目标时可配置[channel_split](../store-features/feature-fp32-channel-split.md)。与矩阵乘配合的`unit_flag`见[UnitFlag特性说明](../../../compute/matrix/mmad-features/key-features-unit-flag.md)。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
 
 ## 返回值说明
@@ -36,11 +36,11 @@ mem_copy(
 
 - **目标匹配**。GM目标的逻辑形状、元素类型和物理布局须与搬出结果匹配。
 - **原子写回**。默认覆盖GM目标。启用原子操作时，目标元素类型须支持所选模式。GM目标为`uint8`时，启用原子操作仅支持`atomic="add"`。
-- **随路功能组合**。类型转换与激活可搭配的方式见[L0C→GM随路功能组合](../store-features/feature-quantization-relu.md#l0c-to-gm)。
+- **随路功能组合**。类型转换与激活可搭配的方式见[L0C Buffer→GM随路功能组合](../store-features/feature-quantization-relu.md#l0c-to-gm)。
 
 ## 调用示例
 
-以下示例将形状为(16, 48)的FP32矩阵乘结果从L0C写回行连续的GM目标，在Host侧用矩阵乘结果校验每个元素。
+以下示例将形状为(16, 48)的FP32矩阵乘结果从L0C Buffer写回行连续的GM目标，在Host侧用矩阵乘结果校验每个元素。
 
 ![NZ源矩阵按逻辑行写入ND目标](../../../../../guide/figures/matrix-l0c-gm-layout.svg)
 

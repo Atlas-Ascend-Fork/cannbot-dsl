@@ -33,7 +33,7 @@ vec_sync_intra_wait(
 
 ## 调用示例
 
-以下示例在同一个Mix核函数中完成一次AIC与两个AIV之间的同步握手：两个AIV各自把输入分片写进GM workspace，再由`vec_sync_intra_arrive`在本地`sync_id` `0`上通知AIC（AIV0与AIV1的本地`sync_id` `0`分别对应AIC侧的`sync_id` `0`与`16`）；AIC用`cube_sync_intra_wait`在`sync_id` `0`与`16`上分别等待AIV0与AIV1，把AIV0的分片读入L1后，再由`cube_sync_intra_arrive`分别通知两个AIV；两个AIV在`vec_sync_intra_wait`之后交叉读取对方写进workspace的分片并写回各自的输出分片。最后在Host侧校验输出交换了两个AIV对应的输入分片。
+以下示例在同一个Mix核函数中完成一次AIC与两个AIV之间的同步握手：两个AIV各自把输入分片写进GM workspace，再由`vec_sync_intra_arrive`在本地`sync_id` `0`上通知AIC（AIV0与AIV1的本地`sync_id` `0`分别对应AIC侧的`sync_id` `0`与`16`）；AIC用`cube_sync_intra_wait`在`sync_id` `0`与`16`上分别等待AIV0与AIV1，把AIV0的分片读入L1 Buffer后，再由`cube_sync_intra_arrive`分别通知两个AIV；两个AIV在`vec_sync_intra_wait`之后交叉读取对方写进workspace的分片并写回各自的输出分片。最后在Host侧校验输出交换了两个AIV对应的输入分片。
 
 ```python
 import torch

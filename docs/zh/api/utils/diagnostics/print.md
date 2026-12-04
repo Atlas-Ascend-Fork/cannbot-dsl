@@ -57,7 +57,7 @@ print(value: Tensor | ScalarValue, *, label: str | None = None, mode: str = "rin
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `value` | 输入 | UB/L1/L0C Tensor，或Kernel局部及GM/UB加载得到的DSL标量。 |
+| `value` | 输入 | UB/L1 Buffer/L0C Buffer Tensor，或Kernel局部及GM/UB加载得到的DSL标量。 |
 | `label` | 输入 | 可选，编译期字符串或`None`。默认值为`None`，表示自动生成记录标签。 |
 | `mode` | 输入 | 可选，`"ring"`保留最后64条，`"stop"`保留最前64条；每个打印点在每个block/subblock上独立计数，停止保存不停止Kernel。默认值为`'ring'`。 |
 
@@ -127,7 +127,7 @@ Host运行时参数类型从`cannbotdsl`导出：
 
 标量支持bool、8/16/32/64位整数、FP16、BF16、FP32，不接受index、FP64或任意Python对象。采集式print对无符号标量可能按有符号值显示，例如uint8的255、uint32的4294967295显示为−1。需要无符号数值时使用格式化`%u/%llu`，或对对应Tensor使用dump接口。
 
-Tensor支持UB/L1/L0C；该模式的解码支持与两个dump接口独立，不应根据dump的数据类型表推断旧采集也支持全部类型。
+Tensor支持UB/L1 Buffer/L0C Buffer；该模式的解码支持与两个dump接口独立，不应根据dump的数据类型表推断旧采集也支持全部类型。
 
 ## 返回值说明
 
@@ -158,7 +158,7 @@ Host和Kernel格式化输出不进入`get_debug_prints()`。只有旧采集模�
 - Host/Kernel的格式必须为编译期字符串；不支持运行时格式指针、`%n`写回计数、按编号取参的位置格式或宽字符`%lc/%ls`。
 - 打印Tensor元素等运行时值时，使用固定格式字符串和独立参数。例如，`value=x[0]`为`int32`时，使用`print("value=%d", value)`；不要使用`print(f"value={value}")`或`.format()`，这些写法不用于格式化Tensor元素等运行时值。
 - 普通Kernel和SIMT的运行时字符串须在GM，SIMD VF须在UB；运行时字符串不会被隐式搬运。使用指针的任务执行结束前，指向的内存必须始终有效；字符串须以零字符（`\0`）结尾。
-- `%p`只显示指针，不能据此认为当前上下文可以读取该内存。`Tensor.ptr()`当前只支持GM/UB Tensor；对L1、L0C等直接调用该取址方法会在到达print之前报错。GM/UB Tensor的元素须先加载为标量，其他存储位置的数据须先通过合法路径取出。
+- `%p`只显示指针，不能据此认为当前上下文可以读取该内存。`Tensor.ptr()`当前只支持GM/UB Tensor；对L1 Buffer、L0C Buffer等直接调用该取址方法会在到达print之前报错。GM/UB Tensor的元素须先加载为标量，其他存储位置的数据须先通过合法路径取出。
 - 纯AIC/AIV在对应核执行；MIX中的公共标量语句可能由两侧执行，依赖UB的打印只在AIV执行。SIMT每个线程独立输出，可用线程条件控制数量。
 
 ### 长度、缓冲和开销

@@ -6,13 +6,13 @@
 
 ## 功能说明
 
-将`matmul`在L0C中生成的当前卷积结果块搬到GM，按NCHW顺序写入完整输出Tensor中的对应位置。搬运时完成NZ2DN排布转换，并将`float32`结果转换为目标的`float16`或`bfloat16`类型。
+将`matmul`在L0C Buffer中生成的当前卷积结果块搬到GM，按NCHW顺序写入完整输出Tensor中的对应位置。搬运时完成NZ2DN排布转换，并将`float32`结果转换为目标的`float16`或`bfloat16`类型。
 
-L0C结果矩阵的行对应输出空间位置（将输出高、宽按行展开），列对应输出通道。写回GM后，同一输出通道的空间数据按高、宽顺序存放，再排列下一个输出通道，如下图展示排布转换关系。。
+L0C Buffer结果矩阵的行对应输出空间位置（将输出高、宽按行展开），列对应输出通道。写回GM后，同一输出通道的空间数据按高、宽顺序存放，再排列下一个输出通道，如下图展示排布转换关系。。
 
 ![通过NZ2DN将卷积结果转换为NCHW输出](../../../../figures/conv2d_output_nc1hwc0_nchw.svg)
 
-图中C表示输出通道，H、W表示输出特征图的高、宽；左侧为L0C中按通道分块的结果，右侧为NCHW输出。
+图中C表示输出通道，H、W表示输出特征图的高、宽；左侧为L0C Buffer中按通道分块的结果，右侧为NCHW输出。
 
 ## 函数原型
 
@@ -25,10 +25,10 @@ conv2d_store_output(dst: Tensor, src: Tensor, tile: Conv2dTile, *, l2_cache_ctl:
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | dst | 输出 | 目标GM输出 [`Tensor`](../../../data-structures/tensor-types/tensor/overview.md)。<br>必填，无默认值。类型为位于GM的`Tensor`，按NCHW排布，形状为`tile.spec.output_shape`；元素类型支持`float16`、`bfloat16`。 |
-| src | 输入 | 待写回的L0C结果块。<br>必填，无默认值。类型为位于L0C的 [`Tensor`](../../../data-structures/tensor-types/tensor/overview.md)，元素类型为`float32`；使用`tile.l0c_view(...)` 获取当前块的有效视图。 |
+| src | 输入 | 待写回的L0C Buffer结果块。<br>必填，无默认值。类型为位于L0C Buffer的 [`Tensor`](../../../data-structures/tensor-types/tensor/overview.md)，元素类型为`float32`；使用`tile.l0c_view(...)` 获取当前块的有效视图。 |
 | tile | 输入 | 根据`batch`、`group`、输出位置块编号`coord[0]` 和输出通道块编号`coord[1]`，确定结果在完整输出中的位置及有效范围。<br>必填，无默认值。类型为 [Conv2dTile](./conv2d-tile.md)，由 [spec.tile](./tile.md) 创建，须与源结果块和目标输出对应。 |
-| l2_cache_ctl | 输入 | 可选，L2搬出缓存策略。<br>默认值为`0`。支持编译期整数`0`、`1`、`2`、`4`。 |
-| unit_flag | 输入 | 可选关键字参数，控制写回时对L0C单元标志位的操作。支持Python整数 `0`、`2`、`3`。<br>`0`（默认）：关闭UnitFlag。<br>`2`：等待标志位为1后读取L0C，搬出后保持为1，允许继续读取同一块结果。<br>`3`：等待标志位为1后读取L0C，搬出后复位为0，允许后续矩阵乘复用该块。 |
+| l2_cache_ctl | 输入 | 可选，L2 Cache搬出策略。<br>默认值为`0`。支持编译期整数`0`、`1`、`2`、`4`。 |
+| unit_flag | 输入 | 可选关键字参数，控制写回时对L0C Buffer单元标志位的操作。支持Python整数 `0`、`2`、`3`。<br>`0`（默认）：关闭UnitFlag。<br>`2`：等待标志位为1后读取L0C Buffer，搬出后保持为1，允许继续读取同一块结果。<br>`3`：等待标志位为1后读取L0C Buffer，搬出后复位为0，允许后续矩阵乘复用该块。 |
 
 ## 返回值说明
 
@@ -42,7 +42,7 @@ conv2d_store_output(dst: Tensor, src: Tensor, tile: Conv2dTile, *, l2_cache_ctl:
 
 ## 调用示例
 
-下例完成一个1×1卷积计算块。输入高、宽为2、8，输入、输出通道数分别为16、32。矩阵乘完成后，`conv2d_store_output`将L0C结果写回NCHW输出。
+下例完成一个1×1卷积计算块。输入高、宽为2、8，输入、输出通道数分别为16、32。矩阵乘完成后，`conv2d_store_output`将L0C Buffer结果写回NCHW输出。
 
 ```python
 import cannbotdsl as cbd

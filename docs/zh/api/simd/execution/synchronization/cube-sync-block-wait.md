@@ -36,7 +36,7 @@ cube_sync_block_wait(
 
 ## 调用示例
 
-以下示例按满足目标设备单波驻留条件的block数启动，每个AIC把自己负责的一对16×16的A/B分片搬入L1、L0A/L0B并算出
+以下示例按满足目标设备单波驻留条件的block数启动，每个AIC把自己负责的一对16×16的A/B分片搬入L1 Buffer、L0A Buffer/L0B Buffer并算出
 C分片，随后由`cube_sync_block_arrive`/`cube_sync_block_wait`完成一次全部AIC的全核同步，
 最后把C分片写回GM。最后在Host侧校验各分片输出与`A @ B^T`在指定误差范围内一致。
 

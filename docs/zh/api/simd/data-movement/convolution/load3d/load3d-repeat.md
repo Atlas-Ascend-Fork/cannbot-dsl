@@ -36,7 +36,7 @@ Load3DRepeat(
 
 ## 调用示例
 
-以下示例展开L1特征图，通过单位矩阵乘法读回结果并校验。
+以下示例展开L1 Buffer特征图，通过单位矩阵乘法读回结果并校验。
 
 ```python
 import cannbotdsl as cbd

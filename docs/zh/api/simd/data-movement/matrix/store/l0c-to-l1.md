@@ -1,4 +1,4 @@
-# L0C→L1
+# L0C Buffer→L1 Buffer {#l0c→l1}
 
 ## 产品支持情况
 
@@ -8,7 +8,7 @@
 
 <span id="搬运说明"></span>
 
-将L0C累加结果写入L1，供后续矩阵计算或搬运使用。支持按NZ分形保存，也可写入满足对齐条件的ND或DN目标。
+将L0C Buffer累加结果写入L1 Buffer，供后续矩阵计算或搬运使用。支持按NZ分形保存，也可写入满足对齐条件的ND或DN目标。
 
 ## 函数原型
 
@@ -24,9 +24,9 @@ mem_copy(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `dst` | 输出 | L1目标Tensor，元素类型和物理布局须与预期输出一致。使用稠密行连续目标时显式声明`data_format="nd"`，列连续输出可使用交换轴的目标视图。 |
-| `src` | 输入 | L0C源Tensor。带缩放的转换通过`src.convert(dtype, scale=...)`表达，ReLU通过`src.relu()`表达。 |
-| `options` | 输入 | 可选，默认值为`None`。FP32原值写入NZ L1时，可用[channel_split](../store-features/feature-fp32-channel-split.md)选择匹配的分形宽度；`unit_flag`用于与矩阵乘配合，详见[UnitFlag特性说明](../../../compute/matrix/mmad-features/key-features-unit-flag.md)。片上目标不使用GM原子写入或非零缓存策略。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
+| `dst` | 输出 | L1 Buffer目标Tensor，元素类型和物理布局须与预期输出一致。使用稠密行连续目标时显式声明`data_format="nd"`，列连续输出可使用交换轴的目标视图。 |
+| `src` | 输入 | L0C Buffer源Tensor。带缩放的转换通过`src.convert(dtype, scale=...)`表达，ReLU通过`src.relu()`表达。 |
+| `options` | 输入 | 可选，默认值为`None`。FP32原值写入NZ L1 Buffer时，可用[channel_split](../store-features/feature-fp32-channel-split.md)选择匹配的分形宽度；`unit_flag`用于与矩阵乘配合，详见[UnitFlag特性说明](../../../compute/matrix/mmad-features/key-features-unit-flag.md)。片上目标不使用GM原子写入或非零缓存策略。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
 
 ## 返回值说明
 
@@ -36,13 +36,13 @@ mem_copy(
 
 - NZ目标的分形宽度须与输出类型和通道配置匹配，见[NZ2NZ](../store-features/feature-nz2nz.md)。
 - ND、DN目标要求单次处理一个矩阵，累加器的C0行步长为1。目标起点、连续维长度和目标步长折算为字节后均须按32字节对齐。
-- 类型转换与激活的组合见[L0C→L1随路功能组合](../store-features/feature-quantization-relu.md#l0c-to-l1)。
+- 类型转换与激活的组合见[L0C Buffer→L1 Buffer随路功能组合](../store-features/feature-quantization-relu.md#l0c-to-l1)。
 
 ## 调用示例
 
-以下示例将形状为(16, 48)的FP32累加结果转换为FP16写入NZ L1，再从L1加载该结果与单位矩阵相乘，在Host侧校验最终输出。
+以下示例将形状为(16, 48)的FP32累加结果转换为FP16写入NZ L1 Buffer，再从L1 Buffer加载该结果与单位矩阵相乘，在Host侧校验最终输出。
 
-![L0C结果转换为FP16并按NZ格式保存到L1](../../../../../guide/figures/matrix-l0c-l1-layout.svg)
+![L0C Buffer结果转换为FP16并按NZ格式保存到L1 Buffer](../../../../../guide/figures/matrix-l0c-l1-layout.svg)
 
 ```python
 import cannbotdsl as cbd

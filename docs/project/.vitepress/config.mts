@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 
 const apiSidebar = [
   { text: "API 文档", collapsed: false, items: [
-    { text: "SIMD API", collapsed: false, items: [
+    { text: "SIMD API", collapsed: true, items: [
       { text: "数据结构", collapsed: true, items: [
         { text: "dtypes", link: "/zh/api/simd/data-structures/data-types" },
         { text: "RoundingMode", link: "/zh/api/simd/data-structures/rounding-mode" },
@@ -73,19 +73,19 @@ const apiSidebar = [
           { text: "GM→UB", link: "/zh/api/simd/data-movement/vector/gm-to-ub" },
           { text: "UB→GM", link: "/zh/api/simd/data-movement/vector/ub-to-gm" },
           { text: "UB→UB", link: "/zh/api/simd/data-movement/vector/ub-to-ub" },
-          { text: "UB→L1", link: "/zh/api/simd/data-movement/vector/ub-to-l1" },
-          { text: "L1→UB", link: "/zh/api/simd/data-movement/vector/l1-to-ub" },
+          { text: "UB→L1 Buffer", link: "/zh/api/simd/data-movement/vector/ub-to-l1" },
+          { text: "L1 Buffer→UB", link: "/zh/api/simd/data-movement/vector/l1-to-ub" },
         ] },
         { text: "矩阵数据搬运", collapsed: true, items: [
           { text: "矩阵数据搬入", collapsed: true, items: [
-            { text: "GM→L1", link: "/zh/api/simd/data-movement/matrix/load/gm-to-l1" },
-            { text: "L1→L0A/L0B", link: "/zh/api/simd/data-movement/matrix/load/l1-to-l0a-l0b" },
-            { text: "L1→BIAS", link: "/zh/api/simd/data-movement/matrix/load/l1-to-bias" },
+            { text: "GM→L1 Buffer", link: "/zh/api/simd/data-movement/matrix/load/gm-to-l1" },
+            { text: "L1 Buffer→L0A Buffer/L0B Buffer", link: "/zh/api/simd/data-movement/matrix/load/l1-to-l0a-l0b" },
+            { text: "L1 Buffer→BIAS", link: "/zh/api/simd/data-movement/matrix/load/l1-to-bias" },
           ] },
           { text: "矩阵结果搬出", collapsed: true, items: [
-            { text: "L0C→GM", link: "/zh/api/simd/data-movement/matrix/store/l0c-to-gm" },
-            { text: "L0C→UB", link: "/zh/api/simd/data-movement/matrix/store/l0c-to-ub" },
-            { text: "L0C→L1", link: "/zh/api/simd/data-movement/matrix/store/l0c-to-l1" },
+            { text: "L0C Buffer→GM", link: "/zh/api/simd/data-movement/matrix/store/l0c-to-gm" },
+            { text: "L0C Buffer→UB", link: "/zh/api/simd/data-movement/matrix/store/l0c-to-ub" },
+            { text: "L0C Buffer→L1 Buffer", link: "/zh/api/simd/data-movement/matrix/store/l0c-to-l1" },
           ] },
           { text: "矩阵搬出关键特性", collapsed: true, items: [
             { text: "NZ2ND", link: "/zh/api/simd/data-movement/matrix/store-features/feature-nz2nd" },
@@ -96,7 +96,7 @@ const apiSidebar = [
             { text: "随路量化", link: "/zh/api/simd/data-movement/matrix/store-features/feature-quantization" },
             { text: "随路ReLU", link: "/zh/api/simd/data-movement/matrix/store-features/feature-relu" },
             { text: "随路量化与随路ReLU场景组合", link: "/zh/api/simd/data-movement/matrix/store-features/feature-quantization-relu" },
-            { text: "L0C到UB双目标模式", link: "/zh/api/simd/data-movement/matrix/store-features/feature-dual-destination" },
+            { text: "L0C Buffer到UB双目标模式", link: "/zh/api/simd/data-movement/matrix/store-features/feature-dual-destination" },
           ] },
         ] },
         { text: "卷积数据搬运", collapsed: true, items: [
@@ -711,8 +711,8 @@ const apiSidebar = [
     ] },
     { text: "AI CPU API", collapsed: true, items: [
       { text: "概述", link: "/zh/api/aicpu/overview" },
-      { text: "compile_aicpu_kernel", link: "/zh/api/aicpu/build/compile" },
-      { text: "Kernel.run_host", link: "/zh/api/aicpu/validation/run-host" },
+      { text: "compile_aicpu_kernel", link: "/zh/api/aicpu/compile" },
+      { text: "Kernel.run_host", link: "/zh/api/aicpu/run-host" },
       { text: "current_raw_stream", link: "/zh/api/aicpu/current-raw-stream" },
       { text: "CompiledAicpuKernel.launch", link: "/zh/api/aicpu/launch" },
     ] },
@@ -1185,7 +1185,7 @@ const releaseVersions = readdirSync(path.resolve(projectRoot, '../zh/release-not
 export default defineConfig({
   srcDir: '..',
   // Repository and API README files serve as repository indexes.
-  srcExclude: ['README.md', 'zh/README.md', 'en/README.md', 'zh/api/index_hiascend.md', 'zh/guide/README.md'],
+  srcExclude: ['README.md', 'zh/README.md', 'en/README.md', 'zh/api/README.md', 'zh/guide/README.md'],
   lang: 'zh-CN',
   title: 'CANNBot-DSL',
   description: '使用 CANNBot-DSL 在昇腾 NPU 上开发算子。查阅编程指南、API 和算子样例。',

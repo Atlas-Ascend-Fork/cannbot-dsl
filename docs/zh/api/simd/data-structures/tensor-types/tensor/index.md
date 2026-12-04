@@ -14,6 +14,6 @@
 | [pad](./pad.md) | 为Tensor的末尾若干维指定前后填充量，返回包含填充规则的视图 |
 | [ptr](./ptr.md) | 获取Tensor指定元素的指针，可传递给需要元素指针的标量访存或SIMT原子操作接口 |
 | [partition](./partition.md) | 根据参数`dim`指定的轴，为当前Tensor设置两路搬运分区规则，返回带分区标记的Tensor视图 |
-| [relu](./relu.md) | 为L0C中的Tensor指定ReLU操作，返回描述该操作的Tensor视图 |
-| [convert](./convert.md) | 在L0C结果搬出时执行类型转换、缩放和可选激活，用法为`mem_copy(dst, src.convert(...))` |
+| [relu](./relu.md) | 为L0C Buffer中的Tensor指定ReLU操作，返回描述该操作的Tensor视图 |
+| [convert](./convert.md) | 在L0C Buffer结果搬出时执行类型转换、缩放和可选激活，用法为`mem_copy(dst, src.convert(...))` |
 | [storage_bits](./storage-bits.md) | 包装单元素存储编码，不执行数值转换 |

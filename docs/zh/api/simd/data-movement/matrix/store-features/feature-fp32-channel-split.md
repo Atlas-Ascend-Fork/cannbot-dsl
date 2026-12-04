@@ -4,7 +4,7 @@
 
 ## 特性说明
 
-对NZ结构的FP32源`Tensor`搬出，`channel_split`控制目标`Tensor`的**物理分块**：开启时，每个16×16的L0C源块沿 -1维度拆成两个16×8的目标块；关闭时，目标按16×16块存放。
+对NZ结构的FP32源`Tensor`搬出，`channel_split`控制目标`Tensor`的**物理分块**：开启时，每个16×16的L0C Buffer源块沿 -1维度拆成两个16×8的目标块；关闭时，目标按16×16块存放。
 
 ## 特性约束
 
@@ -24,7 +24,7 @@
 
 ### F32 Channel Split示例
 
-下图以逻辑形状 `(64, 32)` 为例：开启`channel_split`后，L0C中的8个16×16块搬出为16个16×8的NZ块，逻辑形状仍为 `(64, 32)`。
+下图以逻辑形状 `(64, 32)` 为例：开启`channel_split`后，L0C Buffer中的8个16×16块搬出为16个16×8的NZ块，逻辑形状仍为 `(64, 32)`。
 
 ![FP32通道拆分，无尾部无效数据](../../../../figures/fixpipe_channel_split.svg)
 
@@ -32,7 +32,7 @@
 
 ![FP32通道拆分，源端有无效数据](../../../../figures/fixpipe_channel_split_with_dirty.svg)
 
-两张图分别说明无尾部数据和末块含无效数据时的拆分。以下示例使用128×128无尾部矩阵。通过`channel_split=True`将L0C的FP32结果以标准NZ布局搬到GM，再按 `(N1, M1, 16, 8)` 还原并校验。
+两张图分别说明无尾部数据和末块含无效数据时的拆分。以下示例使用128×128无尾部矩阵。通过`channel_split=True`将L0C Buffer的FP32结果以标准NZ布局搬到GM，再按 `(N1, M1, 16, 8)` 还原并校验。
 
 ```python
 import cannbotdsl as cbd

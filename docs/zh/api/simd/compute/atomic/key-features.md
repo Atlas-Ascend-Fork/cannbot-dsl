@@ -5,7 +5,7 @@
 对下文描述中出现的接口有以下说明：
 
 - 对于浮点数类型的原子累加，本文以[`mem_copy`](../../data-movement/basic/mem-copy.md)（`options=cannbotdsl.copy_options(atomic_add=True)`）为例。
-- 对于AIV和AIC中向GM搬运数据的接口，本文分别以UB→GM与L0C→GM的[`mem_copy`](../../data-movement/basic/mem-copy.md)为例。
+- 对于AIV和AIC中向GM搬运数据的接口，本文分别以UB→GM与L0C Buffer→GM的[`mem_copy`](../../data-movement/basic/mem-copy.md)为例。
 
 ## 确定性计算概述
 
@@ -115,7 +115,7 @@ else:
 | 指令名称 | 流水类型 |
 | --- | --- |
 | [`mem_copy`](../../data-movement/basic/mem-copy.md)（UB→GM） | [PIPE](../../data-structures/pipeline.md).MTE3 |
-| [`mem_copy`](../../data-movement/basic/mem-copy.md)（L0C→GM） | PIPE.FIXPIPE |
+| [`mem_copy`](../../data-movement/basic/mem-copy.md)（L0C Buffer→GM） | PIPE.FIXPIPE |
 
 ## 核间同步
 

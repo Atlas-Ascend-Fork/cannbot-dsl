@@ -38,14 +38,14 @@ copy_options(
 | `base` | 输入 | 可选，已有的`CopyOptions`配置。默认值为`None`，表示从默认配置创建；传入配置时，在其基础上覆盖创建新配置，原配置不变。 |
 | `engine` | 输入 | 可选，选择搬运方式，支持 `"auto"`、`"nddma"` 或`None`，未指定且无`base`时，默认值为`None`。<br>`None`与 `"auto"` 一样，表示GM→UB使用普通DMA；其他方向的搬运行为由源、目标位置及Tensor布局和视图变换决定，见 [搬运方向说明](../overview.md#搬运方向说明)。<br>`"nddma"` 显式选择将多维数据从Global Memory（GM）搬运到Unified Buffer（UB），用法和支持范围见 [NDDMA](../vector/gm-to-ub.md#nddma)。|
 | `dst_subblock` | 输入 | 可选，启用单目标模式时，用于指示目标UB `Tensor`所在的`sub_block_id` 。<br>未指定且无`base`时，默认值为`None`，表示不显式指定，默认选择AIV0；取值为0或1，取值为0时写入AIV0，为1时写入AIV1。与双目标分区搬运的关系见[单目标与双目标搬运](../matrix/store-features/feature-dual-destination.md)。 |
-| `unit_flag` | 输入 | 可选，控制`Mmad`和`Fixpipe`指令细粒度并行，接受整型标量。未指定且无`base`时，默认值为`0`。取值说明如下：<br> `0`：默认值，不使能unitFlag；<br>`1`：无效值；<br>`2`使能unitFlag，硬件执行完指令后，不改变L0C内存块的单元标志位；<br>`3`使能unitFlag，硬件执行完指令后，改变L0C内存块的单元标志位。<br> 启用时，对应的`matmul`也须启用UnitFlag；计算与搬出如何配合见 [UnitFlag特性说明](../../compute/matrix/mmad-features/key-features-unit-flag.md)。|
+| `unit_flag` | 输入 | 可选，控制`Mmad`和`Fixpipe`指令细粒度并行，接受整型标量。未指定且无`base`时，默认值为`0`。取值说明如下：<br> `0`：默认值，不使能unitFlag；<br>`1`：无效值；<br>`2`使能unitFlag，硬件执行完指令后，不改变L0C Buffer内存块的单元标志位；<br>`3`使能unitFlag，硬件执行完指令后，改变L0C Buffer内存块的单元标志位。<br> 启用时，对应的`matmul`也须启用UnitFlag；计算与搬出如何配合见 [UnitFlag特性说明](../../compute/matrix/mmad-features/key-features-unit-flag.md)。|
 | `mx_scale` | 输入 | 可选，MX矩阵计算过程中所需的左/右矩阵对应的量化系数`Tensor`。<br>未指定且无`base`时，默认值为`None`，表示只搬运左/右矩阵，不传入对应的量化`Tensor`；传入时，将量化`Tensor`搬入对应的L0A_MX/L0B_MX。被传入`mem_copy(dst, src, options=copy_options(mx_scale=scale))`使用时，`src`是左/右矩阵，数据类型须为`float8_e4m3fn`、`float8_e5m2`或`fp4x2_e2m1`；`mx_scale`是对应的量化矩阵，数据类型须为`float8_e8m0`。类型、布局和形状要求见 [MX量化矩阵](../matrix/load/l1-to-l0a-l0b.md#mx-量化矩阵)。 |
 | `l2_cache_ctl` | 输入 | 可选，读写GM时的L2 Cache管理策略。<br>未指定且无`base`时，默认值为`0`，各方向的可用策略`id`及含义见 [`l2_cache_ctl`取值说明](#l2-cache-策略)。 |
-| `atomic` | 输入 | 可选，原子写入模式，支持 `"none"`、`"add"`、`"min"`、`"max"`，未指定且无`base`时，默认值为 `"none"`。用于UB或L0C向GM搬运时的写入操作；不能与`atomic_add`同时指定。 |
-| `atomic_add` | 输入 | 可选，是否将源`Tensor`的数据，原子累加到目标`Tensor`的原值上。<br>未指定且无`base`时，默认值为`False`，表示覆盖写入；可传入布尔值，仅UB→GM、L0C→GM支持启用：<br> 1. UB→GM要求源、目标元素类型相同，可为`int8`、`int16`、`int32`、`bfloat16`、`float16`或`float32`；<br> 2. L0C→GM要求源为`float32`或`int32`，目标与源同类型，或为`float16`、`bfloat16`、`int8`。L0C→GM支持ND和NZ布局的原子累加。 |
-| `pad_val` | 输入 | 可选，普通GM→UB/L1搬运时，对齐补齐使用的值。未指定且无`base`时，默认值为 `"first"`，表示使用首元素，也可指定常量或运行时标量。与`Tensor.pad`同时使用时，两者的常量填充值和编码必须一致。 |
-| `channel_split` | 输入 | 可选，控制L0C→GM/UB/L1搬出时，是否把16×16的FP32源分形拆成两个16×8的目标分形。未指定且无`base`时，默认值为`None`；显式设置时源、目标元素类型须为`float32`，L0C→GM/UB要求目标采用NZ布局。各取值见 [F32 Channel Split](../matrix/store-features/feature-fp32-channel-split.md)。 |
-| `pre_allocation` | 输入 | 是否允许GM到L1的单源、单目标搬运在前序同步完成前预读。省略时继承`base`，新配置默认为`False`。仅`dav-9201`支持设为`True`；Ascend 950系列产品使用`False`。 |
+| `atomic` | 输入 | 可选，原子写入模式，支持 `"none"`、`"add"`、`"min"`、`"max"`，未指定且无`base`时，默认值为 `"none"`。用于UB或L0C Buffer向GM搬运时的写入操作；不能与`atomic_add`同时指定。 |
+| `atomic_add` | 输入 | 可选，是否将源`Tensor`的数据，原子累加到目标`Tensor`的原值上。<br>未指定且无`base`时，默认值为`False`，表示覆盖写入；可传入布尔值，仅UB→GM、L0C Buffer→GM支持启用：<br> 1. UB→GM要求源、目标元素类型相同，可为`int8`、`int16`、`int32`、`bfloat16`、`float16`或`float32`；<br> 2. L0C Buffer→GM要求源为`float32`或`int32`，目标与源同类型，或为`float16`、`bfloat16`、`int8`。L0C Buffer→GM支持ND和NZ布局的原子累加。 |
+| `pad_val` | 输入 | 可选，普通GM→UB/L1 Buffer搬运时，对齐补齐使用的值。未指定且无`base`时，默认值为 `"first"`，表示使用首元素，也可指定常量或运行时标量。与`Tensor.pad`同时使用时，两者的常量填充值和编码必须一致。 |
+| `channel_split` | 输入 | 可选，控制L0C Buffer→GM/UB/L1 Buffer搬出时，是否把16×16的FP32源分形拆成两个16×8的目标分形。未指定且无`base`时，默认值为`None`；显式设置时源、目标元素类型须为`float32`，L0C Buffer→GM/UB要求目标采用NZ布局。各取值见 [F32 Channel Split](../matrix/store-features/feature-fp32-channel-split.md)。 |
+| `pre_allocation` | 输入 | 是否允许GM到L1 Buffer的单源、单目标搬运在前序同步完成前预读。省略时继承`base`，新配置默认为`False`。仅`dav-9201`支持设为`True`；Ascend 950系列产品使用`False`。 |
 
 <span id="l2-cache-策略"></span>**`l2_cache_ctl`取值说明**
 
@@ -60,7 +60,7 @@ copy_options(
 | `5` | 不启用L2 Cache，若L2 Cache中已有同地址缓存会被保留并标记为Clean，标记为Clean的Cache Line被移出L2 Cache时会被直接丢弃。 | 不支持。 |
 | `6` | 不启用L2 Cache，若L2 Cache中已有同地址缓存，会被直接丢弃。 | 不支持。 |
 
-读取时：GM→UB（含NDDMA）可用`0`、`1`、`2`、`4`、`5`、`6`；GM→L1可用`0`、`1`、`2`、`4`；写出时：UB→GM、L0C→GM可用`0`、`1`、`2`、`4`；其他方向只能使用常量`0`。传入运行时整形标量时，其值必须在对应搬运方向的数据范围内。
+读取时：GM→UB（含NDDMA）可用`0`、`1`、`2`、`4`、`5`、`6`；GM→L1 Buffer可用`0`、`1`、`2`、`4`；写出时：UB→GM、L0C Buffer→GM可用`0`、`1`、`2`、`4`；其他方向只能使用常量`0`。传入运行时整形标量时，其值必须在对应搬运方向的数据范围内。
 
 ## 返回值说明
 

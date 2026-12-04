@@ -64,4 +64,4 @@ MX矩阵乘法为带有量化系数X的矩阵乘法，即左矩阵和右矩阵�
 
 ![scaleB矩阵在不同位置上的排布格式](../../../../figures/mx_scaleB_format.svg)
 
-ScaleA、ScaleB随对应输入从L1搬入计算单元时，使用[`copy_options`的`mx_scale`参数](../../../data-movement/basic/copy-options.md#参数说明)提供量化系数视图。Bias矩阵的准备及初始累加值的配置见[初始化与累加](../mmad/matmul.md#初始化与累加)；完整的数据准备和结果校验示例见[matmul（MX模式）](../mmad/matmul-mx.md#调用示例)。
+ScaleA、ScaleB随对应输入从L1 Buffer搬入计算单元时，使用[`copy_options`的`mx_scale`参数](../../../data-movement/basic/copy-options.md#参数说明)提供量化系数视图。Bias矩阵的准备及初始累加值的配置见[初始化与累加](../mmad/matmul.md#初始化与累加)；完整的数据准备和结果校验示例见[matmul（MX模式）](../mmad/matmul-mx.md#调用示例)。

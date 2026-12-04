@@ -36,7 +36,7 @@ aicpu_kernel(
 
 ## 返回值说明
 
-- 传入`fn`时，返回AI CPU Kernel句柄，可用于[Host验证](../../aicpu/validation/run-host.md)和[算子编译](../../aicpu/build/compile.md)。直接使用`@aicpu_kernel`时，Python会传入被装饰的函数。
+- 传入`fn`时，返回AI CPU Kernel句柄，可用于[Host验证](../../aicpu/run-host.md)和[算子编译](../../aicpu/compile.md)。直接使用`@aicpu_kernel`时，Python会传入被装饰的函数。
 - 省略`fn`或传入`None`时，返回接收Python函数的装饰器。使用`@aicpu_kernel(profile=...)`时，该装饰器接收被装饰的函数并返回AI CPU Kernel句柄。
 
 声明本身不启动设备计算或性能采集。

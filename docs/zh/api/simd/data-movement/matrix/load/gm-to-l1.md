@@ -1,4 +1,4 @@
-# GM→L1
+# GM→L1 Buffer {#gm→l1}
 
 ## 产品支持情况
 
@@ -8,7 +8,7 @@
 
 <span id="搬运说明"></span>
 
-将GM中的矩阵或矩阵视图搬入L1。源、目标布局决定是按原排布复制，还是在搬入时将行连续或列连续的矩阵转换为分形排布。
+将GM中的矩阵或矩阵视图搬入L1 Buffer。源、目标布局决定是按原排布复制，还是在搬入时将行连续或列连续的矩阵转换为分形排布。
 
 ## 函数原型
 
@@ -24,7 +24,7 @@ mem_copy(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `dst` | 输出 | L1目标Tensor。ND目标显式声明`data_format="nd"`；使用分形目标时须声明所需的布局。[多目标搬运](#gm-l1-multi-destination)可传非空tuple/list。 |
+| `dst` | 输出 | L1 Buffer目标Tensor。ND目标显式声明`data_format="nd"`；使用分形目标时须声明所需的布局。[多目标搬运](#gm-l1-multi-destination)可传非空tuple/list。 |
 | `src` | 输入 | GM源Tensor，元素类型与目标一致。源已按NZ存放时须声明实际物理布局。[多源搬运](#gm-l1-multi-source)使用来自同一GM分配的多个ND视图。 |
 | `options` | 输入 | 可选，默认值为`None`。`l2_cache_ctl`可取0、1、2、4，默认0。普通ND搬运可使用`pad_val`指定对齐填充值；格式转换由布局决定，不能与常量`pad_val`组合。`pre_allocation`在本页所列Ascend 950系列上使用默认值`False`。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
 
@@ -32,26 +32,26 @@ mem_copy(
 
 #### 按原排布搬运 {#高维切分数据搬运}
 
-- **ND→ND**。GM源和L1目标均采用ND排布。L1默认采用NZ，因此创建ND目标时须显式指定`data_format="nd"`。
-- **NZ→NZ**。GM源数据须已按NZ存放，源Tensor须声明实际的格式和物理布局。L1目标采用与源匹配的NZ物理排布。
+- **ND→ND**。GM源和L1 Buffer目标均采用ND排布。L1 Buffer默认采用NZ，因此创建ND目标时须显式指定`data_format="nd"`。
+- **NZ→NZ**。GM源数据须已按NZ存放，源Tensor须声明实际的格式和物理布局。L1 Buffer目标采用与源匹配的NZ物理排布。
 
 两种情况均按已有排布复制。高维切分搬运按规则数据块的个数、有效长度以及源、目标步长执行，规则与[GM→UB](../../vector/gm-to-ub.md)类似。ND→ND支持Compact整体补齐和Normal逐块补齐。
 
 #### ND→NZ
 
-GM源矩阵按行连续存放，搬入L1时重排为NZ分形。逻辑坐标对应的元素值保持不变，只有物理存储顺序发生变化。
+GM源矩阵按行连续存放，搬入L1 Buffer时重排为NZ分形。逻辑坐标对应的元素值保持不变，只有物理存储顺序发生变化。
 
 ![ND→NZ与DN→ZN排布示意](../../../../figures/gm_l1_nd2nz.svg)
 
-图中上半部分展示ND→NZ，下半部分展示交换逻辑轴后等价的DN→ZN排布。二维矩阵通常按16行和一个C0宽度组成分形。标准C0对应32字节，所含元素数由数据类型决定。L1目标须容纳分形对齐后的物理范围。
+图中上半部分展示ND→NZ，下半部分展示交换逻辑轴后等价的DN→ZN排布。二维矩阵通常按16行和一个C0宽度组成分形。标准C0对应32字节，所含元素数由数据类型决定。L1 Buffer目标须容纳分形对齐后的物理范围。
 
 #### DN→NZ
 
-GM源矩阵按列连续存放，搬入L1时按源矩阵的连续方向读取，并重排为NZ分形。
+GM源矩阵按列连续存放，搬入L1 Buffer时按源矩阵的连续方向读取，并重排为NZ分形。
 
 ![DN→NZ与ND→ZN排布示意](../../../../figures/gm_l1_dn2nz.svg)
 
-交换逻辑行、列轴后，DN→NZ也可理解为ND→ZN。目标采用哪一种分形方向，由目标Tensor的布局和逻辑轴顺序决定。框架通过NZ Tensor的`permute(1, 0)`视图表达ZN。输入的逻辑形状为`(M, N)`时，可以先声明逻辑形状为`(N, M)`的NZ L1 Tensor，再对目标调用`permute(1, 0)`，使视图的逻辑形状与输入一致。`permute`只创建视图，数据排布在搬运时转换。
+交换逻辑行、列轴后，DN→NZ也可理解为ND→ZN。目标采用哪一种分形方向，由目标Tensor的布局和逻辑轴顺序决定。框架通过NZ Tensor的`permute(1, 0)`视图表达ZN。输入的逻辑形状为`(M, N)`时，可以先声明逻辑形状为`(N, M)`的NZ L1 Buffer Tensor，再对目标调用`permute(1, 0)`，使视图的逻辑形状与输入一致。`permute`只创建视图，数据排布在搬运时转换。
 
 ### 多视图搬运
 
@@ -59,7 +59,7 @@ GM源矩阵按列连续存放，搬入L1时按源矩阵的连续方向读取，�
 
 #### 多源搬运
 
-`src`传入多个ND GM视图的tuple或list时，按传入顺序沿第0维拼接，写入一个ND或NZ L1目标。
+`src`传入多个ND GM视图的tuple或list时，按传入顺序沿第0维拼接，写入一个ND或NZ L1 Buffer目标。
 
 - 各源的数据类型和维数须相同，除第0维外其余维度的长度须一致。源、目标的数据类型须相同。
 - 各源须来自同一底层GM存储，按传入顺序等间隔访问。实际搬运区间由各源视图的布局和存储位置决定。不支持使用独立分配的多个GM Buffer。
@@ -70,12 +70,12 @@ GM源矩阵按列连续存放，搬入L1时按源矩阵的连续方向读取，�
 
 #### 多目标搬运
 
-`dst`传入多个ND或NZ L1视图时，每个目标都接收同一份ND GM源数据。
+`dst`传入多个ND或NZ L1 Buffer视图时，每个目标都接收同一份ND GM源数据。
 
 - 各目标的存储位置、数据类型、逻辑布局和物理布局须一致。源与各目标的数据类型须相同，搬运时不做随路类型转换。
 - 源与各目标须采用相同的二维逻辑形状，最后一维连续。
 - 各目标须来自同一底层存储，起始地址按传入顺序等间隔排列。不支持使用独立分配的多个Tensor。
-- 相邻L1目标起点之间的字节距离须为32的整数倍。
+- 相邻L1 Buffer目标起点之间的字节距离须为32的整数倍。
 - 仅支持默认搬运配置和`l2_cache_ctl`，不能组合填充、分区、原子累加或缩放。
 
 ## 返回值说明
@@ -96,7 +96,7 @@ ND→NZ和DN→NZ的目标空间须覆盖分形补齐后的物理范围。一次
 
 ### 按原排布搬运 {#高维切分数据搬运-1}
 
-先在Host将矩阵重排为NZ，再按NZ→NZ搬入L1，写回后校验原始排布。
+先在Host将矩阵重排为NZ，再按NZ→NZ搬入L1 Buffer，写回后校验原始排布。
 
 ```python
 import cannbotdsl as cbd
@@ -147,7 +147,7 @@ NZ GM->L1 copy passed
 
 NZ原始数据及还原后的矩阵均校验通过。
 
-将形状为`(16, 16)`的FP16矩阵从GM搬入L1。L1目标显式声明为ND。随后经UB写回GM，在Host侧逐元素校验结果。
+将形状为`(16, 16)`的FP16矩阵从GM搬入L1 Buffer。L1 Buffer目标显式声明为ND。随后经UB写回GM，在Host侧逐元素校验结果。
 
 ```python
 import cannbotdsl as cbd
@@ -200,7 +200,7 @@ ND-to-ND copy passed
 
 ### ND→NZ搬运 {#nd→nz-搬运}
 
-将 `(32, 48)` 的ND GM矩阵搬入NZ L1，再写回原始物理数据并校验NZ排布。
+将 `(32, 48)` 的ND GM矩阵搬入NZ L1 Buffer，再写回原始物理数据并校验NZ排布。
 
 ```python
 import cannbotdsl as cbd
@@ -256,7 +256,7 @@ ND->NZ example passed
 
 ### DN→NZ搬运 {#dn→nz-搬运}
 
-采用等价的ND→ZN写法：对 `(48, 32)` 的NZ L1目标调用`permute(1, 0)`，接收 `(32, 48)` 的ND GM输入，写回后校验物理排布。
+采用等价的ND→ZN写法：对 `(48, 32)` 的NZ L1 Buffer目标调用`permute(1, 0)`，接收 `(32, 48)` 的ND GM输入，写回后校验物理排布。
 
 ```python
 import cannbotdsl as cbd
@@ -312,7 +312,7 @@ DN->NZ example passed
 
 ### 多源搬运（NZ目标） {#多源搬运-nz-目标}
 
-从同一GM Tensor中选取第0～7行和第16～23行，按顺序拼接搬入目标，并写回校验。L1目标为NZ，写回后校验原始NZ排布。
+从同一GM Tensor中选取第0～7行和第16～23行，按顺序拼接搬入目标，并写回校验。L1 Buffer目标为NZ，写回后校验原始NZ排布。
 
 ```python
 import cannbotdsl as cbd

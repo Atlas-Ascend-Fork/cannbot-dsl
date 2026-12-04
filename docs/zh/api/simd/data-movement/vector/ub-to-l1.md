@@ -1,4 +1,4 @@
-# UB→L1
+# UB→L1 Buffer {#ub→l1}
 
 ## 产品支持情况
 
@@ -8,7 +8,7 @@
 
 <span id="搬运说明"></span>
 
-将UB中的数据按已有物理排布搬入L1，供矩阵侧使用。可搬入单个Tensor，也可将同一UB分配中的多个ND视图沿第0维拼接到ND L1目标。
+将UB中的数据按已有物理排布搬入L1 Buffer，供矩阵侧使用。可搬入单个Tensor，也可将同一UB分配中的多个ND视图沿第0维拼接到ND L1 Buffer目标。
 
 ## 函数原型
 
@@ -24,18 +24,18 @@ mem_copy(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `dst` | 输出 | L1目标Tensor，元素类型与源一致。ND目标须显式声明`data_format="nd"`。指定目标分区时，在单源搬运中使用`dst.partition(dim=..., part_id=...)`。 |
+| `dst` | 输出 | L1 Buffer目标Tensor，元素类型与源一致。ND目标须显式声明`data_format="nd"`。指定目标分区时，在单源搬运中使用`dst.partition(dim=..., part_id=...)`。 |
 | `src` | 输入 | UB源Tensor，或来自同一UB分配的非空tuple/list。单源支持匹配的ND或NZ排布，多源使用ND视图。 |
 | `options` | 输入 | 可选，默认值为`None`。通常省略。片上搬运的`l2_cache_ctl`须为常量0。多源拼接使用默认搬运配置，ND或NZ排布由源、目标声明。配置对象由[copy_options](../basic/copy-options.md#参数说明)创建。 |
 
 ### 单源搬运
 
-- **ND→ND**。连续数据可整段搬运，存在规则间隔时按块复制。创建L1目标时，须显式指定`data_format="nd"`。
+- **ND→ND**。连续数据可整段搬运，存在规则间隔时按块复制。创建L1 Buffer目标时，须显式指定`data_format="nd"`。
 - **NZ→NZ**。源数据须已按NZ存放，目标布局须与源匹配。搬运保持原有分形顺序，仅修改`data_format`无法将ND数据重排为NZ。
 
 ### 多源搬运
 
-`src`传入多个ND UB视图时，按传入顺序沿第0维拼接，写入一个ND L1目标。
+`src`传入多个ND UB视图时，按传入顺序沿第0维拼接，写入一个ND L1 Buffer目标。
 
 - 各源视图须来自同一块UB存储，且起始地址按传入顺序等间距排列。
 - 各源的数据类型和维数须相同。
@@ -58,7 +58,7 @@ mem_copy(
 
 ### 单源搬运 {#单源搬运-1}
 
-将 `(16, 16)` 的`float16`数据经UB搬入L1，再写回校验。L1目标显式设置`data_format="nd"`，执行ND→ND搬运。
+将 `(16, 16)` 的`float16`数据经UB搬入L1 Buffer，再写回校验。L1 Buffer目标显式设置`data_format="nd"`，执行ND→ND搬运。
 
 ```python
 import cannbotdsl as cbd
@@ -111,7 +111,7 @@ UB->L1 example passed
 
 ### 多源搬运 {#多源搬运-1}
 
-从同一ND UB中选取第0～7行和第16～23行，依次写入 `(16, 32)` 的ND L1，再写回校验拼接结果。
+从同一ND UB中选取第0～7行和第16～23行，依次写入 `(16, 32)` 的ND L1 Buffer，再写回校验拼接结果。
 
 ```python
 import cannbotdsl as cbd

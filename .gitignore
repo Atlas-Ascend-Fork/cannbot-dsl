@@ -8,9 +8,6 @@ venv/
 .mypy_cache/
 .ruff_cache/
 build/
-# The AI CPU API uses a directory named `build`; these Markdown pages are source docs.
-!docs/zh/api/aicpu/build/
-!docs/zh/api/aicpu/build/**
 dist/
 docs/node_modules/
 docs/project/node_modules/

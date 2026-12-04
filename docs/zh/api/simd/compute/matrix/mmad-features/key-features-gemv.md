@@ -8,7 +8,7 @@ Gemv的核心功能体现为：当矩阵A的维度M取值为1时，接口会自�
 
 **特性约束：**
 
-- `disable_gemv`设置为`False`且M=1时，不支持传给`matmul`的L0A左操作数采用NZ布局。
+- `disable_gemv`设置为`False`且M=1时，不支持传给`matmul`的L0A Buffer左操作数采用NZ布局。
 
 1. 1×K矩阵A需满足512B地址对齐，K个数据连续存储；以`dtypes.float16`类型为例，当K=256时，软件侧可视作16\*16分块，配置m=1后硬件解析为1\*256向量，可通过[`mem_copy`](../../../data-movement/basic/mem-copy.md)将256个`float16`数据从L1 Buffer搬至L0A Buffer。
 

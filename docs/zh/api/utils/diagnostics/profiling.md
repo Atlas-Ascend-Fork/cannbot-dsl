@@ -303,13 +303,13 @@ msprof --application="python profiling_names.py" \
 
 <a id="aicpu-接口配置"></a>
 
-## AICPU接口配置
+## AI CPU接口配置 {#aicpu接口配置}
 
 AI CPU侧Tensor角色上报已在Ascend 950PR上验证，运行时要求见[AI CPU性能分析](../../../guide/aicpu-profiling.md)。
 
-同一`ProfileSpec`也可传入 `@aicpu_kernel(profile=...)`，用于独立AICPU `interface` kernel。它复用上述名称和角色字段，不需要另一种配置类型。
+同一`ProfileSpec`也可传入 `@aicpu_kernel(profile=...)`，用于独立AI CPU `interface` kernel。它复用上述名称和角色字段，不需要另一种配置类型。
 
-| 项目 | AICPU规则 |
+| 项目 | AI CPU规则 |
 | --- | --- |
 | 名称与类型 | 未指定的`name` / `op_type`使用入口名；硬件任务类型为`AI_CPU`，与逻辑`op_type`区分。 |
 | 默认角色 | `profile=None`时，直接传入Tensor的`gm_in`字段作为输入、`gm_out`字段作为输出。 |
@@ -317,4 +317,4 @@ AI CPU侧Tensor角色上报已在Ascend 950PR上验证，运行时要求见[AI C
 | 只配置名称 | `ProfileSpec(name="copy")` 和`ProfileSpec()` 的Tensor列表均为空，不自动追加默认角色。 |
 | 适用模式 | `interface`模式；`legacy`参数块不自动解析Tensor。旧动态库需要重新编译以获得上报能力。 |
 
-装饰器原型、参数与完整示例见 [@aicpu_kernel](../decorators/aicpu-kernel.md)，传参和stream要求见 [CompiledAicpuKernel.launch](../../aicpu/launch.md)，采集及结果阅读见 [AICPU profiling指南](../../../guide/aicpu-profiling.md)。
+装饰器原型、参数与完整示例见 [@aicpu_kernel](../decorators/aicpu-kernel.md)，传参和stream要求见 [CompiledAicpuKernel.launch](../../aicpu/launch.md)，采集及结果阅读见 [AI CPU性能采集指南](../../../guide/aicpu-profiling.md)。

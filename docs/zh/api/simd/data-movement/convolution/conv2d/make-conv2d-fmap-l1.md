@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-为一个输入特征图块分配L1缓冲区。所需容量由 [fmap_l1_shape](./fmap-l1-shape.md) 使用相同的`tile`参数计算。
+为一个输入特征图块分配L1 Buffer。所需容量由 [fmap_l1_shape](./fmap-l1-shape.md) 使用相同的`tile`参数计算。
 
 缓冲区由 [conv2d_load_fmap](./conv2d-load-fmap.md) 写入，供 [conv2d_load_im2col](./conv2d-load-im2col.md) 读取；本接口只分配空间，不加载数据。
 
@@ -20,13 +20,13 @@ make_conv2d_fmap_l1(dtype: DType, spec: Conv2dSpec, *, tile: Sequence[int]) -> B
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| dtype | 输入 | 指定L1缓冲区的元素类型。<br>必填，无默认值。<br>支持`dtypes.float16`、`dtypes.bfloat16`，须与`spec.dtype`相同；两种类型每个元素均占2B。类型见[DType](../../../data-structures/data-types.md)。 |
+| dtype | 输入 | 指定L1 Buffer的元素类型。<br>必填，无默认值。<br>支持`dtypes.float16`、`dtypes.bfloat16`，须与`spec.dtype`相同；两种类型每个元素均占2B。类型见[DType](../../../data-structures/data-types.md)。 |
 | spec | 输入 | 卷积配置，用于推导输出宽度、输入窗口大小及缓冲区容量。<br>必填，无默认值。<br>须为 [make_conv2d_spec](./make-conv2d-spec.md) 创建的`Conv2dSpec`对象。 |
 | `tile` | 输入 | `(BM, BC)`，接收恰好包含2个编译期整数的元组或列表。`BM`为每块处理的输出空间位置数，按行展开输出高、宽后计数。`BC`为每块处理的输入通道数，按当前分组计数。<br>必填，无默认值，须以关键字传入。<br>`BM`须为正的16的整数倍且不超过65535。`BC`为16或32。`Kh × Kw × BC`不超过32767。最大输入窗口高度乘输入宽度不超过65535。 |
 
 ## 返回值说明
 
-返回位于L1的一维`Buffer`，元素类型为`dtype`，形状为`spec.fmap_l1_shape(tile=tile)`，以`data_format="nd"` 声明原始存储空间。后续`conv2d_load_fmap`将数据按NC1HWC0排布写入；ND声明本身不执行格式转换。
+返回位于L1 Buffer的一维`Buffer`，元素类型为`dtype`，形状为`spec.fmap_l1_shape(tile=tile)`，以`data_format="nd"` 声明原始存储空间。后续`conv2d_load_fmap`将数据按NC1HWC0排布写入；ND声明本身不执行格式转换。
 
 ## 约束说明
 
@@ -34,7 +34,7 @@ make_conv2d_fmap_l1(dtype: DType, spec: Conv2dSpec, *, tile: Sequence[int]) -> B
 
 ## 调用示例
 
-分配特征图的L1缓冲区，搬入输入数据后校验缓冲内容。
+分配特征图的L1 Buffer，搬入输入数据后校验缓冲内容。
 
 ```python
 import torch
@@ -85,4 +85,4 @@ if __name__ == "__main__":
 conv2d_load_fmap example passed
 ```
 
-参见 [conv2d_load_fmap调用示例](./conv2d-load-fmap.md#调用示例)：使用`make_conv2d_fmap_l1`分配L1缓冲区，再调用`conv2d_load_fmap`加载特征图，并读回校验NC1HWC0排布。
+参见 [conv2d_load_fmap调用示例](./conv2d-load-fmap.md#调用示例)：使用`make_conv2d_fmap_l1`分配L1 Buffer，再调用`conv2d_load_fmap`加载特征图，并读回校验NC1HWC0排布。

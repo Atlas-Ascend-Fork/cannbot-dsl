@@ -11,8 +11,8 @@
 在以下搬运路径中使用分区搬运时，对相应的Tensor调用`partition()`，并将返回视图作为该位置的搬运参数：
 
 - **GM → UB**：对GM中的源Tensor分区，返回视图作为搬运源。
-- **UB → GM/L1**：对GM或L1中的目标Tensor分区，返回视图作为搬运目标。
-- **L0C → UB**：对L0C中的源Tensor调用`partition()`，省略`part_id`，返回保留完整形状、带分区标记的视图，作为搬运源。
+- **UB → GM/L1 Buffer**：对GM或L1 Buffer中的目标Tensor分区，返回视图作为搬运目标。
+- **L0C Buffer → UB**：对L0C Buffer中的源Tensor调用`partition()`，省略`part_id`，返回保留完整形状、带分区标记的视图，作为搬运源。
 
 ## 函数原型
 
@@ -35,7 +35,7 @@ partition(self, *, dim: int, part_id: int | ScalarValue = None, alignment: int =
 
 **`part_id`** 可以是以下类型：
 
-- `None`：默认值，不单独选择某一路；L0C → UB必须采用此值。
+- `None`：默认值，不单独选择某一路；L0C Buffer → UB必须采用此值。
 - `int`：静态编号，只能为0（第一路）或1（第二路）。
 - `受支持的运行时整数`：动态选择0或1。
 

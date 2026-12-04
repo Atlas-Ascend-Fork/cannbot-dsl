@@ -31,7 +31,7 @@
 | --- | --- |
 | `cannbotdsl.MemLoc.GM` | 全局内存，用于存放输入、输出等数据。 |
 | `cannbotdsl.MemLoc.UB` | 统一缓冲区，用于向量和标量计算的输入、输出及中间数据。 |
-| `cannbotdsl.MemLoc.L1` | L1缓冲区，用于缓存矩阵计算等操作的数据。 |
+| `cannbotdsl.MemLoc.L1` | L1 Buffer，用于缓存矩阵计算等操作的数据。 |
 | `cannbotdsl.MemLoc.L0A` | 矩阵计算的左操作数缓冲区。 |
 | `cannbotdsl.MemLoc.L0B` | 矩阵计算的右操作数缓冲区。 |
 | `cannbotdsl.MemLoc.L0C` | 矩阵计算的累加结果缓冲区。 |

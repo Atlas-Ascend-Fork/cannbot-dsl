@@ -5,13 +5,13 @@
 
 ## 功能说明
 
-使用`lhs`和`rhs`执行矩阵乘加，将结果写入L0C中的`dst`。记$C_0$为本次运算的初始累加矩阵，由`init`和`bias`确定。
+使用`lhs`和`rhs`执行矩阵乘加，将结果写入L0C Buffer中的`dst`。记$C_0$为本次运算的初始累加矩阵，由`init`和`bias`确定。
 
 $$
 \mathrm{dst} \leftarrow \mathrm{lhs}\,\mathrm{rhs}+C_0
 $$
 
-表中A、B、C分别对应`lhs`、`rhs`和`dst`。$C_0$可取全零矩阵、L0C中已有的结果或沿M方向广播的Bias，具体见[初始化与累加](#初始化与累加)。本页描述`matmul`接口在`mx_mode=False`时的行为。带有量化系数的矩阵乘加计算请参见[matmul（MX模式）](./matmul-mx.md)。A、B、C及Bias的信息说明见下表：
+表中A、B、C分别对应`lhs`、`rhs`和`dst`。$C_0$可取全零矩阵、L0C Buffer中已有的结果或沿M方向广播的Bias，具体见[初始化与累加](#初始化与累加)。本页描述`matmul`接口在`mx_mode=False`时的行为。带有量化系数的矩阵乘加计算请参见[matmul（MX模式）](./matmul-mx.md)。A、B、C及Bias的信息说明见下表：
 
 | 矩阵 | 存储位置 | 形状（行数×列数） | 数据格式 | 分形大小（行数×列数） |
 | --- | --- | --- | --- | --- |

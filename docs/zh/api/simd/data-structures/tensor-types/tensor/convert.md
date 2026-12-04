@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-在L0C结果搬出时执行类型转换、缩放和可选激活，用法为`mem_copy(dst, src.convert(...))`。需要多个输出时，分别配置转换参数并调用`mem_copy`。
+在L0C Buffer结果搬出时执行类型转换、缩放和可选激活，用法为`mem_copy(dst, src.convert(...))`。需要多个输出时，分别配置转换参数并调用`mem_copy`。
 
 支持`offset`、`negative_scale`、`relu_limit`。`negative_scale`按原累加值是否为负选择独立系数，并非先乘scale再乘一个负半轴斜率；`relu_limit`则先对原累加值做ReLU，转换后再上限截断。与`src.relu()` 不同，它还包含输出阈值。
 
@@ -43,13 +43,13 @@ convert(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| self | 输入 | L0C累加结果Tensor，常用float32或int32。源数据及参数表在对应的`mem_copy`执行时读取。 |
+| self | 输入 | L0C Buffer累加结果Tensor，常用float32或int32。源数据及参数表在对应的`mem_copy`执行时读取。 |
 | dtype | 输入 | 目的元素类型，必须与mem_copy目标一致。offset支持int4x2、int8和uint8；relu_limit支持float16、bfloat16、int4x2、int8、uint8、float8_e4m3fn、hifloat8，不支持float32。具体类型组合还须满足累加类型和搬运目标的转换能力。 类型见[DType](../../data-types.md)。 |
 | scale | 输入 | 可选，标量缩放系数，或逐输出通道的编码量化表；表格式见[量化参数表格式](#量化参数表格式)。不启用量化控制时省略表示普通类型转换；使用激活或偏移控制而省略scale时默认系数为1.0。默认值为`None`。 |
 | offset | 输入 | 可选，标量量化输出偏移，默认值为`0`。int4x2输出取值范围为[-16, 15]，int8/uint8输出取值范围为[-256, 255]。与量化表一起使用时不得另传非零或动态偏移，表内已含偏移。 |
-| negative_scale | 输入 | 可选，对原始值小于0的L0C结果使用的独立缩放系数；可传入标量，对所有负值使用同一系数，也可传入逐输出通道参数表，分别缩放各通道的负值。该能力不限定卷积场景。<br>默认值为`None`，不单独处理负值。支持数值或位于L1/FBUF_ACT的`Tensor`；参数表须为连续`float32[N]`，每项对应一个输出通道，N须覆盖输出列数且为1～512。L1表自动暂存时长度须为64B的整数倍、源起点按32B对齐；FBUF_ACT表起点须按64B对齐。表可从GM经L1准备，或用`mem_copy`显式搬入FBUF_ACT后复用。 |
+| negative_scale | 输入 | 可选，对原始值小于0的L0C Buffer结果使用的独立缩放系数；可传入标量，对所有负值使用同一系数，也可传入逐输出通道参数表，分别缩放各通道的负值。该能力不限定卷积场景。<br>默认值为`None`，不单独处理负值。支持数值或位于L1 Buffer/FBUF_ACT的`Tensor`；参数表须为连续`float32[N]`，每项对应一个输出通道，N须覆盖输出列数且为1～512。L1 Buffer表自动暂存时长度须为64B的整数倍、源起点按32B对齐；FBUF_ACT表起点须按64B对齐。表可从GM经L1 Buffer准备，或用`mem_copy`显式搬入FBUF_ACT后复用。 |
 | relu_limit | 输入 | 可选，输出上限，必须在目的类型中为正且有限；整数输出阈值必须为整数且不超过类型最大值。FP8/HIF8必须用 [storage_bits](./storage-bits.md) 提供有效单元素编码；FP16/BF16/INT4/INT8/UINT8也可使用编码。默认值为`None`。 |
-| rounding_mode | 输入 | 可选，默认值为`None`，使用转换的默认舍入方式。支持`"half_away"`和`"hybrid"`，用于L0C的float32转换为hifloat8。 |
+| rounding_mode | 输入 | 可选，默认值为`None`，使用转换的默认舍入方式。支持`"half_away"`和`"hybrid"`，用于L0C Buffer的float32转换为hifloat8。 |
 
 ### 量化参数表格式
 
@@ -61,7 +61,7 @@ convert(
 | 第37～45位 | INT8输出偏移，采用有符号9位编码。 |
 | 第46位 | 选择有符号输出。 |
 
-浮点输出示例可将每项的高32位清零。表从GM搬到L1后可作为`scale`传入，也可先通过`mem_copy`显式搬入FBUF后复用；FBUF目标起点须按128B对齐。将量化表由L1搬入FBUF时，每个搬运burst的长度须为128B的整数倍，应相应补齐量化表及其实际分配空间。建议将补齐区初始化为0；补齐区随量化表一起搬运至FBUF，但不参与有效输出通道的量化。使用前须完成参数表初始化，并保持有效直至搬运完成。
+浮点输出示例可将每项的高32位清零。表从GM搬到L1 Buffer后可作为`scale`传入，也可先通过`mem_copy`显式搬入FBUF后复用；FBUF目标起点须按128B对齐。将量化表由L1 Buffer搬入FBUF时，每个搬运burst的长度须为128B的整数倍，应相应补齐量化表及其实际分配空间。建议将补齐区初始化为0；补齐区随量化表一起搬运至FBUF，但不参与有效输出通道的量化。使用前须完成参数表初始化，并保持有效直至搬运完成。
 
 此编码表与`negative_scale`使用的连续FP32系数表不同，两者及其存储位置FBUF、FBUF_ACT不能互换。
 
@@ -72,8 +72,8 @@ convert(
 ## 约束说明
 
 - `negative_scale`与`relu_limit`不能在同一次`convert`调用中同时启用。
-- L0C源数据、量化表及负值缩放系数表须保持有效，直到对应的`mem_copy`完成。多个输出可以使用同一L0C源，但须分别传入各自的转换参数。
-- 不把本接口用于任意GM/UB上的逐元素转换；本页描述的是L0C结果搬出路径。
+- L0C Buffer源数据、量化表及负值缩放系数表须保持有效，直到对应的`mem_copy`完成。多个输出可以使用同一L0C Buffer源，但须分别传入各自的转换参数。
+- 不把本接口用于任意GM/UB上的逐元素转换；本页描述的是L0C Buffer结果搬出路径。
 
 ## 调用示例
 

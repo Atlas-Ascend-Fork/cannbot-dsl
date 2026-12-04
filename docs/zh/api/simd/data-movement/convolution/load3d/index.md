@@ -2,7 +2,7 @@
 
 | 入口 | 内容 |
 | --- | --- |
-| [load3d](./load3d.md) | 将L1特征图的卷积窗口展开并搬入L0A或L0B |
+| [load3d](./load3d.md) | 将L1 Buffer特征图的卷积窗口展开并搬入L0A Buffer或L0B Buffer |
 | [Load3DFeatureMap](./load3d-feature-map.md) | 配置load3d处理的单个样本特征图的高度、宽度、通道数及四周填充量 |
 | [Load3DWindow](./load3d-window.md) | 选择 load3d 目标`Tensor`的写入位置和大小，起点和大小均针对转置之前的矩阵 |
 | [Load3DRepeat](./load3d-repeat.md) | 控制 load3d 的重复展开和源窗口推进 |

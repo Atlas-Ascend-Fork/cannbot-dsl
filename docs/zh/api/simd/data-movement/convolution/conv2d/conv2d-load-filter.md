@@ -6,11 +6,11 @@
 
 ## 功能说明
 
-根据`tile`选取当前分组内的一块输出通道和输入通道对应的卷积权重，将其从GM搬入L1，并重排为后续矩阵计算所需的ZN分形布局。本接口不执行卷积计算。
+根据`tile`选取当前分组内的一块输出通道和输入通道对应的卷积权重，将其从GM搬入L1 Buffer，并重排为后续矩阵计算所需的ZN分形布局。本接口不执行卷积计算。
 
 源权重按OIHW存放：O为输出通道数，I为每组输入通道数，H、W为卷积核高、宽。随路转换排布为：**[I1, Kh, Kw, O, I0]**（输入通道组、卷积核高、卷积核宽、输出通道、组内输入通道），其中I0=16。同一卷积核位置、同一输出通道对应的16个输入通道权重连续存放。如下图所示。
 
-![OIHW权重加载到L1的排布变化](../../../../figures/conv2d_filter_oihw_l1.svg)
+![OIHW权重加载到L1 Buffer的排布变化](../../../../figures/conv2d_filter_oihw_l1.svg)
 
 ## 函数原型
 
@@ -22,10 +22,10 @@ conv2d_load_filter(dst: Tensor, src: Tensor, tile: Conv2dTile, *, l2_cache_ctl: 
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| dst | 输出 |  L1目标[`Tensor`](../../../data-structures/tensor-types/tensor/overview.md)。<br>必填，无默认值。类型为`Tensor`，须为ZN视图，可对NZ缓冲区使用`permute(1, 0)` 得到；元素类型须与`tile.spec.dtype`相同，容量须覆盖`BN×Kh×Kw×BC`个元素。 |
+| dst | 输出 |  L1 Buffer目标[`Tensor`](../../../data-structures/tensor-types/tensor/overview.md)。<br>必填，无默认值。类型为`Tensor`，须为ZN视图，可对NZ缓冲区使用`permute(1, 0)` 得到；元素类型须与`tile.spec.dtype`相同，容量须覆盖`BN×Kh×Kw×BC`个元素。 |
 | src | 输入 | 源[`Tensor`](../../../data-structures/tensor-types/tensor/overview.md)，存放完整卷积权重。<br>必填，无默认值。类型为位于GM的`Tensor`，按OIHW排布，形状须与`tile.spec.filter_shape`一致；元素类型须与`tile.spec.dtype`相同，支持`float16`、`bfloat16`。 |
 | tile | 输入 | 指定当前批次、分组及通道切块，确定权重加载的起点和有效范围。<br>必填，无默认值。类型为 [Conv2dTile](./conv2d-tile.md)，由 [spec.tile](./tile.md) 创建，须与源权重及目标缓冲区对应。 |
-| l2_cache_ctl | 输入 | 可选，L2读取缓存策略。<br>默认值为`0`。支持编译期整数`0`、`1`、`2`、`4`。 |
+| l2_cache_ctl | 输入 | 可选，L2 Cache读取策略。<br>默认值为`0`。支持编译期整数`0`、`1`、`2`、`4`。 |
 
 ## 返回值说明
 
@@ -37,7 +37,7 @@ conv2d_load_filter(dst: Tensor, src: Tensor, tile: Conv2dTile, *, l2_cache_ctl: 
 
 ## 调用示例
 
-将形状为 `(32, 16, 3, 3)` 的OIHW权重加载到L1，再经UB读回，校验重排结果；本例不执行卷积计算。
+将形状为 `(32, 16, 3, 3)` 的OIHW权重加载到L1 Buffer，再经UB读回，校验重排结果；本例不执行卷积计算。
 
 ```python
 import torch

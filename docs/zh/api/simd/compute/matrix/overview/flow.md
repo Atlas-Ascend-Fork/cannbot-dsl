@@ -23,6 +23,6 @@ MX矩阵乘法（Microscaling矩阵乘加）为带有量化系数的矩阵乘法
 图中的`mem_copy + mx_scale`表示一次带`copy_options(mx_scale=...)`的搬运调用；对应输入数据和量化系数由同一次调用准备，不需要直接操作L0A_MX/L0B_MX Buffer。图中FP Buffer用于结果搬出的随路量化，与输入矩阵的MX量化系数用途不同；随路量化由`convert(..., scale=...)`及结果搬运表达。
 
 1. 将A、B和[scaleA/scaleB系数矩阵](../fractal-formats/aux-fractal-formats.md)从GM搬到L1 Buffer。A/B数据分形与系数分形不同，分别通过各自视图描述布局、大小和步长。
-2. 通过[`mem_copy`](../../../data-movement/basic/mem-copy.md)将A、B搬入L0A/L0B，并分别使用`copy_options(mx_scale=ScaleA)`、`copy_options(mx_scale=ScaleB)`将对应量化系数加载到L0A_MX/L0B_MX。数据和系数需满足各自的布局要求。
+2. 通过[`mem_copy`](../../../data-movement/basic/mem-copy.md)将A、B搬入L0A Buffer/L0B Buffer，并分别使用`copy_options(mx_scale=ScaleA)`、`copy_options(mx_scale=ScaleB)`将对应量化系数加载到L0A_MX/L0B_MX。数据和系数需满足各自的布局要求。
 3. 数据、系数及可选Bias就绪后，通过[`matmul(..., mx_mode=True)`](../mmad/matmul-mx.md)计算并输出至L0C Buffer。初次计算和后续K块累加时，分别按初始化规则配置`init`。
 4. 通过`mem_copy`处理并搬出结果；需要类型转换、随路量化或激活时，使用搬运接口支持的表达式配置。

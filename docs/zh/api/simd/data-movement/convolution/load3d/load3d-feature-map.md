@@ -38,7 +38,7 @@ Load3DFeatureMap(
 
 ## 约束说明
 
-`height`、`width`和`channels`须与L1源特征图的实际尺寸一致。与`filter`、`stride`、`dilation`的组合要求见[load3d](./load3d.md#约束说明)。
+`height`、`width`和`channels`须与L1 Buffer源特征图的实际尺寸一致。与`filter`、`stride`、`dilation`的组合要求见[load3d](./load3d.md#约束说明)。
 
 ## 调用示例
 

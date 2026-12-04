@@ -30,8 +30,8 @@ mem_copy(
 
 | 功能 | 调用形式 | 说明 |
 | --- | --- | --- |
-| [ReLU](../../data-structures/tensor-types/tensor/relu.md) | `mem_copy(dst, src.relu())` | 在L0C结果搬出时，对元素执行ReLU。 |
-| [类型转换、量化与激活](../../data-structures/tensor-types/tensor/convert.md) | `mem_copy(dst, src.convert(dtype, scale=scale))` | 在L0C结果搬出时，按目标数据类型、缩放系数和可选激活参数处理数据。 |
+| [ReLU](../../data-structures/tensor-types/tensor/relu.md) | `mem_copy(dst, src.relu())` | 在L0C Buffer结果搬出时，对元素执行ReLU。 |
+| [类型转换、量化与激活](../../data-structures/tensor-types/tensor/convert.md) | `mem_copy(dst, src.convert(dtype, scale=scale))` | 在L0C Buffer结果搬出时，按目标数据类型、缩放系数和可选激活参数处理数据。 |
 | [填充](../../data-structures/tensor-types/tensor/pad.md) | `mem_copy(dst, src.pad((0, 6), value=0))` | 在最后一维的末尾填充6个零，将原数据和填充数据写入目标。 |
 
 各方法的参数和调用示例见表中链接。

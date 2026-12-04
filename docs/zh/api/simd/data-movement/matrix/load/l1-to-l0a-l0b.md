@@ -1,4 +1,4 @@
-# L1→L0A/L0B
+# L1 Buffer→L0A Buffer/L0B Buffer {#l1→l0a-l0b}
 
 ## 产品支持情况
 
@@ -8,7 +8,7 @@
 
 <span id="搬运说明"></span>
 
-将L1矩阵加载到L0A或L0B，作为矩阵乘的左、右操作数。通过交换源视图的轴顺序可在搬入时转置；MX搬运可同时加载对应的缩放因子。
+将L1 Buffer矩阵加载到L0A Buffer或L0B Buffer，作为矩阵乘的左、右操作数。通过交换源视图的轴顺序可在搬入时转置；MX搬运可同时加载对应的缩放因子。
 
 ## 函数原型
 
@@ -24,26 +24,26 @@ mem_copy(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `dst` | 输出 | L0A或L0B目标Tensor，分别对应左、右操作数。数据目标的元素类型须与源矩阵一致。 |
-| `src` | 输入 | L1源矩阵Tensor。普通加载直接传源视图；转置加载使用`src.permute(1, 0)`，使参与搬运的源视图与目标逻辑轴匹配。 |
-| `options` | 输入 | 可选，默认值为`None`。普通矩阵搬入时省略。MX矩阵使用`copy_options(mx_scale=scale)`，传入与源数据配套的L1缩放因子Tensor。数据搬入L0A时加载ScaleA，搬入L0B时加载ScaleB，见[MX缩放因子搬运](#mx-量化矩阵)。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
+| `dst` | 输出 | L0A Buffer或L0B Buffer目标Tensor，分别对应左、右操作数。数据目标的元素类型须与源矩阵一致。 |
+| `src` | 输入 | L1 Buffer源矩阵Tensor。普通加载直接传源视图；转置加载使用`src.permute(1, 0)`，使参与搬运的源视图与目标逻辑轴匹配。 |
+| `options` | 输入 | 可选，默认值为`None`。普通矩阵搬入时省略。MX矩阵使用`copy_options(mx_scale=scale)`，传入与源数据配套的L1 Buffer缩放因子Tensor。数据搬入L0A Buffer时加载ScaleA，搬入L0B Buffer时加载ScaleB，见[MX缩放因子搬运](#mx-量化矩阵)。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
 
 ### 矩阵转置加载
 
-以矩阵乘 $C=A\times B$ 为例，左矩阵 $A$ 的形状为 $(M,K)$，右矩阵 $B$ 的形状为 $(K,N)$。L0A按 $(M,K)$ 描述左操作数，L0B按 $(N,K)$ 描述右操作数。L1源视图的轴顺序与目标一致时直接搬入，需要交换两轴时，先用`permute(1, 0)`创建源视图，再调用`mem_copy`。
+以矩阵乘 $C=A\times B$ 为例，左矩阵 $A$ 的形状为 $(M,K)$，右矩阵 $B$ 的形状为 $(K,N)$。L0A Buffer按 $(M,K)$ 描述左操作数，L0B Buffer按 $(N,K)$ 描述右操作数。L1 Buffer源视图的轴顺序与目标一致时直接搬入，需要交换两轴时，先用`permute(1, 0)`创建源视图，再调用`mem_copy`。
 
-- **搬入L0A**。L1存放 $A$ 时直接搬入，存放 $A^\mathsf{T}$ 时交换两轴。
-- **搬入L0B**。L1存放 $B^\mathsf{T}$ 时直接搬入，存放 $B$ 时交换两轴。
+- **搬入L0A Buffer**。L1 Buffer存放 $A$ 时直接搬入，存放 $A^\mathsf{T}$ 时交换两轴。
+- **搬入L0B Buffer**。L1 Buffer存放 $B^\mathsf{T}$ 时直接搬入，存放 $B$ 时交换两轴。
 
-下图展示右矩阵从 $(K,N)$ 的L1源视图交换两轴后，按 $(N,K)$ 搬入L0B。`permute`只改变视图，实际数据搬运由`mem_copy`完成。
+下图展示右矩阵从 $(K,N)$ 的L1 Buffer源视图交换两轴后，按 $(N,K)$ 搬入L0B Buffer。`permute`只改变视图，实际数据搬运由`mem_copy`完成。
 
-![右矩阵从L1转置加载到L0B](../../../../../guide/figures/matrix-l1-l0b-layout.svg)
+![右矩阵从L1 Buffer转置加载到L0B Buffer](../../../../../guide/figures/matrix-l1-l0b-layout.svg)
 
 <a id="mx-量化矩阵"></a>
 
 ### MX缩放因子搬运
 
-通过`copy_options(mx_scale=scale)`传入与矩阵配套的L1缩放因子Tensor。左矩阵搬入L0A时，ScaleA同时搬入L0A_MX。右矩阵搬入L0B时，ScaleB同时搬入L0B_MX。
+通过`copy_options(mx_scale=scale)`传入与矩阵配套的L1 Buffer缩放因子Tensor。左矩阵搬入L0A Buffer时，ScaleA同时搬入L0A_MX。右矩阵搬入L0B Buffer时，ScaleB同时搬入L0B_MX。
 
 $M$和$N$分别为左右矩阵的非归约轴长度，$K$为归约轴长度，$S$为缩放因子在归约轴上的长度。
 
@@ -62,7 +62,7 @@ $M$和$N$分别为左右矩阵的非归约轴长度，$K$为归约轴长度，$S
 
 ## 约束说明
 
-L1源起点须按32字节对齐，L0A、L0B目标起点须按512字节对齐。以L0B矩阵分形为例，每个512字节分形按元素位宽分别容纳64×16个4位元素、32×16个8位元素、16×16个16位元素或8×16个32位元素。
+L1 Buffer源起点须按32字节对齐，L0A Buffer、L0B Buffer目标起点须按512字节对齐。以L0B Buffer矩阵分形为例，每个512字节分形按元素位宽分别容纳64×16个4位元素、32×16个8位元素、16×16个16位元素或8×16个32位元素。
 
 ## 调用示例
 
@@ -70,7 +70,7 @@ L1源起点须按32字节对齐，L0A、L0B目标起点须按512字节对齐。�
 
 ### 矩阵转置加载 {#l1→l0a-l0b-转置加载与矩阵乘示例}
 
-演示L1→L0A/L0B转置加载和L1→BIAS偏置加载，再执行带偏置的矩阵乘。结果与Host的`a_t.T @ b + bias`比较；`float16`偏置在加载到BIAS时转换为`float32`。
+演示L1 Buffer→L0A Buffer/L0B Buffer转置加载和L1 Buffer→BIAS偏置加载，再执行带偏置的矩阵乘。结果与Host的`a_t.T @ b + bias`比较；`float16`偏置在加载到BIAS时转换为`float32`。
 
 ```python
 import cannbotdsl as cbd
@@ -130,9 +130,9 @@ L1->L0A/L0B transpose matmul with bias passed
 
 ### MX缩放因子搬运
 
-以下示例将MXFP8矩阵和缩放因子先搬入L1，再将左右矩阵分别搬入L0A和L0B，同时将缩放因子分别搬入L0A_MX和L0B_MX。执行MX矩阵乘后，在Host侧校验结果。
+以下示例将MXFP8矩阵和缩放因子先搬入L1 Buffer，再将左右矩阵分别搬入L0A Buffer和L0B Buffer，同时将缩放因子分别搬入L0A_MX和L0B_MX。执行MX矩阵乘后，在Host侧校验结果。
 
-这里 $M=N=K=128$，所以 $S=4$。Host侧以`int8`保存FP8和E8M0的原始字节，L1中的Tensor则声明为相应的实际数据类型。
+这里 $M=N=K=128$，所以 $S=4$。Host侧以`int8`保存FP8和E8M0的原始字节，L1 Buffer中的Tensor则声明为相应的实际数据类型。
 
 ```python
 import cannbotdsl as cbd

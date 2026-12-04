@@ -2,25 +2,25 @@
 
 ## 特性说明
 
-在L0C结果搬出时逐元素执行ReLU。负值写为0，非负值保留。对源使用[`relu`](../../../data-structures/tensor-types/tensor/relu.md)描述此次搬运的激活操作。
+在L0C Buffer结果搬出时逐元素执行ReLU。负值写为0，非负值保留。对源使用[`relu`](../../../data-structures/tensor-types/tensor/relu.md)描述此次搬运的激活操作。
 
 $
 y_{ij}=\max(x_{ij},0)
 $
 
-其中，$x_{ij}$为L0C中的累加结果，$y_{ij}$为单独执行ReLU后写入的值。
+其中，$x_{ij}$为L0C Buffer中的累加结果，$y_{ij}$为单独执行ReLU后写入的值。
 
 ## 特性约束
 
-适用于L0C结果搬到GM、UB或L1的受支持组合。L0C→UB双目标模式不能组合ReLU。同时需要缩放或转换时，见[随路量化与随路ReLU场景组合](./feature-quantization-relu.md)。
+适用于L0C Buffer结果搬到GM、UB或L1 Buffer的受支持组合。L0C Buffer→UB双目标模式不能组合ReLU。同时需要缩放或转换时，见[随路量化与随路ReLU场景组合](./feature-quantization-relu.md)。
 
 `convert(..., relu_limit=...)`还会限制输出上界，`negative_scale`为负值选择单独的缩放系数。`negative_scale`不能与ReLU或`relu_limit`组合。
 
 ## 使用示例
 
-以下示例将形状为`(16, 48)`的FP32矩阵乘结果从L0C按行写入GM，搬出时执行ReLU。L0C源按NZ存放，GM目标按ND存放，步长为`(48, 1)`。
+以下示例将形状为`(16, 48)`的FP32矩阵乘结果从L0C Buffer按行写入GM，搬出时执行ReLU。L0C Buffer源按NZ存放，GM目标按ND存放，步长为`(48, 1)`。
 
-![L0C结果执行ReLU后按行写入GM](../../../../../guide/figures/matrix-l0c-gm-relu-layout.svg)
+![L0C Buffer结果执行ReLU后按行写入GM](../../../../../guide/figures/matrix-l0c-gm-relu-layout.svg)
 
 ```python
 import cannbotdsl as cbd

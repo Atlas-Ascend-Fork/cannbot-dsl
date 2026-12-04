@@ -11,15 +11,15 @@
 ## 函数原型
 
 ```python
-simt.mul_cast(lhs: int | ScalarValue, rhs: int | ScalarValue, *, dtype: int | ScalarValue) -> ScalarValue
+simt.mul_cast(lhs: int | ScalarValue, rhs: int | ScalarValue, *, dtype: DType) -> ScalarValue
 ```
 
 ## 参数说明
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| lhs | 输入 | `int32`整数标量。 |
-| rhs | 输入 | `int32`整数标量，与`lhs`的数据类型相同。 |
+| lhs | 输入 | 支持 `int8`、`int16`、`int32`、`int64`。 |
+| rhs | 输入 | 支持 `int8`、`int16`、`int32`、`int64`，数据类型须与 `lhs` 一致。 |
 | dtype | 输入 | 必填的目标标量数据类型：`int8`、`uint8`、`int16`、`uint16`、`int32`、`uint32`、`int64`、`uint64`、`float16`、`bfloat16`、`float32`或`bool`；例如`dtypes.float32`。 |
 
 ## 返回值说明

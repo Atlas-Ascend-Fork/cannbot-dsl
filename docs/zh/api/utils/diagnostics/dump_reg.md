@@ -74,7 +74,7 @@ API的uint32范围不自动扩大调用入口的参数位宽。运行时参数�
 ### 执行域与输入
 
 - 只能在`vf(mode="simd")`中调用，不支持普通Kernel标量上下文、Host、SIMT VF或纯SIMT。
-- 只能读取当前矢量寄存器。不能直接读取GM、UB、L1、L0A、L0B、L0C、BIAS、FIXBUF或SSBUF；需要先通过合法的数据搬运和加载取得寄存器，或使用支持相应位置的[dump_tensor](./dump_tensor.md)。
+- 只能读取当前矢量寄存器。不能直接读取GM、UB、L1 Buffer、L0A Buffer、L0B Buffer、L0C Buffer、BIAS、FIXBUF或SSBUF；需要先通过合法的数据搬运和加载取得寄存器，或使用支持相应位置的[dump_tensor](./dump_tensor.md)。
 - `dtype`是位模式解释方式。例如字节寄存器可以按bool显示；该方式不提供类型转换，也不增加mask寄存器支持。
 
 ### 长度与缓冲

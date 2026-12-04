@@ -2,7 +2,7 @@
 
 > 基于 CANNBot-DSL 的 Huawei Ascend NPU 复杂算子样例集合，配套完整的文档站与精度测试。
 
-[📖 概述](docs/zh/guide/overview.md) · [💻 软硬件配套](docs/zh/guide/getting-started/environment.md) · [⚡️ 快速上手](docs/zh/install/source-build.md) · [📦 算子列表](samples/) · [📚 文档导航](docs/zh/api/index_hiascend.md) · [📂 目录结构](#目录结构) · [🔥 更新日志](CHANGELOG.md) · [📜 许可证](LICENSE)
+[📖 概述](docs/zh/guide/overview.md) · [💻 软硬件配套](docs/zh/guide/getting-started/environment.md) · [⚡️ 快速上手](docs/zh/install/source-build.md) · [📦 算子列表](samples/) · [📚 文档导航](docs/zh/api/README.md) · [📂 目录结构](#目录结构) · [🔥 更新日志](CHANGELOG.md) · [📜 许可证](LICENSE)
 
 
 ---
@@ -156,7 +156,7 @@ CANN 安装在其他位置时，使用实际的 `set_env.sh` 路径。构建 DS4
 
 | 内容 | 说明 | 入口 |
 | :--- | :--- | :--- |
-| API 索引 | 完整的 API 文档清单 | [API 参考](docs/zh/api/index_hiascend.md) |
+| API 索引 | 完整的 API 文档清单 | [API 参考](docs/zh/api/README.md) |
 | SIMD API | 数据结构、数据搬运、计算和设备执行 | [SIMD API](docs/zh/api/simd/index.md) |
 | SIMT API | 线程、同步、运算、类型转换与访存 | [SIMT API](docs/zh/api/simt/index.md) |
 | Utils API | 装饰器、语法糖、平台信息、编译发布和调试 | [Utils API](docs/zh/api/utils/index.md) |

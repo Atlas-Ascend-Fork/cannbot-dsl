@@ -36,7 +36,7 @@ compile_aicpu_kernel(
 
 ## 返回值说明
 
-返回已编译的AI CPU算子对象，可传入stream和参数调用[launch](../launch.md)启动。
+返回已编译的AI CPU算子对象，可传入stream和参数调用[launch](./launch.md)启动。
 
 ## 约束说明
 

@@ -2,15 +2,15 @@
 
 ## 特性说明
 
-矩阵搬出时，将L0C中的NZ矩阵按列连续的顺序写入目标。对行连续的二维目标，可用交换两个轴的视图表示这种布局。卷积结果按通道写回NCHW的应用见[conv2d_store_output](../../convolution/conv2d/conv2d-store-output.md)。
+矩阵搬出时，将L0C Buffer中的NZ矩阵按列连续的顺序写入目标。对行连续的二维目标，可用交换两个轴的视图表示这种布局。卷积结果按通道写回NCHW的应用见[conv2d_store_output](../../convolution/conv2d/conv2d-store-output.md)。
 
 ## 特性约束
 
-交换轴后，源、目标参与搬运的视图形状须匹配。写入UB时只支持单目标，目标起点、M方向连续长度及目标步长均须按32字节对齐。写入L1的对齐要求见[L0C→L1](../store/l0c-to-l1.md)。
+交换轴后，源、目标参与搬运的视图形状须匹配。写入UB时只支持单目标，目标起点、M方向连续长度及目标步长均须按32字节对齐。写入L1 Buffer的对齐要求见[L0C Buffer→L1 Buffer](../store/l0c-to-l1.md)。
 
 ## 使用示例
 
-以下示例从L0C中取一个17行19列的窗口，将其写入GM中19行17列的子视图。Host校验写入窗口中的行列对应关系，以及窗口外的数据是否保持原值。
+以下示例从L0C Buffer中取一个17行19列的窗口，将其写入GM中19行17列的子视图。Host校验写入窗口中的行列对应关系，以及窗口外的数据是否保持原值。
 
 ```python
 import cannbotdsl as cbd

@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-根据`tile`从NCHW格式的GM输入中选取当前批次、分组及通道块所需的有效特征图行，搬入L1，并按NC1HWC0排布存放，供 [conv2d_load_im2col](./conv2d-load-im2col.md) 展开卷积窗口。本接口不执行窗口展开或卷积计算。
+根据`tile`从NCHW格式的GM输入中选取当前批次、分组及通道块所需的有效特征图行，搬入L1 Buffer，并按NC1HWC0排布存放，供 [conv2d_load_im2col](./conv2d-load-im2col.md) 展开卷积窗口。本接口不执行窗口展开或卷积计算。
 
 NCHW中，同一通道内的$H\times W$个元素连续存放；NC1HWC0将通道维C拆为通道组C1和组内通道C0，按N、C1、H、W、C0的顺序存放，使同一空间位置的C0个通道元素连续。对于本接口支持的`float16`和`bfloat16`，$C_0=16$。
 
@@ -24,10 +24,10 @@ conv2d_load_fmap(dst: Tensor, src: Tensor, tile: Conv2dTile, *, l2_cache_ctl: in
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| dst | 输出 | 接收当前卷积分块所需的输入特征图，按NC1HWC0排布存入L1，供后续`conv2d_load_im2col`使用。<br>必填，无默认值。<br>支持元素类型为`float16`或`bfloat16`的 [`Tensor`](../../../data-structures/tensor-types/tensor/overview.md)，须与`src`和`tile.spec.dtype`相同；使用ND格式声明的L1缓冲区，容量至少满足`tile.spec.fmap_l1_shape(tile=(BM, BC))` 的要求。 |
+| dst | 输出 | 接收当前卷积分块所需的输入特征图，按NC1HWC0排布存入L1 Buffer，供后续`conv2d_load_im2col`使用。<br>必填，无默认值。<br>支持元素类型为`float16`或`bfloat16`的 [`Tensor`](../../../data-structures/tensor-types/tensor/overview.md)，须与`src`和`tile.spec.dtype`相同；使用ND格式声明的L1 Buffer，容量至少满足`tile.spec.fmap_l1_shape(tile=(BM, BC))` 的要求。 |
 | src | 输入 | GM上的NCHW输入特征图。<br>必填，无默认值。<br>支持元素类型为`float16`或`bfloat16`的 [`Tensor`](../../../data-structures/tensor-types/tensor/overview.md)，须与`tile.spec.dtype`相同，形状及排布须与卷积规格中的输入一致。 |
 | tile | 输入 | 指定当前卷积分块，决定源地址偏移、有效输入高度和实际输入通道数。<br>必填，无默认值。<br>类型为 [Conv2dTile](./conv2d-tile.md)，由`spec.tile(...)` 创建，须与输入特征图及目标缓冲区使用的卷积规格和分块大小对应。 |
-| l2_cache_ctl | 输入 | 可选，搬入L1的缓存策略。<br>默认值为`0`。<br>支持编译期`int`，取值为`0`、`1`、`2`或`4`。 |
+| l2_cache_ctl | 输入 | 可选，搬入L1 Buffer的缓存策略。<br>默认值为`0`。<br>支持编译期`int`，取值为`0`、`1`、`2`或`4`。 |
 
 ## 返回值说明
 
@@ -39,7 +39,7 @@ conv2d_load_fmap(dst: Tensor, src: Tensor, tile: Conv2dTile, *, l2_cache_ctl: in
 
 ## 调用示例
 
-将一块 `(1, 16, 2, 8)` 的NCHW特征图加载到L1，再经UB读回，校验其NC1HWC0排布；本例不执行卷积计算。
+将一块 `(1, 16, 2, 8)` 的NCHW特征图加载到L1 Buffer，再经UB读回，校验其NC1HWC0排布；本例不执行卷积计算。
 
 ```python
 import torch

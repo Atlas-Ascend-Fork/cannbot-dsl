@@ -2,31 +2,31 @@
 
 ## 特性说明
 
-矩阵结果从L0C搬到GM、UB或L1时，可按输出类型选用缩放、类型转换和激活。下图按目标位置列出硬件随路处理的组合。DSL的调用还须满足对应方向的目标布局、类型和单目标或双目标限制。
+矩阵结果从L0C Buffer搬到GM、UB或L1 Buffer时，可按输出类型选用缩放、类型转换和激活。下图按目标位置列出硬件随路处理的组合。DSL的调用还须满足对应方向的目标布局、类型和单目标或双目标限制。
 
 <a id="l0c-to-gm"></a>
 
-### L0C→GM
+### L0C Buffer→GM {#l0c→gm}
 
-![L0C→GM硬件随路功能组合](../../../../figures/l0c2gm_function_combination.svg)
+![L0C Buffer→GM硬件随路功能组合](../../../../figures/l0c2gm_function_combination.svg)
 
-约束见[L0C→GM](../store/l0c-to-gm.md)。
+约束见[L0C Buffer→GM](../store/l0c-to-gm.md)。
 
 <a id="l0c-to-ub"></a>
 
-### L0C→UB
+### L0C Buffer→UB {#l0c→ub}
 
-![L0C→UB硬件随路功能组合](../../../../figures/l0c2ub_function_combination.svg)
+![L0C Buffer→UB硬件随路功能组合](../../../../figures/l0c2ub_function_combination.svg)
 
-约束见[L0C→UB](../store/l0c-to-ub.md)。
+约束见[L0C Buffer→UB](../store/l0c-to-ub.md)。
 
 <a id="l0c-to-l1"></a>
 
-### L0C→L1
+### L0C Buffer→L1 Buffer {#l0c→l1}
 
-![L0C→L1硬件随路功能组合](../../../../figures/l0c2l1_function_combination.svg)
+![L0C Buffer→L1 Buffer硬件随路功能组合](../../../../figures/l0c2l1_function_combination.svg)
 
-约束见[L0C→L1](../store/l0c-to-l1.md)。
+约束见[L0C Buffer→L1 Buffer](../store/l0c-to-l1.md)。
 
 ## 特性约束
 
@@ -34,14 +34,14 @@
 
 | 通路和目标 | DSL组合示例 | 适用条件 |
 | --- | --- | --- |
-| L0C→GM，ND | FP32累加结果经ReLU和标量缩放写为INT8 | GM目标声明为INT8。 |
-| L0C→UB，NZ | FP32累加结果按标量系数写为INT8 | 使用单目标、C0=32的NZ布局。 |
-| L0C→L1，NZ | FP32累加结果转换为FP16，供下一次矩阵计算使用 | L1目标声明为FP16 NZ。 |
-| L0C→UB，双目标 | 同类型原值搬运 | 不能同时启用量化或ReLU。 |
+| L0C Buffer→GM，ND | FP32累加结果经ReLU和标量缩放写为INT8 | GM目标声明为INT8。 |
+| L0C Buffer→UB，NZ | FP32累加结果按标量系数写为INT8 | 使用单目标、C0=32的NZ布局。 |
+| L0C Buffer→L1 Buffer，NZ | FP32累加结果转换为FP16，供下一次矩阵计算使用 | L1 Buffer目标声明为FP16 NZ。 |
+| L0C Buffer→UB，双目标 | 同类型原值搬运 | 不能同时启用量化或ReLU。 |
 
 ## 使用示例
 
-以下脚本生成同时含正值和负值的FP32 L0C结果，在一次`mem_copy`中执行ReLU和标量量化，写入INT8 GM目标。Host逐元素校验ReLU、缩放、舍入和饱和后的结果。
+以下脚本生成同时含正值和负值的FP32 L0C Buffer结果，在一次`mem_copy`中执行ReLU和标量量化，写入INT8 GM目标。Host逐元素校验ReLU、缩放、舍入和饱和后的结果。
 
 ```python
 import cannbotdsl as cbd

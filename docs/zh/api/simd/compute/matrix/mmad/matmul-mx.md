@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-使用`lhs`和`rhs`执行带MX量化系数的矩阵乘加，将结果写入L0C中的`dst`。记$C_0$为本次运算的初始累加矩阵，由`init`和`bias`确定。
+使用`lhs`和`rhs`执行带MX量化系数的矩阵乘加，将结果写入L0C Buffer中的`dst`。记$C_0$为本次运算的初始累加矩阵，由`init`和`bias`确定。
 
 $$
 \mathrm{dst} \leftarrow (\mathrm{ScaleA}\otimes\mathrm{lhs})\,(\mathrm{ScaleB}\otimes\mathrm{rhs})+C_0
@@ -25,7 +25,7 @@ $$
 
 当矩阵数据类型为`dtypes.float8_e5m2`、`dtypes.float8_e4m3fn`时，K0为32；当矩阵数据类型为`dtypes.fp4x2_e2m1`、`dtypes.fp4x2_e1m2`时，K0为64。实际搬运时，量化系数矩阵和输入矩阵的物理存储还需按[内存使用约束](#内存使用约束)补齐。
 
-本接口不单独传入Scale矩阵地址，而是根据A、B矩阵的起始地址，按照固定的地址映射关系从L0A_MX Buffer和L0B_MX Buffer读取对应的量化系数矩阵。调用前，通过[`mem_copy`](../../../data-movement/basic/mem-copy.md)将左右输入从L1搬入L0A/L0B，并分别使用[`copy_options(mx_scale=...)`](../../../data-movement/basic/copy-options.md#参数说明)提供位于L1的ScaleA和ScaleB视图，具体见[调用示例](#调用示例)。
+本接口不单独传入Scale矩阵地址，而是根据A、B矩阵的起始地址，按照固定的地址映射关系从L0A_MX Buffer和L0B_MX Buffer读取对应的量化系数矩阵。调用前，通过[`mem_copy`](../../../data-movement/basic/mem-copy.md)将左右输入从L1 Buffer搬入L0A Buffer/L0B Buffer，并分别使用[`copy_options(mx_scale=...)`](../../../data-movement/basic/copy-options.md#参数说明)提供位于L1 Buffer的ScaleA和ScaleB视图，具体见[调用示例](#调用示例)。
 
 输入矩阵的排布参见[关键分形格式详解](../fractal-formats/fractal-formats.md)，Bias与Scale矩阵的排布参见[辅助矩阵分形格式详解](../fractal-formats/aux-fractal-formats.md)；数据准备、计算和结果搬出的衔接参见[矩阵计算流程](../overview/flow.md)。
 
@@ -85,7 +85,7 @@ matmul(dst: Tensor, lhs: Tensor, rhs: Tensor, *, bias: Tensor | None = None, ini
 - 矩阵存储空间的M、N维需分别向上补齐到16的倍数。MX计算使用的物理K范围需向上补齐到64的倍数，补齐区域的A、B数据需为0；Tensor视图仍描述本次计算的有效范围。
 - 量化系数矩阵需覆盖本次MX计算的全部K轴分组，并与输入的物理存储范围匹配。K轴分组按每64个输入元素对应2个量化系数补齐，不足64个元素按一组计。源数据及量化系数矩阵的布局和容量要求见[`copy_options`的`mx_scale`参数](../../../data-movement/basic/copy-options.md#参数说明)。
 - M、K、N的单位为元素，取值范围均为[0, 4095]。
-- 当M为1且`disable_gemv=False`时，L0A中的A需按ND格式排布，起始地址仍需满足本页参数表中FP8或FP4的对齐要求。
+- 当M为1且`disable_gemv=False`时，L0A Buffer中的A需按ND格式排布，起始地址仍需满足本页参数表中FP8或FP4的对齐要求。
 
 ### UnitFlag约束
 

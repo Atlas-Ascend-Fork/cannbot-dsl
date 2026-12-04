@@ -32,7 +32,7 @@ permute(self, *dims: int | tuple[int, ...] | list[int]) -> Tensor
 
 返回按`dims`排列逻辑轴的新Tensor，共享原存储，`dtype`、`rank`和`memloc`不变。
 
-例如，普通ND Tensor的形状为`(2, 3)`、跨度为`(3, 1)`时，`permute(1, 0)`返回形状为`(3, 2)`、跨度为`(1, 3)`的视图。交换二维NZ、ZN Tensor的两个轴时，`data_format`在`"nz"`和`"zn"`之间切换。对于存储在L1中的Tensor，返回视图保留原`physical_layout`。
+例如，普通ND Tensor的形状为`(2, 3)`、跨度为`(3, 1)`时，`permute(1, 0)`返回形状为`(3, 2)`、跨度为`(1, 3)`的视图。交换二维NZ、ZN Tensor的两个轴时，`data_format`在`"nz"`和`"zn"`之间切换。对于存储在L1 Buffer中的Tensor，返回视图保留原`physical_layout`。
 
 ## 约束说明
 

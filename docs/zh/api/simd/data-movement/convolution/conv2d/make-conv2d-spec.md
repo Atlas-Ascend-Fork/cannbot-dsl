@@ -62,7 +62,7 @@ make_conv2d_spec(
 
 - [tile](./tile.md) 生成当前卷积块的描述。
 - [tile_count](./tile-count.md) 查询三个方向的切块数量。
-- [fmap_l1_shape](./fmap-l1-shape.md) 查询特征图L1缓冲区容量形状。
+- [fmap_l1_shape](./fmap-l1-shape.md) 查询特征图L1 Buffer容量形状。
 
 ## 约束说明
 
@@ -97,4 +97,4 @@ if __name__ == "__main__":
 (1, 32, 2, 8)
 ```
 
-参见 [conv2d_load_fmap调用示例](./conv2d-load-fmap.md#调用示例)：先创建`Conv2dSpec`，再生成`Conv2dTile`，将输入特征图从GM加载到L1。本接口为卷积搬运提供配置，本身不执行计算。
+参见 [conv2d_load_fmap调用示例](./conv2d-load-fmap.md#调用示例)：先创建`Conv2dSpec`，再生成`Conv2dTile`，将输入特征图从GM加载到L1 Buffer。本接口为卷积搬运提供配置，本身不执行计算。

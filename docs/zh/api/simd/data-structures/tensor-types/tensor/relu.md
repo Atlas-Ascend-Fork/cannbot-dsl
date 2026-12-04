@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-为L0C中的Tensor指定ReLU操作，返回描述该操作的Tensor视图。该视图可作为`mem_copy`的源，在搬出时对数据应用ReLU。
+为L0C Buffer中的Tensor指定ReLU操作，返回描述该操作的Tensor视图。该视图可作为`mem_copy`的源，在搬出时对数据应用ReLU。
 
 ## 函数原型
 
@@ -24,7 +24,7 @@ relu(self) -> Tensor
 
 ## 约束说明
 
-视图的使用须满足L0C搬出通路的要求，具体见[mem_copy](../../../data-movement/basic/mem-copy.md)。
+视图的使用须满足L0C Buffer搬出通路的要求，具体见[mem_copy](../../../data-movement/basic/mem-copy.md)。
 
 ## 调用示例
 

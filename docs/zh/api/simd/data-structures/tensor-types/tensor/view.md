@@ -40,7 +40,7 @@ view(self, *shape: Shape | DType, dtype: DType | None = None) -> Tensor
 - 使用目标形状时，调用方须保证按目标连续布局访问的数据位于已分配的存储内。
 - 仅支持逻辑格式和物理格式均为ND的Tensor。
 - 原Tensor的逻辑布局和物理布局均不能包含嵌套tuple，二者维数必须相同且大于0。
-- 支持GM、UB、L1、L0A、L0B、L0C、BIAS、SSBUF、FBUF和FBUF_ACT。各片上存储空间的完整容量见[搬运量与存储边界](../../../data-movement/constraints.md#搬运量与存储边界)。
+- 支持GM、UB、L1 Buffer、L0A Buffer、L0B Buffer、L0C Buffer、BIAS、SSBUF、FBUF和FBUF_ACT。各片上存储空间的完整容量见[搬运量与存储边界](../../../data-movement/constraints.md#搬运量与存储边界)。
 
 ## 调用示例
 
