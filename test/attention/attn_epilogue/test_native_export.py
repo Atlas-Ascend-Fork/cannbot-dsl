@@ -63,6 +63,14 @@ def test_attn_epilogue_export_profiles(monkeypatch, tmp_path):
     nd, nz, fp4_nz = 2, 29, 50
     capacities = dict(l1=524288, l0a=65536, l0b=65536, l0c=262144, ub=253952)
     requests, compiled, closed = [], [], []
+    regions = []
+
+    def probe_token_count(name, **bounds):
+        """Evaluate workspace expressions inside each region, away from its tiling key."""
+        assert bounds.keys() == {"min", "max"}
+        lower, upper = bounds["min"], bounds["max"]
+        regions.append((name, lower, upper))
+        return lower + 1 if upper is not None else lower + 16
 
     def compile_kernel(_, *specs):
         compiled.append(specs)
@@ -77,6 +85,7 @@ def test_attn_epilogue_export_profiles(monkeypatch, tmp_path):
         ),
         "cbd": SimpleNamespace(
             dtypes=dsl_dtypes,
+            Dim=probe_token_count,
             TensorSpec=lambda shape, dtype, storage_format: (
                 shape,
                 dtype,
@@ -127,7 +136,12 @@ def test_attn_epilogue_export_profiles(monkeypatch, tmp_path):
         namespace["Tiling"], "select_kernel", staticmethod(record_select_kernel)
     )
     tree = ast.Module(
-        body=[functions["_get_compile_params"], functions["_compile"], collector],
+        body=[
+            functions["_get_compile_params"],
+            functions["_specialization_shapes"],
+            functions["_compile"],
+            collector,
+        ],
         type_ignores=[],
     )
     exec(compile(tree, str(source), "exec"), namespace)
@@ -168,15 +182,17 @@ def test_attn_epilogue_export_profiles(monkeypatch, tmp_path):
 
     monkeypatch.delenv("CANNBOTDSL_DS41_PROFILES", raising=False)
     export_fn()
-    assert len(requests) == 48
+    assert len(requests) == 42
     assert set(requests) == {
         (input_metadata(t, ng, use_nz, first_fp4), block_num)
-        for ng, tokens in ((1, (1, 16)), (2, (1, 16)), (8, (72, 80, 96, 120)))
+        for ng, tokens in ((1, (16,)), (2, (16,)), (8, (64, 80, 96, 112, 128)))
         for t in tokens
         for use_nz, first_fp4 in ((False, False), (True, False), (True, True))
         for block_num in (28, 32)
     }
-    assert len(compiled) == 48 and compiled == closed
+    upper_bounds = [shapes[0][0] for (shapes, _, _), _ in requests]
+    assert regions == [("T", t - 15, t) for t in upper_bounds]
+    assert len(compiled) == 42 and compiled == closed
     assert not namespace["_compile"].cache_info().currsize
 
     profiles = tmp_path / "profiles.json"
@@ -189,7 +205,7 @@ def test_attn_epilogue_export_profiles(monkeypatch, tmp_path):
                         "block_num": 32,
                         "ng": 2,
                         "first_fp4": True,
-                        "tokens": [17, 17, 257],
+                        "tokens": [17, 17, 32, 257, 300],
                     },
                     {"block_num": 28, "ng": 1, "weight_format": "nz", "tokens": [7]},
                     {
@@ -206,22 +222,41 @@ def test_attn_epilogue_export_profiles(monkeypatch, tmp_path):
     requests.clear()
     compiled.clear()
     closed.clear()
+    regions.clear()
     export_fn()
     expected = [
-        (input_metadata(17, 2, True, True), 32),
+        (input_metadata(32, 2, True, True), 32),
         (input_metadata(257, 2, True, True), 32),
-        (input_metadata(7, 1, True, False), 28),
-        (input_metadata(72, 8, True, True, packed_nz_format="FRACTAL_NZ_C0_16"), 32),
+        (input_metadata(16, 1, True, False), 28),
+        (input_metadata(80, 8, True, True, packed_nz_format="FRACTAL_NZ_C0_16"), 32),
     ]
     assert requests == expected and compiled == closed
+    assert regions == [("T", 17, 32), ("T", 257, None), ("T", 1, 16), ("T", 65, 80)]
     aot_specs = compiled.copy()
     compiled.clear()
-    for params, block_num in expected:
-        namespace["_compile"](*params, device="npu:0", block_num=block_num)
+
+    def runtime_compile(params, block_num):
+        """Apply the runtime specialization key to concrete input metadata."""
+        shapes, dtypes, formats = params
+        return namespace["_compile"](
+            namespace["_specialization_shapes"](shapes),
+            dtypes,
+            formats,
+            device="npu:0",
+            block_num=block_num,
+        )
+
+    for t, ng, first_fp4, block_num in (
+        (19, 2, True, 32),
+        (290, 2, True, 32),
+        (7, 1, False, 28),
+        (72, 8, True, 32),
+    ):
+        runtime_compile(input_metadata(t, ng, True, first_fp4), block_num)
     assert compiled == aot_specs
     cache_info = namespace["_compile"].cache_info()
     nchw_scale = input_metadata(7, 1, True, False, wa_scale_format=0)
-    namespace["_compile"](*nchw_scale, device="npu:0", block_num=28)
+    runtime_compile(nchw_scale, 28)
     assert namespace["_compile"].cache_info().hits == cache_info.hits + 1
     assert compiled == aot_specs
     assert aot_specs[0][1:3] == (
@@ -236,8 +271,11 @@ def test_attn_epilogue_export_profiles(monkeypatch, tmp_path):
         ((64, 128), dsl_dtypes.uint8, "nd"),
         ((32, 2048), dsl_dtypes.uint8, "nd"),
         ((32, 64), dsl_dtypes.uint8, "nd"),
-        ((17, 5120), dsl_dtypes.bfloat16, "nd"),
+        ((18, 5120), dsl_dtypes.bfloat16, "nd"),
     )
+    # The open-ended region uses the actual T=273 for input/output and 288 aligned rows.
+    tail_rows = tuple(aot_specs[1][i][0][0] for i in (0, 5, 6, 7, 8, 9, 10, 11))
+    assert tail_rows == (273, 273, 273, 576, 576, 288, 288, 273)
 
     for profile, message in (
         ({"second_fp4": True}, "WOB must use torch.float8_e4m3fn"),

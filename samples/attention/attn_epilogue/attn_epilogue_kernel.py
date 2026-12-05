@@ -69,13 +69,20 @@ class AttnEpilogueKernel:
     def __init__(self, tiling):
         self.t, self.ng, self.block_num = tiling["t"], tiling["ng"], tiling["block_num"]
         self.m_align16, self.m_tiles = tiling["m_align16"], tiling["m_tiles"]
+        self.single_m = tiling["m_tiles"] == 1
         self.rope_rows, self.rope_cols = tiling["rope_rows"], tiling["rope_cols"]
         self.rope_offset = tiling["rope_offset"]
         self.mm1_fp4, self.weight_nz = tiling["mm1_fp4"], tiling["weight_nz"]
         self.mm_b_l2_cache_ctl = WEIGHT_L2_DEFAULT if self.mm1_fp4 else WEIGHT_L2_BYPASS
         self.mm1_bm, self.mm1_l1_k = tiling["mm1_bm"], tiling["mm1_l1_k"]
-        self.mm1_bn_bk_map, self.mm1_tile_offsets = tiling["mm1_bn_bk_map"], tiling["mm1_tile_offsets"]
+        self.mm1_bn_bk_map = tiling["mm1_bn_bk_map"]
+        self.mm1_n_tile_offsets = tuple(offset // tiling["m_tiles"] for offset in tiling["mm1_tile_offsets"])
         self.mm1_block_ranges, self.mm1_tiles_per_block = tiling["mm1_block_ranges"], tiling["mm1_tiles_per_block"]
+        if not self.single_m and not self.mm1_tiles_per_block:
+            self.mm1_block_ranges = tuple(
+                (group, start, self.block_num, n_tiles)
+                for group, start, _, n_tiles in self.mm1_block_ranges
+            )
         self.mm1_l1_slots, self.mm1_l0c_num = tiling["mm1_l1_slots"], tiling["mm1_l0c_num"]
         self.quant_y_offset, self.quant_y_rows_map = tiling["quant_y_offset"], tiling["quant_y_rows_map"]
         self.quant_y_recv_rows = tiling["quant_y_recv_rows"]
@@ -95,6 +102,11 @@ class AttnEpilogueKernel:
     def run(
         self, x, woa, wob, descale_woa, descale_wob, rope_sin, rope_cos, gm_aq, gm_asc, gm_yq, gm_ysc, gm_out,
     ):
+        self.t, self.m_align16 = x.shape[0], gm_yq.shape[0]
+        if cbd.const_expr(self.single_m):
+            self.m_tiles = 1
+        else:
+            self.m_tiles = cbd.ceil_div(self.t, self.mm1_bm)
         saved_ctrl = cbd.get_ctrl()
         cbd.set_ctrl(saved_ctrl & ~FP8_CTRL_BIT)
 
@@ -145,10 +157,13 @@ class AttnEpilogueKernel:
         """定位本核首个 tile，预取其 scale 和可直搬的 FP8 权重。"""
         block_idx = cbd.get_block_idx()
         self.mm1_first_tile = block_idx * max(self.mm1_tiles_per_block, 1)
+        self.mm1_has_work = True
+        if cbd.const_expr(not self.single_m):
+            self.mm1_has_work = self.mm1_first_tile < self.m_tiles * self.mm1_n_tile_offsets[-1]
         ng_idx, row, col = 0, 0, 0
         for bn_idx in cbd.range_constexpr(len(self.mm1_block_ranges)):
             _, block_begin, block_end, _ = self.mm1_block_ranges[bn_idx]
-            if block_idx >= block_begin and block_idx < block_end:
+            if block_idx >= block_begin and block_idx < block_end and self.mm1_has_work:
                 ng_idx, row, col = self._mm1_get_tile_position(bn_idx, self.mm1_first_tile)
                 if cbd.const_expr(not self.mm1_fp4):
                     self._mm_load_b_to_l1(woa, bn_idx, ng_idx, col, 0)
@@ -159,7 +174,7 @@ class AttnEpilogueKernel:
     def _mm1_get_tile_position(self, bn_idx, tile_idx):
         """从全局 tile 编号定位组及块在 M、N 上的起点。"""
         first_ng, _, _, n_tiles = self.mm1_block_ranges[bn_idx]
-        group_tile_offset = tile_idx - self.mm1_tile_offsets[first_ng]
+        group_tile_offset = tile_idx - self.m_tiles * self.mm1_n_tile_offsets[first_ng]
         ng_idx = first_ng + group_tile_offset // (self.m_tiles * n_tiles)
         row = group_tile_offset // n_tiles % self.m_tiles * self.mm1_bm
         return ng_idx, row, group_tile_offset % n_tiles * self.mm1_bn_bk_map[bn_idx][0]
@@ -205,7 +220,7 @@ class AttnEpilogueKernel:
                 block_idx = cbd.get_block_idx()
                 for bn_idx in cbd.range_constexpr(len(self.mm1_block_ranges)):
                     _, block_begin, block_end, _ = self.mm1_block_ranges[bn_idx]
-                    if block_idx >= block_begin and block_idx < block_end:
+                    if block_idx >= block_begin and block_idx < block_end and self.mm1_has_work:
                         self._mm1_load_fp4_b_to_ub(woa, mm1_ng_idx, mm1_col, self.mm1_bn_bk_map[bn_idx][0], 0)
                 if first_row < self.t:
                     self._rope_quant_a_compute_store_tile(gm_aq, gm_asc, ng_idx, first_row, valid_rows, rope_k_tile_idx)
@@ -231,11 +246,11 @@ class AttnEpilogueKernel:
         ub_o = self.rope_ub_o.next_read()
         self._rope_apply_inverse(
             ub_o, self.rope_ub_cos.next_read(), self.rope_ub_sin.next_read(),
-            self.rope_rows, self.rope_cols // HEAD_DIM,
+            valid_rows, self.rope_cols // HEAD_DIM,
         )
         self._mx_quantize_bf16_to_fp8(
             ub_o, self.quant_a_ub_fp8.next_write(), self.quant_a_ub_scale.next_write(), self.quant_a_ub_reciprocal,
-            self.rope_rows * self.rope_cols,
+            valid_rows * self.rope_cols,
         )
         gm_row = ng_idx * self.m_align16 + row
         col = rope_k_tile_idx * self.rope_cols
@@ -281,11 +296,11 @@ class AttnEpilogueKernel:
         gm_asc = gm_asc.view(dtype=cbd.dtypes.float8_e8m0)
         for bn_idx in cbd.range_constexpr(len(self.mm1_block_ranges)):
             _, block_begin, block_end, _ = self.mm1_block_ranges[bn_idx]
-            if block_idx >= block_begin and block_idx < block_end:
+            if block_idx >= block_begin and block_idx < block_end and self.mm1_has_work:
                 if cbd.const_expr(self.mm1_tiles_per_block):
                     tile_end, tile_step = self.mm1_first_tile + self.mm1_tiles_per_block, 1
                 else:
-                    tile_end, tile_step = self.mm1_tile_offsets[-1], self.block_num
+                    tile_end, tile_step = self.m_tiles * self.mm1_n_tile_offsets[-1], self.block_num
                 bn, _ = self.mm1_bn_bk_map[bn_idx]
                 quant_y_rows, quant_y_recv_buffer_rows = self.quant_y_rows_map[bn_idx]
                 quant_y_elems = quant_y_rows * bn
@@ -305,7 +320,8 @@ class AttnEpilogueKernel:
                     is_first_tile_on_core = True
                     if cbd.const_expr(
                         self.mm1_tiles_per_block > 1
-                        or (self.mm1_tiles_per_block == 0 and self.mm1_tile_offsets[-1] > self.block_num)
+                        or (self.mm1_tiles_per_block == 0
+                            and (not self.single_m or self.mm1_n_tile_offsets[-1] > self.block_num))
                     ):
                         is_first_tile_on_core = tile_idx == self.mm1_first_tile
                         if not is_first_tile_on_core:
@@ -380,7 +396,7 @@ class AttnEpilogueKernel:
     def _mm2_prefetch_weights(self, wob, descale_wob):
         """在 Y 发布前预取本核首块的 FP8 权重和 scale。"""
         self.mm2_first_tile = cbd.get_block_idx()
-        if cbd.const_expr(self.m_tiles == 1):
+        if cbd.const_expr(self.single_m):
             self.mm2_first_col = self.mm2_first_tile * self.mm2_bn
         else:
             self.mm2_first_col = self.mm2_first_tile % self.mm2_n_tiles * self.mm2_bn
@@ -394,13 +410,13 @@ class AttnEpilogueKernel:
         gm_ysc = gm_ysc.view(dtype=cbd.dtypes.float8_e8m0)
         mm2_tiles = self.m_tiles * self.mm2_n_tiles
         for tile_idx in cbd.range(self.mm2_first_tile, mm2_tiles, self.block_num):
-            if cbd.const_expr(self.m_tiles == 1):
+            if cbd.const_expr(self.single_m):
                 row, row_end = 0, self.t
             else:
                 row = tile_idx // self.mm2_n_tiles * self.mm1_bm
                 row_end = min(row + self.mm1_bm, self.t)
             col, is_first_tile_on_core = self.mm2_first_col, True
-            if cbd.const_expr(mm2_tiles > self.block_num):
+            if cbd.const_expr(not self.single_m or self.mm2_n_tiles > self.block_num):
                 is_first_tile_on_core = tile_idx == self.mm2_first_tile
                 if not is_first_tile_on_core:
                     col = tile_idx % self.mm2_n_tiles * self.mm2_bn
@@ -825,10 +841,6 @@ class AttnEpilogueKernel:
             exponent_mask = reg.vdups(0x7F80, cbd.dtypes.uint16, mask=mask_b16)
             min_exponent = reg.vdups(8, cbd.dtypes.uint16, mask=mask_b16)
             reciprocal_bias = reg.vdups(262, cbd.dtypes.uint16, mask=mask_b16)
-            lane = reg.varange(0, cbd.dtypes.uint8)
-            odd_bit = reg.vdups(1, cbd.dtypes.uint8, mask=scale_mask)
-            even_mask = reg.veqs(reg.vbitwise_and(lane, odd_bit, mask=scale_mask), 0, mask=scale_mask)
-            scale_store = reg.vstore_unalign_begin(scales)
             for chunk in cbd.range(0, count // QUANT_CHUNK_ELEMENTS, 1):
                 x0, x1 = reg.vload_deinterleave(source, chunk * QUANT_CHUNK_ELEMENTS)
                 even_exponent = reg.vbitwise_and(reg.vreinterpret(x0, cbd.dtypes.uint16), exponent_mask, mask=mask_b16)
@@ -840,8 +852,9 @@ class AttnEpilogueKernel:
                     reg.vsub(exponent, min_exponent, mask=mask_b16), cbd.dtypes.uint8,
                     mask=mask_b16, reg_layout=cbd.RegLayout.ZERO,
                 )
-                packed = reg.vsqueeze_and_storeunalign_init(scale_bytes, mask=even_mask)
-                reg.vsqueeze_and_storeunalign(scales, 0, packed, scale_store)
+                # B8 scatter 读取偶数 byte lane，正好对应 ZERO 布局中的 8 个 MX scale。
+                scale_indices = reg.varange(chunk * (QUANT_CHUNK_ELEMENTS // MX_SCALE_GROUP_SIZE), cbd.dtypes.uint16)
+                reg.vscatter(scales, scale_bytes, scale_indices, mask=scale_mask)
                 reciprocal_bits = reg.vshl(reg.vsub(reciprocal_bias, exponent, mask=mask_b16), 7, mask=mask_b16)
                 reciprocal_bits = reg.vselect(
                     reg.vdups(0, cbd.dtypes.uint16, mask=mask_b16), reciprocal_bits,
@@ -849,7 +862,6 @@ class AttnEpilogueKernel:
                 )
                 reciprocal_pair, _ = reg.vinterleave(reciprocal_bits, reciprocal_bits)
                 reg.vstore(reciprocal, chunk * 16, reciprocal_pair, reciprocal_mask)
-            reg.vsqueeze_and_storeunalign_finalize(scales, 0, scale_store)
             reg.vmem_bar(mode="vst_vld")
 
             for chunk in cbd.range(0, count // QUANT_CHUNK_ELEMENTS, 1):

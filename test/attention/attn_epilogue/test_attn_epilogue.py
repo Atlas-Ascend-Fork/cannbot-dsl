@@ -127,6 +127,19 @@ def test_attn_epilogue(t, ng, nz):
     torch.testing.assert_close(
         actual.view(torch.int16).cpu(), expected.view(torch.int16).cpu(), rtol=0, atol=0
     )
+    if ng == 8 and nz:
+        # Keep CI bounded: two additional tails share the existing 17–32 artifact.
+        cache_misses = op._compile.cache_info().misses
+        for other_t in (24, 32):
+            other_x, other_sin, other_cos = _inputs(other_t, ng)
+            other_expected = _native(other_x, other_sin, other_cos, weights)
+            other_actual = op.attn_epilogue(
+                other_x.npu(), *args[1:5], other_sin.npu(), other_cos.npu()
+            )
+            torch.testing.assert_close(
+                other_actual.view(torch.int16).cpu(), other_expected.view(torch.int16).cpu(), rtol=0, atol=0
+            )
+            assert op._compile.cache_info().misses == cache_misses
     if ng == 1 and nz:
         graph = torch.npu.NPUGraph()
         with torch.npu.graph(graph):

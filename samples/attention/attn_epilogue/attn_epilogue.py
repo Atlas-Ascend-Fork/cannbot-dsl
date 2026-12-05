@@ -47,11 +47,27 @@ def _get_compile_params(*inputs):
     )
 
 
+def _specialization_shapes(shapes):
+    """Use a finite row-capacity key; the real token count stays a runtime dimension."""
+    t = shapes[0][0]
+    if t <= 0:
+        raise ValueError("T must be positive")
+    capacity = (t + 15) // 16 * 16 if t <= 256 else 257
+    result = list(shapes)
+    for index in (0, 5, 6):
+        result[index] = (capacity, *shapes[index][1:])
+    return tuple(result)
+
+
 @cache
 def _compile(shapes, dtypes, formats, *, device, block_num):
-    """编译一次，并返回执行时使用的 GM 规格。"""
+    """Compile one dynamic-T capacity region and return its workspace column specs."""
     kernel_type, tiling = Tiling.select_kernel(shapes, dtypes, formats, block_num)
     ng, m_align16 = tiling["ng"], tiling["m_align16"]
+    capacity = shapes[0][0]
+    tokens = cbd.Dim("T", min=capacity - 15 if capacity <= 256 else 257,
+                     max=capacity if capacity <= 256 else None)
+    aligned_tokens = ((tokens + 15) // 16) * 16
     mm2_k = ng * MM1_OUTPUT_DIM
     gm_specs = (
         ((ng * m_align16, GROUP_INPUT_DIM), torch.uint8, torch_npu.Format.ND),
@@ -67,6 +83,12 @@ def _compile(shapes, dtypes, formats, *, device, block_num):
     }
     specs = []
     for index, (shape, dtype, fmt) in enumerate((*zip(shapes, dtypes, formats), *gm_specs)):
+        if index in (0, 5, 6, 11):
+            shape = (tokens, *shape[1:])
+        elif index in (7, 8):
+            shape = (ng * aligned_tokens, *shape[1:])
+        elif index in (9, 10):
+            shape = (aligned_tokens, *shape[1:])
         if index == 1 and fmt == FP4_NZ_FORMAT:
             shape = (ng, *FP4_NZ_BYTE_SHAPE)
         storage_format = "nz" if fmt == torch_npu.Format.FRACTAL_NZ else "nd"
@@ -78,11 +100,12 @@ def _compile(shapes, dtypes, formats, *, device, block_num):
 
 @export("attn_epilogue")
 def export_attn_epilogue():
-    """通过运行时相同的 Torch 规格导出 Native 二进制，无需创建 NPU Tensor。"""
+    """Export distinct dynamic-T regions using the same specialization keys as runtime."""
     import json
     import os
 
-    ng8_tokens, small_ng_tokens = (72, 80, 96, 120), (1, 16)
+    # One upper bound per 16-row dynamic T region in the default Native package.
+    ng8_tokens, small_ng_tokens = (64, 80, 96, 112, 128), (16,)
     profile_path = os.environ.get("CANNBOTDSL_DS41_PROFILES")
     if profile_path:
         with open(profile_path, encoding="utf-8") as stream:
@@ -114,8 +137,14 @@ def export_attn_epilogue():
     device = torch.device("npu:0")
     # Native 构建需要实际提交编译请求，不能复用进程里已有的缓存句柄。
     _compile.cache_clear()
+    exported = set()
     try:
         for block_num, ng, t, weight_nz, first_fp4 in dict.fromkeys(cases):
+            capacity = (t + 15) // 16 * 16 if t <= 256 else 257
+            region = block_num, ng, capacity, weight_nz, first_fp4
+            if region in exported:
+                continue
+            exported.add(region)
             mm2_k = ng * MM1_OUTPUT_DIM
             wa_scale_groups, wb_scale_groups = GROUP_INPUT_DIM // MX_SCALE_PAIR_SIZE, mm2_k // MX_SCALE_PAIR_SIZE
             weight_format = nz if weight_nz else nd
@@ -132,8 +161,10 @@ def export_attn_epilogue():
                 (wb_scale_groups, OUTPUT_DIM, 2) if weight_nz else (OUTPUT_DIM, wb_scale_groups, 2)
             )
             launch, _ = _compile(
-                ((t, ng * HEADS_PER_GROUP, HEAD_DIM), wa_shape, wb_shape, wa_scale_shape, wb_scale_shape,
-                 (t, ROPE_DIM), (t, ROPE_DIM)),
+                _specialization_shapes(
+                    ((t, ng * HEADS_PER_GROUP, HEAD_DIM), wa_shape, wb_shape, wa_scale_shape, wb_scale_shape,
+                     (t, ROPE_DIM), (t, ROPE_DIM))
+                ),
                 (torch.bfloat16, wa_dtype, fp8, scale, scale, torch.float32, torch.float32),
                 (nd, wa_format, weight_format, nd, nd, nd, nd),
                 device=device, block_num=block_num,
@@ -150,12 +181,15 @@ def _attn_epilogue(
 ) -> torch.Tensor:
     shapes, dtypes, formats = _get_compile_params(x, woa, wob, descale_woa, descale_wob, rope_sin, rope_cos)
     launch, gm_specs = _compile(
-        shapes, dtypes, formats,
+        _specialization_shapes(shapes), dtypes, formats,
         device=x.device, block_num=cbd.get_platform_info(stream=torch.npu.current_stream(x.device)).cube_core_num,
     )
+    t, ng = shapes[0][0], shapes[0][1] // HEADS_PER_GROUP
+    aligned_t = (t + 15) // 16 * 16
+    workspace_rows = (ng * aligned_t, ng * aligned_t, aligned_t, aligned_t, t)
     gm_aq, gm_asc, gm_yq, gm_ysc, gm_out = (
-        torch.empty(shape, dtype=dtype, device=x.device)
-        for shape, dtype, _ in gm_specs
+        torch.empty((rows, *shape[1:]), dtype=dtype, device=x.device)
+        for rows, (shape, dtype, _) in zip(workspace_rows, gm_specs)
     )
     if formats[1] == FP4_NZ_FORMAT:
         woa = torch.from_dlpack(woa).view(woa.shape[0], *FP4_NZ_BYTE_SHAPE)
