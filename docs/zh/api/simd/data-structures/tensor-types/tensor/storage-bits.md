@@ -30,79 +30,52 @@ storage_bits(value: int) -> StorageBits
 
 ## 调用示例
 
-以下示例的clip_bits模式与数值阈值6.0做对照，完成实际矩阵乘法、截断和结果校验。
+`storage_bits(0x4600)` 将 FP16 位编码传给 `relu_limit`，对应的数值上限为 6.0。本例将矩阵乘积缩放一半，并校验超过上限的元素被截断为 6.0。
 
-<!-- example: convert_example.py -->
+<!-- example: storage_bits_example.py -->
 
 ```python
 import torch
 import torch_npu
 import cannbotdsl as cbd
 
-class Output:
-    def __init__(self, mode):
-        self.mode = mode
 
-    @cbd.kernel
-    def compute(self, x, w, alpha, y):
-        xl = cbd.Buffer(cbd.MemLoc.L1, cbd.dtypes.float16, cbd.make_layout((16, 32)))
-        wl = cbd.Buffer(cbd.MemLoc.L1, cbd.dtypes.float16, cbd.make_layout((32, 32)))
-        a = cbd.Buffer(cbd.MemLoc.L0A, cbd.dtypes.float16, cbd.make_layout((16, 32)))
-        b = cbd.Buffer(cbd.MemLoc.L0B, cbd.dtypes.float16, cbd.make_layout((32, 32)))
-        c = cbd.Buffer(cbd.MemLoc.L0C, cbd.dtypes.float32, cbd.make_layout((16, 32)))
-        cbd.mem_copy(xl, x)
-        cbd.mem_copy(wl, w)
-        cbd.mem_copy(a, xl)
-        cbd.mem_copy(b, wl)
-        cbd.matmul(c, a, b)
-        if self.mode == "offset":
-            cbd.mem_copy(y, c.convert( cbd.dtypes.int8, scale=0.5, offset=-3))
-        elif self.mode == "negative":
-            cbd.mem_copy(y, c.convert( cbd.dtypes.float16, scale=0.5, negative_scale=0.25))
-        elif self.mode == "table" or self.mode == "space":
-            al = cbd.Buffer(cbd.MemLoc.L1, cbd.dtypes.float32, cbd.make_layout((32,)), data_format="nd")
-            af = (cbd.Buffer(cbd.MemLoc.FBUF_ACT, cbd.dtypes.float32, cbd.make_layout((32,)), data_format="nd")
-                  if self.mode == "table" else
-                  cbd.make_buffer(cbd.FBUF_ACT.view(2048)[64:192,].view(dtype=cbd.dtypes.float32).view(32)))
-            cbd.mem_copy(al, alpha)
-            cbd.mem_copy(af, al)
-            cbd.mem_copy(y, c.convert( cbd.dtypes.float16, scale=0.5, negative_scale=af))
-        elif self.mode == "clip":
-            cbd.mem_copy(y, c.convert( cbd.dtypes.float16, scale=0.5, relu_limit=6.0))
-        else:
-            cbd.mem_copy(y, c.convert( cbd.dtypes.float16, scale=0.5, relu_limit=cbd.storage_bits(0x4600)))
+@cbd.kernel
+def clipped_matmul(x, w, y):
+    xl = cbd.Buffer(cbd.MemLoc.L1, cbd.dtypes.float16, cbd.make_layout((16, 32)))
+    wl = cbd.Buffer(cbd.MemLoc.L1, cbd.dtypes.float16, cbd.make_layout((32, 32)))
+    a = cbd.Buffer(cbd.MemLoc.L0A, cbd.dtypes.float16, cbd.make_layout((16, 32)))
+    b = cbd.Buffer(cbd.MemLoc.L0B, cbd.dtypes.float16, cbd.make_layout((32, 32)))
+    c = cbd.Buffer(cbd.MemLoc.L0C, cbd.dtypes.float32, cbd.make_layout((16, 32)))
+    cbd.mem_copy(xl, x)
+    cbd.mem_copy(wl, w)
+    cbd.mem_copy(a, xl)
+    cbd.mem_copy(b, wl)
+    cbd.matmul(c, a, b)
+    limit = cbd.storage_bits(0x4600)
+    cbd.mem_copy(y, c.convert(cbd.dtypes.float16, scale=0.5, relu_limit=limit))
 
-    @cbd.host
-    def run(self, x, w, alpha, y):
-        self.compute[1](x, w, alpha, y)
 
-def main():
-    assert torch.npu.is_available(), "NPU is required"
-    x = (torch.arange(512).reshape(16, 32) % 19 - 9).half()
-    w = (torch.arange(1024).reshape(32, 32) % 17 - 8).half()
-    alpha = 2.0 ** -(torch.arange(32) % 4 + 1).float()
-    product = x.float() @ w.float().T
-    for mode in ("offset", "negative", "table", "space", "clip", "clip_bits"):
-        dtype = torch.int8 if mode == "offset" else torch.float16
-        y = torch.empty((16, 32), dtype=dtype, device="npu")
-        Output(mode).run(x.npu(), w.npu(), alpha.npu(), y)
-        torch.npu.synchronize()
-        if mode == "offset":
-            ref = ((product * 0.5).round().clamp(-256, 255) - 3).clamp(-128, 127)
-        elif mode in ("negative", "table", "space"):
-            ref = torch.where(product < 0, product * (0.25 if mode == "negative" else alpha), product * 0.5)
-        else:
-            ref = (product.clamp_min(0) * 0.5).clamp_max(6)
-        torch.testing.assert_close(y.cpu(), ref.to(dtype), rtol=0, atol=0)
-    print("convert example passed (6 scenarios)")
+@cbd.host
+def run(x, w, y):
+    clipped_matmul[1](x, w, y)
+
 
 if __name__ == "__main__":
-    main()
+    x = torch.zeros((16, 32), dtype=torch.float16)
+    x[:, 0] = torch.arange(16)
+    w = torch.zeros((32, 32), dtype=torch.float16)
+    w[:, 0] = 1
+    y = torch.empty((16, 32), dtype=torch.float16, device="npu")
+    run(x.npu(), w.npu(), y)
+    expected = ((x.float() @ w.float().T) * 0.5).clamp(max=6).half()
+    torch.testing.assert_close(y.cpu(), expected, rtol=0, atol=0)
+    print("storage_bits example passed")
 ```
 <!-- end-example -->
 
 预期结果：
 
 ```text
-convert example passed (6 scenarios)
+storage_bits example passed
 ```

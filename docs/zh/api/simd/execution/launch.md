@@ -17,7 +17,7 @@ def run(x, y, out):
 
 上例中，`x`、`y`、`out`为核函数的实参。方括号内的`block`指定核函数本次启动的逻辑核数量，`[8]` 表示启动8个逻辑核。纯Vector或纯Cube场景下，该值分别表示启动的Vector Core或Cube Core实例数。在Mix 1:2模式下，该值表示启动的核组合数，每个组合包含1个Cube Core和2个Vector Core。
 
-`block`支持Python `int`或非布尔DSL整型标量，取值须大于0。省略方括号或传入`None`时，默认启动1个逻辑核。
+`block`支持Python `int`或非布尔DSL整型标量，取值须大于0。启动时必须显式指定 `block`。
 
 ## 使用位置
 

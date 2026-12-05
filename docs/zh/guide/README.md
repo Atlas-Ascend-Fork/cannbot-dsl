@@ -84,5 +84,6 @@
     - [CANNBOTDSL_BINARY_MODE](appendix/env_vars/CANNBOTDSL_BINARY_MODE.md)
     - [CANNBOTDSL_CACHE_MEM_DISABLE](appendix/env_vars/CANNBOTDSL_CACHE_MEM_DISABLE.md)
     - [CANNBOTDSL_CACHE_MEM_MAX](appendix/env_vars/CANNBOTDSL_CACHE_MEM_MAX.md)
+  - [错误码参考](appendix/error-code-reference.md)
   - [使用限制与常见问题](appendix/limitations.md)
   - [Ascend C概念对照](appendix/appendix.md)

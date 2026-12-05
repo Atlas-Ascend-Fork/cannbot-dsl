@@ -9,6 +9,10 @@
 
 ## 🔥 最新动态
 
+> **2026-12-04**
+>
+> - **📦 发布 CANNBot-DSL 0.8.5 wheel 包**：提供 Linux x86_64 和 aarch64 的 CPython 3.9～3.14 安装包，详见[0.8.5 发布说明](docs/zh/release-notes/0.8.5.md)。
+>
 > **2026-11-05**
 >
 > - **✅ 支持 Kimi K3 / K3.1**：本仓算子集已覆盖相关算子，包括 [`block_attn_res_update_rms_norm`](samples/vector/block_attn_res_update_rms_norm)、[`flash_kda`](samples/attention/flash_kda)、[`flash_kda_cp_preprocess`](samples/attention/flash_kda_cp_preprocess)、[`flash_kda_cp_main`](samples/attention/flash_kda_cp_main)、[`fused_recurrent_kda`](samples/attention/fused_recurrent_kda_snapshot)、[`fused_recurrent_kda_replayssm`](samples/attention/fused_recurrent_kda_replayssm)、[`mega_recurrent_kda`](samples/attention/mega_recurrent_kda)、[`mega_recurrent_kda_replayssm`](samples/attention/mega_recurrent_kda_replayssm)、[`commit_recurrent_kda_replayssm`](samples/attention/commit_recurrent_kda_replayssm)、[`mla_prolog_bf16`](samples/attention/mla_prolog_v4)、[`quant_mla_prolog`](samples/attention/quant_mla_prolog)。
@@ -37,19 +41,20 @@ CANNBot 是 [CANN](https://hiascend.com/software/cann) 社区的 Infra 智能体
 | 昇腾产品 | Ascend 950PR / Ascend 950DT（NPU ARCH 3510），见[硬件兼容性查询](https://www.hiascend.com/hardware/compatibility) |
 | CPU 架构 | x86_64 / aarch64 |
 | 操作系统 | CANN 支持的 Linux 发行版，见[硬件兼容性查询](https://www.hiascend.com/hardware/compatibility) |
-| Python | 3.10、3.11、3.12、3.13 |
-| CANN | 9.2.1，见 [CANN 安装部署](https://www.hiascend.com/zh/cann/download?versionId=813&ids=d806%2Ch0501%2Ch0601%2Ch0703&currentTab=0) |
-| CANNBot-DSL | 0.8.4 |
-| torch | 2.7.1 / 2.9.0 / 2.10.0 / 2.11.0 / 2.12.0 |
+| Python | CPython 3.9～3.14（0.8.5 PyPI wheel 覆盖范围） |
+| CANN | 9.2.0 及以后，见 [CANN 安装部署](https://www.hiascend.com/zh/cann/download?versionId=813&ids=d806%2Ch0501%2Ch0601%2Ch0703&currentTab=0) |
+| CANNBot-DSL | 0.8.5 |
 
 > CANN 软件包请以 [CANN 安装部署](https://www.hiascend.com/zh/cann/download?versionId=813&ids=d806%2Ch0501%2Ch0601%2Ch0703&currentTab=0)页面提供的产品和架构匹配版本为准。
+
+> 运行依赖 PyTorch 的样例时，请先安装 CANN Toolkit，再在运行样例所用的 Python 环境中安装 PyTorch（`torch`）和 TorchNPU（`torch_npu`）。请按 CANN 和 Python 版本选择配套的安装包，见 [TorchNPU 安装指南](https://www.hiascend.com/developer/software/ai-frameworks/pytorch/download)。
 
 
 ## ⚡️ 快速上手
 
 ### 1. 安装 CANN
 
-版本要求见[软硬件配套说明](docs/zh/guide/getting-started/environment.md)。CANN 软件包为 Linux 版本，分 `x86_64` 与 `aarch64` 两种架构。请从 [CANN 安装部署](https://www.hiascend.com/zh/cann/download?versionId=813&ids=d806%2Ch0501%2Ch0601%2Ch0703&currentTab=0)页面选择 CANN 9.2.1 以及与目标产品、操作系统架构匹配的 Toolkit 和算子包。
+版本要求见[软硬件配套说明](docs/zh/guide/getting-started/environment.md)。CANN 软件包为 Linux 版本，分 `x86_64` 与 `aarch64` 两种架构。请从 [CANN 安装部署](https://www.hiascend.com/zh/cann/download?versionId=813&ids=d806%2Ch0501%2Ch0601%2Ch0703&currentTab=0)页面选择与目标产品和操作系统架构匹配的 Toolkit 和算子包。以下安装命令以 CANN 9.2.1 为例，框架支持的 SDK 基线见[0.8.5 发布说明](docs/zh/release-notes/0.8.5.md)。
 
 `${install_path}` 为安装路径，默认 `/usr/local/Ascend`：
 
@@ -62,10 +67,10 @@ source ${install_path}/ascend-toolkit/set_env.sh
 
 ### 2. 安装 CANNBot-DSL
 
-CANNBot-DSL 0.8.4 已发布到 pip 源。发行包名为 `cannbot-dsl`，导入名为 `cannbotdsl`：
+CANNBot-DSL 0.8.5 已发布到 PyPI。发行包名为 `cannbot-dsl`，导入名为 `cannbotdsl`：
 
 ```bash
-python -m pip install cannbot-dsl==0.8.4
+python -m pip install cannbot-dsl==0.8.5
 ```
 
 
@@ -164,7 +169,8 @@ CANN 安装在其他位置时，使用实际的 `set_env.sh` 路径。构建 DS4
 | 算子样例 | 各样例目录下的 README：接口签名、数据类型约束与运行方式 | [samples/](samples/README.md) |
 | 精度测试 | 与样例一一对应的 pytest 用例 | [test/](test/) |
 | Native 打包 | 把 `samples/` 下的算子编译打包为 Native wheel | [packaging/README.md](packaging/README.md) |
-| 更新日志 | 版本与算子变更记录 | [CHANGELOG.md](CHANGELOG.md) |
+| 发布说明 | 框架版本、安装和升级说明 | [Release Notes](docs/zh/release-notes.md) |
+| 更新日志 | 算子与网络变更 | [CHANGELOG.md](CHANGELOG.md) |
 
 ## 目录结构
 

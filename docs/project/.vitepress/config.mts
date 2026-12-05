@@ -1209,6 +1209,10 @@ const guideSidebar = [
         "link": "/zh/guide/appendix/env_vars/"
       },
       {
+        "text": "错误码参考",
+        "link": "/zh/guide/error-code-reference"
+      },
+      {
         "text": "使用限制与常见问题",
         "link": "/zh/guide/limitations"
       },
