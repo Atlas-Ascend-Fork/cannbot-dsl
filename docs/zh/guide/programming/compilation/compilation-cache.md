@@ -68,7 +68,7 @@ for i, length in enumerate((64, 96, 64, 96)):
     torch.testing.assert_close(y.cpu(), x.cpu())
 ```
 
-默认配置下（`CANNBOTDSL_NATIVE_BINARY_MODE=prefer`），四次调用的过程如下。假设应用刚启动，框架也没有缓存长度96的编译产物。
+默认配置下（`CANNBOTDSL_BINARY_MODE=prefer`），四次调用的过程如下。假设应用刚启动，框架也没有缓存长度96的编译产物。
 
 | 调用顺序 | 输入长度 | 如何取得程序 |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ for i, length in enumerate((64, 96, 64, 96)):
 ![长度64与96反复调用时的程序获取路径对比：首次分别取自wheel与在线编译，再次均命中Python函数缓存](../../figures/copy-program-reuse.svg)
 
 > [!NOTE]只允许使用预编译产物
-> 如果应用以`CANNBOTDSL_NATIVE_BINARY_MODE=require`启动，长度64和128都可以从wheel取得程序。传入长度96时，框架找不到匹配的Native产物，会直接报错。
+> 如果应用以`CANNBOTDSL_BINARY_MODE=require`启动，长度64和128都可以从wheel取得程序。传入长度96时，框架找不到匹配的Native产物，会直接报错。
 
 ### 使用 @cache后省去了哪些步骤？
 

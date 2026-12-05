@@ -60,7 +60,7 @@ debug(options: str) -> Callable
 - `@host`不支持流水配置，已配置的jit不能从Host域调用。
 - 编译器拒绝失真值影响地址、长度、mask、控制流、配置或同步参数的情况，也可能保守拒绝无法证明安全的别名或未知副作用。
 - 独立SIMT、SIMT VF、while/轮询、间接gather/scatter、设备原子访问、SSBUF、通信、调试输出和未知目标操作不支持。共享VF的作用域若要求不同的V去留，也会报错。
-- 不支持与普通Native源码导出、包收集、`CANNBOTDSL_NATIVE_BINARY_MODE=require`、自定义`CANNBOTDSL_CANNBOTIR_PIPELINE`或`CANNBOTDSL_REUSE_ASCENDC=1`组合。
+- 不支持与普通Native源码导出、包收集、`CANNBOTDSL_BINARY_MODE=require`、自定义`CANNBOTDSL_CANNBOTIR_PIPELINE`或`CANNBOTDSL_REUSE_ASCENDC=1`组合。
 - 保留显式同步；M/FIXPIPE分开保留时，编译器修正可证明的`unit_flag`，无法证明的动态flag会拒绝编译。跨独立程序、多stream或通信的历史依赖不在静态分析范围内。
 
 ## 异常
@@ -80,7 +80,7 @@ debug(options: str) -> Callable
 
 ```bash
 export CANNBOTDSL_AUTO_BUFFER_SYNC=1
-export CANNBOTDSL_NATIVE_BINARY_MODE=off
+export CANNBOTDSL_BINARY_MODE=off
 ```
 
 调试开关在启动进程前设置。旧的`CANNBOTDSL_DROP_PIPES`和`CANNBOTDSL_KEEP_PIPES`不再生效。

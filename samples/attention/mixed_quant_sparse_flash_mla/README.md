@@ -78,7 +78,7 @@ metadata 实现在同目录
 export PYTHON=/path/to/python3.12
 export CANN_ENV=/path/to/Ascend/cann/set_env.sh
 source "$CANN_ENV"
-export CANNBOTDSL_NATIVE_BINARY_MODE=off
+export CANNBOTDSL_BINARY_MODE=off
 export PYTHONPATH="$PWD/samples/attention/mixed_quant_sparse_flash_mla:$PYTHONPATH"
 ```
 
@@ -137,7 +137,7 @@ assert torch.count_nonzero(out).item() == 0
 python3 packaging/native/build.py --operator mqsmla
 python3 -m pip install --no-deps --force-reinstall \
   packaging/native/output/cannbot_dsl_ops-0.3.0-cp312-cp312-linux_x86_64.whl
-export CANNBOTDSL_NATIVE_BINARY_MODE=require
+export CANNBOTDSL_BINARY_MODE=require
 mkdir -p .build/mqsmla-readme
 export CANNBOTDSL_NATIVE_BINARY_REPORT="$PWD/.build/mqsmla-readme/native.json"
 ```
@@ -215,7 +215,7 @@ def mixed_quant_sparse_flash_mla(
 6. 不提供压缩 KV 时，主算子的 `cmp_topk_length` 须省略；metadata 的压缩长度仍须提供全零 Tensor。
 7. `seqused_*` 不参与当前 AICore 计算，实际 batch 划分由 `cu_seqlens_q` 决定，
    有效稀疏列由 `*_topk_length`（或省略时的 K）决定。
-8. 源码模式（`CANNBOTDSL_NATIVE_BINARY_MODE=off`）首次调用触发编译，后续复用进程内缓存。
+8. 源码模式（`CANNBOTDSL_BINARY_MODE=off`）首次调用触发编译，后续复用进程内缓存。
 
 metadata 接口自身允许省略 `cu_seqlens_q`，此时按单 batch `[0,T1]` 规划；
 主算子始终要求显式传入它。两阶段调用建议传入同一个前缀和 Tensor，完整 metadata
@@ -240,7 +240,7 @@ export PYTHON=/path/to/python3.12
 export CANN_ENV=/path/to/Ascend/cann/set_env.sh
 source "$CANN_ENV"
 
-export CANNBOTDSL_NATIVE_BINARY_MODE=off
+export CANNBOTDSL_BINARY_MODE=off
 
 # 默认回归：4 个主算子精度用例 + 8 个 metadata 检查（3 个结构用例、5 个非法参数用例）
 "$PYTHON" -m pytest test/attention/mixed_quant_sparse_flash_mla test/attention/mixed_quant_sparse_flash_mla_metadata -v
@@ -261,7 +261,7 @@ BF16 输出按 `rtol=0.0078125, atol=0.0001` 逐元素比较，要求合格率�
 99.5%，并应用比较器的最大相对误差检查。启用 LSE 时采用 `rtol=atol=1e-5`；
 空行输出必须严格为零，空行 LSE 必须严格等于对应 head 的 `sinks`。
 
-上述测试命令设置 `CANNBOTDSL_NATIVE_BINARY_MODE=off`，验证当前源码；安装 wheel 的
+上述测试命令设置 `CANNBOTDSL_BINARY_MODE=off`，验证当前源码；安装 wheel 的
 Native 命中验证需独立执行。单独运行 metadata 测试可使用：
 
 ```bash

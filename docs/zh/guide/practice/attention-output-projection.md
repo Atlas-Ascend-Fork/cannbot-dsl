@@ -274,7 +274,7 @@ python3 -m pytest -q 'test/attention/attn_epilogue/test_attn_epilogue.py::test_a
 CANNBOTDSL_DS41_PROFILES="$PWD/profiles.json" python3 packaging/native/build.py --ops=attn_epilogue
 ```
 
-**安装后执行。** 应用从`ops`导入公开函数，仍传入相同的七个Tensor。对于wheel已包含的规格，启用Native产物匹配后，运行时的`_compile`可以取得预编译程序，再由`launch`使用本次数据执行投影。部署验证可设置`CANNBOTDSL_NATIVE_BINARY_MODE=require`，确保本例匹配到wheel中的产物。
+**安装后执行。** 应用从`ops`导入公开函数，仍传入相同的七个Tensor。对于wheel已包含的规格，启用Native产物匹配后，运行时的`_compile`可以取得预编译程序，再由`launch`使用本次数据执行投影。部署验证可设置`CANNBOTDSL_BINARY_MODE=require`，确保本例匹配到wheel中的产物。
 
 ```python
 from ops.attn_epilogue import attn_epilogue

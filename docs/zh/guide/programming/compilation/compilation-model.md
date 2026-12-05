@@ -28,7 +28,7 @@
 
 **Native预编译产物的选择策略**
 
-在默认的Host编译配置下，直接调用Host入口和显式调用`cbd.compile`都遵循环境变量`CANNBOTDSL_NATIVE_BINARY_MODE`指定的查找策略。
+在默认的Host编译配置下，直接调用Host入口和显式调用`cbd.compile`都遵循环境变量`CANNBOTDSL_BINARY_MODE`指定的查找策略。
 
 | 取值 | 处理方式 |
 | --- | --- |

@@ -240,6 +240,6 @@ python3 -m pip install --force-reinstall --no-deps packaging/native/output/cannb
 ```
 
 `weight_format` 同时指定两级权重的布局。FP4 WOA 只接受 `nz`。
-可用 `CANNBOTDSL_NATIVE_BINARY_MODE=require` 检查二进制覆盖，用
+可用 `CANNBOTDSL_BINARY_MODE=require` 检查二进制覆盖，用
 `CANNBOTDSL_NATIVE_BINARY_REPORT=/path/to/report.json` 保存命中记录。
 Native 产物使用与部署环境匹配的 DSL 构建。

@@ -1150,6 +1150,17 @@ const guideSidebar = [
         "link": "/zh/guide/compiler-options"
       },
       {
+        "text": "环境变量参考",
+        "collapsed": true,
+        "items": [
+          { "text": "CANNBOTDSL_NPU_ARCH", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_NPU_ARCH" },
+          { "text": "CANNBOTDSL_BINARY_MODE", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_BINARY_MODE" },
+          { "text": "CANNBOTDSL_CACHE_MEM_DISABLE", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_CACHE_MEM_DISABLE" },
+          { "text": "CANNBOTDSL_CACHE_MEM_MAX", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_CACHE_MEM_MAX" },
+        ],
+        "link": "/zh/guide/appendix/env_vars/"
+      },
+      {
         "text": "使用限制与常见问题",
         "link": "/zh/guide/limitations"
       },

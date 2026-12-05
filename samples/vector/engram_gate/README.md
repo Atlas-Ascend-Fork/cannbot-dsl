@@ -65,6 +65,6 @@ python3 -m pip install --no-deps --force-reinstall \
 {"engram_gate": [{"max_blocks": 56, "tokens": [72, 256, 1024], "has_mask": [true, false]}]}
 ```
 
-安装后可设置 `CANNBOTDSL_NATIVE_BINARY_MODE=require` 验证二进制覆盖是否完整，
+安装后可设置 `CANNBOTDSL_BINARY_MODE=require` 验证二进制覆盖是否完整，
 未命中时立即报错；`CANNBOTDSL_NATIVE_BINARY_REPORT=/path/to/native-report.json`
 可保存命中记录。

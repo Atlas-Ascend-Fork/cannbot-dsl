@@ -115,4 +115,4 @@ def copy_tensor(x):
 > - 生成的wheel文件包含算子的Python源码、预编译的AI Core二进制文件和产物清单。构建步骤见 [Native编译与打包说明](../../../../../packaging/README.md)。
 > - 安装wheel后，从算子模块导入`copy_tensor`，调用`y = copy_tensor(x)`即可取得输入Tensor的副本。
 
-默认配置下，未匹配到预编译产物时可以回退到在线编译。验证发布规格时，可设置`CANNBOTDSL_NATIVE_BINARY_MODE=require`，使缺少匹配产物的调用直接报错。
+默认配置下，未匹配到预编译产物时可以回退到在线编译。验证发布规格时，可设置`CANNBOTDSL_BINARY_MODE=require`，使缺少匹配产物的调用直接报错。
