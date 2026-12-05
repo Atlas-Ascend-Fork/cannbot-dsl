@@ -14,6 +14,8 @@
 算法类型。它与硬件任务类型`Task Type`不同，后者由实际生成的AIC、AIV或MIX
 Kernel决定。
 
+当前profiling暂不支持内存采集能力，如需检查内存访问、同步配对等问题，可使用工具[npu-check](https://gitcode.com/cann/asc-tools/blob/master/docs/zh/02_npu_check.md)。
+
 ## 函数原型
 
 ```python

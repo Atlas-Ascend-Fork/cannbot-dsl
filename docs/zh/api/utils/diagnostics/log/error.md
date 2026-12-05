@@ -1,0 +1,65 @@
+# error
+
+## 产品支持情况
+
+- Ascend 950PR&950DT系列产品：支持
+
+## 功能说明
+
+打印算子ERROR级别日志。
+
+## 函数原型
+
+```python
+error(fmt: str, *args: str | int | float | cbd.ScalarValue, tag: str = "") -> None
+```
+
+## 参数说明
+
+| 参数 | 输入/输出 | 说明 |
+| --- | --- | --- |
+| `fmt` | 输入 | 格式字符串，类型为`str`。<br>&bull; 不能含NUL。<br>&bull; 普通Python在调用时读取，在DSL中必须为编译期常量。<br>&bull; 支持`%d %i %u %o %x %X %f %F %e %E %g %G %s %%`，以及`- + 空格 # 0`标志和固定宽度、精度。宽度、精度最大为1024。<br>&bull; 不支持`%p`、`%ld`、动态`*`宽度或精度。<br>&bull; 即使无参数，字面百分号也须写成`%%`。 |
+| `args` | 输入 | 按转换项顺序传入，数量和类型须与`fmt`匹配。<br>&bull; 普通Python的整数、浮点、字符串分别使用`int`、`float`、`str`。普通Python的`%s`接受调用时传入的字符串。动态整数最多64位。`cbd.ScalarValue`表示DSL数值标量。<br>&bull; DSL支持编译期常量和运行时数值标量，其中`%s`只接受编译期字符串；<br>&bull; Host动态浮点支持`float32`/`float64`，Device支持`float32`，窄浮点提升到`float32`。 |
+| `tag` | 输入 | 可选，诊断标签，类型为`str`，默认值为`""`。<br>&bull; 不能含NUL，在DSL中必须为编译期常量。<br>&bull; 标签写入消息前缀，不改变SDK日志模块或子模块。 |
+
+## 返回值说明
+
+无返回值（Python返回`None`）。诊断信息按[日志输出配置](./log.md#日志输出配置)写入终端、日志文件或用户配置的Handler。
+
+## 约束说明
+
+- 默认日志等级为ERROR，也可以将`ASCEND_GLOBAL_LOG_LEVEL`设为`3`查看ERROR日志。
+
+## 调用示例
+
+以下示例在普通Python中用`error`记录不能广播的维度，并通过返回值让调用方判断是否继续计算。
+
+```python
+import os
+import cannbotdsl as cbd
+
+
+def can_broadcast(dim1, dim2):
+    if dim1 != dim2 and dim1 != 1 and dim2 != 1:
+        cbd.log.error("%d and %d cannot broadcast!", dim1, dim2, tag="broadcast")
+        return False
+    return True
+
+
+def main():
+    os.environ["ASCEND_GLOBAL_LOG_LEVEL"] = "0"
+    os.environ["ASCEND_LOG_PRINT_TO_STDOUT"] = "1"
+    assert not can_broadcast(2, 3)
+    assert can_broadcast(1, 3)
+    print("error example passed")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+预期结果（除日志外的稳定输出）：
+
+```text
+error example passed
+```

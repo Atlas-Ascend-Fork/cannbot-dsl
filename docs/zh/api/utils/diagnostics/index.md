@@ -5,8 +5,8 @@
 | 接口 | 说明 |
 | --- | --- |
 | [print](./print.md) | 按上下文分派Python、Host、Kernel格式化打印，并兼容原有采集模式。 |
-| [log通用日志接口](./log.md) | 分级诊断日志、ACLNN错误上报和输出配置。 |
-| [log统一错误模板](./error_message.md) | 38种统一格式错误日志。 |
+| [log通用日志接口](./log/log.md) | 分级诊断日志、ACLNN错误上报和输出配置。 |
+| [log统一错误模板](./log/error_message.md) | 38种统一格式错误日志。 |
 | [dump_tensor](./dump_tensor.md) | 将GM或支持的片上存储区间写入CANN调试流。 |
 | [dump_reg](./dump_reg.md) | 打印SIMD VF中的一个矢量寄存器。 |
 | [异常Tensor落盘](./exception_dump.md) | 在AIC/AIV异常时导出CANN标准Tensor文件，供故障解析。 |

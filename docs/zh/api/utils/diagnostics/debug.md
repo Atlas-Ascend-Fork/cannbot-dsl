@@ -83,7 +83,7 @@ export CANNBOTDSL_AUTO_BUFFER_SYNC=1
 export CANNBOTDSL_BINARY_MODE=off
 ```
 
-调试开关在启动进程前设置。旧的`CANNBOTDSL_DROP_PIPES`和`CANNBOTDSL_KEEP_PIPES`不再生效。
+调试开关在启动进程前设置。
 
 ### 对比正常路径与消融路径
 
