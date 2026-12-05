@@ -8,7 +8,7 @@
   */
 import { defineConfig } from 'vitepress'
 import path from 'node:path'
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const apiSidebar = [
@@ -1250,12 +1250,13 @@ export default defineConfig({
             tokens[index].attrSet('href', `/${rewriteReadmes(target)}${suffix}`)
           }
         }
-        // Repository examples remain source-relative in Markdown, and open the repository on the site.
+        // Keep repository example and test links source-relative in Markdown.
         if ((source.startsWith('zh/guide/') || (source === 'zh/install/source-build.md' || source === 'en/install/source-build.md')) && href?.startsWith('.')) {
           const [, file, suffix = ''] = href.match(/^([^?#]+)([?#].*)?$/)!
-          const target = path.relative(path.resolve(projectRoot, '../..'), path.resolve(path.dirname(sourceFile), file))
-            .replace(/\\/g, '/')
-          if (target.startsWith('samples/') || target.startsWith('packaging/')) {
+          const targetFile = path.resolve(path.dirname(sourceFile), file)
+          const target = path.relative(path.resolve(projectRoot, '../..'), targetFile).replace(/\\/g, '/')
+          const isRepositoryTest = target.startsWith('test/') && existsSync(targetFile)
+          if (target.startsWith('samples/') || target.startsWith('packaging/') || isRepositoryTest) {
             tokens[index].attrSet('href', `https://gitcode.com/cann/cannbot-dsl/blob/master/${encodeURI(target)}${suffix}`)
           }
         }
