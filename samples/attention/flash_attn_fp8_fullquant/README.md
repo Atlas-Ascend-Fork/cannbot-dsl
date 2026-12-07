@@ -117,16 +117,12 @@ output = flash_attn_fp8_fullquant(
 python -m pytest test/attention/flash_attn_fp8_fullquant/test_flash_attn_fp8_fullquant.py -v -s
 ```
 
-包含 12 个 TND case，与 CPU 在线 Softmax golden 比对：
-
-- `on` 8 例、`off` 4 例。
-- 覆盖 MHA/GQA、不同 batch 长度、Q/KV 尾块和基本块边界。
-- 覆盖 `quant_scale_p` 为 0.5、1、3、448，以及单元素 Tensor 入参。
+包含 16 个精度用例，包含 2 项网络 shape、2 项性能 shape 和 12 项典型 shape。用例覆盖 BNSD 和 TND 下的全注意力与右下对齐因果注意力，以及等长和变长输入、MHA/GQA/MQA、随机页表、Q/KV 尾块和标量或 Tensor 形式的 `quant_scale_p`，并验证显式 `block_dim`（1、2、4、8、12、16）和非默认 `scale`。
 
 当前测试标准：逐元素 `rtol=0.005`、`atol=2.5e-5`；通过率不低于 99.5%，且失败元素最大归一化相对误差小于 10，具体定义见测试脚本。
 
 ## 性能对比
 
-![FlashAttention FP8 FullQuant 性能对比](../../../figures/flash_attn_fp8_fullquant.png)
+![FlashAttention FP8 FullQuant 性能对比](../../../docs/figures/flash_attn_fp8_fullquant.png)
 
-FlashAttn FP8 FullQuant（CANNBot-DSL）与 FIA FP8 全量化（CANN BuiltIn）在 12 个典型 case 上的性能对比（双端均为 36 核，msprof 采集，按 DSL 耗时升序排列）。
+性能图选取 2 项网络 shape、6 项典型 shape 和 2 项性能 shape，对比 Ascend 950DT 上 CANNBotDSL 与 CANN 内置 FIA 的主核耗时（μs）。用例按 DSL 耗时升序排列，变长用例用 `max S1/S2` 标注跨 batch 的最大 Q 和 KV 长度。两侧均使用 32 个 Cube 核。每侧预热 3 次，使用 `msprof` 采集 10 次，取最小 Task Duration。

@@ -6,10 +6,12 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
-"""FlashAttention FP8 全量化 的 TND 精度测试。"""
+"""FlashAttention FP8 全量化精度测试。"""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from itertools import accumulate
 import logging
 import math
 
@@ -125,6 +127,7 @@ def fa_golden_online(
     softmax_scale=None,
     quantize_p=True,
     q_offset=0,
+    q_positions=None,
     s1_full=None,
     quant_scale_p=1.0,
 ):
@@ -167,7 +170,9 @@ def fa_golden_online(
         (batch_size, num_query_heads, query_length, head_dim), dtype=torch.float32
     )
 
-    qi = torch.arange(q_offset, q_offset + query_length).view(1, 1, -1, 1)
+    if q_positions is None:
+        q_positions = torch.arange(q_offset, q_offset + query_length)
+    qi = q_positions.view(1, 1, -1, 1)
     delta = kv_length - (query_length if s1_full is None else s1_full)
     for start in range(0, kv_length, s2_base_size):
         stop = min(start + s2_base_size, kv_length)
@@ -310,128 +315,137 @@ MAX_RELATIVE_ERROR_LIMIT = 10.0
 RELATIVE_FLOOR = (1.0 / (1 << 14)) / FP16_RTOL
 RELATIVE_EPSILON = 1e-10
 
-TND_CASES = (
-    pytest.param([1], [1], [1], 1, 1, 128, 1, 0, "on", 1.0, id="on_tiny"),
-    pytest.param(
-        [127, 256, 513],
-        [382, 256, 576],
-        [127, 383, 896],
-        2,
-        2,
-        128,
-        4,
-        2,
-        "on",
-        1.0,
-        id="on_ragged_batch3",
+
+@dataclass(frozen=True)
+class AttentionCase:
+    name: str
+    q_lengths: tuple[int, ...]
+    kv_lengths: tuple[int, ...]
+    heads: tuple[int, int]
+    layout: str = "TND"
+    mask_mode: str = "on"
+    p_scale: float = 1.0
+    tensor_p_scale: bool = False
+    sample_reference: bool = False
+    block_dim: int | None = None
+    softmax_scale: float | None = None
+
+
+CASES = (
+    # Network shapes: TND input/output, right-aligned causal attention.
+    AttentionCase(
+        "network_prefill_q20480_kv20480",
+        (20480,),
+        (20480,),
+        (16, 2),
+        sample_reference=True,
     ),
-    pytest.param(
-        [127, 191, 128, 191, 512],
-        [128, 192, 255, 382, 512],
-        [127, 318, 446, 637, 1149],
-        4,
-        2,
-        128,
-        16,
-        4,
-        "on",
-        0.5,
-        id="on_gqa_p0p5",
+    AttentionCase(
+        "network_prefill_q65536_kv71680",
+        (65536, 65536),
+        (71680, 71680),
+        (16, 2),
+        sample_reference=True,
     ),
-    pytest.param(
-        [1, 31, 63, 64, 65, 127, 128],
-        [32, 542, 94, 95, 128, 255, 129],
-        [1, 32, 95, 159, 224, 351, 479],
-        8,
-        1,
-        128,
-        1,
-        6,
-        "on",
-        1.0,
-        id="on_batch7_mixed_tail",
+    # Typical shapes: cover both Q layouts, mask modes, and sequence tails.
+    AttentionCase(
+        "normal_prefill_bnsd", (512, 512), (1536, 1024), (16, 2), layout="BNSD"
     ),
-    pytest.param([1], [256], [1], 8, 4, 128, 4, 8, "on", 448.0, id="on_gqa_p448"),
-    pytest.param(
-        [1, 63, 64],
-        [512, 831, 1087],
-        [1, 64, 128],
-        16,
-        2,
-        128,
-        16,
-        10,
-        "on",
-        1.0,
-        id="on_large_gqa",
+    AttentionCase(
+        "normal_prefill_tnd_ragged",
+        (64, 257, 511),
+        (320, 640, 768),
+        (8, 2),
+        p_scale=3.0,
+        tensor_p_scale=True,
     ),
-    pytest.param(
-        [128, 129],
-        [256, 385],
-        [128, 257],
-        4,
-        1,
-        128,
-        8,
-        12,
-        "on",
-        3.0,
-        id="on_tile_boundary_p3",
+    AttentionCase(
+        "typical_full_attention_mqa",
+        (257, 1024, 513, 768),
+        (127, 512, 63, 63),
+        (52, 1),
+        mask_mode="off",
     ),
-    pytest.param(
-        [64, 257, 511],
-        [320, 640, 768],
-        [64, 321, 832],
-        8,
-        2,
-        128,
-        12,
-        14,
-        "on",
-        1.0,
-        id="on_long_ragged",
+    AttentionCase("typical_causal_kv_tail", (256,), (4095,), (36, 12), p_scale=128.0),
+    AttentionCase(
+        "typical_full_attention_bnsd",
+        (512, 512),
+        (384, 769),
+        (16, 4),
+        layout="BNSD",
+        mask_mode="off",
+        p_scale=448.0,
     ),
-    pytest.param(
-        [1], [256], [1], 1, 1, 128, 1, 16, "off", 1.0, id="off_tiny_full_scan"
+    AttentionCase(
+        "typical_causal_minimum",
+        (1,),
+        (1,),
+        (1, 1),
+        block_dim=1,
     ),
-    pytest.param(
-        [127, 256],
-        [382, 512],
-        [127, 383],
-        2,
-        2,
-        128,
-        4,
-        18,
-        "off",
-        1.0,
-        id="off_batch2",
+    AttentionCase(
+        "typical_causal_mixed_tails",
+        (1, 31, 63, 64, 65, 127, 128),
+        (32, 542, 94, 95, 128, 255, 129),
+        (8, 1),
+        p_scale=0.5,
+        block_dim=2,
+        softmax_scale=0.125,
     ),
-    pytest.param(
-        [129, 255, 384],
-        [256, 511, 640],
-        [129, 384, 768],
-        8,
-        1,
-        128,
-        8,
-        20,
-        "off",
-        0.5,
-        id="off_gqa_ragged",
+    AttentionCase(
+        "typical_full_attention_tensor_p",
+        (64, 129),
+        (128, 384),
+        (16, 2),
+        mask_mode="off",
+        p_scale=3.0,
+        tensor_p_scale=True,
+        block_dim=16,
     ),
-    pytest.param(
-        [64, 128],
-        [128, 384],
-        [64, 192],
-        16,
-        2,
-        128,
-        16,
-        22,
-        "off",
-        torch.tensor([3.0], dtype=torch.float32),
-        id="off_large_gqa_p_tensor",
+    # Preserve the original TND coverage with one case per combined scenario.
+    AttentionCase(
+        "typical_causal_mha_tile_boundary",
+        (128, 129, 513),
+        (256, 385, 576),
+        (2, 2),
+        p_scale=3.0,
+        block_dim=8,
+    ),
+    AttentionCase(
+        "typical_causal_decode_p448",
+        (1,),
+        (256,),
+        (8, 4),
+        p_scale=448.0,
+        block_dim=4,
+    ),
+    AttentionCase(
+        "typical_full_attention_mha_p0p5",
+        (127, 256, 384),
+        (382, 512, 640),
+        (2, 2),
+        mask_mode="off",
+        p_scale=0.5,
+        block_dim=12,
+    ),
+    AttentionCase(
+        "typical_full_attention_single_core",
+        (1,),
+        (256,),
+        (1, 1),
+        mask_mode="off",
+        block_dim=1,
+    ),
+    # Performance shapes adapted from the performance reference cases.
+    AttentionCase(
+        "perf_prefill_q2048_kv16384", (2048,), (16384,), (20, 2), sample_reference=True
+    ),
+    AttentionCase(
+        "perf_decode_q1_kv4096_b4",
+        (1, 1, 1, 1),
+        (4096, 4096, 4096, 4096),
+        (8, 8),
+        mask_mode="off",
     ),
 )
 
@@ -526,126 +540,136 @@ def _assert_close(got, expected, label):
     )
 
 
-def _run_tnd_case(
-    q_lengths,
-    kv_lengths,
-    actual_seq,
-    nq,
-    nkv,
-    d,
-    block_dim,
-    seed,
-    mask_mode,
-    quant_scale_p,
-):
-    """构造变长 TND 输入，并逐 batch 计算在线 Softmax golden。"""
-    batch = len(q_lengths)
-    s1 = max(q_lengths)
-    s2 = max(kv_lengths)
+@dataclass(frozen=True)
+class AttentionInputs:
+    q: tuple[torch.Tensor, ...]
+    dq: tuple[torch.Tensor, ...]
+    k: torch.Tensor
+    v: torch.Tensor
+    dk: torch.Tensor
+    dv: torch.Tensor
+    k_cache: torch.Tensor
+    v_cache: torch.Tensor
+    block_table: torch.Tensor
+
+
+def make_inputs(case, *, seed=123):
+    """Generate quantized Q/K/V and paged storage for both test backends."""
+    batch = len(case.q_lengths)
+    nq, nkv = case.heads
+    s2 = max(case.kv_lengths)
     generator = torch.Generator().manual_seed(seed)
+    q8_parts, dq_parts = [], []
+    for length in case.q_lengths:
+        q = torch.randn(1, nq, length, 128, generator=generator).half()
+        scale = per_token_scale(q)
+        q8_parts.append(quantize(q, scale))
+        dq_parts.append(scale.reciprocal())
 
-    q16_parts = [
-        torch.randn(1, nq, q_len, d, generator=generator).half() for q_len in q_lengths
-    ]
-    k16 = torch.randn(batch, nkv, s2, d, generator=generator).half()
-    v16 = torch.randn(batch, nkv, s2, d, generator=generator).half()
+    k = torch.randn(batch, nkv, s2, 128, generator=generator).half()
+    v = torch.randn(batch, nkv, s2, 128, generator=generator).half()
+    sk = per_token_scale(k)
+    sv = per_head_scale(v)
+    k8, v8, dk, dv = quantize(k, sk), quantize(v, sv), sk.reciprocal(), sv.reciprocal()
+    table = make_block_table(case.kv_lengths, BLOCK_SIZE, seed=seed + 1234)
 
-    q8_parts = []
-    dq_parts = []
-    for q16 in q16_parts:
-        sq = per_token_scale(q16)
-        q8_parts.append(quantize(q16, sq))
-        dq_parts.append(1.0 / sq)
-
-    sk = per_token_scale(k16)
-    sv = per_head_scale(v16)
-    k8 = quantize(k16, sk)
-    v8 = quantize(v16, sv)
-    dk = 1.0 / sk
-    dv = 1.0 / sv
-
-    table = make_block_table(kv_lengths, BLOCK_SIZE, seed=seed + 1234)
-    k_cache = pack_kv_cache(k8, dk, kv_lengths, BLOCK_SIZE, table)
-    v_cache = pack_kv_cache(v8, None, kv_lengths, BLOCK_SIZE, table)
-
-    q_tnd = torch.cat(
-        [q.permute(0, 2, 1, 3).reshape(-1, nq, d) for q in q8_parts], dim=0
-    ).contiguous()
-    dq_tnd = torch.cat(
-        [scale.permute(1, 0, 2, 3).reshape(nq, -1, 1) for scale in dq_parts],
-        dim=1,
-    ).contiguous()
-
-    expected_parts = []
-    for batch_idx, q_len in enumerate(q_lengths):
-        kv_len = kv_lengths[batch_idx]
-        expected = fa_golden_online(
-            q8_parts[batch_idx],
-            k8[batch_idx : batch_idx + 1, :, :kv_len, :],
-            v8[batch_idx : batch_idx + 1, :, :kv_len, :],
-            dq_parts[batch_idx],
-            dk[batch_idx : batch_idx + 1, :, :kv_len, :],
-            dv,
-            s2_base_size=256,
-            causal=mask_mode != "off",
-            s1_full=q_len,
-            quant_scale_p=quant_scale_p,
-        )
-        expected_parts.append(expected.permute(0, 2, 1, 3).reshape(q_len, nq, d))
-    expected_tnd = torch.cat(expected_parts, dim=0).contiguous()
-
-    assert actual_seq == list(torch.tensor(q_lengths).cumsum(0).tolist())
-    got = flash_attn_fp8_fullquant(
-        q_tnd,
-        k_cache,
-        v_cache,
+    return AttentionInputs(
+        tuple(q8_parts),
+        tuple(dq_parts),
+        k8,
+        v8,
+        dk,
+        dv,
+        pack_kv_cache(k8, dk, case.kv_lengths, BLOCK_SIZE, table),
+        pack_kv_cache(v8, None, case.kv_lengths, BLOCK_SIZE, table),
         table,
-        dq_tnd,
-        dv.reshape(nkv),
-        s1,
-        s2,
-        nkv,
-        block_dim=block_dim,
-        layout="TND",
+    )
+
+
+def dsl_arguments(case, data):
+    actual_seq = None
+    if case.layout == "BNSD":
+        q = torch.cat(data.q, dim=0)
+        dq = torch.cat(data.dq, dim=0)
+    else:
+        q = torch.cat([x[0].transpose(0, 1) for x in data.q], dim=0).contiguous()
+        dq = torch.cat([x[0] for x in data.dq], dim=1).contiguous()
+        actual_seq = list(accumulate(case.q_lengths))
+    p_scale = case.p_scale
+    if case.tensor_p_scale:
+        p_scale = torch.tensor([p_scale], dtype=torch.float32)
+    args = (
+        q,
+        data.k_cache,
+        data.v_cache,
+        data.block_table,
+        dq,
+        data.dv.reshape(-1),
+        max(case.q_lengths),
+        max(case.kv_lengths),
+        case.heads[1],
+    )
+    # The common KV length uses the default S2 for every batch.
+    uniform_kv = len(set(case.kv_lengths)) == 1
+    kwargs = dict(
+        scale=case.softmax_scale,
+        block_dim=case.block_dim,
+        layout=case.layout,
         actual_seq=actual_seq,
-        actual_seq_kv=kv_lengths,
-        mask_mode=mask_mode,
-        **({} if float(quant_scale_p) == 1.0 else {"quant_scale_p": quant_scale_p}),
+        actual_seq_kv=None if uniform_kv else case.kv_lengths,
+        mask_mode=case.mask_mode,
+        quant_scale_p=p_scale,
     )
-    _assert_close(
-        got,
-        expected_tnd,
-        f"TND {mask_mode} B{batch} N{nq}:{nkv} "
-        f"S{s1}:{s2} Pscale={float(quant_scale_p):g}",
-    )
+    return args, kwargs
+
+
+def check_output(case, data, output):
+    nq = case.heads[0]
+    assert output.dtype == torch.float16
+    if case.layout == "BNSD":
+        assert output.shape == (len(case.q_lengths), nq, max(case.q_lengths), 128)
+    else:
+        assert output.shape == (sum(case.q_lengths), nq, 128)
+
+    token_start = 0
+    for batch, (qlen, kvlen) in enumerate(zip(case.q_lengths, case.kv_lengths)):
+        token_end = token_start + qlen
+        actual = (
+            output[batch, :, :qlen]
+            if case.layout == "BNSD"
+            else output[token_start:token_end].transpose(0, 1)
+        )
+        token_start = token_end
+        q, dq = data.q[batch], data.dq[batch]
+        q_positions = None
+        if case.sample_reference:
+            # Preserve absolute causal positions and scan the full KV context.
+            q_positions = torch.tensor(
+                sorted({0, min(127, qlen - 1), min(128, qlen - 1), qlen // 2, qlen - 1})
+            )
+            q = q.view(torch.uint8).index_select(2, q_positions).view(FP8)
+            dq = dq.index_select(2, q_positions)
+            actual = actual.index_select(1, q_positions.to(actual.device))
+        batch_end = batch + 1
+        expected = fa_golden_online(
+            q,
+            data.k[batch:batch_end, :, :kvlen],
+            data.v[batch:batch_end, :, :kvlen],
+            dq,
+            data.dk[batch:batch_end, :, :kvlen],
+            data.dv,
+            causal=case.mask_mode == "on",
+            softmax_scale=case.softmax_scale,
+            q_positions=q_positions,
+            s1_full=qlen,
+            quant_scale_p=case.p_scale,
+        )
+        _assert_close(actual, expected[0], f"{case.name}/batch-{batch}")
 
 
 @pytest.mark.npu
-@pytest.mark.parametrize(
-    "q_lengths,kv_lengths,actual_seq,nq,nkv,d,block_dim,seed,mask_mode,quant_scale_p",
-    TND_CASES,
-)
-def test_flash_attn_fp8_fullquant_tnd(
-    q_lengths,
-    kv_lengths,
-    actual_seq,
-    nq,
-    nkv,
-    d,
-    block_dim,
-    seed,
-    mask_mode,
-    quant_scale_p,
-):
-    _run_tnd_case(
-        q_lengths,
-        kv_lengths,
-        actual_seq,
-        nq,
-        nkv,
-        d,
-        block_dim,
-        seed,
-        mask_mode,
-        quant_scale_p,
-    )
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
+def test_flash_attn_fp8_fullquant(case):
+    data = make_inputs(case)
+    args, kwargs = dsl_arguments(case, data)
+    check_output(case, data, flash_attn_fp8_fullquant(*args, **kwargs))

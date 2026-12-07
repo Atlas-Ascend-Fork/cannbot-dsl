@@ -180,11 +180,10 @@ python -m pytest test/attention/flash_attn_mxfp8_fullquant/test_flash_attn_mxfp8
 ```
 
 - **15 项 CPU 测试**覆盖 MXFP8 分组量化、在线 Softmax 参考实现和接口类型校验。
-- **11 项 NPU 用例**与 CPU golden 比对，覆盖 Prefill 和 Decode、非分页和三种分页布局、两种掩码、变长序列、跨页读取、尾块和 LSE。
+- **17 项 NPU 精度用例**包含 2 项网络 shape、2 项性能 shape 和 13 项典型 shape，均与 CPU golden 比对，覆盖全部 15 种受支持的 KV 布局与头维度组合，以及 Prefill 和 Decode、两种掩码、变长序列、跨页读取、尾块和 LSE。
 
 ## 性能对比
 
 ![Flash Attention MXFP8 FullQuant 性能对比](../../../docs/figures/flash_attn_mxfp8_fullquant.png)
 
-性能图涵盖精度测试中的 11 条 NPU 用例，按加速比（Ascend C 耗时除以 DSL 耗时）升序排列。
-在 Ascend 950PR 上对比两种实现的 Attention 主核耗时（μs）。两侧均预热 3 次，使用 `msprof` 采集 10 次并取最小值。
+性能图中展示 2 个网络 shape、2 个性能 shape 和 6 个典型 shape，按 DSL 耗时升序排列。变长用例用 `max Sq/Skv` 标注各 batch 的最大序列长度。在 Ascend 950DT 上对比 CANNBotDSL 与 Ascend C QuantFlashAttn 主核耗时（μs），两侧均使用 32 个 Cube 核。每侧预热 3 次，使用 `msprof` 采集 10 次，取最小 Task Duration。
