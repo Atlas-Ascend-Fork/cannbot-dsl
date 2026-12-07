@@ -154,6 +154,7 @@ def run(a, b, bias, c):
 
 def main():
     a = torch.arange(256, dtype=torch.float16, device="npu:0").reshape(16, 16) / 16.0
+    # b 按 (N, K) 存放，数学右矩阵 B = b.T。
     b = a.clone()
     bias = torch.arange(16, dtype=torch.float32, device="npu:0") + 1.0
     c = torch.empty((16, 16), dtype=torch.float32, device="npu:0")

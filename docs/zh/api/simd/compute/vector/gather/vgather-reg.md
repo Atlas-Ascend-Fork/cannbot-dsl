@@ -46,7 +46,7 @@ vgather_reg(src: RawVReg, index: RawVReg) -> RawVReg
 
 ## 返回值说明
 
-返回保存寄存器源收集结果的矢量数据寄存器值，类型为`RawVReg`，其中元素的数据类型与`src`、`index`一致。
+返回保存寄存器源收集结果的矢量数据寄存器值，类型为`RawVReg`，其中元素的数据类型与`src`一致；`index`的元素数据类型按上表选择。
 
 ## 约束说明
 
