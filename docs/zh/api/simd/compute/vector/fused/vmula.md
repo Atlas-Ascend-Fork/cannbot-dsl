@@ -11,7 +11,7 @@ $$
 \mathrm{result}_i = lhs_i \times rhs_i + acc_i
 $$
 
-其中，`result`表示返回值，输入寄存器`acc`不被原地修改。
+其中，`result`表示返回值。调用后读取`acc`，得到的仍是调用前的值。
 
 ## 函数原型
 
