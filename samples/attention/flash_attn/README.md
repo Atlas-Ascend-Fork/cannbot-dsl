@@ -59,7 +59,8 @@ scale = 1.0 / math.sqrt(D)
 attn_mask = torch.triu(torch.ones(2048, 2048, dtype=torch.int8), diagonal=1).npu()
 attrs = dict(max_seqlen_q=S1, max_seqlen_kv=S2, mask_mode=3,
              layout_q="BSND", layout_kv="BSND", layout_out="BSND")
-metadata = flash_attn_metadata(N1, N2, D, batch_size=B, **attrs)
+with torch.npu.device(q.device):
+    metadata = flash_attn_metadata(N1, N2, D, batch_size=B, **attrs)
 o, lse = flash_attn(q, k, v, metadata=metadata, softmax_scale=scale,
                    attn_mask=attn_mask, return_softmax_lse=True,
                    dtype=dtypes.bfloat16, **attrs)

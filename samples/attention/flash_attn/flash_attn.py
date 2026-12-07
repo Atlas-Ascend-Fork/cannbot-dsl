@@ -19,8 +19,6 @@ from functools import lru_cache
 
 import torch
 
-from cannbotdsl import get_platform_info
-
 from cannbotdsl import Array, MemLoc, PIPE, RingBuffer, Tensor, dtypes, make_layout
 
 from cannbotdsl.buffer import Buffer as _Buffer
@@ -50,23 +48,21 @@ from cannbotdsl.tensor import (
 )
 
 if __package__:
-    from .flash_attn_metadata import get_launch_core_counts
+    from .flash_attn_metadata import get_effective_core_counts, get_launch_core_counts
     from .flash_attn_validation import (
         L0C_DEPTH,
         LSE_ROW_LANES,
         output_shapes,
-        validate_core_counts,
         validate_flash_attn_inputs,
         validate_output_init_core_counts,
         validate_workspace,
     )
 else:
-    from flash_attn_metadata import get_launch_core_counts
+    from flash_attn_metadata import get_effective_core_counts, get_launch_core_counts
     from flash_attn_validation import (
         L0C_DEPTH,
         LSE_ROW_LANES,
         output_shapes,
-        validate_core_counts,
         validate_flash_attn_inputs,
         validate_output_init_core_counts,
         validate_workspace,
@@ -224,9 +220,6 @@ def mem_copy(
 # Vector register width: 2048 bits / 32 bits per fp32 element = 64 elements per vector.
 VL_T = 2048 // 32
 
-# Default ratio of vector cores to cube cores on Ascend platforms.
-DEFAULT_AIV_PER_AIC = 2
-
 # Maximum D dimension processed by one cube/vector chunk.
 CUBE_D_TILE = 128
 
@@ -278,24 +271,6 @@ FD_WORKSPACE_IDX_INDEX = 2
 FD_WORKSPACE_NUM_INDEX = 3
 FD_M_START_INDEX = 4
 FD_M_NUM_INDEX = 5
-
-
-def get_effective_core_counts(stream=None):
-    """Return the AIC/AIV counts available to the launch stream."""
-    props = torch.npu.get_device_properties(torch.npu.current_device())
-    cube = int(getattr(props, "cube_core_num", 0))
-    # Some runtime versions omit vector_core_num; Ascend uses two AIVs per AIC.
-    vector = int(getattr(props, "vector_core_num", 0)) or DEFAULT_AIV_PER_AIC * cube
-    try:
-        info = get_platform_info(stream=stream)
-        cube = int(info.cube_core_num) or cube
-        vector = int(info.vector_core_num) or vector
-    except (OSError, RuntimeError, TypeError, ValueError):
-        pass
-    cube = min(cube, ASC_AIC_CORE_NUM)
-    vector = min(vector, ASC_AIV_CORE_NUM)
-    validate_core_counts(cube, vector)
-    return cube, vector
 
 
 def _present_nonempty(tensor) -> bool:
@@ -3633,8 +3608,9 @@ def flash_attn(
             win_right=win_right,
         )
     )
-    stream = torch.npu.current_stream()
-    block_dim, vector_dim = get_effective_core_counts(stream=stream)
+    with torch.npu.device(query.device):
+        stream = torch.npu.current_stream(query.device)
+        block_dim, vector_dim = get_effective_core_counts(stream=stream)
     validate_output_init_core_counts(need_init_output, block_dim, vector_dim)
     # Use the same static bound as AICPU; never read metadata or sequence data.
     block_dim, vector_dim = get_launch_core_counts(
@@ -3726,32 +3702,33 @@ def flash_attn(
         return_softmax_lse=return_softmax_lse,
         tile_config=tile_config,
     )
-    launcher.launch(
-        out,
-        query,
-        key,
-        value,
-        softmax_scale,
-        block_table=block_table,
-        cu_seqlens_q=cu_seqlens_q,
-        cu_seqlens_kv=cu_seqlens_kv,
-        seqused_q=seqused_q,
-        seqused_kv=seqused_kv,
-        sinks=sinks,
-        win_left=win_left,
-        win_right=win_right,
-        max_seqlen_q=max_seqlen_q,
-        max_seqlen_kv=max_seqlen_kv,
-        softmax_lse_gm=softmax_lse.view(-1, 1) if return_softmax_lse else None,
-        attn_mask=attn_mask,
-        metadata=metadata,
-        o_ws=o_workspace,
-        lse_ws=lse_workspace,
-        out_init_gm=out.view(-1, 1),
-        need_init_output=need_init_output,
-        pa_zero=_pa_zero_tile(head_dim, query.dtype, query.device)
-        if validated.pa_block_size is not None
-        else None,
-    )
+    with torch.npu.device(query.device):
+        launcher.launch(
+            out,
+            query,
+            key,
+            value,
+            softmax_scale,
+            block_table=block_table,
+            cu_seqlens_q=cu_seqlens_q,
+            cu_seqlens_kv=cu_seqlens_kv,
+            seqused_q=seqused_q,
+            seqused_kv=seqused_kv,
+            sinks=sinks,
+            win_left=win_left,
+            win_right=win_right,
+            max_seqlen_q=max_seqlen_q,
+            max_seqlen_kv=max_seqlen_kv,
+            softmax_lse_gm=softmax_lse.view(-1, 1) if return_softmax_lse else None,
+            attn_mask=attn_mask,
+            metadata=metadata,
+            o_ws=o_workspace,
+            lse_ws=lse_workspace,
+            out_init_gm=out.view(-1, 1),
+            need_init_output=need_init_output,
+            pa_zero=_pa_zero_tile(head_dim, query.dtype, query.device)
+            if validated.pa_block_size is not None
+            else None,
+        )
 
     return out, softmax_lse

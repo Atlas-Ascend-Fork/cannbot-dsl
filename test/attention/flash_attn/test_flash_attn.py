@@ -881,3 +881,28 @@ def test_flash_attn_keeps_metadata_on_device(monkeypatch):
         atol=2e-3,
         rtol=2e-3,
     )
+
+
+def test_causal_flash_attn_requires_mask():
+    q = torch.empty((1, 16, 1, 64), dtype=torch.float16)
+    metadata = torch.empty(1, dtype=torch.int32)
+    with pytest.raises(ValueError, match="Invalid attn_mask"):
+        flash_attn(q, q, q, metadata=metadata, mask_mode=3)
+
+
+@pytest.mark.npu
+def test_flash_attn_uses_query_device_and_stream():
+    pytest.importorskip("torch_npu")
+    caller = torch.npu.current_device()
+    target = (caller + 1) % torch.npu.device_count()
+    stream = torch.npu.Stream(device=target)
+    with torch.npu.stream(stream):
+        q = torch.zeros((1, 16, 1, 64), device=stream.device, dtype=torch.float16)
+        v = torch.ones_like(q)
+        attrs = dict(max_seqlen_q=16, max_seqlen_kv=16)
+        metadata = flash_attn_metadata(1, 1, 64, batch_size=1, **attrs)
+        with torch.npu.device(caller):
+            out, _ = flash_attn(q, q, v, metadata=metadata, **attrs)
+            assert torch.npu.current_device() == caller
+        assert out.device == q.device
+        torch.testing.assert_close(out.cpu(), torch.ones_like(out, device="cpu"))

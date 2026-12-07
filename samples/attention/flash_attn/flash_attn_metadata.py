@@ -111,9 +111,9 @@ from cannbotdsl.aicpu import (
 from cannbotdsl.aicpu.toolchain import compile_aicpu_kernel
 
 if __package__:
-    from .flash_attn_validation import select_launch_tile_config
+    from .flash_attn_validation import select_launch_tile_config, validate_core_counts
 else:
-    from flash_attn_validation import select_launch_tile_config
+    from flash_attn_validation import select_launch_tile_config, validate_core_counts
 
 # ---------------------------------------------------------------------------
 # Constants: metadata buffer layout (flash_attn_metadata.h)
@@ -252,23 +252,24 @@ FD_VEC_NUM_NONE = 0
 
 
 def get_effective_core_counts(stream=None):
-    """Return the AIC/AIV counts available to the metadata launch stream."""
+    """Return the AIC/AIV counts available to the launch stream."""
 
-    props = torch.npu.get_device_properties(torch.npu.current_device())
+    props = torch.npu.get_device_properties(getattr(stream, "device", None))
     cube = int(getattr(props, "cube_core_num", 0))
     vector = int(getattr(props, "vector_core_num", 0)) or 2 * cube
     try:
         info = get_platform_info(stream=stream)
-        cube = int(info.cube_core_num) or cube
-        vector = int(info.vector_core_num) or vector
+        # Platform information can be cached across devices. Respect both the
+        # target device capacity and the quota reported for its stream.
+        stream_cube = int(info.cube_core_num) or cube
+        stream_vector = int(info.vector_core_num) or vector
+        cube = min(cube or stream_cube, stream_cube)
+        vector = min(vector or stream_vector, stream_vector)
     except (OSError, RuntimeError, TypeError, ValueError):
         pass
     cube = min(cube, AIC_CORE_NUM)
     vector = min(vector, AIV_CORE_NUM)
-    if cube <= 0 or vector < cube:
-        raise RuntimeError(
-            f"invalid effective NPU core counts: AIC={cube}, AIV={vector}"
-        )
+    validate_core_counts(cube, vector)
     return cube, vector
 
 

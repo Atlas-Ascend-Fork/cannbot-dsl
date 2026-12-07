@@ -336,3 +336,21 @@ def test_split_kv_sections(layout, mask_mode, win_left, win_right, head_dim):
     if head_dim >= 128:
         assert int(head[0]) > 1
     assert int(head[1]) == 1
+
+
+@pytest.mark.parametrize("reported, expected", [(36, 12), (6, 6), (0, 12)])
+def test_effective_cores_use_stream_device(monkeypatch, reported, expected):
+    target_stream = SimpleNamespace(device=1)
+
+    def properties(device):
+        assert device == target_stream.device
+        return SimpleNamespace(cube_core_num=12, vector_core_num=24)
+
+    def platform_info(*, stream):
+        assert stream is target_stream
+        return SimpleNamespace(cube_core_num=reported, vector_core_num=2 * reported)
+
+    npu = SimpleNamespace(get_device_properties=properties)
+    monkeypatch.setattr(torch, "npu", npu, raising=False)
+    monkeypatch.setattr(_sample, "get_platform_info", platform_info)
+    assert _sample.get_effective_core_counts(target_stream) == (expected, 2 * expected)
