@@ -76,6 +76,7 @@ Attention、MLA、KDA，以及专属索引、前后处理和 KV Cache 算子。
 
 跨卡通信与通信计算融合，包括专家权重预取。
 
+- [mega_moe](mc2/mega_moe/README.md)
 - [moonep](mc2/moonep/README.md)
 
 ## 运行样例

@@ -164,6 +164,10 @@
       "source": "samples/mc2/moonep",
       "test": "test/mc2/moonep"
     },
+    "mega_moe": {
+      "source": "samples/mc2/mega_moe",
+      "test": "test/mc2/mega_moe"
+    },
     "sparse_flash_mla": {
       "source": "samples/attention/sparse_flash_mla",
       "test": "test/attention/sparse_flash_mla"
@@ -293,6 +297,7 @@
       "gather_v2",
       "scatter_elements",
       "moonep",
+      "mega_moe",
       "sparse_flash_mla",
       "sparse_flash_mla_metadata",
       "dynamic_mx_quant_sr",
@@ -811,6 +816,15 @@
         "tests": [
           "@moonep/test"
         ]
+      },
+      {
+        "name": "mega_moe",
+        "enabled": false,
+        "watch": [
+          "@mega_moe/source",
+          "@mega_moe/test"
+        ],
+        "tests": []
       },
       {
         "name": "fused_norm_rope_attn_rope_cast_fwd",

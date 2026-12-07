@@ -342,6 +342,12 @@ moonep:
     - test/mc2/moonep
   options:
     - mc2/moonep
+mega_moe:
+  module: false
+  src:
+    - samples/mc2/mega_moe
+    - test/mc2/mega_moe
+  options: []
 fused_norm_rope_attn_rope_cast_fwd:
   module: true
   src:

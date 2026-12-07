@@ -48,6 +48,7 @@ operators:
   - vector/gather_v2
   - vector/scatter_elements
   - mc2/moonep
+  - mc2/mega_moe
   - attention/sparse_flash_mla
   - attention/sparse_flash_mla_metadata
   - vector/dynamic_mx_quant_sr
