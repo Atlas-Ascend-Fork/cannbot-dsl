@@ -2,7 +2,7 @@
 
 **特性说明：**
 
-unitFlag的核心功能体现为：`matmul`和L0C Buffer搬出接口引入了单元标志（unit-flag）机制，通过以内存块为粒度实现精细化的数据同步，从而有效降低同步延迟，提升系统整体性能。当UnitFlag开关打开后，对于L0C Buffer中的内存块，硬件提供单元标志位指示该块是否可读或可写，内存块的具体大小由硬件行为控制，用户无需感知。
+unitFlag的核心功能体现为：`matmul`和L0C Buffer搬出接口引入了单元标志（UnitFlag）机制，通过以内存块为粒度实现精细化的数据同步，从而有效降低同步延迟，提升系统整体性能。当UnitFlag开关打开后，对于L0C Buffer中的内存块，硬件提供单元标志位指示该块是否可读或可写，内存块的具体大小由硬件行为控制，用户无需感知。
 
 `matmul`通过`unit_flag=2`（ENABLE_KEEP）或`unit_flag=3`（ENABLE_UPDATE）启用单元标志。
 
@@ -16,16 +16,16 @@ unitFlag的核心功能体现为：`matmul`和L0C Buffer搬出接口引入了单
 - 对于写操作（`matmul`接口），如果单元标志位0，则硬件直接写入L0C Buffer；否则，如果单元标志位为1，则写操作会等待直到单元标志变为0；执行完成后将单元标志位设置成1；
 - 对于读操作（L0C Buffer搬出接口），如果单元标志位1，则硬件直接读取L0C Buffer；否则，如果单元标志位为0，则读操作会等待直到单元标志变为1；执行完成后将单元标志位设置成0；
 
-根据上述特性，如果用户在进行A矩阵\[128, 1024\]、B矩阵为\[1024, 128\]的矩阵乘计算时，需要沿着K轴进行迭代循环，假设每次迭代K长度为128，则需要迭代8次，此时8次`matmul`对应1次搬出操作；
+根据上述特性，如果用户在进行A矩阵\[128, 1024\]、B矩阵\[1024, 128\]的矩阵乘计算时，需要沿着K轴进行迭代循环，假设每次迭代K长度为128，则需要迭代8次，此时8次`matmul`对应1次搬出操作；
 
-- 前7次`matmul`都设置成`unit_flag=2`（ENABLE_KEEP），写入后将单元标记位始终为0，保证后续`matmul`可以写入L0C Buffer；
+- 前7次`matmul`都设置成`unit_flag=2`（ENABLE_KEEP），写入后将单元标志位始终为0，保证后续`matmul`可以写入L0C Buffer；
 - 最后1次`matmul`设置成`unit_flag=3`（ENABLE_UPDATE），写入后将单元标志位设置成1，保证Fixpipe可以读取L0C Buffer；
-- 搬出接口设置为`unit_flag=3`（ENABLE_UPDATE），读取后将单元标记位设置为0，保证后续`matmul`接口可以顺利写入L0C Buffer数据；
+- 搬出接口设置为`unit_flag=3`（ENABLE_UPDATE），读取后将单元标志位设置为0，保证后续`matmul`接口可以顺利写入L0C Buffer数据；
 
 如果用户需要单次`matmul`的结果分多次搬出时，譬如`matmul`计算结果的L0C Buffer为M\(128\) x N\(256\)，沿N轴分两次搬出；这样一次`matmul`会对应两次搬出操作；
 
 - `matmul`的时候需要设置`unit_flag=3`（ENABLE_UPDATE），保证搬出时可以读取L0C Buffer数据；
-- 每一次搬出接口都设置为`unit_flag=3`（ENABLE_UPDATE），读取后将单元标记位设置为0，保证后续其他`matmul`接口在复用这块L0C Buffer地址时可以顺利写入数据；
+- 每一次搬出接口都设置为`unit_flag=3`（ENABLE_UPDATE），读取后将单元标志位设置为0，保证后续其他`matmul`接口在复用这块L0C Buffer地址时可以顺利写入数据；
 
 当开启unitFlag后，`matmul`和L0C Buffer搬出接口会对同一块分形的L0C Buffer进行读写操作，因此`matmul`计算和L0C Buffer搬出接口保持一致的读写顺序，有助于获得更优的性能表现。
 

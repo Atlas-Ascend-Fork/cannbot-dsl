@@ -1,4 +1,4 @@
-# F32 Channel Split
+# FP32 Channel Split
 
 <span id="fp32通道拆分"></span>
 
@@ -22,7 +22,7 @@
 
 <a id="fp32-通道拆分示例"></a>
 
-### F32 Channel Split示例
+### FP32 Channel Split示例
 
 下图以逻辑形状 `(64, 32)` 为例：开启`channel_split`后，L0C Buffer中的8个16×16块搬出为16个16×8的NZ块，逻辑形状仍为 `(64, 32)`。
 

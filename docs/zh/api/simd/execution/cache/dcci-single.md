@@ -1,4 +1,5 @@
 # dcci_single
+
 ## 产品支持情况
 
 - Ascend 950PR&950DT系列产品：支持
@@ -18,7 +19,6 @@ dcci_single(point: ScalarValue) -> None
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `point` | 输入 | 必选，无默认值；必须直接使用GM [Tensor](../../data-structures/tensor-types/tensor/overview.md)的`tensor[index]`表达式指定地址，只支持`int32`或`uint32`元素。地址无需按缓存行边界对齐。 |
-
 
 ## 返回值说明
 

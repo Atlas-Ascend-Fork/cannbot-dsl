@@ -36,7 +36,6 @@ opkit.build(
 | `soc` | 输入 | 可选的SoC型号字符串，用于选择`dav-9201`目标的发布子目录。默认值为`None`。 |
 | `group` | 输入 | 可选的分组元组 `(count, index)`。只处理序号模`count`等于`index`的设备调用，默认值为`None`。 |
 
-
 ## 返回值说明
 
 返回生成目录的绝对路径，类型为`pathlib.Path`。

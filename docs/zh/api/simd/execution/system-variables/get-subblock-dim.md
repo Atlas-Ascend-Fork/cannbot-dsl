@@ -1,4 +1,5 @@
 # get_subblock_dim
+
 ## 产品支持情况
 
 - Ascend 950PR&950DT系列产品：支持
@@ -27,7 +28,7 @@ Cube、Vector和Mix 1:1模式返回`1`，返回类型为`Int64`。Mix 1:2模式�
 
 ## 调用示例
 
-以下示例读取各子核的子核数量，并在Host侧打印结果。
+以下示例读取各子核的数量，并在Host侧打印结果。
 
 ```python
 import torch

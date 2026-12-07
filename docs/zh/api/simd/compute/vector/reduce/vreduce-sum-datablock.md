@@ -1,11 +1,12 @@
 # vreduce_sum_datablock
+
 ## 产品支持情况
 
 - Ascend 950PR&950DT系列产品：支持
 
 ## 功能说明
 
-根据`mask`将每个`DataBlock`（32B）中参与计算的元素相加，得到各`DataBlock`的归约结果。结果依次保存在返回值的最低位。参考伪代码：
+根据`mask`将每个`DataBlock`（32B）中参与计算的元素相加，得到各`DataBlock`的归约结果。结果依次保存在返回值的低位。参考伪代码：
 
 ```python
 def vreduce_sum_datablock(dst, src, mask):

@@ -170,7 +170,6 @@ AIC0检测到对应的`flag_id=0`的计数器变为1，则AIC0核解除`PIPE.S`�
 
 ![模式2：单个AI Core中AIC与AIV全核同步（AIV进行vec_sync_block_arrive）](../../../figures/single_core_aic_aiv_sync_aiv_arrive.svg)
 
-
 ## 单个AI Core中AIC与单个AIV同步（模式4） {#单个-ai-core-中-aic-与单个-aiv-同步-模式-4}
 
 单个AI Core中AIC与单个AIV同步需要配套使用模式4的`cube_sync_intra_arrive`/`cube_sync_intra_wait`

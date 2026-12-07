@@ -1,4 +1,5 @@
 # get_system_cycle
+
 ## 产品支持情况
 
 - Ascend 950PR&950DT系列产品：支持
@@ -24,7 +25,7 @@ get_system_cycle() -> Int64
 ## 约束说明
 
 - 读取cycle计数与其他计算、搬运流水相互独立。测量这些流水上的操作时，需要先使用对应同步接口确保被测操作完成。
-- 针对Ascend 950PR&950DT系列产品，若换算成时间需要按照1 GHz的频率，时间单位为us，换算公式为：$\mathrm{time}=\frac{\text{周期数}}{1000}\,\mu\mathrm{s}$。
+- 针对Ascend 950PR&950DT系列产品，若换算成时间需要按照1 GHz的频率，时间单位为μs，换算公式为：$\mathrm{time}=\frac{\text{周期数}}{1000}\,\mu\mathrm{s}$。
 
 ## 调用示例
 

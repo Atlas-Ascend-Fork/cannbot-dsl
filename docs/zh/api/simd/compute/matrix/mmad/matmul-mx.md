@@ -101,7 +101,6 @@ matmul(dst: Tensor, lhs: Tensor, rhs: Tensor, *, bias: Tensor | None = None, ini
 
 以下示例演示FP8输入的MX矩阵乘加，并在Host侧校验结果。
 
-
 ```python
 import torch
 import torch_npu

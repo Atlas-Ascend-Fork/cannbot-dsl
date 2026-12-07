@@ -44,10 +44,10 @@ copy_options(
 | `atomic` | 输入 | 可选，原子写入模式，支持 `"none"`、`"add"`、`"min"`、`"max"`，未指定且无`base`时，默认值为 `"none"`。用于UB或L0C Buffer向GM搬运时的写入操作；不能与`atomic_add`同时指定。 |
 | `atomic_add` | 输入 | 可选，是否将源`Tensor`的数据，原子累加到目标`Tensor`的原值上。<br>未指定且无`base`时，默认值为`False`，表示覆盖写入；可传入布尔值，仅UB→GM、L0C Buffer→GM支持启用：<br> 1. UB→GM要求源、目标元素类型相同，可为`int8`、`int16`、`int32`、`bfloat16`、`float16`或`float32`；<br> 2. L0C Buffer→GM要求源为`float32`或`int32`，目标与源同类型，或为`float16`、`bfloat16`、`int8`。L0C Buffer→GM支持ND和NZ布局的原子累加。 |
 | `pad_val` | 输入 | 可选，普通GM→UB/L1 Buffer搬运时，对齐补齐使用的值。未指定且无`base`时，默认值为 `"first"`，表示使用首元素，也可指定常量或运行时标量。与`Tensor.pad`同时使用时，两者的常量填充值和编码必须一致。 |
-| `channel_split` | 输入 | 可选，控制L0C Buffer→GM/UB/L1 Buffer搬出时，是否把16×16的FP32源分形拆成两个16×8的目标分形。未指定且无`base`时，默认值为`None`；显式设置时源、目标元素类型须为`float32`，L0C Buffer→GM/UB要求目标采用NZ布局。各取值见 [F32 Channel Split](../matrix/store-features/feature-fp32-channel-split.md)。 |
+| `channel_split` | 输入 | 可选，控制L0C Buffer→GM/UB/L1 Buffer搬出时，是否把16×16的FP32源分形拆成两个16×8的目标分形。未指定且无`base`时，默认值为`None`；显式设置时源、目标元素类型须为`float32`，L0C Buffer→GM/UB要求目标采用NZ布局。各取值见 [FP32 Channel Split](../matrix/store-features/feature-fp32-channel-split.md)。 |
 | `pre_allocation` | 输入 | 是否允许GM到L1 Buffer的单源、单目标搬运在前序同步完成前预读。省略时继承`base`，新配置默认为`False`。仅`dav-9201`支持设为`True`；Ascend 950系列产品使用`False`。 |
 
-<span id="l2-cache-策略"></span>**`l2_cache_ctl`取值说明**
+<a id="l2-cache-策略"></a>**`l2_cache_ctl`取值说明**
 
 读写GM时的L2 Cache管理策略的含义如下：
 
@@ -60,7 +60,7 @@ copy_options(
 | `5` | 不启用L2 Cache，若L2 Cache中已有同地址缓存会被保留并标记为Clean，标记为Clean的Cache Line被移出L2 Cache时会被直接丢弃。 | 不支持。 |
 | `6` | 不启用L2 Cache，若L2 Cache中已有同地址缓存，会被直接丢弃。 | 不支持。 |
 
-读取时：GM→UB（含NDDMA）可用`0`、`1`、`2`、`4`、`5`、`6`；GM→L1 Buffer可用`0`、`1`、`2`、`4`；写出时：UB→GM、L0C Buffer→GM可用`0`、`1`、`2`、`4`；其他方向只能使用常量`0`。传入运行时整形标量时，其值必须在对应搬运方向的数据范围内。
+读取时：GM→UB（含NDDMA）可用`0`、`1`、`2`、`4`、`5`、`6`；GM→L1 Buffer可用`0`、`1`、`2`、`4`；写出时：UB→GM、L0C Buffer→GM可用`0`、`1`、`2`、`4`；其他方向只能使用常量`0`。传入运行时整型标量时，其值必须在对应搬运方向的数据范围内。
 
 ## 返回值说明
 
@@ -75,4 +75,4 @@ copy_options(
 - <a id="nddma-二维典型场景"></a>[NDDMA二维典型场景](../vector/gm-to-ub.md#nddma-二维典型场景)
 - <a id="mx-缩放因子示例"></a>[MX缩放因子示例](../matrix/load/l1-to-l0a-l0b.md#mx-缩放因子示例)
 - <a id="单目标与双目标搬运示例"></a>[单目标与双目标搬运示例](../matrix/store-features/feature-dual-destination.md#单目标与双目标搬运示例)
-- <a id="fp32-通道拆分示例"></a>[F32 Channel Split示例](../matrix/store-features/feature-fp32-channel-split.md#fp32-通道拆分示例)
+- <a id="fp32-通道拆分示例"></a>[FP32 Channel Split示例](../matrix/store-features/feature-fp32-channel-split.md#fp32-通道拆分示例)

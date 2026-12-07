@@ -1,11 +1,12 @@
 # vsqueeze_and_storeunalign_finalize
+
 ## 产品支持情况
 
 - Ascend 950PR&950DT系列产品：支持
 
 ## 功能说明
 
-Reg计算数据搬运接口，用于结束一组[`vsqueeze_and_storeunalign`](./vsqueeze-and-storeunalign.md)连续搬出操作，将暂存在非对齐寄存器`ureg`中的尾块写入Unified Buffer（UB）。
+Reg矢量计算数据搬运接口，用于结束一组[`vsqueeze_and_storeunalign`](./vsqueeze-and-storeunalign.md)连续搬出操作，将暂存在非对齐寄存器`ureg`中的尾块写入Unified Buffer（UB）。
 
 ## 函数原型
 

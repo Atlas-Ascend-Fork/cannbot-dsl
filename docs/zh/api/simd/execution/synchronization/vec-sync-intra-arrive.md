@@ -1,4 +1,5 @@
 # vec_sync_intra_arrive
+
 ## 产品支持情况
 
 - Ascend 950PR&950DT系列产品：支持
@@ -20,7 +21,7 @@ vec_sync_intra_arrive(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `pipe` | 输入 | `[PIPE](../../data-structures/pipeline.md)`类型。标识在哪条流水的前序指令完成后才允许向调度模块发送通知。AIV支持的取值为`PIPE.S`、`PIPE.MTE2`、`PIPE.MTE3`、`PIPE.V`。 |
+| `pipe` | 输入 | [PIPE](../../data-structures/pipeline.md)类型。标识在哪条流水的前序指令完成后才允许向调度模块发送通知。AIV支持的取值为`PIPE.S`、`PIPE.MTE2`、`PIPE.MTE3`、`PIPE.V`。 |
 | `sync_id` | 输入 | 可传入整型常量或运行时整型标量表达式。核间同步的标记，用于标识同一组同步信号。每个`sync_id`各自拥有独立的4位计数器。一个AI Core由1个AIC与2个AIV构成，AIC侧拥有32个`sync_id`（0~31），每个AIV侧各拥有16个`sync_id`（0~15）。同步时`vec_sync_intra_arrive`与`cube_sync_intra_wait`的`sync_id`对应关系请参考[约束说明](#约束说明)。与框架自动生成的跨核同步混用时，编译期必须能够确定该参数的取值范围，否则编译报错；不要求该参数必须为常量。 |
 
 ## 返回值说明

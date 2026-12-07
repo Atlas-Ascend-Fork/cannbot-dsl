@@ -1,4 +1,5 @@
 # vscatter
+
 ## 产品支持情况
 
 - Ascend 950PR&950DT系列产品：支持
@@ -51,6 +52,7 @@ vscatter(tensor: Tensor, src: RawVReg, index: RawVReg, *, mask: Mask) -> None
 ## 约束说明
 
 - `mask`按`src`的元素位置解释。建议按相同元素位宽创建掩码，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。
+
 ### 通用约束
 
 - 本接口需在VF作用域内调用，源操作数和索引为矢量数据寄存器，目的操作数为UB地址。

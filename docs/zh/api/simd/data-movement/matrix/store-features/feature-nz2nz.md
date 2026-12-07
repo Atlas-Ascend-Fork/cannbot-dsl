@@ -6,7 +6,7 @@
 
 ## 特性约束
 
-FP32原值搬出可使用C0=8或C0=16的目标，具体规则见[F32 Channel Split](./feature-fp32-channel-split.md)。低位宽量化输出的分形宽度见[Int8 Channel Merge](./feature-low-bit-channel-merge.md)。不同目标的限制见[L0C Buffer→GM](../store/l0c-to-gm.md)、[L0C Buffer→UB](../store/l0c-to-ub.md)和[L0C Buffer→L1 Buffer](../store/l0c-to-l1.md)。
+FP32原值搬出可使用C0=8或C0=16的目标，具体规则见[FP32 Channel Split](./feature-fp32-channel-split.md)。低位宽量化输出的分形宽度见[Int8 Channel Merge](./feature-low-bit-channel-merge.md)。不同目标的限制见[L0C Buffer→GM](../store/l0c-to-gm.md)、[L0C Buffer→UB](../store/l0c-to-ub.md)和[L0C Buffer→L1 Buffer](../store/l0c-to-l1.md)。
 
 ## 使用示例
 

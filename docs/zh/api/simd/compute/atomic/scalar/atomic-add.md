@@ -1,4 +1,5 @@
 # atomic_add
+
 ## 产品支持情况
 
 - Ascend 950PR&950DT系列产品：支持
@@ -35,7 +36,6 @@ dtype支持的数据类型为`dtypes.int32`、`dtypes.uint32`、`dtypes.float32`
 - `dtypes.float32`类型下接口的性能与接口返回值是否被使用有关，具体情况如下：
     - 当使用接口返回值时，接口采用软仿实现，`dtypes.float32`类型下接口的性能低于其它数据类型。
     - 当不使用接口返回值时，`dtypes.float32`类型下接口的性能与其它数据类型一致。
-
 
 ## 调用示例
 

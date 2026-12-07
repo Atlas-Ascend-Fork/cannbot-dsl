@@ -3,7 +3,7 @@
 | 入口 | 内容 |
 | --- | --- |
 | [simt.add](./add.md) | 计算两个输入标量之和 |
-| [simt.vadd](./vadd.md) | 对矢量元素逐元素求和 |
+| [simt.vadd](./vadd.md) | 对矢量逐元素求和 |
 | [simt.sub](./sub.md) | 计算被减数与减数之差 |
 | [simt.vsub](./vsub.md) | 将两个短向量的对应分量相减 |
 | [simt.mul](./mul.md) | 计算两个输入的乘积 |

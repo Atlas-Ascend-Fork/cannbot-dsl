@@ -1,4 +1,5 @@
 # atomic_sub
+
 ## 产品支持情况
 
 - Ascend 950PR&950DT系列产品：支持
@@ -38,7 +39,6 @@ atomic_sub(ptr: Pointer, value: ScalarValue | int | float) -> ScalarValue
 
 - 本接口运行在标量流水（[`PIPE.S`](../../../data-structures/pipeline.md)）上，同一标量流水内的数据依赖由指令执行顺序保证。若本接口与`PIPE.MTE2`或`PIPE.MTE3`上的数据搬运指令访问同一GM地址，且执行顺序影响结果，编译器无法自动完成跨流水同步，调用方需按实际依赖插入`vec_sync_pipe`，或配合使用`vec_sync_notify`与`vec_sync_wait`保证执行顺序。
 - 本接口访问GM时绕过DCache，不维护缓存一致性。若其他核或其他通路通过缓存访问同一GM地址，调用方需使用[`dcci_single`](../../../execution/cache/dcci-single.md)清理或失效对应Cache Line，并保证相关访存操作的执行顺序和数据可见性。
-
 
 ## 调用示例
 

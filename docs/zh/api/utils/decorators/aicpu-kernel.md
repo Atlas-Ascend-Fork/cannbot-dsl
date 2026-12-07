@@ -8,7 +8,6 @@
 
 `@aicpu_kernel`用于声明一个AI CPU函数。函数读取参数类中的标量和GM字段，完成轻量控制计算，并通过GM输出字段写回结果。
 
-
 ## 函数原型
 
 ```python
@@ -51,7 +50,6 @@ Tensor profiling需要包含该能力的运行时以及重新编译的`interface
 - 入口参数必须使用参数类作为类型注解，字段可声明为[GM输入、GM输出](../../aicpu/overview.md#gm输入与输出)或[标量类型](../../aicpu/overview.md#标量类型)。
 - 函数通过GM输出字段返回计算结果；返回值用于表示函数执行状态，通常返回`0`。
 - 函数体中不能调用`run_host`、`compile_aicpu_kernel`、`current_raw_stream`或`launch`。
-
 
 ## 调用示例
 

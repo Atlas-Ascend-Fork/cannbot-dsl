@@ -1,4 +1,5 @@
 # vmull
+
 ## 产品支持情况
 
 - Ascend 950PR&950DT系列产品：支持
@@ -45,6 +46,7 @@ vmull(src0: RawVReg, src1: RawVReg, dtype: DType, *, mask: Mask) -> tuple[RawVRe
 ## 约束说明
 
 - `mask`按32位源元素的位置解释，乘积的低32位和高32位分别存放在两个返回寄存器中。建议使用`elem_bits=32`创建掩码，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。
+
 ### 通用约束
 
 - 本接口需在VF作用域内调用。

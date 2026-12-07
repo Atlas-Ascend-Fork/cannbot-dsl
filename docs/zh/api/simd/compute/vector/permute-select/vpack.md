@@ -1,4 +1,5 @@
 # vpack
+
 ## 产品支持情况
 
 - Ascend 950PR&950DT系列产品：支持
@@ -7,7 +8,7 @@
 
 将源操作数中的元素选取低8位（b16）、低16位（b32）或低32位（b64）后压缩写入返回值中：`part`取值为`'lower'`（默认值）时写入返回值的低半部分，取值为`'highest'`时写入返回值的高半部分。
 
-![pack high draft示意图](../../../../figures/pack_high_draft.svg)
+![pack high示意图](../../../../figures/pack_high.svg)
 
 图中为`part='highest'`时的压缩结果。
 
