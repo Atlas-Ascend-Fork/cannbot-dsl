@@ -6,7 +6,9 @@
 
 ## 功能说明
 
-统一从`cannbotdsl`导入`print`，根据调用上下文选择输出方式，不需要通过别名区分Host和Kernel。DSL代码中的运行时打印须使用`from cannbotdsl import print`导入的接口，或通过`cannbotdsl.print`（包括模块别名形式）调用。Python内置print不是DSL运行时打印接口。
+在普通Python、Host和Kernel中输出调试信息，支持格式化打印标量、字符串和地址，并兼容Kernel原有的标量或Tensor采集模式。DSL运行时打印使用`from cannbotdsl import print`或`cannbotdsl.print`；Python内置print不是DSL运行时打印接口。
+
+### 按执行场景选择调用方式
 
 | 调用上下文／形式 | 执行行为 |
 | --- | --- |
@@ -21,19 +23,25 @@
 
 ## 函数原型
 
-公开入口按上下文分派：
+### 普通Python调用
+
+公开入口按上下文分派；普通Python上下文沿用内置print的参数和格式语义：
 
 ```python
 print(*objects, **kwargs) -> None
 ```
 
-Host和Kernel格式化调用形式：
+### Host和Kernel格式化调用
+
+用于运行时打印标量、字符串或地址：
 
 ```python
 print(fmt: str, /, *args, end: str | None = "\n") -> None
 ```
 
-Kernel原有采集调用形式：
+### Kernel采集调用
+
+用于保存受支持标量或Tensor的结构化调试记录：
 
 ```python
 print(value: Tensor | ScalarValue, *, label: str | None = None, mode: str = "ring") -> None
@@ -42,6 +50,13 @@ print(value: Tensor | ScalarValue, *, label: str | None = None, mode: str = "rin
 格式化调用推荐通过位置传入首参，Host的fmt必须按位置传入。无参数调用、直接传Python数值或任意对象的内置print用法，仅适用于普通Python上下文；DSL内应使用格式字符串或受支持的采集值。
 
 ## 参数说明
+
+### 普通Python参数
+
+| 参数 | 输入/输出 | 说明 |
+| --- | --- | --- |
+| `objects` | 输入 | 要打印的Python对象，可传入零个或多个。 |
+| `kwargs` | 输入 | Python内置print的关键字参数，包括`sep`、`end`、`file`和`flush`；DSL内的调用须遵循下方格式化或采集模式的参数要求。 |
 
 ### Host和Kernel格式化打印
 
@@ -61,9 +76,9 @@ print(value: Tensor | ScalarValue, *, label: str | None = None, mode: str = "rin
 | `label` | 输入 | 可选，编译期字符串或`None`。默认值为`None`，表示自动生成记录标签。 |
 | `mode` | 输入 | 可选，`"ring"`保留最后64条，`"stop"`保留最前64条；每个打印点在每个block/subblock上独立计数，停止保存不停止Kernel。默认值为`'ring'`。 |
 
-## 数据类型
+### 数据类型
 
-### Kernel格式化打印
+#### Kernel格式化打印
 
 | 参数类型 | 支持的格式 | 说明 |
 | --- | --- | --- |
@@ -81,11 +96,11 @@ Python整数或浮点字面量作为`%f/%F`参数时，Kernel按FP32处理，可
 
 Kernel不接受bool、FP64、FP8、Tensor本体、RawVReg或任意Python对象作为格式化标量。不支持宽度、精度、flags、`hh/h/j/z/t`整数长度、`%lf`、`%c/%o/%e/%E/%g/%G/%a/%A`。需要打印Tensor或寄存器时使用[dump_tensor](./dump_tensor.md)或[dump_reg](./dump_reg.md)，打印单个元素时先取得支持的标量值。
 
-### FP4转换后打印
+#### FP4转换后打印
 
-FP4数据可先做数值转换并写入受支持类型的Tensor，再读取标量，使用Kernel `print`打印。示例使用E2M1 → BF16 → FP32路径，只处理一个分组，输出的是转换后的FP32数据。仅修改dtype或view不会完成数值转换。
+FP4数据可先做数值转换并写入受支持类型的Tensor，再读取标量，使用Kernel的`print`打印。示例使用E2M1 → BF16 → FP32路径，只处理一个分组，输出的是转换后的FP32数据。仅修改dtype或view不会完成数值转换。
 
-`rr`为`cannbotdsl.ops.reg`；`vf`、`dtypes`和本页调测接口从`cannbotdsl`导入。代码位于Kernel内，省略在同一SIMD VF内将数据加载为E2M1寄存器`fp4`的语句。 `decoded`是已分配的FP32 UB Tensor，至少容纳64个元素。
+`rr`为`cannbotdsl.ops.reg`；`vf`、`dtypes`和本页调测接口从`cannbotdsl`导入。代码位于Kernel内，省略在同一SIMD VF内将数据加载为E2M1寄存器`fp4`的语句。`decoded`是已分配的FP32 UB Tensor，至少容纳64个元素。
 
 ```python
 with vf(mode="simd"):
@@ -99,7 +114,7 @@ with vf(mode="simd"):
 print("%f", decoded[(0,)])
 ```
 
-### Host格式化打印
+#### Host格式化打印
 
 | 参数类型 | 支持范围 |
 | --- | --- |
@@ -123,7 +138,7 @@ Host运行时参数类型从`cannbotdsl`导出：
 
 编译时传入对应参数类型，执行时传入实例，复用Host参数ABI；这些类型不增加设备dtype或设备算术能力。
 
-### 原有采集模式
+#### 原有采集模式
 
 标量支持bool、8/16/32/64位整数、FP16、BF16、FP32，不接受index、FP64或任意Python对象。采集式print对无符号标量可能按有符号值显示，例如uint8的255、uint32的4294967295显示为−1。需要无符号数值时使用格式化`%u/%llu`，或对对应Tensor使用dump接口。
 
@@ -131,7 +146,7 @@ Tensor支持UB/L1 Buffer/L0C Buffer；该模式的解码支持与两个dump接�
 
 ## 返回值说明
 
-返回`None`。
+无返回值，Python返回`None`。
 
 Host和Kernel格式化输出不进入`get_debug_prints()`。只有旧采集模式使用`cannbotdsl.core.diag.debug.get_debug_prints()`读取结构化记录，并通过同模块的`clear_debug_prints()`清空已保存记录。
 

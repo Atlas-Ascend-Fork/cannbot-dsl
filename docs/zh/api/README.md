@@ -648,8 +648,6 @@
       - [error_for_invalid_listsize_with_reason](utils/diagnostics/log/error_for_invalid_listsize_with_reason.md)
     - [dump_tensor](utils/diagnostics/dump_tensor.md)
     - [dump_reg](utils/diagnostics/dump_reg.md)
-    - [异常Tensor落盘](utils/diagnostics/exception_dump.md)
-    - [debug](utils/diagnostics/debug.md)
     - [print_time_stamp](utils/diagnostics/print_time_stamp.md)
     - [ProfileSpec](utils/diagnostics/profiling.md)
 - [AI CPU API](aicpu/index.md)

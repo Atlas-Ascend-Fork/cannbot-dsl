@@ -37,7 +37,7 @@ CompiledAicpuKernel.launch(
 - 默认按`gm_in` / `gm_out`上报Tensor角色；若声明了`ProfileSpec`，只上报其选择的字段。显式选择的字段传入裸地址会抛出`TypeError`。
 - 元数据上报不复制Tensor数据，也不为上报额外同步设备。调用方仍需保证缓冲区在任务执行期间有效。
 
-需要重新编译`interface`动态库才能获得Tensor profiling上报能力；旧动态库可以沿用原启动入口，但不能因此获得缺失的上报信息。`legacy`模式不解析参数块中的Tensor。性能分析字段的配置见[AI CPU接口配置](../utils/diagnostics/profiling.md#ai-cpu接口配置)。
+需要重新编译`interface`动态库才能获得Tensor profiling上报能力；旧动态库可以沿用原启动入口，但不能因此获得缺失的上报信息。`legacy`模式不解析参数块中的Tensor。性能分析字段的配置见[AI CPU接口配置](../utils/diagnostics/profiling.md#ai-cpu接口配置)，采集示例见[AI CPU性能分析](../../guide/programming/debugging/aicpu-profiling.md)。
 
 ## 返回值说明
 

@@ -6,7 +6,7 @@
 
 | 配置 | 作用 |
 | --- | --- |
-| CANNBOTDSL_DUMP_ASCENDC=1 | 保存编译生成的Ascend C源码、执行前的输入Tensor快照和提交前的Tiling信息 |
+| CANNBOTDSL_DUMP_ASCENDC=1 | 导出编译生成的Ascend C源码、执行前的输入Tensor和提交前的Tiling信息 |
 | CANNBOTDSL_DUMP_MLIR=1 | 保存中间表示，供编译问题定位 |
 | CANNBOTDSL_DUMP_DIR | 指定保存目录，默认是当前目录下的.dump |
 | CANNBOTDSL_JIT_TIME_PROFILING=1 | 输出编译阶段耗时 |
@@ -21,6 +21,25 @@ python operator.py
 
 > [!CAUTION]注意
 > 源码和中间表示导出会改变编译缓存的使用路径，并增加编译及文件写入开销。测量正常调用性能前应关闭诊断配置，重新完成预热。
+
+## 配置异常源码定位
+
+异常监测默认启用。需要在异常报告中查看AscendC源码行及对应的Python DSL语句时，在编译算子包或JIT在线编译前设置：
+
+```bash
+export CANNBOTDSL_AIC_ERROR_DEBUG=1
+export CANNBOTDSL_AIC_ERROR_DEBUG_DIR="$PWD/aic-reports"
+python operator.py
+```
+
+| 配置 | 作用 |
+| --- | --- |
+| `CANNBOTDSL_AIC_ERROR_DEBUG` | 使用`0`或`1`，默认`0`。开启后添加`-lineinfo`，并在算子产物中嵌入AscendC源码和可用的Python来源映射及快照；关闭时保留kernel标识和参数布局，不嵌入这些源码快照。 |
+| `CANNBOTDSL_AIC_ERROR_DEBUG_DIR` | 指定异常诊断目录，默认`.dump/aic_error`，收到异常后才创建；不随普通dump目录`CANNBOTDSL_DUMP_DIR`改变。 |
+
+`CANNBOTDSL_AIC_ERROR_DEBUG`不控制异常监测，也不打开手动ASC、Tensor或tiling导出。旧的`CANNBOTDSL_AIC_ERROR_SOURCE`不再参与配置。开启源码定位后，产物会因保存源码及映射而增大；需要恢复轻量产物时，将开关设为`0`后重新编译。
+
+两种编译模式分别匹配JIT缓存及Native/AOT产物；已生成的`.o`、`.so`不会因运行时修改开关而增加或删除源码。完整配置、报告字段及已有产物的处理方式见[AIC异常诊断](../debugging/aic-error-debug.md#配置方法)。
 
 ## 编译缓存
 

@@ -2,12 +2,22 @@
 
 开发AI Core算子时，可以根据遇到的问题选择检查方法。编译或设备执行失败时，先定位出错的代码；算子能运行但结果有误时，沿数据搬运和计算过程检查中间值。验证结果正确后，再采集设备耗时并分析瓶颈。
 
+## 按功能查找文档
+
+| 章节 | 适用场景 |
+| --- | --- |
+| [功能调试](./functional-debugging/README.md) | 核对输出和中间结果，导出输入Tensor并保存Tiling记录。 |
+| [编译与异常诊断](./exception-diagnostics/README.md) | 检查编译错误和设备异常，读取诊断报告与异常Tensor文件。 |
+| [性能分析与调优](./performance-tuning/README.md) | 采集设备耗时，分析AI Core和AI CPU任务，比较流水消融及优化方案。 |
+
+## 按问题选择方法
+
 | 遇到的问题 | 可以查看什么 | 使用方法 |
 | --- | --- | --- |
 | 编译失败，或需要核对生成的代码 | 从编译报错指出的DSL语句检查参数和缓冲区声明。已生成Ascend C源码时，可导出`kernel.asc`查看搬运、计算和同步操作 | [定位编译失败](./ascendc-dump.md#定位编译失败) |
-| 设备报告AI Core Error | 查看异常核与指令位置。编译时开启`CANNBOTDSL_AIC_ERROR_DEBUG=1`后，报告可显示有明确映射的Python DSL语句及行号 | [定位AI Core Error](./ascendc-dump.md#定位ai-core-error) |
+| 设备报告AI Core Error | 默认保存基础异常信息。编译时开启`CANNBOTDSL_AIC_ERROR_DEBUG=1`，在产物中保留设备行号、Ascend C源码及可用的Python来源映射，供报告展示代码位置和上下文 | [定位AI Core Error](./ascendc-dump.md#定位ai-core-error) |
 | 输出与参考结果不一致 | 用`cbd.print`查看核号、索引等标量，用`dump_tensor`检查搬入的数据，用`dump_reg`检查SIMD寄存器中的计算结果 | [检查核函数中的中间结果](./debugging.md#检查核函数中的中间结果) |
-| 只有特定输入出错 | 保存本次调用的输入Tensor快照和Tiling记录，核对实际输入、启动核数和可解析的分块范围 | [本次输入与分块](./ascendc-dump.md#查看本次输入与分块) |
+| 只有特定输入出错 | 导出本次调用的输入Tensor并保存Tiling记录，核对实际输入、启动核数和可解析的分块范围 | [本次输入与分块](./ascendc-dump.md#查看本次输入与分块) |
 | 想比较两种实现的执行时间 | 使用CANN性能工具采集目标核函数的设备任务耗时，在相同输入下比较多次测量结果 | [读取设备任务耗时](./performance-measurement.md#读取设备任务耗时) |
 | 核函数耗时较长，需要确定优化方向 | 从性能报告中查看各核的工作量、搬运与计算的等待区间，再调整任务分配或缓冲区的使用方式 | [分析性能报告](./performance-measurement.md#根据性能报告选择优化方向) · [双缓冲调优结果](./performance.md#计算等待下一块输入) |
 

@@ -11,7 +11,13 @@
 ## 函数原型
 
 ```python
-kernel(fn: Callable | type | None = None, *, profile: ProfileSpec | None = None, schedmode: int | None = None) -> Callable
+kernel(
+    fn: Callable | type | None = None,
+    *,
+    profile: ProfileSpec | None = None,
+    schedmode: int | None = None,
+    debug_options: dict[str, str] | None = None,
+) -> Callable
 ```
 
 ## 参数说明
@@ -21,6 +27,7 @@ kernel(fn: Callable | type | None = None, *, profile: ProfileSpec | None = None,
 | `fn` | 输入 | 设备函数或包含设备入口的类。默认值为`None`，此时返回装饰器。 |
 | `profile` | 输入 | 可选的[性能分析配置](../diagnostics/profiling.md)，默认值为`None`。 |
 | `schedmode` | 输入 | 调度模式。默认值为`None`，由编译器推断。显式指定时接受整数`0`或`1`，见[配置调度模式](#配置调度模式)。 |
+| `debug_options` | 输入 | 编译期流水消融配置，默认值为`None`。字典只能包含`disablepipes`或`enablepipes`中的一个键，值为逗号分隔的流水名称字符串。`None`或空字典表示未指定本地配置；用于Kernel类入口方法时，继承类默认配置。详见[硬件流水消融](../../../guide/programming/debugging/pipe-ablation.md)。 |
 
 ## 返回值说明
 
@@ -29,6 +36,8 @@ kernel(fn: Callable | type | None = None, *, profile: ProfileSpec | None = None,
 ## 约束说明
 
 通过[@host](./host.md)启动Kernel。被装饰的设备入口通过输出参数写回结果。
+
+`debug_options`在声明Kernel时确定，作用于该Kernel及其调用的设备端`@jit`函数。消融可能改变计算结果，仅用于性能分析；不能对已有Kernel或JIT启动对象再次套用`@kernel`来修改配置。
 
 ## 调用示例
 
@@ -122,6 +131,14 @@ kernel example passed
 ### 配置调度模式
 
 `@cbd.kernel(schedmode=0)`使用普通调度模式，`@cbd.kernel(schedmode=1)`使用batch调度模式。省略`schedmode`或传入`None`时，编译器通常使用普通调度模式；若检测到模式为0的全核同步操作，则使用batch调度模式。该配置可与`profile`同时使用。
+
+### 配置流水消融
+
+在Kernel声明上设置`debug_options={"disablepipes": "mte2,mte3"}`可屏蔽选定流水的数据指令；设置`debug_options={"enablepipes": "mte2"}`则只保留选定流水的数据指令。两种模式不能同时配置。配置在装饰器创建时保存，后续修改传入的字典不会改变该Kernel的策略。
+
+Kernel类上的配置作为所有入口方法的默认值。入口方法自己的非空配置完整覆盖类配置；省略配置、传入`None`或`{}`时仍继承类配置，不表示关闭消融。配置也覆盖该入口调用的内联和嵌套`@jit`函数，不能在`@jit`上单独覆盖。
+
+旧的独立`@cbd.debug(...)`已移除，应将配置写到`@cbd.kernel(debug_options=...)`。完整运行示例、选择项和迁移方式见[硬件流水消融](../../../guide/programming/debugging/pipe-ablation.md#配置方法)。
 
 ### 定义Kernel类
 

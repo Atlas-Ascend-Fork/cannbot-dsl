@@ -1,4 +1,4 @@
-# 异常 Tensor 落盘
+# 异常Tensor落盘
 
 ## 产品支持情况
 
@@ -11,15 +11,15 @@
 - **自动触发**：由运行时异常监测自动触发，无显式 Python 调用接口，业务代码无需主动调用保存函数。
 - **落盘内容**：输出 CANN 标准异常 Tensor 文件（`.custom.<timestamp>`）、辅助元数据文件（`.json`）以及故障算子设备侧二进制文件（`*_host.o`）。
 
-## 参数说明
+## 环境配置
 
 使用 `torch_npu` 初始化 CANN 环境时，默认已启用异常 Dump，无需额外配置场景开关。如需指定产物保存目录，可在启动 Python、初始化 ACL/NPU **之前**配置环境变量：
 
 | 参数名 | 必选/可选 | 默认行为 | 说明 |
 | --- | --- | --- | --- |
-| `ASCEND_WORK_PATH` | 可选 | 默认使用程序当前执行目录。 | 指定 CANN 工作目录，建议使用有读、写、执行权限的绝对路径；目录不存在时会自动创建。若环境中存在优先级更高的路径配置（如 `NPU_COLLECT_PATH`），实际落盘位置以 CANN 生效的 Dump 路径为准。与[AscendC 源码归档](../../../guide/programming/debugging/ascendc-dump.md)使用的 `CANNBOTDSL_DUMP_DIR` 相互独立。 |
+| `ASCEND_WORK_PATH` | 可选 | 默认使用程序当前执行目录。 | 指定 CANN 工作目录，建议使用有读、写、执行权限的绝对路径；目录不存在时会自动创建。若环境中存在优先级更高的路径配置（如 `NPU_COLLECT_PATH`），实际落盘位置以 CANN 生效的 Dump 路径为准。与[AscendC 源码归档](./ascendc-dump.md)使用的 `CANNBOTDSL_DUMP_DIR` 相互独立。 |
 
-## 数据类型
+## 数据范围
 
 支持导出的 Tensor 范围如下：
 
@@ -53,7 +53,7 @@
 - 不导出片上缓存（如 UB/L1 Buffer）数据。
 - 落盘数据为异常发生时刻的观测值，不保证为算子执行前原始输入或完整输出，不能直接作为复跑输入。
 
-## 调用示例
+## 使用示例
 
 ### 配置路径并运行算子
 
@@ -79,8 +79,9 @@ cannbot_dsl_<kernel>_p<pid>.custom.<timestamp>.input.0.int32.npy
 cannbot_dsl_<kernel>_p<pid>.custom.<timestamp>.output.0.int32.npy
 ```
 
-## 相关接口
+## 相关文档
 
-- [调试与性能分析](./index.md)：调试输出、异常落盘与性能分析总览。
-- [dump_tensor](./dump_tensor.md)：设备代码主动输出 Tensor 数据。
-- [dump_reg](./dump_reg.md)：设备代码主动输出矢量寄存器。
+- [AIC异常诊断](./aic-error-debug.md)：查看异常报告、源码定位及DSL异常输入快照。
+- [调试与性能优化](./README.md)：调试指南总览。
+- [dump_tensor](../../../api/utils/diagnostics/dump_tensor.md)：设备代码主动输出 Tensor 数据。
+- [dump_reg](../../../api/utils/diagnostics/dump_reg.md)：设备代码主动输出矢量寄存器。

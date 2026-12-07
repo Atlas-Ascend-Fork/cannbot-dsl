@@ -319,4 +319,4 @@ AI CPU侧Tensor角色上报已在Ascend 950PR上验证，运行时要求见[Tens
 | 只配置名称 | `ProfileSpec(name="copy")` 和`ProfileSpec()` 的Tensor列表均为空，不自动追加默认角色。 |
 | 适用模式 | `interface`模式；`legacy`参数块不自动解析Tensor。旧动态库需要重新编译以获得上报能力。 |
 
-装饰器原型、参数与完整示例见 [@aicpu_kernel](../decorators/aicpu-kernel.md)，结果字段见[在性能工具中查看](#在性能工具中查看)。
+装饰器原型、参数与完整示例见 [@aicpu_kernel](../decorators/aicpu-kernel.md)，结果字段见[在性能工具中查看](#在性能工具中查看)，采集流程见[AI CPU性能分析](../../../guide/programming/debugging/aicpu-profiling.md)。

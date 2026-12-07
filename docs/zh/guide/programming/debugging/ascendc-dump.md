@@ -25,7 +25,9 @@ CANNBot-DSL默认监测AIC、AIV执行异常。要在异常报告中直接查看
 export CANNBOTDSL_AIC_ERROR_DEBUG=1
 ```
 
-使用带行号信息的产物运行算子。发生异常后，在默认目录`.dump/aic_error/`下找到本次进程的`error-*.log`。如需更换目录，可在运行前设置`CANNBOTDSL_AIC_ERROR_DEBUG_DIR`。
+该开关默认关闭。未设置或设为`0`时，产物保留kernel标识和参数布局，但不添加设备行号，也不嵌入Ascend C全文和Python源码快照。设为`1`后，编译器同时添加`-lineinfo`并保存Ascend C源码及可用的Python来源映射，供异常报告定位。
+
+使用带行号和源码快照的产物运行算子。发生异常后，在默认目录`.dump/aic_error/`下找到本次进程的`error-*.log`。如需更换目录，可在运行前设置`CANNBOTDSL_AIC_ERROR_DEBUG_DIR`。即使开启源码定位，正常编译和执行也不会创建AIC诊断目录；手动dump使用独立配置。
 
 | 报告中的位置 | 能看到什么 |
 | --- | --- |
@@ -45,7 +47,7 @@ Python DSL source (compile-time statement origin; mapped):
 看到`return x[0]`后，可以从这次读取入手，检查调用方传入的Tensor和实际访问范围。报告展示编译时保存的源码，即使部署环境中没有原Python文件，也能查看该语句。多条语句对应同一位置时，报告会列出候选；无法确定来源时会说明原因。
 
 > [!NOTE]说明
-> `CANNBOTDSL_AIC_ERROR_DEBUG=1`控制编译产物中的行号和Python来源信息。已有产物缺少这些信息时，需要重新编译。定位Python行号无需开启Ascend C源码导出。
+> 已有产物缺少行号或源码快照时，需要开启`CANNBOTDSL_AIC_ERROR_DEBUG=1`后重新编译；只修改运行环境不能补充信息。旧的`CANNBOTDSL_AIC_ERROR_SOURCE`不再生效。源码定位无需开启手动Ascend C源码导出，具体配置和缓存行为见[AIC异常诊断](aic-error-debug.md#配置方法)。
 
 ## 查看本次输入与分块
 
@@ -53,7 +55,7 @@ Python DSL source (compile-time statement origin; mapped):
 
 | 目录 | 保存时机 | 适用场景 |
 | --- | --- | --- |
-| `inputs/` | 算子执行前 | 查看输入Tensor快照，以及对应的shape、dtype和内存格式，复现本次调用 |
+| `inputs/` | 算子执行前 | 查看导出的输入Tensor，以及对应的shape、dtype和内存格式，复现本次调用 |
 | `tiling/` | 核函数提交前 | 查看启动的Block数、参数及能够解析的分块信息，核对各核的任务和尾块范围 |
 
 编译时保存的`asc/`与运行时保存的`inputs/`、`tiling/`共用这个开关。调试完成后关闭采集，重新创建或加载程序，避免输入回读与文件写入影响性能测量。

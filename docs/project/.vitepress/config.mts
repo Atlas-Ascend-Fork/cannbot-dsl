@@ -737,8 +737,6 @@ const apiSidebar = [
         ] },
         { text: "dump_tensor", link: "/zh/api/utils/diagnostics/dump_tensor" },
         { text: "dump_reg", link: "/zh/api/utils/diagnostics/dump_reg" },
-        { text: "异常Tensor落盘", link: "/zh/api/utils/diagnostics/exception_dump" },
-        { text: "debug", link: "/zh/api/utils/diagnostics/debug" },
         { text: "print_time_stamp", link: "/zh/api/utils/diagnostics/print_time_stamp" },
         { text: "ProfileSpec", link: "/zh/api/utils/diagnostics/profiling" },
       ] },
@@ -1106,20 +1104,65 @@ const guideSidebar = [
             "link": "/zh/guide/debugging-overview"
           },
           {
-            "text": "编译诊断与设备异常定位",
-            "link": "/zh/guide/ascendc-dump"
+            "text": "功能调试",
+            "collapsed": true,
+            "link": "/zh/guide/programming/debugging/functional-debugging/",
+            "items": [
+              {
+                "text": "功能调试与精度验证",
+                "link": "/zh/guide/debugging"
+              },
+              {
+                "text": "输入Tensor导出",
+                "link": "/zh/guide/input-tensor-dump"
+              },
+              {
+                "text": "Tiling结果采集",
+                "link": "/zh/guide/tiling-dump"
+              }
+            ]
           },
           {
-            "text": "功能调试与精度验证",
-            "link": "/zh/guide/debugging"
+            "text": "编译与异常诊断",
+            "collapsed": true,
+            "link": "/zh/guide/programming/debugging/exception-diagnostics/",
+            "items": [
+              {
+                "text": "编译诊断与设备异常定位",
+                "link": "/zh/guide/ascendc-dump"
+              },
+              {
+                "text": "AIC异常诊断",
+                "link": "/zh/guide/aic-error-debug"
+              },
+              {
+                "text": "异常Tensor落盘",
+                "link": "/zh/guide/exception-dump"
+              }
+            ]
           },
           {
-            "text": "性能测量与分析",
-            "link": "/zh/guide/performance-measurement"
-          },
-          {
-            "text": "性能调优",
-            "link": "/zh/guide/performance"
+            "text": "性能分析与调优",
+            "collapsed": true,
+            "link": "/zh/guide/programming/debugging/performance-tuning/",
+            "items": [
+              {
+                "text": "性能测量与分析",
+                "link": "/zh/guide/performance-measurement"
+              },
+              {
+                "text": "硬件流水消融",
+                "link": "/zh/guide/pipe-ablation"
+              },
+              {
+                "text": "AI CPU性能分析",
+                "link": "/zh/guide/aicpu-profiling"
+              },
+              {
+                "text": "性能调优",
+                "link": "/zh/guide/performance"
+              }
+            ]
           }
         ],
         "link": "/zh/guide/programming/debugging/"

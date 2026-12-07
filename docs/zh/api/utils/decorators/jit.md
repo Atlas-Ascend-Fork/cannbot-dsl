@@ -28,6 +28,8 @@ jit(fn: Callable | None = None) -> Callable
 
 辅助函数继承调用方的Host或设备执行域。只能从DSL入口或其他内联函数中调用；Kernel必须由Host入口直接启动。
 
+设备端辅助函数及其嵌套调用继承所属Kernel的流水消融配置。`@jit`不接受`debug_options`，旧的局部`@cbd.debug(...)`配置已移除；需要消融时，在[@kernel](./kernel.md#配置流水消融)上设置。将旧helper配置迁到Kernel后，作用范围会扩大到整个Kernel。
+
 ## 调用示例
 
 ### 定义与调用辅助函数
