@@ -28,7 +28,7 @@ from cannbotdsl.lang.vf import vf
 from cannbotdsl.ops.arch import get_block_idx, get_subblock_id
 from cannbotdsl.ops.matmul import matmul
 from cannbotdsl.ops.memcpy import mem_copy
-from cannbotdsl.ops.sync import vec_sync_all
+from cannbotdsl.ops.sync import PIPE, vec_pipe_barrier
 from cannbotdsl.reg import (
     update_mask,
     vadd,
@@ -120,30 +120,6 @@ def vload_brc_b8(tensor, offset=0):
 
 def vload_deinterleave_b8(tensor, offset=0):
     return _raw_reg.vload_deinterleave(tensor, offset, width="b8")
-
-
-_store_unalign_regs = {}
-
-
-def vstore_unalign_begin(tensor, no_clear_ar=False):
-    reg = _raw_reg.vstore_unalign_begin(tensor, no_clear_ar=no_clear_ar)
-    _store_unalign_regs[id(tensor)] = reg
-    return reg
-
-
-def vsqueeze_store_reg(value, *, mask):
-    return _raw_reg.vsqueeze_and_storeunalign_init(value, mask=mask)
-
-
-def vstore_unalign(tensor, offset, value):
-    _raw_reg.vsqueeze_and_storeunalign(
-        tensor, offset, value, _store_unalign_regs[id(tensor)]
-    )
-
-
-def vstore_unalign_post(tensor, offset):
-    reg = _store_unalign_regs.pop(id(tensor))
-    _raw_reg.vsqueeze_and_storeunalign_finalize(tensor, offset, reg)
 
 
 M_TILE = 128
@@ -755,7 +731,9 @@ class Vector:
                     mask=mask16,
                 )
                 cur_row_stream_positions = self.stream_positions[row_in_group]
-                vstore_unalign_begin(cur_row_stream_positions)
+                store_cursor = _raw_reg.vsqueeze_and_storeunalign_init(
+                    cur_row_stream_positions
+                )
                 for chunk in range(K_COMPRESSED_UNITS_PER_TOPK_CHUNK // VL_U16):
                     scores = vload(
                         input_scores,
@@ -768,12 +746,16 @@ class Vector:
                         key_positions_in_chunk, visible_limit, mask=mask16
                     )
                     selected = vcmp_gt(scores, threshold, mask=visible)
-                    vstore_unalign(
+                    _raw_reg.vsqueeze_and_storeunalign(
                         cur_row_stream_positions,
                         0,
-                        vsqueeze_store_reg(key_positions_in_chunk, mask=selected),
+                        key_positions_in_chunk,
+                        store_cursor,
+                        mask=selected,
                     )
-                vstore_unalign_post(cur_row_stream_positions, 0)
+                _raw_reg.vsqueeze_and_storeunalign_finalize(
+                    cur_row_stream_positions, 0, store_cursor
+                )
                 _raw_reg.vstorealign_squeeze_status(
                     self.filtered_indices_bytes_ub, row_in_group * PARAM_ROW_STRIDE
                 )
@@ -781,7 +763,7 @@ class Vector:
     @jit
     def filtered_length(self):
         # 等待 Vector 写完过滤结果的字节数，确保 Scalar 能正确读取。
-        vec_sync_all()
+        vec_pipe_barrier(PIPE.ALL)
         # 字节数除以 2，得到两行各自筛出的新增候选数量。
         c0 = dtypes.int64(self.filtered_indices_bytes_ub[0, 0]) // U16_BYTES
         c1 = dtypes.int64(self.filtered_indices_bytes_ub[1, 0]) // U16_BYTES
@@ -931,18 +913,20 @@ class Vector:
                 )
                 hist_base = row_in_group * HISTOGRAM_BINS
                 idx_high = self.idx_high[row_in_group]
-                vstore_unalign_begin(idx_high)
+                store_cursor = _raw_reg.vsqueeze_and_storeunalign_init(idx_high)
                 # 一行直方图有 256 个 UINT16 计数，分两次加载到 128-lane 寄存器。
                 for chunk in range(HISTOGRAM_BINS // VL_U16):
                     indices = varange(chunk * VL_U16, dtypes.uint16)
                     counts = vload(self.hist, hist_base + chunk * VL_U16)
                     reached = vcmp_ge(counts, bottom16, mask=mask16)
-                    vstore_unalign(
+                    _raw_reg.vsqueeze_and_storeunalign(
                         idx_high,
                         0,
-                        vsqueeze_store_reg(indices, mask=reached),
+                        indices,
+                        store_cursor,
+                        mask=reached,
                     )
-                vstore_unalign_post(idx_high, 0)
+                _raw_reg.vsqueeze_and_storeunalign_finalize(idx_high, 0, store_cursor)
             vmem_bar("vst_vld")
 
             # 将全局秩转换为选中高字节桶内的秩，更新next_k，供后续定位低字节阈值。
@@ -1025,18 +1009,20 @@ class Vector:
                 hist_base = row_in_group * HISTOGRAM_BINS
                 next_k = vload_brc(self.next_k, row_in_group * VL_U16)
                 idx_low = self.idx_low[row_in_group]
-                vstore_unalign_begin(idx_low)
+                store_cursor = _raw_reg.vsqueeze_and_storeunalign_init(idx_low)
                 # 一行直方图有 256 个 UINT16 计数，分两次加载到 128-lane 寄存器。
                 for chunk in range(HISTOGRAM_BINS // VL_U16):
                     indices = varange(chunk * VL_U16, dtypes.uint16)
                     counts = vload(self.hist, hist_base + chunk * VL_U16)
                     reached = vcmp_ge(counts, next_k, mask=mask16)
-                    vstore_unalign(
+                    _raw_reg.vsqueeze_and_storeunalign(
                         idx_low,
                         0,
-                        vsqueeze_store_reg(indices, mask=reached),
+                        indices,
+                        store_cursor,
+                        mask=reached,
                     )
-                vstore_unalign_post(idx_low, 0)
+                _raw_reg.vsqueeze_and_storeunalign_finalize(idx_low, 0, store_cursor)
 
         # VF 4：拼接高、低字节得到完整阈值；先压缩写出大于阈值的候选位置，
         # 再追加等于阈值的位置，写入 radix_positions；后续只取 keep_count 个位置。
@@ -1051,7 +1037,7 @@ class Vector:
                 target = vadd(
                     vshl(threshold_high8, 8, mask=mask16), threshold_low8, mask=mask16
                 )
-                vstore_unalign_begin(positions_out)
+                store_cursor = _raw_reg.vsqueeze_and_storeunalign_init(positions_out)
                 # 先压缩写入严格大于阈值的候选位置。
                 for chunk in range(
                     input_offset // VL_U16,
@@ -1063,10 +1049,12 @@ class Vector:
                     )
                     candidate_positions = varange(chunk * VL_U16, dtypes.uint16)
                     selected = vcmp_gt(scores, target, mask=mask16)
-                    vstore_unalign(
+                    _raw_reg.vsqueeze_and_storeunalign(
                         positions_out,
                         0,
-                        vsqueeze_store_reg(candidate_positions, mask=selected),
+                        candidate_positions,
+                        store_cursor,
+                        mask=selected,
                     )
                 # 再追加等于阈值的候选位置，供截取前 keep 个时补足数量。
                 for chunk in range(
@@ -1079,12 +1067,16 @@ class Vector:
                     )
                     candidate_positions = varange(chunk * VL_U16, dtypes.uint16)
                     selected = vcmp_eq(scores, target, mask=mask16)
-                    vstore_unalign(
+                    _raw_reg.vsqueeze_and_storeunalign(
                         positions_out,
                         0,
-                        vsqueeze_store_reg(candidate_positions, mask=selected),
+                        candidate_positions,
+                        store_cursor,
+                        mask=selected,
                     )
-                vstore_unalign_post(positions_out, 0)
+                _raw_reg.vsqueeze_and_storeunalign_finalize(
+                    positions_out, 0, store_cursor
+                )
 
         if const_expr(retain_scores):
             # VF 5（仅 retain_scores=True）：按 radix_positions 收集入选候选分数，
@@ -1782,7 +1774,7 @@ class QSAIndexerKernel:
                 vector.save_scores(gm_score_workspace, core_base, k_block_idx)
             # 评分输出与 TopK 候选复用 UB；先完成 MTE3 写出，再切换到
             # MTE2 读取工作区及 Vector 覆写候选，避免短 K 路径读到旧分数。
-            vec_sync_all()
+            vec_pipe_barrier(PIPE.ALL)
             vector.select_and_store(
                 gm_score_workspace,
                 core_base,

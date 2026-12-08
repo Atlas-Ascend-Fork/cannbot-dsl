@@ -115,30 +115,6 @@ def vload_deinterleave_b8(tensor, offset=0):
     return _raw_reg.vload_deinterleave(tensor, offset, width="b8")
 
 
-_store_unalign_regs = {}
-
-
-def vstore_unalign_begin(tensor, no_clear_ar=False):
-    reg = _raw_reg.vstore_unalign_begin(tensor, no_clear_ar=no_clear_ar)
-    _store_unalign_regs[id(tensor)] = reg
-    return reg
-
-
-def vsqueeze_store_reg(value, *, mask):
-    return _raw_reg.vsqueeze_and_storeunalign_init(value, mask=mask)
-
-
-def vstore_unalign(tensor, offset, value):
-    _raw_reg.vsqueeze_and_storeunalign(
-        tensor, offset, value, _store_unalign_regs[id(tensor)]
-    )
-
-
-def vstore_unalign_post(tensor, offset):
-    reg = _store_unalign_regs.pop(id(tensor))
-    _raw_reg.vsqueeze_and_storeunalign_finalize(tensor, offset, reg)
-
-
 # 输入属性与 Host specialization
 @dataclass(frozen=True)
 class FixedAttributes:
@@ -768,19 +744,21 @@ class Vector:
                 hist_base = slot * HISTOGRAM_BINS
                 idx_high = self.idx_high[slot]
                 # 打开变长连续写流，后续两次squeeze结果按实际长度首尾追加到idx_high。
-                vstore_unalign_begin(idx_high)
+                store_cursor = _raw_reg.vsqueeze_and_storeunalign_init(idx_high)
                 for chunk in tuple(range(2)):
                     # u16向量有128个lane：两轮分别生成桶号0～127和128～255。
                     indices = varange(chunk * VL_U16, dtypes.uint16)
                     counts = vload(self.hist, hist_base + chunk * VL_U16)
                     # 累计计数首次达到bottom的桶即目标value的高8位；压缩结果第0项就是该桶号。
                     reached = vcmp_ge(counts, bottom16, mask=mask16)
-                    vstore_unalign(
+                    _raw_reg.vsqueeze_and_storeunalign(
                         idx_high,
                         0,
-                        vsqueeze_store_reg(indices, mask=reached),
+                        indices,
+                        store_cursor,
+                        mask=reached,
                     )
-                vstore_unalign_post(idx_high, 0)
+                _raw_reg.vsqueeze_and_storeunalign_finalize(idx_high, 0, store_cursor)
             vmem_bar("vst_vld")
 
             # 将全局秩转换为目标高字节桶内的秩next_k，供下一VF定位低字节桶。
@@ -858,17 +836,19 @@ class Vector:
                 next_k = vload_brc(self.next_k, slot * VL_U16)
                 idx_low = self.idx_low[slot]
                 # 与高字节阶段相同，连续压缩首个累计计数达到next_k的低字节桶。
-                vstore_unalign_begin(idx_low)
+                store_cursor = _raw_reg.vsqueeze_and_storeunalign_init(idx_low)
                 for chunk in tuple(range(2)):
                     indices = varange(chunk * VL_U16, dtypes.uint16)
                     counts = vload(self.hist, hist_base + chunk * VL_U16)
                     reached = vcmp_ge(counts, next_k, mask=mask16)
-                    vstore_unalign(
+                    _raw_reg.vsqueeze_and_storeunalign(
                         idx_low,
                         0,
-                        vsqueeze_store_reg(indices, mask=reached),
+                        indices,
+                        store_cursor,
+                        mask=reached,
                     )
-                vstore_unalign_post(idx_low, 0)
+                _raw_reg.vsqueeze_and_storeunalign_finalize(idx_low, 0, store_cursor)
             # 对四行执行稳定压缩，先处理GT，再处理EQ。
         """VF5：按完整边界value压缩GT和EQ候选的局部索引。"""
         with vf(mode="simd"):
@@ -880,7 +860,7 @@ class Vector:
                 high8 = vload_brc(self.idx_high[slot], 0)
                 low8 = vload_brc(self.idx_low[slot], 0)
                 target = vadd(vshl(high8, 8, mask=mask16), low8, mask=mask16)
-                vstore_unalign_begin(positions_out)
+                store_cursor = _raw_reg.vsqueeze_and_storeunalign_init(positions_out)
                 for chunk in range(
                     input_offset // VL_U16,
                     (input_offset + valid_len) // VL_U16,
@@ -891,10 +871,12 @@ class Vector:
                     )
                     positions = varange(chunk * VL_U16, dtypes.uint16)
                     selected = vcmp_gt(values, target, mask=mask16)
-                    vstore_unalign(
+                    _raw_reg.vsqueeze_and_storeunalign(
                         positions_out,
                         0,
-                        vsqueeze_store_reg(positions, mask=selected),
+                        positions,
+                        store_cursor,
+                        mask=selected,
                     )
                 for chunk in range(
                     input_offset // VL_U16,
@@ -906,12 +888,16 @@ class Vector:
                     )
                     positions = varange(chunk * VL_U16, dtypes.uint16)
                     selected = vcmp_eq(values, target, mask=mask16)
-                    vstore_unalign(
+                    _raw_reg.vsqueeze_and_storeunalign(
                         positions_out,
                         0,
-                        vsqueeze_store_reg(positions, mask=selected),
+                        positions,
+                        store_cursor,
+                        mask=selected,
                     )
-                vstore_unalign_post(positions_out, 0)
+                _raw_reg.vsqueeze_and_storeunalign_finalize(
+                    positions_out, 0, store_cursor
+                )
 
             # 通过局部u16位置收集分数键，全局索引运算单独使用b32完成。
         """VF6：根据tmp_indices收集本轮TopK values，供后续N256复用。"""
@@ -1192,20 +1178,30 @@ class Vector:
         window_start = vmax(window_start, sink_end, mask=mask32)
         window_count = vsub(visible, window_start, mask=mask32)
         # unalign store维护一个顺序写游标；每次squeeze后的有效项会紧接前一段追加。
-        vstore_unalign_begin(self.out_rows)
+        store_cursor = _raw_reg.vsqueeze_and_storeunalign_init(self.out_rows)
 
         # 直出路径：无需TopK，输出全部可见索引[0, visible)。
         for chunk in range(self.output_capacity // VL_U32):
             positions = varange(chunk * VL_U32, dtypes.int32)
             valid_direct = vcmp_lt(positions, visible, mask=direct_row)
-            squeezed = vsqueeze_store_reg(positions, mask=valid_direct)
-            vstore_unalign(self.out_rows, output_base, squeezed)
+            _raw_reg.vsqueeze_and_storeunalign(
+                self.out_rows,
+                output_base,
+                positions,
+                store_cursor,
+                mask=valid_direct,
+            )
 
         # 稀疏路径第1段：追加Sink索引[0, sink_end)。
         sink_values = varange(0, dtypes.int32)
         sink_mask = vcmp_lt(sink_values, sink_end, mask=sparse_row)
-        squeezed_sink = vsqueeze_store_reg(sink_values, mask=sink_mask)
-        vstore_unalign(self.out_rows, output_base, squeezed_sink)
+        _raw_reg.vsqueeze_and_storeunalign(
+            self.out_rows,
+            output_base,
+            sink_values,
+            store_cursor,
+            mask=sink_mask,
+        )
 
         # 稀疏路径第2段：追加流式TopK保存的前topk个S2全局索引。
         for chunk in range(MAX_TOPK // VL_U32):
@@ -1226,18 +1222,30 @@ class Vector:
                 )
             # 流式TopK的紧凑历史保存在槽0，将这些项紧接在sink前缀之后输出。
             in_topk = vcmp_lt(topk_positions, topk, mask=sparse_row)
-            squeezed = vsqueeze_store_reg(selected, mask=in_topk)
-            vstore_unalign(self.out_rows, output_base, squeezed)
+            _raw_reg.vsqueeze_and_storeunalign(
+                self.out_rows,
+                output_base,
+                selected,
+                store_cursor,
+                mask=in_topk,
+            )
 
         # 稀疏路径第3段：追加Window索引[window_start, visible)。
         window_lane = varange(0, dtypes.int32)
         in_window = vcmp_lt(window_lane, window_count, mask=sparse_row)
         window_values = vadd(window_lane, window_start, mask=mask32)
-        squeezed_window = vsqueeze_store_reg(window_values, mask=in_window)
-        vstore_unalign(self.out_rows, output_base, squeezed_window)
+        _raw_reg.vsqueeze_and_storeunalign(
+            self.out_rows,
+            output_base,
+            window_values,
+            store_cursor,
+            mask=in_window,
+        )
         # 完成本行顺序写，并记录有效前缀长度；其余槽位保持-1。
         # 等价：direct ? range(visible) : sink + selected_topk + window。
-        vstore_unalign_post(self.out_rows, output_base)
+        _raw_reg.vsqueeze_and_storeunalign_finalize(
+            self.out_rows, output_base, store_cursor
+        )
         vstore_first(self.output_lens, output_slot, output_len)
 
     @jit
@@ -1365,17 +1373,19 @@ class Vector:
                     )
                 bucket = self.p1_idx_bucket[slot]
                 hist_base = slot * HISTOGRAM_BINS
-                vstore_unalign_begin(bucket)
+                store_cursor = _raw_reg.vsqueeze_and_storeunalign_init(bucket)
                 for chunk in tuple(range(2)):
                     indices = varange(chunk * VL_U16, dtypes.uint16)
                     counts = vload(self.p1_hist, hist_base + chunk * VL_U16)
                     reached = vcmp_ge(counts, bottom16, mask=mask16)
-                    vstore_unalign(
+                    _raw_reg.vsqueeze_and_storeunalign(
                         bucket,
                         0,
-                        vsqueeze_store_reg(indices, mask=reached),
+                        indices,
+                        store_cursor,
+                        mask=reached,
                     )
-                vstore_unalign_post(bucket, 0)
+                _raw_reg.vsqueeze_and_storeunalign_finalize(bucket, 0, store_cursor)
             vmem_bar("vst_vld")
 
             for slot in tuple(range(RADIX_ROWS)):
@@ -1488,7 +1498,7 @@ class Vector:
                 kth = vadd(kth, b3, mask=mask32)
 
                 positions_out = self.p1_tmp_indices[slot]
-                vstore_unalign_begin(positions_out)
+                store_cursor = _raw_reg.vsqueeze_and_storeunalign_init(positions_out)
                 if const_expr(input_offset == 0):
                     for chunk in tuple(range(MAX_TOPK // VL_U32)):
                         values = vload(
@@ -1497,10 +1507,12 @@ class Vector:
                         )
                         positions = varange(chunk * VL_U32, dtypes.int32)
                         selected = vcmp_gt(values, kth, mask=mask32)
-                        vstore_unalign(
+                        _raw_reg.vsqueeze_and_storeunalign(
                             positions_out,
                             0,
-                            vsqueeze_store_reg(positions, mask=selected),
+                            positions,
+                            store_cursor,
+                            mask=selected,
                         )
                 for chunk in tuple(
                     range(
@@ -1517,10 +1529,12 @@ class Vector:
                     )
                     positions = varange(chunk * VL_U32, dtypes.int32)
                     selected = vcmp_gt(values, kth, mask=mask32)
-                    vstore_unalign(
+                    _raw_reg.vsqueeze_and_storeunalign(
                         positions_out,
                         0,
-                        vsqueeze_store_reg(positions, mask=selected),
+                        positions,
+                        store_cursor,
+                        mask=selected,
                     )
                 if const_expr(input_offset == 0):
                     for chunk in tuple(range(MAX_TOPK // VL_U32)):
@@ -1530,10 +1544,12 @@ class Vector:
                         )
                         positions = varange(chunk * VL_U32, dtypes.int32)
                         selected = vcmp_eq(values, kth, mask=mask32)
-                        vstore_unalign(
+                        _raw_reg.vsqueeze_and_storeunalign(
                             positions_out,
                             0,
-                            vsqueeze_store_reg(positions, mask=selected),
+                            positions,
+                            store_cursor,
+                            mask=selected,
                         )
                 for chunk in tuple(
                     range(
@@ -1550,12 +1566,16 @@ class Vector:
                     )
                     positions = varange(chunk * VL_U32, dtypes.int32)
                     selected = vcmp_eq(values, kth, mask=mask32)
-                    vstore_unalign(
+                    _raw_reg.vsqueeze_and_storeunalign(
                         positions_out,
                         0,
-                        vsqueeze_store_reg(positions, mask=selected),
+                        positions,
+                        store_cursor,
+                        mask=selected,
                     )
-                vstore_unalign_post(positions_out, 0)
+                _raw_reg.vsqueeze_and_storeunalign_finalize(
+                    positions_out, 0, store_cursor
+                )
             vmem_bar("vst_vld")
 
             for slot in tuple(range(RADIX_ROWS)):
