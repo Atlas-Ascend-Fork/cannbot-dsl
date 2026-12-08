@@ -20,7 +20,7 @@ is_aic() -> Boolean
 
 ## 返回值说明
 
-返回`Boolean`值。AIC编译通道返回`True`，AIV或MIX编译通道返回`False`。
+返回`Boolean`值。当前编译通道为AIC时返回`True`，否则返回`False`。
 
 ## 约束说明
 

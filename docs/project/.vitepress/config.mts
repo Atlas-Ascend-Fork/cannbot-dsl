@@ -12,14 +12,14 @@ import { existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const apiSidebar = [
-  { text: "API 文档", collapsed: false, items: [
-    { text: "SIMD API", collapsed: true, items: [
-      { text: "数据结构", collapsed: true, items: [
+  { text: "API 文档", link: "/zh/api/", collapsed: false, items: [
+    { text: "SIMD API", link: "/zh/api/simd/", collapsed: true, items: [
+      { text: "数据结构", link: "/zh/api/simd/data-structures/", collapsed: true, items: [
         { text: "dtypes", link: "/zh/api/simd/data-structures/data-types" },
         { text: "RoundingMode", link: "/zh/api/simd/data-structures/rounding-mode" },
         { text: "PIPE", link: "/zh/api/simd/data-structures/pipeline" },
-        { text: "张量", collapsed: true, items: [
-          { text: "Tensor", collapsed: true, items: [
+        { text: "张量", link: "/zh/api/simd/data-structures/tensor-types/", collapsed: true, items: [
+          { text: "Tensor", link: "/zh/api/simd/data-structures/tensor-types/tensor/", collapsed: true, items: [
             { text: "概述", link: "/zh/api/simd/data-structures/tensor-types/tensor/overview" },
             { text: "make_layout", link: "/zh/api/simd/data-structures/tensor-types/tensor/make_layout" },
             { text: "from_tensor", link: "/zh/api/simd/data-structures/tensor-types/tensor/from_tensor" },
@@ -37,21 +37,21 @@ const apiSidebar = [
             { text: "storage_bits", link: "/zh/api/simd/data-structures/tensor-types/tensor/storage-bits" },
           ] },
           { text: "TensorList", link: "/zh/api/simd/data-structures/tensor-types/tensor-list" },
-          { text: "Buffer", collapsed: true, items: [
+          { text: "Buffer", link: "/zh/api/simd/data-structures/tensor-types/buffer/", collapsed: true, items: [
             { text: "Buffer", link: "/zh/api/simd/data-structures/tensor-types/buffer/Buffer" },
             { text: "make_buffer", link: "/zh/api/simd/data-structures/tensor-types/buffer/make_buffer" },
           ] },
-          { text: "RingBuffer", collapsed: true, items: [
+          { text: "RingBuffer", link: "/zh/api/simd/data-structures/tensor-types/ring-buffer/", collapsed: true, items: [
             { text: "RingBuffer", link: "/zh/api/simd/data-structures/tensor-types/ring-buffer/RingBuffer" },
             { text: "make_ring_buffer", link: "/zh/api/simd/data-structures/tensor-types/ring-buffer/make_ring_buffer" },
             { text: "next_read", link: "/zh/api/simd/data-structures/tensor-types/ring-buffer/next_read" },
             { text: "next_write", link: "/zh/api/simd/data-structures/tensor-types/ring-buffer/next_write" },
           ] },
-          { text: "Tiler", collapsed: true, items: [
+          { text: "Tiler", link: "/zh/api/simd/data-structures/tensor-types/tiler/", collapsed: true, items: [
             { text: "概述", link: "/zh/api/simd/data-structures/tensor-types/tiler/overview" },
             { text: "make_tiler", link: "/zh/api/simd/data-structures/tensor-types/tiler/make_tiler" },
           ] },
-          { text: "张量计算", collapsed: true, items: [
+          { text: "张量计算", link: "/zh/api/simd/data-structures/tensor-types/tensor-compute/", collapsed: true, items: [
             { text: "ceil_div", link: "/zh/api/simd/data-structures/tensor-types/tensor-compute/ceil_div" },
             { text: "idx2crd", link: "/zh/api/simd/data-structures/tensor-types/tensor-compute/idx2crd" },
             { text: "tile_slice", link: "/zh/api/simd/data-structures/tensor-types/tensor-compute/tile-slice" },
@@ -62,32 +62,32 @@ const apiSidebar = [
         ] },
         { text: "Array", link: "/zh/api/simd/data-structures/Array" },
       ] },
-      { text: "数据搬运", collapsed: true, items: [
+      { text: "数据搬运", link: "/zh/api/simd/data-movement/", collapsed: true, items: [
         { text: "数据搬运总体说明", link: "/zh/api/simd/data-movement/overview" },
         { text: "数据搬运通用约束", link: "/zh/api/simd/data-movement/constraints" },
-        { text: "基本数据搬运", collapsed: true, items: [
+        { text: "基本数据搬运", link: "/zh/api/simd/data-movement/basic/", collapsed: true, items: [
           { text: "mem_copy", link: "/zh/api/simd/data-movement/basic/mem-copy" },
           { text: "copy_options", link: "/zh/api/simd/data-movement/basic/copy-options" },
         ] },
-        { text: "矢量数据搬运", collapsed: true, items: [
+        { text: "矢量数据搬运", link: "/zh/api/simd/data-movement/vector/", collapsed: true, items: [
           { text: "GM→UB", link: "/zh/api/simd/data-movement/vector/gm-to-ub" },
           { text: "UB→GM", link: "/zh/api/simd/data-movement/vector/ub-to-gm" },
           { text: "UB→UB", link: "/zh/api/simd/data-movement/vector/ub-to-ub" },
           { text: "UB→L1 Buffer", link: "/zh/api/simd/data-movement/vector/ub-to-l1" },
           { text: "L1 Buffer→UB", link: "/zh/api/simd/data-movement/vector/l1-to-ub" },
         ] },
-        { text: "矩阵数据搬运", collapsed: true, items: [
-          { text: "矩阵数据搬入", collapsed: true, items: [
+        { text: "矩阵数据搬运", link: "/zh/api/simd/data-movement/matrix/", collapsed: true, items: [
+          { text: "矩阵数据搬入", link: "/zh/api/simd/data-movement/matrix/load/", collapsed: true, items: [
             { text: "GM→L1 Buffer", link: "/zh/api/simd/data-movement/matrix/load/gm-to-l1" },
             { text: "L1 Buffer→L0A Buffer/L0B Buffer", link: "/zh/api/simd/data-movement/matrix/load/l1-to-l0a-l0b" },
             { text: "L1 Buffer→BIAS", link: "/zh/api/simd/data-movement/matrix/load/l1-to-bias" },
           ] },
-          { text: "矩阵结果搬出", collapsed: true, items: [
+          { text: "矩阵结果搬出", link: "/zh/api/simd/data-movement/matrix/store/", collapsed: true, items: [
             { text: "L0C Buffer→GM", link: "/zh/api/simd/data-movement/matrix/store/l0c-to-gm" },
             { text: "L0C Buffer→UB", link: "/zh/api/simd/data-movement/matrix/store/l0c-to-ub" },
             { text: "L0C Buffer→L1 Buffer", link: "/zh/api/simd/data-movement/matrix/store/l0c-to-l1" },
           ] },
-          { text: "矩阵搬出关键特性", collapsed: true, items: [
+          { text: "矩阵搬出关键特性", link: "/zh/api/simd/data-movement/matrix/store-features/", collapsed: true, items: [
             { text: "NZ2ND", link: "/zh/api/simd/data-movement/matrix/store-features/feature-nz2nd" },
             { text: "NZ2DN", link: "/zh/api/simd/data-movement/matrix/store-features/feature-nz2dn" },
             { text: "NZ2NZ", link: "/zh/api/simd/data-movement/matrix/store-features/feature-nz2nz" },
@@ -99,7 +99,7 @@ const apiSidebar = [
             { text: "L0C Buffer到UB双目标模式", link: "/zh/api/simd/data-movement/matrix/store-features/feature-dual-destination" },
           ] },
         ] },
-        { text: "卷积数据搬运", collapsed: true, items: [
+        { text: "卷积数据搬运", link: "/zh/api/simd/data-movement/convolution/", collapsed: true, items: [
           { text: "卷积搬运流程", link: "/zh/api/simd/data-movement/convolution/flow" },
           { text: "load3d", link: "/zh/api/simd/data-movement/convolution/load3d" },
           { text: "Load3DFeatureMap", link: "/zh/api/simd/data-movement/convolution/load3d-feature-map" },
@@ -109,9 +109,9 @@ const apiSidebar = [
           { text: "Load3DPadding", link: "/zh/api/simd/data-movement/convolution/load3d-padding" },
         ] },
       ] },
-      { text: "计算", collapsed: true, items: [
+      { text: "计算", link: "/zh/api/simd/compute/", collapsed: true, items: [
         { text: "饱和模式", link: "/zh/api/simd/compute/saturation-mode" },
-        { text: "标量计算", collapsed: true, items: [
+        { text: "标量计算", link: "/zh/api/simd/compute/scalar/", collapsed: true, items: [
           { text: "clear_nthbit", link: "/zh/api/simd/compute/scalar/clear-nthbit" },
           { text: "clz", link: "/zh/api/simd/compute/scalar/clz" },
           { text: "ffs", link: "/zh/api/simd/compute/scalar/ffs" },
@@ -125,10 +125,10 @@ const apiSidebar = [
           { text: "cube_store_bypass", link: "/zh/api/simd/compute/scalar/cube-store-bypass" },
           { text: "vec_store_bypass", link: "/zh/api/simd/compute/scalar/vec-store-bypass" },
         ] },
-        { text: "Reg矢量计算", collapsed: true, items: [
+        { text: "Reg矢量计算", link: "/zh/api/simd/compute/vector/", collapsed: true, items: [
           { text: "概述", link: "/zh/api/simd/compute/vector/overview" },
           { text: "关键特性说明", link: "/zh/api/simd/compute/vector/key-features" },
-          { text: "Reg数据搬入", collapsed: true, items: [
+          { text: "Reg数据搬入", link: "/zh/api/simd/compute/vector/load/", collapsed: true, items: [
             { text: "概述", link: "/zh/api/simd/compute/vector/load/overview" },
             { text: "vload_broadcast", link: "/zh/api/simd/compute/vector/load/vload-broadcast" },
             { text: "vload_deinterleave", link: "/zh/api/simd/compute/vector/load/vload-deinterleave" },
@@ -141,11 +141,11 @@ const apiSidebar = [
             { text: "vload", link: "/zh/api/simd/compute/vector/load/vload" },
             { text: "vmask_load", link: "/zh/api/simd/compute/vector/load/vmask-load" },
           ] },
-          { text: "Reg聚合搬入", collapsed: true, items: [
+          { text: "Reg聚合搬入", link: "/zh/api/simd/compute/vector/ub-gather/", collapsed: true, items: [
             { text: "vgather_datablock", link: "/zh/api/simd/compute/vector/ub-gather/vgather-datablock" },
             { text: "vgather", link: "/zh/api/simd/compute/vector/ub-gather/vgather" },
           ] },
-          { text: "Reg数据搬出", collapsed: true, items: [
+          { text: "Reg数据搬出", link: "/zh/api/simd/compute/vector/store/", collapsed: true, items: [
             { text: "概述", link: "/zh/api/simd/compute/vector/store/overview" },
             { text: "vmask_store", link: "/zh/api/simd/compute/vector/store/vmask-store" },
             { text: "vstore_first", link: "/zh/api/simd/compute/vector/store/vstore-first" },
@@ -157,10 +157,10 @@ const apiSidebar = [
             { text: "vstore", link: "/zh/api/simd/compute/vector/store/vstore" },
             { text: "vstorealign_squeeze_status", link: "/zh/api/simd/compute/vector/store/vstorealign-squeeze-status" },
           ] },
-          { text: "Reg离散搬出", collapsed: true, items: [
+          { text: "Reg离散搬出", link: "/zh/api/simd/compute/vector/scatter/", collapsed: true, items: [
             { text: "vscatter", link: "/zh/api/simd/compute/vector/scatter/vscatter" },
           ] },
-          { text: "基础算术", collapsed: true, items: [
+          { text: "基础算术", link: "/zh/api/simd/compute/vector/arithmetic/", collapsed: true, items: [
             { text: "vabs", link: "/zh/api/simd/compute/vector/arithmetic/vabs" },
             { text: "vadd", link: "/zh/api/simd/compute/vector/arithmetic/vadd" },
             { text: "vaddc", link: "/zh/api/simd/compute/vector/arithmetic/vaddc" },
@@ -182,7 +182,7 @@ const apiSidebar = [
             { text: "vsubbo", link: "/zh/api/simd/compute/vector/arithmetic/vsubbo" },
             { text: "vsubc", link: "/zh/api/simd/compute/vector/arithmetic/vsubc" },
           ] },
-          { text: "逻辑计算", collapsed: true, items: [
+          { text: "逻辑计算", link: "/zh/api/simd/compute/vector/logic/", collapsed: true, items: [
             { text: "mask_and", link: "/zh/api/simd/compute/vector/logic/mask-and" },
             { text: "mask_not", link: "/zh/api/simd/compute/vector/logic/mask-not" },
             { text: "mask_or", link: "/zh/api/simd/compute/vector/logic/mask-or" },
@@ -195,7 +195,7 @@ const apiSidebar = [
             { text: "vshl", link: "/zh/api/simd/compute/vector/logic/vshl" },
             { text: "vshr", link: "/zh/api/simd/compute/vector/logic/vshr" },
           ] },
-          { text: "归约计算", collapsed: true, items: [
+          { text: "归约计算", link: "/zh/api/simd/compute/vector/reduce/", collapsed: true, items: [
             { text: "vpair_reduce_sum", link: "/zh/api/simd/compute/vector/reduce/vpair-reduce-sum" },
             { text: "vreduce_max_datablock", link: "/zh/api/simd/compute/vector/reduce/vreduce-max-datablock" },
             { text: "vreduce_max", link: "/zh/api/simd/compute/vector/reduce/vreduce-max" },
@@ -204,14 +204,14 @@ const apiSidebar = [
             { text: "vreduce_sum_datablock", link: "/zh/api/simd/compute/vector/reduce/vreduce-sum-datablock" },
             { text: "vreduce_sum", link: "/zh/api/simd/compute/vector/reduce/vreduce-sum" },
           ] },
-          { text: "聚合操作", collapsed: true, items: [
+          { text: "聚合操作", link: "/zh/api/simd/compute/vector/gather/", collapsed: true, items: [
             { text: "vgather_reg", link: "/zh/api/simd/compute/vector/gather/vgather-reg" },
           ] },
-          { text: "广播操作", collapsed: true, items: [
+          { text: "广播操作", link: "/zh/api/simd/compute/vector/broadcast/", collapsed: true, items: [
             { text: "vdup", link: "/zh/api/simd/compute/vector/broadcast/vdup" },
             { text: "vdups", link: "/zh/api/simd/compute/vector/broadcast/vdups" },
           ] },
-          { text: "复合计算", collapsed: true, items: [
+          { text: "复合计算", link: "/zh/api/simd/compute/vector/fused/", collapsed: true, items: [
             { text: "vabs_sub", link: "/zh/api/simd/compute/vector/fused/vabs-sub" },
             { text: "vaxpy", link: "/zh/api/simd/compute/vector/fused/vaxpy" },
             { text: "vcast_exp_sub", link: "/zh/api/simd/compute/vector/fused/vcast-exp-sub" },
@@ -222,7 +222,7 @@ const apiSidebar = [
             { text: "vprelu", link: "/zh/api/simd/compute/vector/fused/vprelu" },
             { text: "vrelu", link: "/zh/api/simd/compute/vector/fused/vrelu" },
           ] },
-          { text: "比较计算", collapsed: true, items: [
+          { text: "比较计算", link: "/zh/api/simd/compute/vector/compare/", collapsed: true, items: [
             { text: "veq", link: "/zh/api/simd/compute/vector/compare/veq" },
             { text: "veqs", link: "/zh/api/simd/compute/vector/compare/veqs" },
             { text: "vge", link: "/zh/api/simd/compute/vector/compare/vge" },
@@ -236,7 +236,7 @@ const apiSidebar = [
             { text: "vne", link: "/zh/api/simd/compute/vector/compare/vne" },
             { text: "vnes", link: "/zh/api/simd/compute/vector/compare/vnes" },
           ] },
-          { text: "排布变换", collapsed: true, items: [
+          { text: "排布变换", link: "/zh/api/simd/compute/vector/permute-select/", collapsed: true, items: [
             { text: "vsqueeze", link: "/zh/api/simd/compute/vector/permute-select/vsqueeze" },
             { text: "vdeinterleave", link: "/zh/api/simd/compute/vector/permute-select/vdeinterleave" },
             { text: "vinterleave", link: "/zh/api/simd/compute/vector/permute-select/vinterleave" },
@@ -250,20 +250,20 @@ const apiSidebar = [
             { text: "vstore_unalign", link: "/zh/api/simd/compute/vector/permute-select/vstore-unalign" },
             { text: "vunpack", link: "/zh/api/simd/compute/vector/permute-select/vunpack" },
           ] },
-          { text: "索引操作", collapsed: true, items: [
+          { text: "索引操作", link: "/zh/api/simd/compute/vector/indexing/", collapsed: true, items: [
             { text: "varange", link: "/zh/api/simd/compute/vector/indexing/varange" },
           ] },
-          { text: "直方图", collapsed: true, items: [
+          { text: "直方图", link: "/zh/api/simd/compute/vector/histogram/", collapsed: true, items: [
             { text: "vhistogram_accumulate", link: "/zh/api/simd/compute/vector/histogram/vhistogram-accumulate" },
             { text: "vhistogram_frequency", link: "/zh/api/simd/compute/vector/histogram/vhistogram-frequency" },
           ] },
-          { text: "掩码操作", collapsed: true, items: [
+          { text: "掩码操作", link: "/zh/api/simd/compute/vector/mask/", collapsed: true, items: [
             { text: "create_mask", link: "/zh/api/simd/compute/vector/mask/create-mask" },
             { text: "full_mask", link: "/zh/api/simd/compute/vector/mask/full-mask" },
             { text: "mask_counter", link: "/zh/api/simd/compute/vector/mask/mask-counter" },
             { text: "update_mask", link: "/zh/api/simd/compute/vector/mask/update-mask" },
           ] },
-          { text: "类型转换", collapsed: true, items: [
+          { text: "类型转换", link: "/zh/api/simd/compute/vector/conversion/", collapsed: true, items: [
             { text: "vcast", link: "/zh/api/simd/compute/vector/conversion/vcast" },
             { text: "vceil", link: "/zh/api/simd/compute/vector/conversion/vceil" },
             { text: "vfloor", link: "/zh/api/simd/compute/vector/conversion/vfloor" },
@@ -273,30 +273,30 @@ const apiSidebar = [
             { text: "vround", link: "/zh/api/simd/compute/vector/conversion/vround" },
             { text: "vtrunc", link: "/zh/api/simd/compute/vector/conversion/vtrunc" },
           ] },
-          { text: "同步控制", collapsed: true, items: [
+          { text: "同步控制", link: "/zh/api/simd/compute/vector/synchronization/", collapsed: true, items: [
             { text: "vmem_bar", link: "/zh/api/simd/compute/vector/synchronization/vmem-bar" },
           ] },
         ] },
-        { text: "矩阵计算", collapsed: true, items: [
-          { text: "概述", collapsed: true, items: [
+        { text: "矩阵计算", link: "/zh/api/simd/compute/matrix/", collapsed: true, items: [
+          { text: "概述", link: "/zh/api/simd/compute/matrix/overview/", collapsed: true, items: [
             { text: "矩阵计算单元", link: "/zh/api/simd/compute/matrix/overview/unit" },
             { text: "普通矩阵计算流程", link: "/zh/api/simd/compute/matrix/overview/flow" },
           ] },
-          { text: "矩阵计算分形介绍", collapsed: true, items: [
+          { text: "矩阵计算分形介绍", link: "/zh/api/simd/compute/matrix/fractal-formats/", collapsed: true, items: [
             { text: "背景与核心概念", link: "/zh/api/simd/compute/matrix/fractal-formats/fractal-intro" },
             { text: "关键分形格式详解", link: "/zh/api/simd/compute/matrix/fractal-formats/fractal-formats" },
             { text: "辅助矩阵分形格式详解", link: "/zh/api/simd/compute/matrix/fractal-formats/aux-fractal-formats" },
           ] },
-          { text: "Mmad计算", collapsed: true, items: [
+          { text: "Mmad计算", link: "/zh/api/simd/compute/matrix/mmad/", collapsed: true, items: [
             { text: "matmul（普通模式）", link: "/zh/api/simd/compute/matrix/mmad/matmul" },
             { text: "matmul（MX模式）", link: "/zh/api/simd/compute/matrix/mmad/matmul-mx" },
           ] },
-          { text: "Mmad计算关键特性说明", collapsed: true, items: [
+          { text: "Mmad计算关键特性说明", link: "/zh/api/simd/compute/matrix/mmad-features/", collapsed: true, items: [
             { text: "GEMV", link: "/zh/api/simd/compute/matrix/mmad-features/key-features-gemv" },
             { text: "HF32", link: "/zh/api/simd/compute/matrix/mmad-features/key-features-hf32" },
             { text: "UnitFlag", link: "/zh/api/simd/compute/matrix/mmad-features/key-features-unit-flag" },
           ] },
-          { text: "Mmad计算辅助配置接口", collapsed: true, items: [
+          { text: "Mmad计算辅助配置接口", link: "/zh/api/simd/compute/matrix/mmad-configuration/", collapsed: true, items: [
             { text: "set_fp32_mode", link: "/zh/api/simd/compute/matrix/mmad-configuration/set-fp32-mode" },
             { text: "enable_fp8", link: "/zh/api/simd/compute/matrix/mmad-configuration/enable-fp8" },
             { text: "enable_hf32", link: "/zh/api/simd/compute/matrix/mmad-configuration/enable-hf32" },
@@ -305,10 +305,10 @@ const apiSidebar = [
             { text: "set_mmad_direction", link: "/zh/api/simd/compute/matrix/mmad-configuration/set-mmad-direction" },
           ] },
         ] },
-        { text: "原子计算", collapsed: true, items: [
+        { text: "原子计算", link: "/zh/api/simd/compute/atomic/", collapsed: true, items: [
           { text: "概述", link: "/zh/api/simd/compute/atomic/overview" },
           { text: "关键特性说明", link: "/zh/api/simd/compute/atomic/key-features" },
-          { text: "标量原子操作", collapsed: true, items: [
+          { text: "标量原子操作", link: "/zh/api/simd/compute/atomic/scalar/", collapsed: true, items: [
             { text: "atomic_add", link: "/zh/api/simd/compute/atomic/scalar/atomic-add" },
             { text: "atomic_and", link: "/zh/api/simd/compute/atomic/scalar/atomic-and" },
             { text: "atomic_cas", link: "/zh/api/simd/compute/atomic/scalar/atomic-cas" },
@@ -323,8 +323,8 @@ const apiSidebar = [
           ] },
         ] },
       ] },
-      { text: "设备执行", collapsed: true, items: [
-        { text: "系统变量", collapsed: true, items: [
+      { text: "设备执行", link: "/zh/api/simd/execution/", collapsed: true, items: [
+        { text: "系统变量", link: "/zh/api/simd/execution/system-variables/", collapsed: true, items: [
           { text: "get_block_idx", link: "/zh/api/simd/execution/system-variables/get-block-idx" },
           { text: "get_block_num", link: "/zh/api/simd/execution/system-variables/get-block-num" },
           { text: "get_core_id", link: "/zh/api/simd/execution/system-variables/get-core-id" },
@@ -336,7 +336,7 @@ const apiSidebar = [
           { text: "get_system_cycle", link: "/zh/api/simd/execution/system-variables/get-system-cycle" },
           { text: "get_vf_len", link: "/zh/api/simd/execution/system-variables/get-vf-len" },
         ] },
-        { text: "特殊寄存器访问", collapsed: true, items: [
+        { text: "特殊寄存器访问", link: "/zh/api/simd/execution/special-registers/", collapsed: true, items: [
           { text: "get_ctrl", link: "/zh/api/simd/execution/special-registers/get-ctrl" },
           { text: "set_ctrl", link: "/zh/api/simd/execution/special-registers/set-ctrl" },
           { text: "get_saturation_flag", link: "/zh/api/simd/execution/special-registers/get-saturation-flag" },
@@ -345,7 +345,8 @@ const apiSidebar = [
           { text: "set_saturation_strategy", link: "/zh/api/simd/execution/special-registers/set-saturation-strategy" },
           { text: "get_squeeze_status", link: "/zh/api/simd/execution/special-registers/get-squeeze-status" },
         ] },
-        { text: "同步控制", collapsed: true, items: [
+        { text: "同步控制", link: "/zh/api/simd/execution/synchronization/", collapsed: true, items: [
+          { text: "核间同步", link: "/zh/api/simd/execution/synchronization/resource-management/" },
           { text: "核间同步能力概述", link: "/zh/api/simd/execution/synchronization/inter-core-sync-overview" },
           { text: "关键特性说明", link: "/zh/api/simd/execution/synchronization/key-features" },
           { text: "系统同步能力概述", link: "/zh/api/simd/execution/synchronization/system-sync-overview" },
@@ -364,7 +365,7 @@ const apiSidebar = [
           { text: "vec_sync_intra_wait", link: "/zh/api/simd/execution/synchronization/vec-sync-intra-wait" },
           { text: "global_sync_all", link: "/zh/api/simd/execution/synchronization/global-sync-all" },
         ] },
-        { text: "缓存控制", collapsed: true, items: [
+        { text: "缓存控制", link: "/zh/api/simd/execution/cache/", collapsed: true, items: [
           { text: "概述", link: "/zh/api/simd/execution/cache/overview" },
           { text: "dcci_single", link: "/zh/api/simd/execution/cache/dcci-single" },
           { text: "dcci_entire_out", link: "/zh/api/simd/execution/cache/dcci-entire-out" },
@@ -374,20 +375,20 @@ const apiSidebar = [
         { text: "onchip_rewind", link: "/zh/api/simd/execution/onchip_rewind" },
       ] },
     ] },
-    { text: "SIMT API", collapsed: true, items: [
+    { text: "SIMT API", link: "/zh/api/simt/", collapsed: true, items: [
       { text: "短向量数据类型", link: "/zh/api/simt/data-types" },
-      { text: "线程信息", collapsed: true, items: [
+      { text: "线程信息", link: "/zh/api/simt/thread/", collapsed: true, items: [
         { text: "simt.thread_idx", link: "/zh/api/simt/thread/thread-idx" },
         { text: "simt.thread_dim", link: "/zh/api/simt/thread/thread-dim" },
         { text: "simt.block_idx", link: "/zh/api/simt/thread/block-idx" },
         { text: "simt.grid_dim", link: "/zh/api/simt/thread/grid-dim" },
       ] },
-      { text: "同步与内存栅栏", collapsed: true, items: [
+      { text: "同步与内存栅栏", link: "/zh/api/simt/synchronization/", collapsed: true, items: [
         { text: "simt.syncthreads", link: "/zh/api/simt/synchronization/syncthreads" },
         { text: "simt.threadfence", link: "/zh/api/simt/synchronization/threadfence" },
         { text: "simt.threadfence_block", link: "/zh/api/simt/synchronization/threadfence-block" },
       ] },
-      { text: "原子计算", collapsed: true, items: [
+      { text: "原子计算", link: "/zh/api/simt/atomic/", collapsed: true, items: [
         { text: "simt.atomic_add", link: "/zh/api/simt/atomic/atomic-add" },
         { text: "simt.vatomic_add", link: "/zh/api/simt/atomic/vatomic-add" },
         { text: "simt.atomic_sub", link: "/zh/api/simt/atomic/atomic-sub" },
@@ -406,25 +407,25 @@ const apiSidebar = [
         { text: "simt.atomic_inc", link: "/zh/api/simt/atomic/atomic-inc" },
         { text: "simt.atomic_dec", link: "/zh/api/simt/atomic/atomic-dec" },
       ] },
-      { text: "Warp 函数", collapsed: true, items: [
-        { text: "Warp Vote类函数", collapsed: true, items: [
+      { text: "Warp 函数", link: "/zh/api/simt/warp/", collapsed: true, items: [
+        { text: "Warp Vote类函数", link: "/zh/api/simt/warp/vote/", collapsed: true, items: [
           { text: "simt.all", link: "/zh/api/simt/warp/vote/all" },
           { text: "simt.any", link: "/zh/api/simt/warp/vote/any" },
           { text: "simt.ballot", link: "/zh/api/simt/warp/vote/ballot" },
           { text: "simt.activemask", link: "/zh/api/simt/warp/vote/activemask" },
         ] },
-        { text: "Warp Shfl类函数", collapsed: true, items: [
+        { text: "Warp Shfl类函数", link: "/zh/api/simt/warp/shuffle/", collapsed: true, items: [
           { text: "simt.shfl", link: "/zh/api/simt/warp/shuffle/shfl" },
           { text: "simt.shfl_up", link: "/zh/api/simt/warp/shuffle/shfl-up" },
           { text: "simt.shfl_down", link: "/zh/api/simt/warp/shuffle/shfl-down" },
           { text: "simt.shfl_xor", link: "/zh/api/simt/warp/shuffle/shfl-xor" },
         ] },
-        { text: "Warp Reduce类函数", collapsed: true, items: [
+        { text: "Warp Reduce类函数", link: "/zh/api/simt/warp/reduce/", collapsed: true, items: [
           { text: "simt.reduce_add", link: "/zh/api/simt/warp/reduce/reduce-add" },
           { text: "simt.reduce_max", link: "/zh/api/simt/warp/reduce/reduce-max" },
           { text: "simt.reduce_min", link: "/zh/api/simt/warp/reduce/reduce-min" },
         ] },
-        { text: "Lane ID类函数", collapsed: true, items: [
+        { text: "Lane ID类函数", link: "/zh/api/simt/warp/lane-id/", collapsed: true, items: [
           { text: "simt.lane_idx", link: "/zh/api/simt/warp/lane-id/lane-idx" },
           { text: "simt.lanemask_eq", link: "/zh/api/simt/warp/lane-id/lanemask-eq" },
           { text: "simt.lanemask_le", link: "/zh/api/simt/warp/lane-id/lanemask-le" },
@@ -434,8 +435,8 @@ const apiSidebar = [
         ] },
         { text: "simt.warp_size", link: "/zh/api/simt/warp/warp-size" },
       ] },
-      { text: "数学函数", collapsed: true, items: [
-        { text: "基础算术", collapsed: true, items: [
+      { text: "数学函数", link: "/zh/api/simt/math/", collapsed: true, items: [
+        { text: "基础算术", link: "/zh/api/simt/math/arithmetic/", collapsed: true, items: [
           { text: "simt.add", link: "/zh/api/simt/math/arithmetic/add" },
           { text: "simt.vadd", link: "/zh/api/simt/math/arithmetic/vadd" },
           { text: "simt.sub", link: "/zh/api/simt/math/arithmetic/sub" },
@@ -464,7 +465,7 @@ const apiSidebar = [
           { text: "simt.vcmadd", link: "/zh/api/simt/math/arithmetic/vcmadd" },
           { text: "simt.fdim", link: "/zh/api/simt/math/arithmetic/fdim" },
         ] },
-        { text: "比较与判断", collapsed: true, items: [
+        { text: "比较与判断", link: "/zh/api/simt/math/comparison/", collapsed: true, items: [
           { text: "simt.eq", link: "/zh/api/simt/math/comparison/eq" },
           { text: "simt.veq", link: "/zh/api/simt/math/comparison/veq" },
           { text: "simt.veq_mask", link: "/zh/api/simt/math/comparison/veq-mask" },
@@ -506,7 +507,7 @@ const apiSidebar = [
           { text: "simt.visnan", link: "/zh/api/simt/math/comparison/visnan" },
           { text: "simt.isinf", link: "/zh/api/simt/math/comparison/isinf" },
         ] },
-        { text: "指数、对数与幂", collapsed: true, items: [
+        { text: "指数、对数与幂", link: "/zh/api/simt/math/exponential/", collapsed: true, items: [
           { text: "simt.sqrt", link: "/zh/api/simt/math/exponential/sqrt" },
           { text: "simt.vsqrt", link: "/zh/api/simt/math/exponential/vsqrt" },
           { text: "simt.rsqrt", link: "/zh/api/simt/math/exponential/rsqrt" },
@@ -531,7 +532,7 @@ const apiSidebar = [
           { text: "simt.log1p", link: "/zh/api/simt/math/exponential/log1p" },
           { text: "simt.pow", link: "/zh/api/simt/math/exponential/pow" },
         ] },
-        { text: "三角与双曲函数", collapsed: true, items: [
+        { text: "三角与双曲函数", link: "/zh/api/simt/math/trigonometric/", collapsed: true, items: [
           { text: "simt.sin", link: "/zh/api/simt/math/trigonometric/sin" },
           { text: "simt.vsin", link: "/zh/api/simt/math/trigonometric/vsin" },
           { text: "simt.cos", link: "/zh/api/simt/math/trigonometric/cos" },
@@ -554,7 +555,7 @@ const apiSidebar = [
           { text: "simt.sincos", link: "/zh/api/simt/math/trigonometric/sincos" },
           { text: "simt.sincospi", link: "/zh/api/simt/math/trigonometric/sincospi" },
         ] },
-        { text: "取整函数", collapsed: true, items: [
+        { text: "取整函数", link: "/zh/api/simt/math/rounding/", collapsed: true, items: [
           { text: "simt.floor", link: "/zh/api/simt/math/rounding/floor" },
           { text: "simt.vfloor", link: "/zh/api/simt/math/rounding/vfloor" },
           { text: "simt.ceil", link: "/zh/api/simt/math/rounding/ceil" },
@@ -570,7 +571,7 @@ const apiSidebar = [
           { text: "simt.lrint", link: "/zh/api/simt/math/rounding/lrint" },
           { text: "simt.llrint", link: "/zh/api/simt/math/rounding/llrint" },
         ] },
-        { text: "浮点数操作", collapsed: true, items: [
+        { text: "浮点数操作", link: "/zh/api/simt/math/decomposition/", collapsed: true, items: [
           { text: "simt.modf", link: "/zh/api/simt/math/decomposition/modf" },
           { text: "simt.frexp", link: "/zh/api/simt/math/decomposition/frexp" },
           { text: "simt.ldexp", link: "/zh/api/simt/math/decomposition/ldexp" },
@@ -582,12 +583,12 @@ const apiSidebar = [
           { text: "simt.copysign", link: "/zh/api/simt/math/decomposition/copysign" },
           { text: "simt.nextafter", link: "/zh/api/simt/math/decomposition/nextafter" },
         ] },
-        { text: "余数计算", collapsed: true, items: [
+        { text: "余数计算", link: "/zh/api/simt/math/remainder/", collapsed: true, items: [
           { text: "simt.fmod", link: "/zh/api/simt/math/remainder/fmod" },
           { text: "simt.remainder", link: "/zh/api/simt/math/remainder/remainder" },
           { text: "simt.remquo", link: "/zh/api/simt/math/remainder/remquo" },
         ] },
-        { text: "特殊数学函数", collapsed: true, items: [
+        { text: "特殊数学函数", link: "/zh/api/simt/math/special/", collapsed: true, items: [
           { text: "simt.hypot", link: "/zh/api/simt/math/special/hypot" },
           { text: "simt.rhypot", link: "/zh/api/simt/math/special/rhypot" },
           { text: "simt.norm", link: "/zh/api/simt/math/special/norm" },
@@ -614,7 +615,7 @@ const apiSidebar = [
           { text: "simt.y1", link: "/zh/api/simt/math/special/y1" },
           { text: "simt.yn", link: "/zh/api/simt/math/special/yn" },
         ] },
-        { text: "整数与位操作", collapsed: true, items: [
+        { text: "整数与位操作", link: "/zh/api/simt/math/integer/", collapsed: true, items: [
           { text: "simt.hadd", link: "/zh/api/simt/math/integer/hadd" },
           { text: "simt.hradd", link: "/zh/api/simt/math/integer/hradd" },
           { text: "simt.mulhi", link: "/zh/api/simt/math/integer/mulhi" },
@@ -628,7 +629,7 @@ const apiSidebar = [
           { text: "simt.sad", link: "/zh/api/simt/math/integer/sad" },
         ] },
       ] },
-      { text: "类型转换", collapsed: true, items: [
+      { text: "类型转换", link: "/zh/api/simt/conversion/", collapsed: true, items: [
         { text: "simt.cast", link: "/zh/api/simt/conversion/cast" },
         { text: "simt.vcast", link: "/zh/api/simt/conversion/vcast" },
         { text: "simt.bitcast", link: "/zh/api/simt/conversion/bitcast" },
@@ -637,7 +638,7 @@ const apiSidebar = [
         { text: "simt.vpack_high", link: "/zh/api/simt/conversion/vpack-high" },
         { text: "simt.vpack_low", link: "/zh/api/simt/conversion/vpack-low" },
       ] },
-      { text: "访存与缓存控制", collapsed: true, items: [
+      { text: "访存与缓存控制", link: "/zh/api/simt/memory/", collapsed: true, items: [
         { text: "simt.l2cache_load", link: "/zh/api/simt/memory/l2cache-load" },
         { text: "simt.l2cache_store", link: "/zh/api/simt/memory/l2cache-store" },
         { text: "simt.l2cache_vload", link: "/zh/api/simt/memory/l2cache-vload" },
@@ -647,8 +648,8 @@ const apiSidebar = [
         { text: "simt.nop", link: "/zh/api/simt/memory/nop" },
       ] },
     ] },
-    { text: "Utils API", collapsed: true, items: [
-      { text: "函数声明与装饰器", collapsed: true, items: [
+    { text: "Utils API", link: "/zh/api/utils/", collapsed: true, items: [
+      { text: "函数声明与装饰器", link: "/zh/api/utils/decorators/", collapsed: true, items: [
         { text: "@kernel", link: "/zh/api/utils/decorators/kernel" },
         { text: "@aicpu_kernel", link: "/zh/api/utils/decorators/aicpu-kernel" },
         { text: "@jit", link: "/zh/api/utils/decorators/jit" },
@@ -658,17 +659,19 @@ const apiSidebar = [
         { text: "@aot.export", link: "/zh/api/utils/decorators/export" },
         { text: "@opkit.aclnn", link: "/zh/api/utils/decorators/aclnn" },
       ] },
-      { text: "语法糖", collapsed: true, items: [
+      { text: "语法糖", link: "/zh/api/utils/syntax-sugar/", collapsed: true, items: [
         { text: "range", link: "/zh/api/utils/syntax-sugar/range" },
         { text: "range_constexpr", link: "/zh/api/utils/syntax-sugar/range-constexpr" },
         { text: "const_expr", link: "/zh/api/utils/syntax-sugar/const-expr" },
       ] },
-      { text: "平台信息查询", collapsed: true, items: [
+      { text: "平台信息查询", link: "/zh/api/utils/platform/", collapsed: true, items: [
         { text: "get_mem_size", link: "/zh/api/utils/platform/get-mem-size" },
         { text: "get_platform_info", link: "/zh/api/utils/platform/get-platform-info" },
       ] },
-      { text: "编译与发布", collapsed: true, items: [
-        { text: "编译参数规格", collapsed: true, items: [
+      { text: "编译与发布", link: "/zh/api/utils/compilation/", collapsed: true, items: [
+        { text: "Host编译支持", link: "/zh/api/utils/compilation/host/" },
+        { text: "AOT编译与Native发布", link: "/zh/api/utils/compilation/aot/" },
+        { text: "编译参数规格", link: "/zh/api/utils/compilation/specs/", collapsed: true, items: [
           { text: "Dim", link: "/zh/api/utils/compilation/specs/dim" },
           { text: "StructSchema", link: "/zh/api/utils/compilation/specs/struct_schema" },
           { text: "StructSpec", link: "/zh/api/utils/compilation/specs/struct_spec" },
@@ -676,17 +679,16 @@ const apiSidebar = [
           { text: "TensorSpec", link: "/zh/api/utils/compilation/specs/tensor_spec" },
           { text: "Constexpr", link: "/zh/api/utils/compilation/specs/constexpr" },
         ] },
-        { text: "OpKit/ACLNN编译配置", collapsed: true, items: [
+        { text: "OpKit/ACLNN编译配置", link: "/zh/api/utils/compilation/opkit/", collapsed: true, items: [
           { text: "aot.compile", link: "/zh/api/utils/compilation/opkit/compile" },
           { text: "aot.build", link: "/zh/api/utils/compilation/opkit/publication" },
           { text: "aot.register_directory", link: "/zh/api/utils/compilation/opkit/runtime-registration" },
           { text: "opkit.build", link: "/zh/api/utils/compilation/opkit/aclnn-build" },
         ] },
       ] },
-      { text: "调试与性能分析", collapsed: true, items: [
+      { text: "调试与性能分析", link: "/zh/api/utils/diagnostics/", collapsed: true, items: [
         { text: "print", link: "/zh/api/utils/diagnostics/print" },
-        { text: "log", collapsed: true, items: [
-          { text: "log概览", link: "/zh/api/utils/diagnostics/log/index" },
+        { text: "log", link: "/zh/api/utils/diagnostics/log/", collapsed: true, items: [
           { text: "log通用日志接口", link: "/zh/api/utils/diagnostics/log/log", collapsed: true, items: [
             { text: "debug", link: "/zh/api/utils/diagnostics/log/debug" },
             { text: "info", link: "/zh/api/utils/diagnostics/log/info" },
@@ -741,7 +743,7 @@ const apiSidebar = [
         { text: "ProfileSpec", link: "/zh/api/utils/diagnostics/profiling" },
       ] },
     ] },
-    { text: "AI CPU API", collapsed: true, items: [
+    { text: "AI CPU API", link: "/zh/api/aicpu/", collapsed: true, items: [
       { text: "概述", link: "/zh/api/aicpu/overview" },
       { text: "compile_aicpu_kernel", link: "/zh/api/aicpu/compile" },
       { text: "Kernel.run_host", link: "/zh/api/aicpu/run-host" },
