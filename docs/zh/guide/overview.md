@@ -72,8 +72,8 @@ CANNBot-DSL是一门基于Python的领域专用语言（DSL），用于开发和
   - [编译过程](./programming/compilation/code-generation.md)
 - **调试与性能优化**
   - [调试与性能优化概述](./programming/debugging/debugging-overview.md)
-  - [编译诊断与设备异常定位](./programming/debugging/ascendc-dump.md)
   - [功能调试与精度验证](./programming/debugging/debugging.md)
+  - [Ascend C源码归档](./programming/debugging/ascendc-dump.md)
   - [性能测量与分析](./programming/debugging/performance-measurement.md)
   - [性能调优](./programming/debugging/performance.md)
 

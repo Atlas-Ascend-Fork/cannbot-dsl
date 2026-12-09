@@ -1,0 +1,50 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 245" width="760" height="245" role="img" aria-labelledby="title desc">
+  <title id="title">同一RMSNorm入口的四份源码</title>
+  <desc id="desc">每种输入规格分别归档。图中省略了其余参数和变体哈希。</desc>
+  <style>
+    text { font: 16px Arial, "Microsoft YaHei", sans-serif; fill: #213549; }
+    .head { font-size: 18px; font-weight: 600; }
+    .small { font-size: 14px; fill: #41516a; }
+    .code { font: 15px Consolas, "Liberation Mono", monospace; }
+    .edge { stroke: #74879a; stroke-width: 1.5; fill: none; }
+  </style>
+  <rect width="760" height="245" fill="#fff"/>
+  <text x="20" y="28" class="head">Python入口</text>
+  <text x="270" y="28" class="head">按第一个输入定位编译变体</text>
+  <rect x="14" y="107" width="190" height="62" rx="5" fill="#eef5ff" stroke="#8298b5"/>
+  <text x="109" y="145" class="code" text-anchor="middle">RmsNorm.run</text>
+  <path class="edge" d="M204 138H235 M235 62V215"/>
+  <path class="edge" d="M235 62H264"/>
+  <rect x="264" y="44" width="275" height="36" rx="5" fill="#eef5ff" stroke="#8298b5"/>
+  <text x="278" y="68" class="code">gm_x-1024x4096-fp16…</text>
+  <path class="edge" d="M539 62H568"/>
+  <rect x="568" y="44" width="168" height="36" rx="5" fill="#edf7f1" stroke="#86a995"/>
+  <text x="652" y="68" class="code" text-anchor="middle">kernel.asc</text>
+  <path class="edge" d="M235 113H264"/>
+  <rect x="264" y="95" width="275" height="36" rx="5" fill="#eef5ff" stroke="#8298b5"/>
+  <text x="278" y="119" class="code">gm_x-1024x4096-fp32…</text>
+  <path class="edge" d="M539 113H568"/>
+  <rect x="568" y="95" width="168" height="36" rx="5" fill="#edf7f1" stroke="#86a995"/>
+  <text x="652" y="119" class="code" text-anchor="middle">kernel.asc</text>
+  <path class="edge" d="M235 164H264"/>
+  <rect x="264" y="146" width="275" height="36" rx="5" fill="#eef5ff" stroke="#8298b5"/>
+  <text x="278" y="170" class="code">gm_x-256x18432-fp32…</text>
+  <path class="edge" d="M539 164H568"/>
+  <rect x="568" y="146" width="168" height="36" rx="5" fill="#edf7f1" stroke="#86a995"/>
+  <text x="652" y="170" class="code" text-anchor="middle">kernel.asc</text>
+  <path class="edge" d="M235 215H264"/>
+  <rect x="264" y="197" width="275" height="36" rx="5" fill="#eef5ff" stroke="#8298b5"/>
+  <text x="278" y="221" class="code">gm_x-512x4096-fp16…</text>
+  <path class="edge" d="M539 215H568"/>
+  <rect x="568" y="197" width="168" height="36" rx="5" fill="#edf7f1" stroke="#86a995"/>
+  <text x="652" y="221" class="code" text-anchor="middle">kernel.asc</text>
+</svg>

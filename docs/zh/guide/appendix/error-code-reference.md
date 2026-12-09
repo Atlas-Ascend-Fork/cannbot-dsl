@@ -9,7 +9,7 @@ EZ6104: block_dim must be greater than zero, got 0.
 ```
 
 > [!NOTE]说明
-> `INVALID_ARGUMENT` 和 `FE201_UNBOUND_REGION_STATE` 等是诊断类别。日志未给出 `EZ6xxx` 编号时，从错误消息和源码位置入手，见[编译诊断与设备异常定位](../programming/debugging/ascendc-dump.md)。
+> `INVALID_ARGUMENT` 和 `FE201_UNBOUND_REGION_STATE` 等是诊断类别。日志未给出 `EZ6xxx` 编号时，从错误消息和源码位置入手；需要查看生成的代码时，见[Ascend C源码归档](../programming/debugging/ascendc-dump.md)。
 
 `EZ0001`～`EZ0038` 是日志接口的错误信息模板，见[log统一错误模板](../../api/utils/diagnostics/log/error_message.md)。设备异常报告同时给出底层 CANN 错误码时，可查阅 [CANN Runtime 错误码参考](https://gitcode.com/cann/runtime/blob/master/docs/zh/error_code_ref/README.md)。
 
@@ -65,7 +65,7 @@ EZ6104: block_dim must be greater than zero, got 0.
 | 错误码 | 错误描述 | 可能原因 | 处理方法 |
 | --- | --- | --- | --- |
 | `EZ6501` | 启动参数所在设备不一致 | 同一次 AI CPU 启动传入了位于不同 NPU 上的 Tensor | 检查输入和输出所在的设备，将本次启动使用的 Tensor 放在同一 NPU 上。 |
-| `EZ6502` | 设备执行或通信失败 | AI Core 执行异常，或底层通信操作失败 | 查看报告中的底层错误码、设备、执行流和任务信息。AI Core 异常按[设备异常定位](../programming/debugging/ascendc-dump.md#定位ai-core-error)排查。通信失败时，结合有关进程的原始错误和日志定位。 |
+| `EZ6502` | 设备执行或通信失败 | AI Core 执行异常，或底层通信操作失败 | 查看报告中的底层错误码、设备、执行流和任务信息。AI Core 异常按[设备异常定位](../programming/debugging/aic-error-debug.md#阅读报告)排查。通信失败时，结合有关进程的原始错误和日志定位。 |
 
 ## 异常报告
 

@@ -1,0 +1,32 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 215" width="760" height="215" role="img" aria-labelledby="title desc">
+  <title id="title">一次输入导出同时保留原始布局描述和可读数值</title>
+  <desc id="desc">示例中原始NPU格式是FRACTAL_NZ；metadata.json保留原始格式，.pt保存CPU可读取的逻辑Tensor。</desc>
+  <style>
+    text { font: 16px Arial, "Microsoft YaHei", sans-serif; fill: #213549; }
+    .head { font-size: 18px; font-weight: 600; }
+    .small { font-size: 14px; fill: #41516a; }
+    .code { font: 15px Consolas, "Liberation Mono", monospace; }
+    .edge { stroke: #74879a; stroke-width: 1.5; fill: none; }
+  </style>
+  <rect width="760" height="215" fill="#fff"/>
+  <rect x="15" y="73" width="175" height="66" rx="5" fill="#eef5ff" stroke="#8298b5"/>
+  <text x="102" y="100" class="head" text-anchor="middle">调用前的输入</text>
+  <text x="102" y="124" class="code" text-anchor="middle">nz_input</text>
+  <path class="edge" d="M190 106H220 M220 53V159 M220 53H248 M220 159H248"/>
+  <rect x="248" y="13" width="494" height="82" rx="5" fill="#f1f4f8" stroke="#94a3b8"/>
+  <text x="264" y="39" class="code">metadata.json</text>
+  <text x="264" y="63">原始 shape：[32, 64]　dtype：torch.float16</text>
+  <text x="264" y="84" class="small">format.name = FRACTAL_NZ　·　format.id = 29</text>
+  <rect x="248" y="118" width="494" height="82" rx="5" fill="#edf7f1" stroke="#86a995"/>
+  <text x="264" y="146" class="code">000-nz_input-32x64-float16.pt</text>
+  <text x="264" y="176">在CPU上读取逻辑数值，按原shape索引元素。</text>
+</svg>

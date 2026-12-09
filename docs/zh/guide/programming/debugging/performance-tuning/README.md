@@ -1,6 +1,8 @@
 # 性能分析与调优
 
-- [性能测量与分析](../performance-measurement.md)
-- [硬件流水消融](../pipe-ablation.md)
-- [AI CPU性能分析](../aicpu-profiling.md)
-- [性能调优](../performance.md)
+| 文档 | 适用场景 |
+| --- | --- |
+| [性能测量与分析](../performance-measurement.md) | 测量核函数的设备耗时，或用时间戳查看同一核上两个打点之间的周期数。 |
+| [硬件流水消融](../pipe-ablation.md) | 屏蔽指定流水的数据指令，对比原始版本与消融版本的耗时，判断该流水对核函数耗时的影响。 |
+| [AI CPU性能分析](../aicpu-profiling.md) | 用`msprof`采集AI CPU任务，查看每次调用的设备耗时及输入输出Tensor的形状、类型和格式。 |
+| [性能调优](../performance.md) | 根据性能报告排查核间负载不均、重复搬运或计算等待，并选择相应的优化方法。 |

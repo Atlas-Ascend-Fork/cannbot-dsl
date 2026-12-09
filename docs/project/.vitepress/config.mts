@@ -1118,6 +1118,10 @@ const guideSidebar = [
                 "link": "/zh/guide/debugging"
               },
               {
+                "text": "Ascend C源码归档",
+                "link": "/zh/guide/ascendc-dump"
+              },
+              {
                 "text": "输入Tensor导出",
                 "link": "/zh/guide/input-tensor-dump"
               },
@@ -1132,10 +1136,6 @@ const guideSidebar = [
             "collapsed": true,
             "link": "/zh/guide/programming/debugging/exception-diagnostics/",
             "items": [
-              {
-                "text": "编译诊断与设备异常定位",
-                "link": "/zh/guide/ascendc-dump"
-              },
               {
                 "text": "AIC异常诊断",
                 "link": "/zh/guide/aic-error-debug"

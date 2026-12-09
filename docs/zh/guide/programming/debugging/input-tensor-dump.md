@@ -1,95 +1,70 @@
 # 输入Tensor导出
 
-在算子执行前，将调用方传入的Tensor保存为CPU `.pt`文件，并在`metadata.json`中记录原始shape、dtype和format，用于检查输入和复现精度问题。
+在算子执行前，将传入的Tensor保存为`.pt`文件，并记录其原始形状、数据类型和存储格式。
 
-[异常输入Tensor保存](aic-error-debug.md#异常输入tensor保存)在异常回调时读取数据；本功能导出调用前的输入数据，不需要先发生AIC / AIV错误。
+## 开启输入Tensor导出
 
-## 开启方法
-
-使用包含输入Tensor导出能力的CANNBotDSL、PyTorch和TorchNPU环境。输入Tensor导出与Ascend C源码归档、Tiling结果共用开关，默认关闭。在启动编译或运行进程前设置：
+以[快速入门中的矢量加法](../../getting-started/add-simd.md#完整代码)为例。Host入口`run(src0, src1, dst)`接收两个加数和一个输出缓冲区。将示例保存为`add_simd.py`，在安装了CANNBot-DSL、PyTorch和TorchNPU的环境中运行：
 
 ```bash
 export CANNBOTDSL_DUMP_ASCENDC=1
-export CANNBOTDSL_DUMP_DIR="$PWD/operator-dump"
-python your_program.py
+export CANNBOTDSL_DUMP_DIR="$PWD/add-dump"
+python add_simd.py
+find "$CANNBOTDSL_DUMP_DIR/inputs" -name metadata.json
 ```
 
-将`your_program.py`替换为实际算子程序。只设置输出目录不会开启输入Tensor导出。配置在可调用对象创建或加载时读取；修改后需重新创建或加载对象，建议重启运行进程。
+导出默认关闭。可调用程序在创建或加载时读取开关，修改设置后需要重新创建或加载。已有算子包可以直接在加载时开启。未指定根目录时，结果位于当前目录的`.dump/inputs/`。
 
-| 配置 | 说明 |
-| --- | --- |
-| `CANNBOTDSL_DUMP_ASCENDC` | 设为`1`开启源码归档、输入Tensor导出和Tiling导出；设为`0`或不设置时关闭。 |
-| `CANNBOTDSL_DUMP_DIR` | 普通dump根目录，默认当前目录下的`.dump`；输入Tensor导出使用其`inputs/`子目录。 |
-| `CANNBOTDSL_DUMP_INPUT_NAMES` | 可选，按Python参数名筛选，多个名称以逗号分隔。 |
+## 找到这一调用的文件
 
-`CANNBOTDSL_AIC_ERROR_DEBUG`另行控制编译产物中的设备行号、Ascend C源码快照及可用的Python来源映射，默认关闭。它不控制本功能或默认启用的异常监测，也不会代替`CANNBOTDSL_DUMP_ASCENDC`开启手动归档和输入Tensor导出。配置差异见[AIC异常诊断](aic-error-debug.md#配置方法)。
-
-本功能使用`CANNBOTDSL_DUMP_DIR/inputs/`，属于普通调试输出，默认不写到`.dump/aic_error/`。异常输入另用`CANNBOTDSL_AIC_ERROR_DEBUG_DIR`，两者的创建时机和路径配置见[普通dump与异常诊断目录](ascendc-dump.md#查看本次输入与分块)。
-
-## 保存范围与文件组织
+导出目录按算子入口、进程和调用分层。选择对应入口和PID，再按`call-<时间戳>-<唯一后缀>`找到目标调用。多进程作业还可用`metadata.json`中的`rank`和`local_rank`核对进程。以下是矢量加法示例中一次调用的目录结构：
 
 ```text
-operator-dump/inputs/<入口名>-<算子身份哈希>/
-  process-<PID>/
-    call-<时间戳>-<唯一后缀>/
-      000-x-32x64-float16.pt
-      001-y-32x64-float16.pt
-      metadata.json
+inputs/<入口名>-<身份哈希>/process-<PID>/call-<时间戳>-<唯一后缀>/
+  000-src0-64-float32.pt
+  001-src1-64-float32.pt
+  002-dst-64-float32.pt
+  metadata.json
 ```
 
-不同算子身份、进程及调用分别保存，避免覆盖。`.pt`与metadata使用临时文件加原子替换发布。
+`metadata.json`中的`tensors`列出各个Tensor的参数名（`name`）和文件名（`file`）。本例用`torch.empty_like`创建输出缓冲区`dst`，因此导出的`dst`文件记录的是算子写入结果前的未初始化数据。
 
-- `<入口名>-<算子身份哈希>`标识可调用对象；入口同名时用身份哈希区分。
-- `process-<PID>`标识本次运行进程。
-- `call-<时间戳>-<唯一后缀>`标识一次调用；时间戳为Unix时间的纳秒值，唯一后缀避免并发覆盖。
-- `000-x-32x64-float16.pt`依次包含参数序号、参数名、shape和dtype。完整描述及原始format以同目录的`metadata.json`为准。
+## 在CPU上核对数值
 
-默认保存所有传入的Tensor参数，包括TensorList展开后的元素、输出缓冲区和原地更新缓冲区。保存的是调用前数据；输出缓冲区若尚未初始化，导出的数据不代表有效计算结果。
-
-仅保存特定参数时：
-
-```bash
-export CANNBOTDSL_DUMP_INPUT_NAMES=x,xs
-```
-
-`xs`选择整个TensorList，`xs[1]`只选择该元素。未匹配名称记录在`unmatched_parameters`中并告警。
-
-## 读取数据和元信息
-
-将`directory`替换为实际`call-*`目录：
+进入上一步找到的`call-*`目录，运行以下代码，读取两个加数并打印各自的前四个元素：
 
 ```python
 import json
 from pathlib import Path
+
 import torch
 
-directory = Path("/absolute/path/to/call-directory")
-metadata = json.loads((directory / "metadata.json").read_text())
-for item in metadata["tensors"]:
-    print(item["name"], item.get("shape"), item.get("dtype"), item.get("format"))
+metadata = json.loads(Path("metadata.json").read_text(encoding="utf-8"))
+entries = {item["name"]: item for item in metadata["tensors"]}
+for name in ("src0", "src1"):
+    item = entries[name]
     if item["status"] == "saved":
-        value = torch.load(
-            directory / item["file"], map_location="cpu", weights_only=True
-        )
-        print(value.shape, value.dtype)
+        tensor = torch.load(item["file"], map_location="cpu", weights_only=True)
+        print(name, list(tensor.shape), tensor.dtype, tensor[:4].tolist())
     else:
-        print(item.get("error"))
+        print(name, item.get("error"))
 ```
 
-| 内容 | 阅读方法 |
-| --- | --- |
-| `shape`、`dtype`、`stride`、`storage_offset`、`device`、`format` | 原始Tensor描述；NPU format记录格式ID及可获取的名称，CPU Tensor记录`torch.layout`。 |
-| `saved_stride`、`saved_layout` | 保存后的CPU数据布局，可能不同于原始NPU布局。 |
-| Tensor的`status=saved` | 该项数据已保存；其他状态结合`error`判断。 |
-| 顶层`status=complete` / `partial` | 前者表示选中Tensor及格式信息均保存成功；后者表示部分数据、格式或参数选择存在问题。 |
-| PID、TID、rank、local_rank | 用于区分并发调用与进程，结合算子身份和目录关联。 |
+两组输入均含64个`float32`元素，一组从0开始，另一组从1开始。对应输出为：
 
-`.pt`保存逻辑数值。NPU私有格式通过独立的detached值转换为ND再复制到CPU，不修改原始Tensor。加载后的CPU Tensor不具有原NPU私有存储布局；复现时按metadata和算子的输入要求重建格式。格式查询失败会记录不可用原因。
+```text
+src0 [64] torch.float32 [0.0, 1.0, 2.0, 3.0]
+src1 [64] torch.float32 [1.0, 2.0, 3.0, 4.0]
+```
 
-## 执行路径与限制
+复制到CPU后，逻辑数值仍可直接读取。判断原始NPU存储格式时，要看`metadata.json`中的`format`。下图摘自另一次私有格式Tensor的导出记录，展示同一条记录的两种用途。
 
-- 仅加载已有算子包也可保存输入；没有重新编译时不会补生成未保留的Ascend C源码。源码归档和每次kernel提交前的Tiling导出分别见[源码归档](ascendc-dump.md)与[Tiling结果](tiling-dump.md)。
-- 每次调用包含设备到CPU的阻塞复制和磁盘写入，会增加Host耗时并影响异步流水。测量性能时关闭本功能。
-- NPU Graph capture期间不执行CPU复制或同步，记录`partial`元数据和跳过原因。Graph replay不重复执行Python侧导出逻辑；需要导出输入Tensor时，在capture之外执行。
-- 当前支持`torch.Tensor`。其他provider、格式查询或文件写入失败会记录原因并告警，保留算子原本的结果或异常。目录不可写时metadata也可能无法落盘，应查看stderr。
-- 关闭时不执行本功能的元信息查询、数据复制和文件写入。普通dump与AIC诊断目录独立。
+![一次输入导出中，metadata.json记录原始shape和FRACTAL_NZ格式，.pt保存可在CPU上读取的逻辑数值。](../../figures/input-tensor-readback.svg)
+
+该输入的shape为`[32, 64]`，dtype为`torch.float16`，原始`format.name`为`FRACTAL_NZ`，`format.id`为29。复现依赖私有格式的算子时，需要按原格式重建NPU输入。`stride`和`storage_offset`描述原始Tensor，`saved_stride`和`saved_layout`描述保存后的CPU Tensor。
+
+## 数据缺失或导出影响测量时
+
+- **缺少某个输入。** 如果`metadata.json`的顶层`status`为`partial`，查看相应Tensor的`status`、`error`及`format.status`。如果没有生成元数据文件，检查导出目录的写权限和运行日志。
+- **在Graph中运行。** 捕获期间跳过设备到CPU的复制，元数据记录跳过原因。回放不会重新执行Python侧导出逻辑；需要输入值时，在捕获之外执行一次相同调用。
+- **测量性能。** 设备到CPU的阻塞复制和文件写入会增加Host耗时。采集完数据后，关闭统一开关并重新创建或加载程序，再进行性能测量。

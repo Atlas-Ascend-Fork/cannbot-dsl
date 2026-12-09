@@ -1,0 +1,46 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 462" width="760" height="462" role="img" aria-labelledby="title desc">
+  <title id="title">异常报告中的Ascend C和Python DSL源码位置</title>
+  <desc id="desc">上方的RMSNorm报告定位到kernel.asc第345行的写回指令。下方用独立的copy_kernel示例展示Python来源：read_value第12行的return x[0]及copy_kernel第20行的内联调用位置。</desc>
+  <style>
+    text { font: 16px Arial, "Microsoft YaHei", sans-serif; fill: #1f2937; }
+    .heading { font-size: 18px; font-weight: 600; }
+    .code { font: 15px Consolas, "Liberation Mono", monospace; }
+    .hint { font-size: 15px; fill: #41516a; }
+  </style>
+  <rect width="760" height="462" fill="#fff"/>
+  <text class="heading" x="24" y="30">RMSNorm · AIV异常（507035）</text>
+  <text class="hint" x="486" y="30">怎样读这条记录</text>
+  <rect x="16" y="50" width="457" height="71" rx="5" fill="#eef5ff" stroke="#8298b5"/>
+  <text class="code" x="30" y="79">Task binding: matched</text>
+  <text class="code" x="30" y="103">Kernel: kernel_RowFullLoadKernel___call___0</text>
+  <text class="heading" x="486" y="81">先确认任务</text>
+  <text class="hint" x="486" y="104">现场已关联到本次核函数调用。</text>
+  <rect x="16" y="135" width="457" height="71" rx="5" fill="#f1f4f8" stroke="#94a3b8"/>
+  <text class="code" x="30" y="164">Core 0 type=1</text>
+  <text class="code" x="30" y="188">ELF offset=0x40c</text>
+  <text class="heading" x="486" y="166">再找指令</text>
+  <text class="hint" x="486" y="189">这是该指令在设备二进制中的位置。</text>
+  <rect x="16" y="220" width="457" height="71" rx="5" fill="#edf7f1" stroke="#86a995"/>
+  <text class="code" x="30" y="249">Source: …/kernel.asc:345:9</text>
+  <text class="code" x="30" y="273">&gt; 345 | copy_ubuf_to_gm_align_v2(</text>
+  <text class="heading" x="486" y="251">回到代码</text>
+  <text class="hint" x="486" y="274">从第345行的搬运调用开始检查。</text>
+  <line x1="16" y1="307" x2="744" y2="307" stroke="#cbd5e1"/>
+  <text class="heading" x="24" y="337">Python DSL source · copy_kernel 示例（mapped）</text>
+  <rect x="16" y="350" width="457" height="96" rx="5" fill="#edf7f1" stroke="#86a995"/>
+  <text class="code" x="30" y="376">kernel.py:12:12 in read_value</text>
+  <text class="code" x="30" y="400" xml:space="preserve">&gt; 12 |     return x[0]</text>
+  <text class="code" x="30" y="427">DSL inlined from kernel.py:20:45 in copy_kernel</text>
+  <text class="heading" x="486" y="376">找到Python语句</text>
+  <text class="hint" x="486" y="400">“&gt;”标出第12行的访问表达式。</text>
+  <text class="hint" x="486" y="427">第20行是调用read_value的位置。</text>
+</svg>

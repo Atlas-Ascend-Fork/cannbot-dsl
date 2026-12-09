@@ -17,7 +17,7 @@ export CANNBOTDSL_DUMP_DIR="$PWD/operator-dump"
 python operator.py
 ```
 
-归档定位方法在[编译诊断与设备异常定位](../debugging/ascendc-dump.md)中说明。
+归档定位方法在[Ascend C源码归档](../debugging/ascendc-dump.md)中说明。
 
 > [!CAUTION]注意
 > 源码和中间表示导出会改变编译缓存的使用路径，并增加编译及文件写入开销。测量正常调用性能前应关闭诊断配置，重新完成预热。

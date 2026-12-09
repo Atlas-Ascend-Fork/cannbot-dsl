@@ -1,0 +1,32 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 180" width="720" height="180" role="img" aria-labelledby="title desc">
+  <title id="title">复制算子消融前后的数据搬运</title>
+  <desc id="desc">原始版本将数据从GM搬入UB，再从UB写回GM。消融版本屏蔽了这两条指令，两条流水各命中一次。</desc>
+  <style>
+    text { fill: #213549; font: 16px Arial, "Microsoft YaHei", sans-serif; }
+    .stage { font-weight: bold; }
+    .code { font: 15px Consolas, monospace; }
+    .path { fill: none; stroke: #426e62; stroke-width: 2; }
+    .off { stroke: #905c38; stroke-width: 2; stroke-dasharray: 5 4; }
+  </style>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#426e62"/></marker></defs>
+  <rect width="720" height="180" rx="8" fill="#fff"/>
+  <g text-anchor="middle">
+    <text class="stage" x="168" y="30">输入 GM</text><text class="stage" x="405" y="30">临时 UB</text><text class="stage" x="642" y="30">输出 GM</text>
+    <text x="61" y="82">原始版本</text><text x="61" y="154">消融版本</text>
+    <g fill="#e7f3ed" stroke="#759d8b"><circle cx="168" cy="76" r="7"/><circle cx="405" cy="76" r="7"/><circle cx="642" cy="76" r="7"/></g>
+    <path class="path" d="M180 76H389" marker-end="url(#arrow)"/><path class="path" d="M417 76H626" marker-end="url(#arrow)"/>
+    <text class="code" x="286" y="65">AIV.MTE2</text><text class="code" x="523" y="65">AIV.MTE3</text>
+    <g fill="#fff4ea" stroke="#a47e5f"><circle cx="168" cy="148" r="7"/><circle cx="405" cy="148" r="7"/><circle cx="642" cy="148" r="7"/></g>
+    <path class="off" d="M180 148H389 M417 148H626"/>
+    <text x="286" y="134">屏蔽 1 条</text><text x="523" y="134">屏蔽 1 条</text>
+  </g>
+</svg>

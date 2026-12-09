@@ -79,3 +79,79 @@ msprof --application="python profile_copy.py" --task-time=on --ai-core=on --outp
 | 是否有重复搬运 | 对照存储通路的带宽与程序中重复读取的数据块 | 尝试调整块的遍历顺序或复用片上数据，再比较任务耗时 |
 
 框架在核函数提交时向CANN上报核函数及Tensor参数信息，性能数据由采集工具记录。如果只需比较核函数内两个位置之间的设备周期，可以使用`get_system_cycle`或`print_time_stamp`。解释周期差时要结合程序中的同步关系，标量单元到达打点位置时，先前提交的搬运或计算仍在执行。
+
+## 按核采集与解析时间戳
+
+要比较同一核执行到Kernel内两个位置的时间，可以分别调用`print_time_stamp`打点，按核保存记录后计算周期差。将[print_time_stamp调用示例](../../../api/utils/diagnostics/print_time_stamp.md#调用示例)保存为`timestamp_demo.py`。使用预编译算子包时，包中须已包含打点；增删打点后需重新编译算子包。
+
+### 准备配置文件
+
+在示例脚本所在目录创建可写的`timestamp-output`目录，并将以下配置保存为`dump.json`。相对输出路径按进程工作目录解析。若同时设置环境变量，输出目录优先级为`ASCEND_DUMP_PATH`、`ASCEND_WORK_PATH`、`dump_path`。
+
+```json
+{
+  "dump": {
+    "dump_kernel_data": "timestamp",
+    "dump_path": "./timestamp-output"
+  }
+}
+```
+
+### 加载配置并运行
+
+将下面的脚本保存为同一目录下的`timestamp_capture.py`。
+
+```python
+from pathlib import Path
+
+import torch
+import torch_npu
+from timestamp_demo import main as run_example
+
+
+def main():
+    torch.npu.set_device(0)
+    torch_npu.npu.init_dump()
+    try:
+        torch_npu.npu.set_dump(str(Path(__file__).with_name("dump.json").resolve()))
+        run_example()
+    finally:
+        torch_npu.npu.finalize_dump()
+
+
+if __name__ == "__main__":
+    main()
+```
+
+在该目录运行采集脚本。
+
+```bash
+python timestamp_capture.py
+```
+
+多进程任务可分别设置输出目录。终端仍显示打点记录，CANN在输出目录下按核生成文件，例如`<时间目录>/asc_kernel_data_aic_<核索引>.bin`或`<时间目录>/asc_kernel_data_aiv_<核索引>.bin`。
+
+### 解析二进制文件
+
+在已加载CANN环境的终端执行以下命令。第一个参数为原始文件或目录，第二个参数为解析结果目录。
+
+```bash
+show_kernel_debug_data ./timestamp-output ./parsed
+```
+
+### 阅读解析结果
+
+在`parsed/PARSER_<解析时间>/dump_data/<核索引>/time_stamp_core_<核索引>.csv`中查看各核的记录。例如：
+
+```csv
+打点标识,Cycle,Cycle间隔,PC指针
+TIME_STAMP_WRAP_FIRST,7817693849148,7817693849148,19792505342748
+71001,7817693849177,29,19792505344992
+71002,7817693852873,3696,19792505344992
+```
+
+本例中，用户打点`71001`到`71002`相隔3696个设备周期。`TIME_STAMP_WRAP_FIRST`是保留编号0在解析工具中的名称；首行没有前一条记录，其“Cycle间隔”不用于计算耗时。
+
+比较打点时，选取同一核、同一次Kernel执行中的两条记录。例如，上表中两个打点的PC相同，可用编号`71001`和`71002`区分代码位置。用两条记录的`Cycle`之差除以系统计数频率（MHz），即可得到间隔时间（微秒）。
+
+对照终端输出时，`coreType`和`coreIndex`标识核类型和核索引，`blockIdx`是逻辑Block索引。MIX Kernel的AIC和AIV可能输出相同的打点编号。`entry`是本次Kernel在该核开始执行时的周期计数，`timeStamp - entry`是从该核入口到打点的周期数。

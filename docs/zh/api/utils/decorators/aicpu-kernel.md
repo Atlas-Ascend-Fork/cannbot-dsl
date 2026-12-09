@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-`@aicpu_kernel`用于声明一个AI CPU函数。函数读取参数类中的标量和GM字段，完成轻量控制计算，并通过GM输出字段写回结果。
+`@aicpu_kernel`声明在AI CPU上执行的核函数。核函数通过参数类读取标量和全局内存（GM）中的数据，将计算结果写入GM输出字段。
 
 ## 函数原型
 
@@ -18,42 +18,26 @@ aicpu_kernel(
 ) -> Kernel | Callable[[Callable], Kernel]
 ```
 
-支持`@aicpu_kernel`和`@aicpu_kernel(profile=...)`两种形式。
-
 ## 参数说明
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `fn` | 输入 | 被装饰的Python函数。默认值为`None`。 |
-| `profile` | 输入 | 可选，`cannbotdsl.ProfileSpec`或`None`，默认值为`None`。在`interface`模式下配置profiling名称、逻辑类型及GM字段角色。 |
-
-未提供`profile`时，名称和逻辑类型使用入口名；以Tensor传入的`gm_in`字段默认作为输入，`gm_out`默认作为输出。提供`ProfileSpec`后，角色列表完整替代默认推导；仅填写名称或使用空`ProfileSpec()` 时，Tensor上报列表为空。
-
-`inputs`、`outputs`、`inouts`使用参数类中的 **GM字段名**，例如`source`，不使用函数形参名`args`。字段不存在或不是GM字段时，装饰阶段抛出`ValueError`；`profile`类型不正确时抛出`TypeError`。显式选择的GM字段在`launch`时必须传入NPU Tensor，不能只传地址。
-
-`ProfileSpec`的字段与重名约束见 [Profiling名称与类型](../diagnostics/profiling.md#aicpu-接口配置)，Tensor类型和stream约束见 [CompiledAicpuKernel.launch](../../aicpu/launch.md)。
+| `fn` | 输入 | 被装饰的函数。默认值为`None`，可写为`@aicpu_kernel`或`@aicpu_kernel(profile=...)`。 |
+| `profile` | 输入 | 性能上报配置，类型为[ProfileSpec](../diagnostics/profiling.md#aicpu-接口配置)。默认值为`None`，使用入口名，在`interface`模式下按`gm_in`和`gm_out`推导传入Tensor的角色。显式配置时仅上报选中的Tensor，名称填写参数类中的GM字段名。 |
 
 ## 返回值说明
 
-- 传入`fn`时，返回AI CPU Kernel句柄，可用于[Host验证](../../aicpu/run-host.md)和[算子编译](../../aicpu/compile.md)。直接使用`@aicpu_kernel`时，Python会传入被装饰的函数。
-- 省略`fn`或传入`None`时，返回接收Python函数的装饰器。使用`@aicpu_kernel(profile=...)`时，该装饰器接收被装饰的函数并返回AI CPU Kernel句柄。
-
-声明本身不启动设备计算或性能采集。
+装饰函数后返回AI CPU核函数句柄，可用[run_host](../../aicpu/run-host.md)验证计算结果，或用[compile_aicpu_kernel](../../aicpu/compile.md)编译后在设备上运行。省略`fn`时返回装饰器。
 
 ## 约束说明
 
-Tensor profiling需要包含该能力的运行时以及重新编译的`interface`动态库。`legacy`参数块模式不自动解析Tensor，也不启用这一上报路径。该增量能力已在Ascend 950PR验证，其他产品需按对应版本确认。
-
-在函数定义前添加`@aicpu_kernel`。函数接收一个使用参数类进行类型注解的参数。参数类的声明方式见[声明参数类](../../aicpu/overview.md#声明参数类)。
-
-- 入口函数只能接收一个参数。
-- 入口参数必须使用参数类作为类型注解，字段可声明为[GM输入、GM输出](../../aicpu/overview.md#gm输入与输出)或[标量类型](../../aicpu/overview.md#标量类型)。
-- 函数通过GM输出字段返回计算结果；返回值用于表示函数执行状态，通常返回`0`。
-- 函数体中不能调用`run_host`、`compile_aicpu_kernel`、`current_raw_stream`或`launch`。
+- 入口函数接收一个参数，须用[参数类](../../aicpu/overview.md#声明参数类)标注类型。函数返回执行状态，通常用`0`表示成功。
+- `run_host`、`compile_aicpu_kernel`、`current_raw_stream`和`launch`只能在Host侧调用。
+- 上报Tensor信息须使用重新编译的`interface`动态库。调用[launch](../../aicpu/launch.md)时，显式选中的GM字段须传入NPU Tensor对象。`legacy`模式不支持Tensor信息上报。
 
 ## 调用示例
 
-以下示例使用`@aicpu_kernel`声明整数数组复制函数，在Host侧验证后编译并启动该函数。
+下面将三个整数从`source`复制到`output`，在Host侧校验后编译并启动AI CPU核函数。`ProfileSpec`使用`CopyArgs`中的字段名标记输入和输出。
 
 ```python
 import tempfile
@@ -63,8 +47,7 @@ import torch
 import torch_npu
 
 import cannbotdsl as cbd
-import cannbotdsl.aicpu
-from cannbotdsl.aicpu.toolchain import compile_aicpu_kernel
+import cannbotdsl.aicpu.toolchain
 
 
 class CopyArgs:
@@ -73,7 +56,9 @@ class CopyArgs:
     count: cbd.aicpu.I64
 
 
-@cbd.aicpu.aicpu_kernel
+@cbd.aicpu.aicpu_kernel(
+    profile=cbd.ProfileSpec(name="copy_values", inputs=("source",), outputs=("output",))
+)
 def copy_values(args: CopyArgs):
     for i in range(args.count):
         args.output[i] = args.source[i]
@@ -84,32 +69,25 @@ def main():
     host_source = np.array([2, 5, 9], dtype=np.int64)
     host_output = np.zeros_like(host_source)
     assert copy_values.run_host(
-        source=host_source,
-        output=host_output,
-        count=host_source.size,
+        source=host_source, output=host_output, count=host_source.size
     ) == 0
     np.testing.assert_array_equal(host_output, host_source)
 
     torch.npu.set_device(0)
     source = torch.tensor([2, 5, 9], dtype=torch.int64, device="npu:0")
     output = torch.empty_like(source)
-
     with tempfile.TemporaryDirectory() as workdir:
-        compiled = compile_aicpu_kernel(
-            copy_values,
-            workdir=workdir,
-            launch_mode="interface",
+        compiled = cbd.aicpu.toolchain.compile_aicpu_kernel(
+            copy_values, workdir=workdir, launch_mode="interface"
         )
+        # 将选中的GM字段作为Tensor传入，以便在性能报告中查看其形状和类型。
         compiled.launch(
-            cbd.aicpu.current_raw_stream(0),
-            source=source.data_ptr(),
-            output=output.data_ptr(),
-            count=source.numel(),
+            cbd.aicpu.current_raw_stream(0), source=source, output=output, count=source.numel()
         )
         torch.npu.synchronize()
-        torch.testing.assert_close(output.cpu(), source.cpu())
-
-    print("aicpu decorator example passed")
+        result = output.cpu().tolist()
+        assert result == host_output.tolist()
+        print(result)
 
 
 if __name__ == "__main__":
@@ -119,5 +97,5 @@ if __name__ == "__main__":
 预期结果：
 
 ```text
-aicpu decorator example passed
+[2, 5, 9]
 ```

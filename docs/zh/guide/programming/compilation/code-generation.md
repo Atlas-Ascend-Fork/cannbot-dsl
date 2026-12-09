@@ -45,4 +45,4 @@ python add_simd.py
 find "$CANNBOTDSL_DUMP_DIR/asc" -name kernel.asc
 ```
 
-打开对应输入规格的`kernel.asc`，搜索`asc_add`即可定位加法及其前后的加载、写回操作。各输入规格的源码和编译信息如何保存，见[编译诊断与设备异常定位](../debugging/ascendc-dump.md)。
+打开对应输入规格的`kernel.asc`，搜索`asc_add`即可定位加法及其前后的加载、写回操作。各输入规格的源码和编译信息如何保存，见[Ascend C源码归档](../debugging/ascendc-dump.md)。

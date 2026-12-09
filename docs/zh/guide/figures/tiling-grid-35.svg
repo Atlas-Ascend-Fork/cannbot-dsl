@@ -1,0 +1,47 @@
+<!--
+Copyright (c) 2026 Huawei Technologies Co., Ltd.
+This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+CANN Open Software License Agreement Version 2.0 (the "License").
+Please refer to the License for details. You may not use this file except in compliance with the License.
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+See LICENSE in the root of the software repository for the full text of the License.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" width="760" height="280" role="img" aria-labelledby="title desc">
+  <title id="title">长度35的输入分给3个逻辑Block</title>
+  <desc id="desc">块0至3各8个元素，块4只有3个元素。三个逻辑Block按间隔3取块，各处理16、11、8个元素。</desc>
+  <style>
+    text { font: 16px Arial, "Microsoft YaHei", sans-serif; fill: #213549; }
+    .head { font-size: 18px; font-weight: 600; }
+    .small { font-size: 14px; fill: #41516a; }
+    .code { font: 15px Consolas, "Liberation Mono", monospace; }
+    .edge { stroke: #74879a; stroke-width: 1.5; fill: none; }
+  </style>
+  <rect width="760" height="280" fill="#fff"/>
+  <text x="16" y="30" class="head">35个元素，每块最多8个</text>
+  <text x="16" y="124" class="head">逻辑Block</text>
+  <text x="239" y="124" class="head">分到的数据块</text>
+  <text x="642" y="124" class="head">元素数</text>
+  <rect x="16" y="47" width="139" height="45" rx="5" fill="#eaf2ff" stroke="#7495b9"/>
+  <text x="85" y="75" text-anchor="middle">块0  ·  0～7</text>
+  <rect x="163" y="47" width="139" height="45" rx="5" fill="#e8f6ec" stroke="#7f9f8f"/>
+  <text x="232" y="75" text-anchor="middle">块1  ·  8～15</text>
+  <rect x="310" y="47" width="139" height="45" rx="5" fill="#fff3dc" stroke="#c19750"/>
+  <text x="379" y="75" text-anchor="middle">块2  ·  16～23</text>
+  <rect x="457" y="47" width="139" height="45" rx="5" fill="#eaf2ff" stroke="#7495b9"/>
+  <text x="526" y="75" text-anchor="middle">块3  ·  24～31</text>
+  <rect x="604" y="47" width="139" height="45" rx="5" fill="#e8f6ec" stroke="#7f9f8f"/>
+  <text x="673" y="75" text-anchor="middle">块4  ·  32～34</text>
+  <rect x="16" y="139" width="146" height="35" rx="5" fill="#eaf2ff" stroke="#7495b9"/>
+  <text x="89" y="163" class="code" text-anchor="middle">Block 0</text>
+  <text x="241" y="163">块0、块3</text>
+  <text x="669" y="163" class="code" text-anchor="middle">16</text>
+  <rect x="16" y="187" width="146" height="35" rx="5" fill="#e8f6ec" stroke="#7f9f8f"/>
+  <text x="89" y="211" class="code" text-anchor="middle">Block 1</text>
+  <text x="241" y="211">块1、块4</text>
+  <text x="669" y="211" class="code" text-anchor="middle">11</text>
+  <rect x="16" y="235" width="146" height="35" rx="5" fill="#fff3dc" stroke="#c19750"/>
+  <text x="89" y="259" class="code" text-anchor="middle">Block 2</text>
+  <text x="241" y="259">块2</text>
+  <text x="669" y="259" class="code" text-anchor="middle">8</text>
+</svg>
