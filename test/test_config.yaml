@@ -355,13 +355,6 @@ mega_moe:
     - samples/mc2/mega_moe
     - test/mc2/mega_moe
   options: []
-dynamic_mx_quant_sr:
-  module: true
-  src:
-    - samples/vector/dynamic_mx_quant_sr
-    - test/vector/dynamic_mx_quant_sr
-  options:
-    - vector/dynamic_mx_quant_sr
 mega_full_index:
   module: true
   src:

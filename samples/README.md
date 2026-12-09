@@ -66,7 +66,6 @@ Attention、MLA、KDA，以及专属索引、前后处理和 KV Cache 算子。
 
 - [add](vector/add/README.md)
 - [block_attn_res_update_rms_norm](vector/block_attn_res_update_rms_norm/README.md)
-- [dynamic_mx_quant_sr](vector/dynamic_mx_quant_sr/README.md)
 - [cross_entropy](vector/cross_entropy/README.md)
 - [engram_gate](vector/engram_gate/README.md)
 - [gather_v2](vector/gather_v2/README.md)

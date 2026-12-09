@@ -175,10 +175,6 @@
     "sparse_flash_mla_metadata": {
       "source": "samples/attention/sparse_flash_mla_metadata"
     },
-    "dynamic_mx_quant_sr": {
-      "source": "samples/vector/dynamic_mx_quant_sr",
-      "test": "test/vector/dynamic_mx_quant_sr"
-    },
     "mega_full_index": {
       "source": "samples/attention/mega_full_index",
       "test": "test/attention/mega_full_index"
@@ -300,7 +296,6 @@
       "mega_moe",
       "sparse_flash_mla",
       "sparse_flash_mla_metadata",
-      "dynamic_mx_quant_sr",
       "mega_full_index",
       "mega_reindex",
       "mega_mla",
@@ -836,17 +831,6 @@
           "@mega_moe/test"
         ],
         "tests": []
-      },
-      {
-        "name": "dynamic_mx_quant_sr",
-        "enabled": true,
-        "watch": [
-          "@dynamic_mx_quant_sr/source",
-          "@dynamic_mx_quant_sr/test"
-        ],
-        "tests": [
-          "@dynamic_mx_quant_sr/test"
-        ]
       },
       {
         "name": "mega_full_index",
