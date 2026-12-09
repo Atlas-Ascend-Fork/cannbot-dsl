@@ -13,7 +13,7 @@ The [operator development guide](../../zh/guide/overview.md) is available in Chi
 - [Compilation and exception diagnostics](../../zh/guide/programming/debugging/exception-diagnostics/README.md)
   - [Compilation diagnostics and device error localization](../../zh/guide/programming/debugging/ascendc-dump.md)
   - [AIC diagnostics](../../zh/guide/programming/debugging/aic-error-debug.md)
-  - [Exception Tensor dump](../../zh/guide/programming/debugging/exception-dump.md)
+  - [Exception Tensor dump](../../zh/guide/programming/debugging/exception-diagnostics/exception-dump.md)
 - [Performance analysis and tuning](../../zh/guide/programming/debugging/performance-tuning/README.md)
   - [Performance measurement and analysis](../../zh/guide/programming/debugging/performance-measurement.md)
   - [Hardware pipeline ablation](../../zh/guide/programming/debugging/pipe-ablation.md)

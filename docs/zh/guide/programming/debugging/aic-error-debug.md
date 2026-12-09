@@ -250,6 +250,6 @@ for arg in metadata["arguments"]:
 | --- | --- | --- |
 | 本文的DSL异常输入保存 | AIC / AIV异常回调，默认启用 | `.bin`、`.pt`和metadata，使用`CANNBOTDSL_AIC_ERROR_DEBUG_DIR`。 |
 | [输入Tensor导出](input-tensor-dump.md) | `CANNBOTDSL_DUMP_ASCENDC=1`，Host调用前 | CPU `.pt`和metadata，使用`CANNBOTDSL_DUMP_DIR/inputs/`。 |
-| [CANN异常Tensor导出](./exception-dump.md) | 支持该能力的版本配置CANN异常dump场景 | `.custom.<timestamp>`，使用CANN返回目录，交给配套工具解析。 |
+| [CANN异常Tensor导出](./exception-diagnostics/exception-dump.md) | 支持该能力的版本配置CANN异常dump场景 | `.custom.<timestamp>`，使用CANN返回目录，交给配套工具解析。 |
 
 三者的保存时机、格式和目录各自独立。需要原始输入时提前开启输入Tensor导出；异常回调保存的数据不保证仍为执行前原值。编译配置见[编译配置参考](../compilation/compiler-options.md)。

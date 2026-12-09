@@ -66,7 +66,7 @@
     - [编译与异常诊断<a name="sub_menu"></a>](programming/debugging/exception-diagnostics/README.md)
       - [编译诊断与设备异常定位](programming/debugging/ascendc-dump.md)
       - [AIC异常诊断](programming/debugging/aic-error-debug.md)
-      - [异常Tensor落盘](programming/debugging/exception-dump.md)
+      - [异常Tensor落盘](programming/debugging/exception-diagnostics/exception-dump.md)
     - [性能分析与调优<a name="sub_menu"></a>](programming/debugging/performance-tuning/README.md)
       - [性能测量与分析](programming/debugging/performance-measurement.md)
       - [硬件流水消融](programming/debugging/pipe-ablation.md)

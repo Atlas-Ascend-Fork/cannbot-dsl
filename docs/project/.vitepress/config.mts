@@ -770,6 +770,9 @@ const rewriteReadmes = (id: string) => {
   if (/^zh\/guide\/programming\/model\/(?:vector|matrix)\/[^/]+\.md$/.test(id)) {
     return `zh/guide/${path.posix.basename(id)}`
   }
+  if (/^zh\/guide\/programming\/debugging\/(?:functional-debugging|exception-diagnostics|performance-tuning)\/[^/]+\.md$/.test(id)) {
+    return `zh/guide/${path.posix.basename(id)}`
+  }
   if (id.startsWith('zh/guide/programming/model/data-organization/')) {
     return id.replace('zh/guide/programming/model/', 'zh/guide/')
   }
