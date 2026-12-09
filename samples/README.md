@@ -52,6 +52,7 @@ Attention、MLA、KDA，以及专属索引、前后处理和 KV Cache 算子。
 
 - [batch_matmul](matmul/batch_matmul/README.md)
 - [dual_level_quant_matmul](matmul/dual_level_quant_matmul/README.md)
+- [fused_linear_cross_entropy](matmul/fused_linear_cross_entropy/README.md)
 - [fused_matmul](matmul/fused_matmul/README.md)
 - [grouped_matmul](matmul/grouped_matmul/README.md)
 - [grouped_matmul_finalize_routing](matmul/grouped_matmul_finalize_routing/README.md)

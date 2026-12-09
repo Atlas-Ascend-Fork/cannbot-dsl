@@ -47,6 +47,10 @@
       "source": "samples/matmul/fused_matmul",
       "test": "test/matmul/fused_matmul"
     },
+    "fused_linear_cross_entropy": {
+      "source": "samples/matmul/fused_linear_cross_entropy",
+      "test": "test/matmul/fused_linear_cross_entropy"
+    },
     "dual_level_quant_matmul": {
       "source": "samples/matmul/dual_level_quant_matmul",
       "test": "test/matmul/dual_level_quant_matmul"
@@ -267,6 +271,7 @@
       "matmul",
       "batch_matmul",
       "fused_matmul",
+      "fused_linear_cross_entropy",
       "dual_level_quant_matmul",
       "quant_matmul",
       "weight_quant_batchmatmul",
@@ -543,6 +548,17 @@
         ],
         "tests": [
           "@fused_matmul/test"
+        ]
+      },
+      {
+        "name": "fused_linear_cross_entropy",
+        "enabled": true,
+        "watch": [
+          "@fused_linear_cross_entropy/source",
+          "@fused_linear_cross_entropy/test"
+        ],
+        "tests": [
+          "@fused_linear_cross_entropy/test"
         ]
       },
       {

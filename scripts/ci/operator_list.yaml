@@ -18,6 +18,7 @@ operators:
   - matmul
   - matmul/batch_matmul
   - matmul/fused_matmul
+  - matmul/fused_linear_cross_entropy
   - matmul/dual_level_quant_matmul
   - matmul/quant_matmul
   - matmul/weight_quant_batchmatmul

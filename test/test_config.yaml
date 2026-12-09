@@ -166,6 +166,13 @@ fused_matmul:
     - test/matmul/fused_matmul
   options:
     - matmul/fused_matmul
+fused_linear_cross_entropy:
+  module: true
+  src:
+    - samples/matmul/fused_linear_cross_entropy
+    - test/matmul/fused_linear_cross_entropy
+  options:
+    - matmul/fused_linear_cross_entropy
 dual_level_quant_matmul:
   module: true
   src:
