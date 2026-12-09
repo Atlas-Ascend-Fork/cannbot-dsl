@@ -45,10 +45,10 @@ python operator.py
 
 | 配置 | 作用 |
 | --- | --- |
-| CANNBOTDSL_CACHE_DIR | 指定磁盘缓存目录；设置后启用对应磁盘缓存路径 |
+| CANNBOTDSL_CACHE_DIR | 指定磁盘缓存目录；设置非空目录且未禁用时启用磁盘缓存 |
 | CANNBOTDSL_CACHE_MEM_MAX | 进程内缓存容量，默认128；在模块导入时读取 |
 | CANNBOTDSL_CACHE_MEM_DISABLE | 临时禁用进程内缓存 |
-| CANNBOTDSL_CACHE_DISK_DISABLE | 临时禁用磁盘缓存 |
+| CANNBOTDSL_CACHE_DISK_DISABLE | 默认不禁用；设置为 `1` 后禁用磁盘缓存 |
 | CANNBOTDSL_CACHE_FORMAT_TAG | 区分缓存格式标记，变更后不再匹配旧标记 |
 
 程序的复用条件及清理方式见[编译结果复用](./compilation-cache.md)。算子自己维护的Python缓存需另外管理。

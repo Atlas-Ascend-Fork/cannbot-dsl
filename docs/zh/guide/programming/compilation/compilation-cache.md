@@ -104,7 +104,7 @@ for i, length in enumerate((64, 96, 64, 96)):
 | 内存（默认启用） | 在当前进程中复用已缓存的产物 |
 | 磁盘（需配置目录） | 在兼容环境中，后续进程也可复用相同编译条件下生成的产物 |
 
-需要在后续进程中复用编译产物时，在启动Python前设置磁盘缓存目录。
+需要在后续进程中复用编译产物时，设置非空 `CANNBOTDSL_CACHE_DIR` 指定磁盘缓存目录。未设置目录时磁盘缓存不启用；设置 `CANNBOTDSL_CACHE_DISK_DISABLE=1` 可临时禁用已配置的磁盘缓存。
 
 ```bash
 export CANNBOTDSL_CACHE_DIR="$HOME/.cache/cannbotdsl"

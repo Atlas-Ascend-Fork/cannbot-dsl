@@ -1,0 +1,32 @@
+# CANNBOTDSL_BISHENG（待废弃）
+
+## 功能描述
+
+指定设备编译器 `bisheng` 可执行文件的路径。仅在 `CANNBOTDSL_BISHENG_PATH` 未设置或为空串时作为覆盖路径使用。
+
+- **类型：** 字符串（可执行文件路径）。
+- **默认行为：** 不覆盖工具链查找路径。
+
+## 取值说明
+
+| 设置值 | 实际行为 |
+| --- | --- |
+| 未设置、空串 | 使用 `CANNBOTDSL_BISHENG_PATH`；两者都未设置时，按 SDK 路径和 `PATH` 查找。 |
+| 非空路径 | 在未设置 `CANNBOTDSL_BISHENG_PATH` 时优先检查该路径；支持 `~`，相对路径基于当前工作目录解析。文件不存在或不可执行时继续从 SDK 路径和 `PATH` 查找。 |
+
+## 配置示例
+
+以下命令使用 Linux Bash。
+
+```bash
+export CANNBOTDSL_BISHENG=/usr/local/Ascend/ascend-toolkit/latest/bin/bisheng
+```
+
+## 使用约束
+
+- 同时设置 `CANNBOTDSL_BISHENG_PATH` 时，以其非空值为准。
+- 本变量待废弃。
+
+## 产品支持情况
+
+- Ascend 950PR&950DT系列产品：支持
