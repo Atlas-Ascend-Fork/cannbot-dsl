@@ -39,7 +39,7 @@ $$
 | 3 | K-major B 路径 base_k 整除过滤 + GM 补零 | perm_x2=[0,1,2] ND 及 NZ 路径的 base_k 候选须整除 ceil_c0(K)——dav-3510 上 K 尾块在 L1→L0B 转置搬运上间歇性破坏离散 l0b 行（真机实测）；fp32 K%c0∈[1..8] 域无整除候选时回退 base_k=16，且 wrapper 将 K-major ND 的 x2 补零到 ceil_c0(K)，使尾行读真实零 |
 | 4 | plain-ND 存储 5D NZ panel 桥接 | panel 挂普通 ND 存储时经 `permute+reshape → npu_format_cast(29)` 两次格式桥接（非语义转置）；NZ 分配上的 panel 仍零拷贝 |
 
-完整组合支持矩阵见下方 dtype/模式矩阵与测试参数化清单。
+各组合的精度覆盖见下方「精度测试」。
 
 ### Tiling（对齐 dav-3510 主线）
 
@@ -123,11 +123,14 @@ out = transpose_batch_mat_mul(x1f, x2f, cube_math_type=2)        # HF32, ~3e-4
 
 ## 精度测试
 
-测试代码位于 `test/matmul/transpose_batch_matmul/test_transpose_batch_matmul.py`，pytest 驱动的三层结构（L0/L1/L2，85 个用例）：
+测试代码位于 `test/matmul/transpose_batch_matmul/test_transpose_batch_matmul.py`，共 19 个正向精度用例，全部比对独立 CPU golden（einsum + 显式 permute/reshape，fp32 累加），按四个维度组织，shape 均取真实业务规模：
 
-- **L0 编译矩阵**（`ascendc_toolchain`）：11 个代码生成变体（4 计算模式 × 固定 perm + 全 perm 网格 + bsf=2 交叉 + NZ 2 模式），AOT 编译断言 .so 产物存在；
-- **L1 功能精度**（`npu`）：24 case——4 perm × {fp16, bf16, fp32} 全对（B 交替 1/4）、NZ 5 种输入形态（含 plain-ND panel 桥接）、HF32 type 2/3、bsf ∈ {2, 4, B, 素因子}；CPU golden 独立实现（einsum + 显式 permute/reshape + fp32 upcast）；
-- **L2 边界**（`npu`）：50 case——M/N/K 尾块（含 300×300×300 三重不齐）、K 多段/尾块、fp32 K%16 填充粒度、M=N=K=1、B=1/128、out= 原地写全 perm × 尾块抽样、26 条参数拒绝路径（每条校验规则一例）；
+| 维度 | 数量 | 用例 |
+| :-- | :--: | :-- |
+| 正常场景 | 6 | 四种 perm 组合、fp16 / bf16 / fp32 精确 / HF32、`batch_split_factor` 取 B 与 2、`out=` 原地写、plain-ND 存储上的 5D NZ panel（格式桥接） |
+| 网络 shape | 5 | MHA QKᵀ（token-major Q 跳读，bf16）、multi-LoRA B 阵（rank 级 K，单个 L0 K 块）、Attention PV（x2 以 canonical 转置视图传入）、逐专家 WeightNZ 权重（3D FRACTAL_NZ、NZ 分配上的 5D panel） |
+| 典型 shape | 4 | 深批量小矩阵（B=128，128³）、1k 级尾块（fp16 `K=4×k_l1+1`）、fp32 `K%16∈[1..8]` 尾块（x2 两种布局各一例） |
+| 性能 shape | 4 | 大方阵（B=1，4096³）、大批量（B=32，512³）、长 K（K=16384）、HF32 round-away 模式（`cube_math_type=3`，B=4，2048³），标记 `slow` |
 
 运行命令（先 `source /usr/local/Ascend/ascend-toolkit/set_env.sh`）：
 

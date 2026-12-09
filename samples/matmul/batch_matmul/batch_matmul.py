@@ -353,6 +353,32 @@ def _pad_n_tail(ctx: _KernelCtx):
     return b_kern, bias, n_eff
 
 
+def _pad_k_tail(ctx: _KernelCtx, tiling, a_kern, b_kern):
+    """K-major staging pad (permute path only); returns (a_kern, b_kern).
+
+    A K-major operand stages K on the L1 outer axis, where the GM->L1 nd2nz
+    zero fill never reaches, and partial K blocks on the L1->L0 permute
+    copy are avoided by running the K loop to ``tiling.k_aligned`` (a
+    base_k multiple).  Both operands therefore need real zeros in
+    ``[K, k_aligned)``: the K-major one because its tail rows would stage
+    L1 residue, the K-last one because its fill stops at ceil_c0(K) while
+    the MMAD needs both operands at the same (full) block width.
+    Operands come back unchanged when K already divides base_k.
+    """
+    pad = tiling.k_aligned - ctx.k
+    if not tiling.permute_path or pad == 0:
+        return a_kern, b_kern
+    if ctx.kern_trans_a:
+        a_kern = torch.nn.functional.pad(a_kern, (0, 0, 0, pad))
+    else:
+        a_kern = torch.nn.functional.pad(a_kern, (0, pad))
+    if ctx.kern_trans_b:
+        b_kern = torch.nn.functional.pad(b_kern, (0, pad))
+    else:
+        b_kern = torch.nn.functional.pad(b_kern, (0, 0, 0, pad))
+    return a_kern, b_kern
+
+
 def _reshape_output(c, c_m, c_n, ctx: _KernelCtx):
     """Slice the M/N tile-grid pad back off and restore the batch dims."""
     if c_m != ctx.m:
@@ -365,8 +391,8 @@ def _reshape_output(c, c_m, c_n, ctx: _KernelCtx):
 
 
 def _run_kernel(ctx: _KernelCtx):
-    """N-tail pad, zero-copy batch flatten, tiling, kernel launch and
-    output shape restore.
+    """N-tail pad, tiling, K-major K-tail pad, zero-copy batch flatten,
+    kernel launch and output shape restore.
 
     C is allocated on the full (m_tiles*base_m, n_tiles*base_n) tile grid:
     the FIXPIPE writes each output tile at its nominal (base_m, base_n)
@@ -384,9 +410,11 @@ def _run_kernel(ctx: _KernelCtx):
         dtype,
         kern_trans_b=ctx.kern_trans_b,
         has_bias=has_bias,
+        kern_trans_a=ctx.kern_trans_a,
     )
+    a_kern, b_kern = _pad_k_tail(ctx, tiling, ctx.a_kern, b_kern)
     # Zero-copy batch flatten (contiguous views, .view never copies).
-    a3 = ctx.a_kern.view(_prod(ctx.a_kern.shape[:-2]), *ctx.a_kern.shape[-2:])
+    a3 = a_kern.view(_prod(a_kern.shape[:-2]), *a_kern.shape[-2:])
     b3 = b_kern.view(_prod(b_kern.shape[:-2]), *b_kern.shape[-2:])
     if has_bias:
         bias3 = bias.reshape(1, n_eff) if ctx.bias_shared else bias.reshape(bs, n_eff)
@@ -439,6 +467,7 @@ class BatchMatmulTiling:
         *,
         kern_trans_b: bool = True,
         has_bias: bool = False,
+        kern_trans_a: bool = False,
     ):
         stream = torch.npu.current_stream()
         self.AIC_NUM = int(get_platform_info(stream=stream).cube_core_num)
@@ -447,6 +476,9 @@ class BatchMatmulTiling:
         self.k = k
         self.kern_trans_b = kern_trans_b
         self.has_bias = has_bias
+        # True when either operand is K-major (staged K-first in L1 and
+        # copied to L0 through a permute).
+        self.permute_path = kern_trans_a or not kern_trans_b
         self.dtype, self.dtype_size = self._resolve_dtype(dtype, "dtype")
         self.is_fp32 = self.dtype == dtypes.float32
         self._compute()
@@ -500,7 +532,22 @@ class BatchMatmulTiling:
                 self.BASIC_BLOCK_16,
             )
 
-        max_step = min(_ceil_div(self.k, self.base_k), self.MAX_STEP_K)
+        # K-loop bound.  The GM->L1 nd2nz zero fill covers a K tail only to
+        # the c0 boundary (c0 = 32B / dtype_size: 16 for fp16/bf16, 8 for
+        # fp32) and only on the inner (K-last) axis: past it L1 carries
+        # residue.  With both operands K-last the kernel clips the final
+        # L0 block at c0 granularity (k_aligned = ceil_c0(K)).  A K-major
+        # operand stages K on the outer axis, which the fill never covers,
+        # and a partial K block on its L1->L0 permute copy is avoided, so
+        # k_aligned is rounded up to a base_k multiple and the wrapper
+        # pads every operand in GM up to it (real zeros).
+        self.c0 = 32 // dtype_size
+        if self.permute_path:
+            self.k_aligned = _ceil_align(self.k, self.base_k)
+        else:
+            self.k_aligned = _ceil_align(self.k, self.c0)
+
+        max_step = min(_ceil_div(self.k_aligned, self.base_k), self.MAX_STEP_K)
         bias_l1 = (
             self.base_n * self.DATA_SIZE_FP32 * self.DB_SIZE if self.has_bias else 0
         )
@@ -574,7 +621,7 @@ class BatchMatmulKernel:
         self.n_tiles = tiling.n_tiles
         self.mn_tiles = self.m_tiles * self.n_tiles
         self.total_tiles = self.bs * self.mn_tiles
-        self.k_l1_tiles = _ceil_div(tiling.k, tiling.k_l1)
+        self.k_l1_tiles = _ceil_div(tiling.k_aligned, tiling.k_l1)
         self.used_core_num = min(self.total_tiles, tiling.AIC_NUM)
 
         # L2 cache-hint policy: A/B bypass only on proven reuse and only on
@@ -802,7 +849,7 @@ class BatchMatmulKernel:
         accumulated L0C view for the FIXPIPE."""
         t = self.t
         base_m, base_n = t.base_m, t.base_n
-        base_k, k_l1, k_total = t.base_k, t.k_l1, t.k
+        base_k, k_l1, k_total = t.base_k, t.k_l1, t.k_aligned
         last_l1_idx = self.k_l1_tiles - 1
 
         # Static (unrolled) K loops: every tail quantity below stays a
@@ -820,12 +867,14 @@ class BatchMatmulKernel:
             k_l0_per_l1 = ceil_div(min(k_l1, k_remaining), base_k)
             for k_l0_idx in range_constexpr(k_l0_per_l1):
                 # K tail clip: the GM->L1 nd2nz fill covers only
-                # ceil(k_valid/16)*16 columns (fractal granularity), so the
-                # final base_k block is copied/multiplied at that 16-aligned
+                # ceil(k_valid/c0)*c0 columns (c0 = 32B / dtype_size), so the
+                # final base_k block is copied/multiplied at that c0-aligned
                 # extent instead of the nominal base_k (which would read
-                # stale slot content past the fill).
+                # stale slot content past the fill).  On the permute path
+                # k_aligned is a base_k multiple and the operands are GM
+                # padded, so the clip never fires there.
                 k_blk = min(base_k, k_total - k_l1_idx * k_l1 - k_l0_idx * base_k)
-                k_eff = (k_blk + 15) // 16 * 16
+                k_eff = (k_blk + t.c0 - 1) // t.c0 * t.c0
 
                 if const_expr(self.kern_trans_a):
                     l1_a_slice = tile_slice(a_l1, (base_k, base_m), (k_l0_idx, 0))

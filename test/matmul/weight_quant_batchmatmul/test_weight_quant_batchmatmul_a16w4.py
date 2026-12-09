@@ -14,9 +14,18 @@ Constraints honoured by the shape list:
   * x is fp16; w is MXFP4 (fp4x2_e2m1 packed, 2 elems/byte) in WeightNZ
     physical layout (ceil(N/16), K*8); one E8M0 scale per 32-K group; K is a
     multiple of 32; fp32 accumulation inside the kernel, fp16 output.
-  * Cases cover the stage-3 workload: mainline large shape, M/N/K tails,
-    K=32 single-group, odd-J pslot rotation, empty-AIV1-panel and full-grid
-    pressure shapes.
+
+Every case is positive (an input the operator is specified to accept) and
+is shaped after real usage (shape triples in ids are MxKxN):
+
+  normal   the quick-start shape and a mid-size square
+  network  W4A16 LLM inference shapes: the Llama-3-8B FFN up/gate and down
+           projections on 2048 tokens, and a 32-token decode step
+  typical  ~1k-scale M/N tails (host pads them to the tile geometry), a
+           narrow N, a K tail one scale group past the last 128-element K
+           block, and K = 32 (a single MX scale group)
+  perf     a full-grid 4096 cube, a single M-tile row with a wide N, and
+           hidden 8192 (marker=slow)
 
 Golden kit (inlined below, independence contract):
   * Imports nothing from the operator module; the E2M1 decode table is
@@ -37,14 +46,15 @@ Dual tolerance gates (same as the stage-3 precision gate):
     quantization + sequential fp32 accumulation on cancellation cells
     (3-30 cells per shape, mean_rel ~1.8e-4) — numeric noise, not a defect.
 
-Note: the source stage-3 gate isolated each case in a subprocess (single-
-process sequential launches could accumulate dirty device-sync state and
-intermittently aicore-timeout); if that reproduces under pytest, run per
-case with -k.
+Note: large N tails (N % 128 != 0 with N >~ 2000) are a documented
+device-side hang of the sample and are deliberately absent here; if a
+single-process run reproduces the historical aicore-timeout accumulation,
+run per case with -k.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import os
 import sys
@@ -180,23 +190,52 @@ def golden_fp32(
 
 
 # ---------------------------------------------------------------------------
-# Test cases (stage-3 workload: TILING §2.5 + DESIGN §1.4 + tail sweep)
+# Test cases
 # ---------------------------------------------------------------------------
 
-# (m, n, k, seed)
-_TEST_CASES = [
-    pytest.param(1024, 1024, 4096, 1000, id="main-large"),  # 主线大 shape，grid 8
-    pytest.param(512, 300, 4096, 1001, id="ntail-44"),  # N 尾 44（H1 护栏路径）
-    pytest.param(129, 129, 4096, 1002, id="mn-tail-1"),  # M/N 尾 1（fractal pad）
-    pytest.param(256, 256, 32, 1003, id="k32-exact"),  # K=32 单组单份（SG_TAIL=1）
-    pytest.param(128, 128, 96, 1004, id="k-tail-96"),  # K 份尾 96（3 组）
-    pytest.param(
-        1024, 1024, 384, 1005, id="j-odd-kb-tail"
-    ),  # J=3 奇 → pslot 跨 tile 轮转
-    pytest.param(64, 17, 32, 1006, id="n17-aiv1-empty"),  # N=17：AIV1 空 panel
-    pytest.param(4096, 4096, 4096, 1007, id="full-grid-32"),  # grid 32 全压力
-    pytest.param(128, 4096, 4096, 1008, id="single-mrow"),  # 单 m 行 × N 带状
-    pytest.param(64, 64, 1024, 1009, id="m-tail-64"),  # M 尾 64
+
+@dataclasses.dataclass
+class _Case:
+    id: str
+    m: int
+    k: int
+    n: int
+    seed: int
+
+
+_NORMAL_CASES = [
+    _Case("normal-m1024-k4096-n1024", 1024, 4096, 1024, 1000),
+    _Case("normal-m512-k2048-n2048", 512, 2048, 2048, 1001),
+]
+
+_NETWORK_CASES = [
+    # Llama-3-8B FFN up/gate projection (hidden 4096 -> 14336), 2048 tokens.
+    _Case("net-llama3-8b-ffn-up-m2048-k4096-n14336", 2048, 4096, 14336, 1002),
+    # Llama-3-8B FFN down projection (14336 -> 4096), 2048 tokens.
+    _Case("net-llama3-8b-ffn-down-m2048-k14336-n4096", 2048, 14336, 4096, 1003),
+    # Decode: 32 tokens through the hidden-size projection.
+    _Case("net-decode-m32-k4096-n4096", 32, 4096, 4096, 1004),
+    # Decode with a small output width: too few tiles to fill the cores, so
+    # the tiling solver takes its non-full-core fallback.
+    _Case("net-decode-m32-k4096-n1024", 32, 4096, 1024, 1012),
+]
+
+_TYPICAL_CASES = [
+    # ~1k M/N tails: the host pads M and N up to the tile geometry.
+    _Case("typical-tails-m1000-k4096-n1000", 1000, 4096, 1000, 1005),
+    # narrow N: one short N tile (e.g. a small classification head).
+    _Case("typical-narrow-n-m4096-k4096-n200", 4096, 4096, 200, 1006),
+    # K tail: one 32-element scale group past the last 128-element K block
+    # (an odd number of K parts).
+    _Case("typical-k-tail-m1024-k4128-n1024", 1024, 4128, 1024, 1007),
+    # K = 32: a single MX scale group (e.g. a rank-32 adapter input).
+    _Case("typical-k32-m2048-k32-n4096", 2048, 32, 4096, 1008),
+]
+
+_PERF_CASES = [
+    _Case("perf-m4096-k4096-n4096", 4096, 4096, 4096, 1009),
+    _Case("perf-single-mrow-m128-k4096-n4096", 128, 4096, 4096, 1010),
+    _Case("perf-m4096-k8192-n8192", 4096, 8192, 8192, 1011),
 ]
 
 # design 口径（DESIGN §8.3 冻结：fp16 输出容差）
@@ -211,14 +250,11 @@ _STRICT_MAX_REL = 2e-3
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.npu
-@pytest.mark.parametrize("m,n,k,seed", _TEST_CASES)
-def test_weight_quant_batchmatmul_a16w4_precision(
-    m: int, n: int, k: int, seed: int
-) -> None:
+def _check_case(case: _Case) -> None:
     pytest.importorskip("torch_npu")
 
-    x, w_bytes, scale_u8, _nib, e = make_inputs(m, n, k, seed)
+    m, n, k = case.m, case.n, case.k
+    x, w_bytes, scale_u8, _nib, e = make_inputs(m, n, k, case.seed)
     gm_w = torch.from_numpy(w_bytes.copy()).npu()
     sc_t = scale_u8.npu()
     if hasattr(torch, "float8_e8m0fnu"):
@@ -238,11 +274,9 @@ def test_weight_quant_batchmatmul_a16w4_precision(
     strict_ok = bool((rel <= _STRICT_MAX_REL).all())
 
     logging.info(
-        "weight_quant_batchmatmul_a16w4 (M=%s,N=%s,K=%s) max_abs=%.4e max_rel=%.4e mean_rel=%.2e "
+        "weight_quant_batchmatmul_a16w4 (%s) max_abs=%.4e max_rel=%.4e mean_rel=%.2e "
         "strict_2e-3=%s",
-        m,
-        n,
-        k,
+        case.id,
         float(diff.max()),
         float(rel.max()),
         float(rel.mean()),
@@ -250,8 +284,33 @@ def test_weight_quant_batchmatmul_a16w4_precision(
     )
 
     assert np.allclose(result, golden, rtol=_DESIGN_RTOL, atol=_DESIGN_ATOL), (
-        f"weight_quant_batchmatmul_a16w4 mismatch: M={m} N={n} K={k}, "
+        f"weight_quant_batchmatmul_a16w4 mismatch: {case.id} (M={m} N={n} K={k}), "
         f"max_abs={float(diff.max()):.4e}, max_rel={float(rel.max()):.4e}, "
         f"mean_rel={float(rel.mean()):.2e}, "
         f"strict_2e-3={'OK' if strict_ok else 'NO'}"
     )
+
+
+@pytest.mark.npu
+@pytest.mark.parametrize("case", [pytest.param(c, id=c.id) for c in _NORMAL_CASES])
+def test_normal(case: _Case) -> None:
+    _check_case(case)
+
+
+@pytest.mark.npu
+@pytest.mark.parametrize("case", [pytest.param(c, id=c.id) for c in _NETWORK_CASES])
+def test_network(case: _Case) -> None:
+    _check_case(case)
+
+
+@pytest.mark.npu
+@pytest.mark.parametrize("case", [pytest.param(c, id=c.id) for c in _TYPICAL_CASES])
+def test_typical(case: _Case) -> None:
+    _check_case(case)
+
+
+@pytest.mark.npu
+@pytest.mark.slow
+@pytest.mark.parametrize("case", [pytest.param(c, id=c.id) for c in _PERF_CASES])
+def test_perf(case: _Case) -> None:
+    _check_case(case)

@@ -19,7 +19,7 @@ $$
 | bias       | 可选加性偏置，经 BT（Bias Table）折入 init MMAD（只加一次）；`[N]` 共享（广播到 M 与 batch）或 `[*c_batch, N]` 逐 batch（需与输出 batch 精确匹配，BatchMatMulV3 契约）；dtype 为 fp32 或输入 dtype |
 | 输入       | a/b 需 contiguous 或 canonical 转置视图（其余非连续布局拒绝） |
 | 多核并行   | 展平 batch×M×N tile 空间线性 stride 调度（grid = min(tile 总数, 平台 cube 核数，dav-3510 为 28)，batch 数任意） |
-| 尾块处理   | nd2nz 随路零填充；K 尾块按 16 对齐裁剪 L0 搬运与 MMAD 视图，M/N 尾块由 C 的 tile 网格 padding 吸收（FIXPIPE 按名义 tile 尺寸写出后切片还原），M/N/K 任意值 |
+| 尾块处理   | nd2nz 随路零填充；K 尾块按 c0 对齐裁剪 L0 搬运与 MMAD 视图（c0 = 32B/dtype：fp16/bf16 为 16、fp32 为 8，即零填充的粒度）；含 K-major 操作数时 K 循环上界取 base_k 的整倍数，host 侧将操作数沿 K 补零到该上界；M/N 尾块由 C 的 tile 网格 padding 吸收（FIXPIPE 按名义 tile 尺寸写出后切片还原），M/N/K 任意值 |
 | L2 hint    | 逐 copy `l2_cache_ctl` 策略：A/B 默认旁路、按复用分析（跨 tile 重读 / broadcast）使能，含 nd2nz 方向 + 128 元素对齐守卫；C 按容量使能；bias 恒使能 |
 | 支持架构   | NPU ARCH 3510（Ascend 950PR / Ascend 950DT） |
 
@@ -42,6 +42,7 @@ device kernel 采用线性 stride 多核调度 + L1/L0 ping-pong 流水线：GM 
 ### 边角契约
 
 - **静态短 N tile pad**：bias 场景或 4 字节 dtype 的 (K,N) b 存储在 N < base_n（单 tile 且未 16 对齐）时，host 侧 pad 到 base_n 并返回 `[..., :N]` 视图（L1→BT 等形状链约束 / nd2nz 亚分形行 MTE 崩溃规避，plog 实证）；多 tile 尾块无需 pad（运行时长度直下）
+- **K 尾块与 K-major 补零**：GM→L1 的 nd2nz 零填充只覆盖到 `ceil(K/c0)·c0`（c0 = 32B/dtype，且只作用于末维为 K 的操作数）。两个操作数都以 K 为末维时，kernel 把最后一个 L0 块按 c0 对齐裁剪；fp32 且 `K%16∈[1..8]` 时若按 16 对齐搬运会读到 `[ceil8(K), ceil16(K))` 的 L1 残留。任一操作数为 K-major（K 在 L1 的外层轴，零填充不覆盖）时，K 循环上界取 base_k 的整倍数，host 侧把两个操作数沿 K 用真实的零补到该上界，避免转置搬运出现非整块
 - **K=0 退化**：无 bias 返回零张量；有 bias 返回 bias 广播（torch baddbmm 语义）
 - **L2 容量配置**：C 写回的 `l2_cache_ctl` 判定依赖 L2 容量，默认 128MB（134217728 字节，dav-3510 规格；DSL 平台查询未暴露 L2 键，`get_mem_size` 仅支持 bt/fb0/l0a/l0b/l0c/l1/ub）。调试其他 SoC 时可用环境变量 `BMM_L2_SIZE_BYTES` 覆盖：单位为字节，须为正整数，在 kernel 构造时读取并校验（非法取值报清晰错误，不影响模块导入），仅作用于 C 的缓存判定，不影响 A/B 的旁路策略
 
@@ -100,7 +101,16 @@ c = batch_matmul(a32, b32, hf32=True)          # TF32 档，误差 ~3e-4
 
 ## 精度测试
 
-测试代码位于 `test/matmul/batch_matmul/test_batch_matmul.py`，使用 pytest 驱动，覆盖 fp16/bf16/fp32（含 HF32 快速模式）、bias（shared / per-batch、尾块 N pad）、K-major 转置视图、多维 batch 广播（rank 2~6、双侧广播、混合秩）、非对齐尾块与 k_l1 边界、2-D 输入及不可广播拒绝共 18 个用例，运行命令如下：
+测试代码位于 `test/matmul/batch_matmul/test_batch_matmul.py`，使用 pytest 驱动，共 23 个正向精度用例，全部比对独立 CPU golden（fp32 累加），按四个维度组织，shape 均取真实业务规模：
+
+| 维度 | 数量 | 用例 |
+| :-- | :--: | :-- |
+| 正常场景 | 4 | fp16 共享 bias（bs4 1024³）、bf16 逐 batch bias（bs8 512×1024×512）、短 N 尾块 pad（fp16 + bias、fp32 K-major 权重，N=200） |
+| 网络 shape | 6 | GQA QKᵀ（Llama-3-8B 头配置，5 维 batch 广播）、带逐（序列，头）key bias 的批量 MHA QKᵀ（rank 4，多维逐 batch bias）、Attention PV（K-major B 视图）、FFN Linear（3-D×2-D 共享权重 + bias）、Linear 权重梯度（双 K-major 视图）、multi-LoRA（2-D×3-D A 侧广播） |
+| 典型 shape | 9 | 2-D Linear（2048³）、rank 6 双侧广播、退化 shape（M=0，K=0 带 / 不带 bias）、1k 级非对齐尾块（fp16 K=4×k_l1+1；fp32 `K%16∈[1..8]`；K-major 权重 / 激活带 K 尾块，各一例） |
+| 性能 shape | 4 | 下表中的 bs1 4096³、bs32 128³（fp16）与 bs4 1024³（fp32 精确 / HF32），标记 `slow` |
+
+运行命令如下：
 
 ```bash
 pytest test/matmul/batch_matmul/test_batch_matmul.py -v

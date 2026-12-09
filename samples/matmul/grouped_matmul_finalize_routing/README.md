@@ -70,8 +70,16 @@ groupList 总和 ≤ m（多余 x1 行忽略）；支持 M=0 / N=0 / 空 group /
 
 CPU golden（torch，`E8M0 = 2^(byte-127)`，与 kernel 实现独立）；
 FP32 输出，`rtol=atol=2e-2`。
-测试见 `test/grouped_matmul_finalize_routing/`（28 用例：dtype 矩阵 / 尾块 / 空轴 /
-极值 scale / 乱序 rowIndex / 校验拒绝 / validate 开关）。
+
+测试见 `test/matmul/grouped_matmul_finalize_routing/`，共 17 个正向精度用例，
+按四个维度组织，shape 均取真实 MoE 业务规模（路由行数 = token 数 × top-k）：
+
+| 维度 | 数量 | 用例 |
+| :-- | :--: | :-- |
+| 正常场景 | 4 | count / cumsum 两种 group_list、E4M3 / E5M2 / 混合 dtype、bias、共享专家融合、`out=` + `validate=False` 快路径（乱序目的行） |
+| 网络 shape | 3 | Mixtral 风格 up 投影（1024 token × top-2）、DeepSeek 风格 down 投影 + 共享专家（1024 token × top-8，hidden 7168）、8 token decode |
+| 典型 shape | 7 | 3k 级 M/N/K 尾块、不均衡路由（空专家 + 超出分组总数的 padding 行）、`E8M0=0x00` scale、仅共享专家的退化路由、M=0（仅共享专家输出）、N=0、单专家 |
+| 性能 shape | 3 | prefill down / up 投影（32768 / 16384 路由行）、512 路由行 decode，标记 `slow` |
 
 ## 性能数据
 

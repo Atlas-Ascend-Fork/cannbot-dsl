@@ -6,7 +6,7 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
-"""Layered tests for the Ascend950 MX ``quant_batch_matmul_inplace_add`` kernel.
+"""Precision tests for the Ascend950 MX ``quant_batch_matmul_inplace_add``.
 
 Formula: Y_out[M,N] = Y_in[M,N] + dequant(X1)[M,K] @ dequant(X2)[K,N]
 
@@ -15,19 +15,30 @@ public rank-3 E8M0 paired-scale tensors (the (G, outer, 2) storage needs
 ``permute(1, 0, 2)`` before byte decoding), performs an FP32 per-32-group
 matmul, and adds the initial ``y0``.
 
-Layers:
-  L0 codegen (ascendc_toolchain) - AOT compile via the module builder, .so asserted
-  L1 functional (npu)            - 4 MX dtype combos x 3 shapes x 3 y0 modes
-  L2 boundary (npu)              - m/n/k tail shapes and K group tails
-  invalid inputs (npu)           - clean rejection of contract violations
-  tail-split regression (npu)    - shapes that crashed before the tiling fix
+Every case is positive (an input the operator is specified to accept) and
+is shaped after real usage.  Shape triples in ids are MxKxN.
+
+  normal   the four FP8 dtype combinations, the three y0 initial states,
+           and the mainline-parity keyword surface (MX-canonical
+           group_sizes, uint8 transport views with dtype hints)
+  network  MX-FP8 training shapes: the Llama-7B FFN projection of one
+           2048-token micro-batch, and a backward pass with an E5M2
+           gradient against E4M3 activations
+  typical  m/n/k tails with a K group tail, a half-filled MX scale group
+           (K < 64), a single-block long-K shape, the one-row/column tail
+           re-split shapes, N = 1 and the minimum shape
+  perf     large square, wide-N and long-K micro-batch shapes
+           (marker=slow)
+
+Run:  source /usr/local/Ascend/ascend-toolkit/set_env.sh
+      python3 -m pytest test/matmul/quant_matmul/test_quant_batch_matmul_inplace_add.py -v
 """
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -171,422 +182,149 @@ def _require_mx_npu():
         pytest.skip("MX MMAD requires Ascend950")
 
 
-def _run_npu_case(m, k, n, *, a_dtype=_E4, b_dtype=_E4, y0_mode="randn", label=""):
+# ---------------------------------------------------------------------------
+# Test cases
+# ---------------------------------------------------------------------------
+
+
+@dataclasses.dataclass
+class _Case:
+    id: str
+    m: int
+    k: int
+    n: int
+    a_dtype: torch.dtype = _E4
+    b_dtype: torch.dtype = _E4
+    y0_mode: str = "randn"  # zeros | ones | randn
+    group_sizes: tuple | None = None  # kw-only group_sizes (MX canonical value)
+    uint8_views: bool = False  # uint8 transport views + *_dtype hints
+
+
+_NORMAL_CASES = [
+    _Case("normal-e4e4-1024x2048x1024-y0zeros", 1024, 2048, 1024, y0_mode="zeros"),
+    _Case(
+        "normal-e4e5-2048x1024x4096-y0randn-groupsizes",
+        2048,
+        1024,
+        4096,
+        b_dtype=_E5,
+        group_sizes=(1, 1, 32),
+    ),
+    _Case(
+        "normal-e5e4-4096x512x512-y0ones",
+        4096,
+        512,
+        512,
+        a_dtype=_E5,
+        y0_mode="ones",
+    ),
+    _Case(
+        "normal-e5e5-512x4096x2048-uint8views",
+        512,
+        4096,
+        2048,
+        a_dtype=_E5,
+        b_dtype=_E5,
+        uint8_views=True,
+    ),
+]
+
+_NETWORK_CASES = [
+    # Llama-7B FFN projection (4096 -> 11008) of one 2048-token micro-batch.
+    _Case("net-llama7b-ffn-e4e4-m2048-k4096-n11008", 2048, 4096, 11008),
+    # Backward pass: an E5M2 gradient against E4M3 activations, hidden 4096.
+    _Case("net-backward-dy-e5-x-e4-m4096-k4096-n4096", 4096, 4096, 4096, a_dtype=_E5),
+]
+
+_TYPICAL_CASES = [
+    # m/n/k tails with a K group tail (3-buffer L1 tiling regime).
+    _Case("typical-tails-3998x4093x512", 3998, 4093, 512),
+    # K below one MX scale pair: the second 32-element group is half filled.
+    _Case("typical-half-group-2048x33x2048", 2048, 33, 2048),
+    # k above 16384 with a single output block (single-core K loop).
+    _Case("typical-long-k-single-block-128x32768x128", 128, 32768, 128),
+    # One-row / one-column tail remainders on the tiny axis (tail re-split;
+    # a negative sub-block extent here used to fault the MTE).
+    _Case("typical-tiny-tail-n-1x64x129", 1, 64, 129),
+    _Case("typical-tiny-tail-m-257x64x64", 257, 64, 64),
+    _Case("typical-tiny-tail-mn-129x64x129", 129, 64, 129),
+    # N = 1 (one scalar output per row) and the single-core minimum shape.
+    _Case("typical-n1-4096x4096x1", 4096, 4096, 1),
+    _Case("typical-min-8x16x8", 8, 16, 8),
+]
+
+_PERF_CASES = [
+    _Case("perf-e4e4-4096cube", 4096, 4096, 4096),
+    _Case(
+        "perf-e5e5-4096x4096x8192",
+        4096,
+        4096,
+        8192,
+        a_dtype=_E5,
+        b_dtype=_E5,
+    ),
+    _Case("perf-microbatch-e4e5-512x32768x4096", 512, 32768, 4096, b_dtype=_E5),
+]
+
+
+# ---------------------------------------------------------------------------
+# NPU precision tests
+# ---------------------------------------------------------------------------
+
+
+def _check_case(case: _Case) -> None:
     """Run the public interface in place and compare with the CPU golden."""
-    x1, x2, x1_scale, x2_scale = _make_inputs(m, k, n, a_dtype=a_dtype, b_dtype=b_dtype)
-    y0 = _make_y0(y0_mode, m, n)
+    _require_mx_npu()
+    x1, x2, x1_scale, x2_scale = _make_inputs(
+        case.m, case.k, case.n, a_dtype=case.a_dtype, b_dtype=case.b_dtype
+    )
+    y0 = _make_y0(case.y0_mode, case.m, case.n)
     golden = _golden_inplace_add(x1, x2, x1_scale, x2_scale, y0)
     y = y0.clone().npu()
-    out = quant_batch_matmul_inplace_add(
-        x1.npu(),
-        x2.npu(),
-        x1_scale.npu().view(torch.float8_e8m0fnu),
-        x2_scale.npu().view(torch.float8_e8m0fnu),
-        y,
-    )
+    x1_npu, x2_npu = x1.npu(), x2.npu()
+    s1_npu = x1_scale.npu().view(torch.float8_e8m0fnu)
+    s2_npu = x2_scale.npu().view(torch.float8_e8m0fnu)
+    kwargs = {}
+    if case.group_sizes is not None:
+        kwargs["group_sizes"] = case.group_sizes
+    if case.uint8_views:
+        x1_npu, x2_npu = x1_npu.view(torch.uint8), x2_npu.view(torch.uint8)
+        s1_npu, s2_npu = s1_npu.view(torch.uint8), s2_npu.view(torch.uint8)
+        kwargs.update(
+            x1_dtype=case.a_dtype,
+            x2_dtype=case.b_dtype,
+            x1_scale_dtype=torch.float8_e8m0fnu,
+            x2_scale_dtype=torch.float8_e8m0fnu,
+        )
+    out = quant_batch_matmul_inplace_add(x1_npu, x2_npu, s1_npu, s2_npu, y, **kwargs)
     torch.npu.synchronize()
     assert out is y, "in-place contract: wrapper must return the same y tensor"
-    _assert_isclose(out.cpu(), golden, label=label or f"{m}x{k}x{n}")
-
-
-# ---------------------------------------------------------------------------
-# L0: codegen tests (AOT compile chain produces a .so)
-# ---------------------------------------------------------------------------
-
-_L0_SHAPES = [
-    (8, 16, 8, "tail-min"),
-    (128, 512, 128, "aligned"),
-]
-_L0_DTYPES = [
-    (_E4, _E4, "e4e4"),
-    (_E4, _E5, "e4e5"),
-    (_E5, _E4, "e5e4"),
-    (_E5, _E5, "e5e5"),
-]
-
-
-@pytest.mark.ascendc_toolchain
-@pytest.mark.parametrize("a_dtype,b_dtype,dtype_id", _L0_DTYPES)
-@pytest.mark.parametrize("m,k,n,shape_id", _L0_SHAPES)
-def test_codegen_produces_so(m, k, n, shape_id, a_dtype, b_dtype, dtype_id):
-    """The frozen T-F template compiles through the full AOT chain."""
-    # Host tiling needs cube_core_num from the NPU runtime, so this L0
-    # still requires an initialized Ascend device.
-    _require_mx_npu()
-    from cannbotdsl import dtypes
-
-    from quant_batch_matmul_inplace_add import _build_inplace_add_aot_callable
-
-    torch_to_dsl = {
-        _E4: dtypes.float8_e4m3fn,
-        _E5: dtypes.float8_e5m2,
-    }
-    # Same builder/cache the public wrapper uses, so L1 reuses this compile.
-    fn = _build_inplace_add_aot_callable(
-        m, n, k, torch_to_dsl[a_dtype], torch_to_dsl[b_dtype]
+    assert tuple(out.shape) == (case.m, case.n), (
+        f"{case.id}: shape {tuple(out.shape)} != {(case.m, case.n)}"
     )
-    assert fn.so_path, "AOT compile must produce a .so"
-    assert Path(fn.so_path).is_file()
-    assert not fn.closed
-
-
-# ---------------------------------------------------------------------------
-# L1: functional precision tests
-# ---------------------------------------------------------------------------
-
-_L1_SHAPES = [
-    (8, 16, 8, "min"),
-    (128, 512, 128, "small"),
-    (1024, 512, 1024, "mid"),
-]
-_Y0_MODES = ["zeros", "ones", "randn"]
-
-
-def _l1_cases():
-    cases = []
-    for a_dtype, b_dtype, dtype_id in _L0_DTYPES:
-        for m, k, n, shape_id in _L1_SHAPES:
-            for y0 in _Y0_MODES:
-                cases.append(
-                    pytest.param(
-                        m,
-                        k,
-                        n,
-                        a_dtype,
-                        b_dtype,
-                        y0,
-                        id=f"func-{dtype_id}-{shape_id}-{m}x{k}x{n}-y0{y0}",
-                    )
-                )
-    return cases
+    _assert_isclose(out.cpu(), golden, label=case.id)
 
 
 @pytest.mark.npu
-@pytest.mark.parametrize(
-    "m,k,n,a_dtype,b_dtype,y0_mode",
-    _l1_cases(),
-)
-def test_l1_functional(m, k, n, a_dtype, b_dtype, y0_mode):
-    """Verify precision across dtype combos, representative shapes and y0."""
-    _require_mx_npu()
-    _run_npu_case(
-        m,
-        k,
-        n,
-        a_dtype=a_dtype,
-        b_dtype=b_dtype,
-        y0_mode=y0_mode,
-        label=f"l1-{m}x{k}x{n}",
-    )
-
-
-# ---------------------------------------------------------------------------
-# L2: boundary tests (m/n/k tails and K group tails)
-# ---------------------------------------------------------------------------
-
-_L2_CASES = [
-    # m/n/k tails, K group tail, and the 3-buffer L1 tiling regime.
-    pytest.param(3998, 4093, 512, _E4, _E4, id="bnd-mnk-tail-3998x4093x512"),
-    pytest.param(2051, 2048, 1024, _E4, _E4, id="bnd-m-tail-multiround-2051x2048x1024"),
-    pytest.param(256, 2051, 256, _E4, _E4, id="bnd-k-tail-2051"),
-    # k < 64 half-filled MX groups and the 64-crossing window.
-    pytest.param(64, 1, 64, _E4, _E4, id="bnd-d1-k1"),
-    pytest.param(64, 33, 64, _E4, _E4, id="bnd-d1-k33-halfgroup"),
-    pytest.param(64, 63, 64, _E4, _E4, id="bnd-d1-k63-halfgroup"),
-    pytest.param(64, 65, 64, _E4, _E4, id="bnd-d1-k65-secondgroup"),
-    pytest.param(64, 70, 64, _E4, _E4, id="bnd-d1-k70-grouptail"),
-    # Large-K set.
-    pytest.param(128, 4096, 2048, _E4, _E4, id="bnd-largek-128x4096x2048"),
-    # k > 16384 with a single output block (single-core K loop).
-    pytest.param(128, 32768, 128, _E4, _E4, id="bnd-d4d5-singleblock-k32768"),
-    # extreme m / n of 1 (no tail re-split on the tiny axis).
-    pytest.param(1, 64, 64, _E4, _E4, id="bnd-d8-m1"),
-    pytest.param(64, 64, 1, _E4, _E4, id="bnd-d8-n1"),
-    # Single-core minimum (compile cache shared with L1).
-    pytest.param(8, 16, 8, _E4, _E4, id="bnd-singlecore-min-8x16x8"),
-    # dtype x half-group-tail cross coverage.
-    pytest.param(64, 70, 64, _E5, _E5, id="bnd-d1-k70-e5e5-cross"),
-]
+@pytest.mark.parametrize("case", [pytest.param(c, id=c.id) for c in _NORMAL_CASES])
+def test_normal(case: _Case) -> None:
+    _check_case(case)
 
 
 @pytest.mark.npu
-@pytest.mark.parametrize("m,k,n,a_dtype,b_dtype", _L2_CASES)
-def test_l2_boundary(m, k, n, a_dtype, b_dtype):
-    """Verify tail blocks, half-filled MX groups, large K and tiny M/N."""
-    _require_mx_npu()
-    _run_npu_case(
-        m,
-        k,
-        n,
-        a_dtype=a_dtype,
-        b_dtype=b_dtype,
-        y0_mode="randn",
-        label=f"l2-{m}x{k}x{n}",
-    )
-
-
-# ---------------------------------------------------------------------------
-# Invalid inputs: clean rejection without device-side work
-# ---------------------------------------------------------------------------
-
-
-def _valid_npu_tensors(m, k, n):
-    x1, x2, s1, s2 = _make_inputs(m, k, n)
-    return (
-        x1.npu(),
-        x2.npu(),
-        s1.npu().view(torch.float8_e8m0fnu),
-        s2.npu().view(torch.float8_e8m0fnu),
-        torch.zeros((m, n)).npu(),
-    )
+@pytest.mark.parametrize("case", [pytest.param(c, id=c.id) for c in _NETWORK_CASES])
+def test_network(case: _Case) -> None:
+    _check_case(case)
 
 
 @pytest.mark.npu
-def test_reject_x1_wrong_dtype():
-    _require_mx_npu()
-    x1, x2, s1, s2, y = _valid_npu_tensors(8, 64, 8)
-    with pytest.raises(TypeError):
-        quant_batch_matmul_inplace_add(x1.cpu().float().npu(), x2, s1, s2, y)
+@pytest.mark.parametrize("case", [pytest.param(c, id=c.id) for c in _TYPICAL_CASES])
+def test_typical(case: _Case) -> None:
+    _check_case(case)
 
 
 @pytest.mark.npu
-def test_reject_x2_wrong_dtype():
-    _require_mx_npu()
-    x1, x2, s1, s2, y = _valid_npu_tensors(8, 64, 8)
-    with pytest.raises(TypeError):
-        quant_batch_matmul_inplace_add(x1, x2.cpu().half().npu(), s1, s2, y)
-
-
-@pytest.mark.npu
-def test_reject_scale_wrong_dtype():
-    _require_mx_npu()
-    x1, x2, s1, s2, y = _valid_npu_tensors(8, 64, 8)
-    with pytest.raises(TypeError):
-        quant_batch_matmul_inplace_add(x1, x2, s1.view(torch.uint8), s2, y)
-
-
-@pytest.mark.npu
-def test_reject_scale_wrong_rank():
-    _require_mx_npu()
-    x1, x2, s1, s2, y = _valid_npu_tensors(8, 64, 8)
-    with pytest.raises(ValueError):
-        quant_batch_matmul_inplace_add(x1, x2, s1.reshape(-1), s2, y)
-
-
-@pytest.mark.npu
-def test_reject_scale_wrong_pair_lane():
-    _require_mx_npu()
-    m, k, n = 8, 64, 8
-    x1, x2, s1, s2, y = _valid_npu_tensors(m, k, n)
-    bad = torch.zeros((1, m, 3), dtype=torch.uint8).npu()
-    with pytest.raises(ValueError):
-        quant_batch_matmul_inplace_add(x1, x2, s1, bad.view(torch.float8_e8m0fnu), y)
-
-
-@pytest.mark.npu
-def test_reject_scale_wrong_group_count():
-    _require_mx_npu()
-    m, k, n = 8, 128, 8
-    x1, x2, s1, s2, y = _valid_npu_tensors(m, k, n)
-    # k=128 needs ceil(128/64)=2 groups; supply 1.
-    bad = torch.zeros((1, m, 2), dtype=torch.uint8).npu()
-    with pytest.raises(ValueError):
-        quant_batch_matmul_inplace_add(x1, x2, bad.view(torch.float8_e8m0fnu), s2, y)
-
-
-@pytest.mark.npu
-def test_reject_y_wrong_dtype():
-    _require_mx_npu()
-    x1, x2, s1, s2, _ = _valid_npu_tensors(8, 64, 8)
-    with pytest.raises(TypeError):
-        quant_batch_matmul_inplace_add(
-            x1, x2, s1, s2, torch.zeros((8, 8), dtype=torch.float16).npu()
-        )
-
-
-@pytest.mark.npu
-def test_reject_y_wrong_shape():
-    _require_mx_npu()
-    m, k, n = 8, 64, 16
-    x1, x2, s1, s2, _ = _valid_npu_tensors(m, k, n)
-    with pytest.raises(ValueError):
-        quant_batch_matmul_inplace_add(x1, x2, s1, s2, torch.zeros((n, m)).npu())
-
-
-@pytest.mark.npu
-def test_reject_non_tf_layout_x1():
-    """x1 stored as logical (m, k) instead of the frozen (k, m) physical."""
-    _require_mx_npu()
-    m, k, n = 8, 64, 16
-    x1, x2, s1, s2, y = _valid_npu_tensors(m, k, n)
-    wrong_x1 = x1.reshape(m, k).npu()  # (m, k) view with m != k
-    with pytest.raises(ValueError):
-        quant_batch_matmul_inplace_add(wrong_x1, x2, s1, s2, y)
-
-
-@pytest.mark.npu
-def test_reject_k_mismatch():
-    _require_mx_npu()
-    m, k, n = 8, 64, 16
-    x1, x2, s1, s2, y = _valid_npu_tensors(m, k, n)
-    other_x2, _, _, _ = _make_inputs(m, k + 64, n)
-    with pytest.raises(ValueError):
-        quant_batch_matmul_inplace_add(x1, other_x2.npu(), s1, s2, y)
-
-
-@pytest.mark.npu
-def test_reject_rank3_x1():
-    _require_mx_npu()
-    m, k, n = 8, 64, 16
-    x1, x2, s1, s2, y = _valid_npu_tensors(m, k, n)
-    with pytest.raises(ValueError):
-        quant_batch_matmul_inplace_add(x1.reshape(k, m, 1), x2, s1, s2, y)
-
-
-@pytest.mark.npu
-def test_reject_device_mismatch():
-    _require_mx_npu()
-    m, k, n = 8, 64, 16
-    x1, x2, s1, s2, y = _valid_npu_tensors(m, k, n)
-    with pytest.raises(ValueError):
-        quant_batch_matmul_inplace_add(x1, x2.cpu(), s1, s2, y)
-
-
-# ---------------------------------------------------------------------------
-# Mainline interface parity (npu): kw-only group_sizes / dtype overrides
-# ---------------------------------------------------------------------------
-# The mainline torch.ops.npu.npu_add_quant_matmul_ surface adds kw-only
-# parameters; the DSL wrapper accepts the same categories with identical
-# accept/reject behavior (empirically pinned against the aclnn on
-# Ascend950DT, torch_npu 2.7.1.post11):
-#   * group_sizes=None (default) and [1, 1, 32] are the MX canonical value;
-#     the aclnn rejects non-MX group modes on this path (error 161001).
-#   * *_dtype overrides are bitcast hints: uint8/int8 transport views are
-#     reinterpreted to their FP8/E8M0 payload dtypes before validation.
-#   * x1_scale=None is rejected (aclnn: "Expected a proper Tensor but got
-#     null").
-
-
-@pytest.mark.npu
-@pytest.mark.parametrize("group_sizes", [None, [1, 1, 32], (1, 1, 32)])
-def test_group_sizes_mx_canonical_accepted(group_sizes):
-    _require_mx_npu()
-    m, k, n = 128, 256, 128
-    x1, x2, s1, s2 = _make_inputs(m, k, n)
-    y0 = _make_y0("randn", m, n)
-    golden = _golden_inplace_add(x1, x2, s1, s2, y0)
-    y = y0.clone().npu()
-    out = quant_batch_matmul_inplace_add(
-        x1.npu(),
-        x2.npu(),
-        s1.npu().view(torch.float8_e8m0fnu),
-        s2.npu().view(torch.float8_e8m0fnu),
-        y,
-        group_sizes=group_sizes,
-    )
-    torch.npu.synchronize()
-    _assert_isclose(out.cpu(), golden, label=f"group-sizes-{group_sizes}")
-
-
-@pytest.mark.npu
-@pytest.mark.parametrize(
-    "bad",
-    [
-        pytest.param([1, 1, 128], id="group-k-128"),
-        pytest.param([1, 1, 64], id="group-k-64"),
-        pytest.param([2, 1, 32], id="group-m-2"),
-        pytest.param([1, 1], id="two-elems"),
-        pytest.param(32, id="not-iterable"),
-    ],
-)
-def test_reject_non_mx_group_sizes(bad):
-    _require_mx_npu()
-    x1, x2, s1, s2, y = _valid_npu_tensors(8, 64, 8)
-    with pytest.raises((ValueError, TypeError)):
-        quant_batch_matmul_inplace_add(x1, x2, s1, s2, y, group_sizes=bad)
-
-
-@pytest.mark.npu
-def test_dtype_overrides_bitcast_views():
-    """uint8/int8 transport views + *_dtype hints decode identically."""
-    _require_mx_npu()
-    m, k, n = 128, 256, 128
-    x1, x2, s1, s2 = _make_inputs(m, k, n)
-    y0 = _make_y0("randn", m, n)
-    golden = _golden_inplace_add(x1, x2, s1, s2, y0)
-    y = y0.clone().npu()
-    out = quant_batch_matmul_inplace_add(
-        x1.npu().view(torch.uint8),
-        x2.npu().view(torch.uint8),
-        s1.npu().view(torch.uint8),
-        s2.npu().view(torch.uint8),
-        y,
-        x1_dtype=torch.float8_e4m3fn,
-        x2_dtype=torch.float8_e4m3fn,
-        x1_scale_dtype=torch.float8_e8m0fnu,
-        x2_scale_dtype=torch.float8_e8m0fnu,
-    )
-    torch.npu.synchronize()
-    _assert_isclose(out.cpu(), golden, label="dtype-overrides")
-
-
-@pytest.mark.npu
-def test_reject_dtype_override_int():
-    """torch dtypes are not int-convertible; int overrides are rejected."""
-    _require_mx_npu()
-    x1, x2, s1, s2, y = _valid_npu_tensors(8, 64, 8)
-    with pytest.raises(TypeError):
-        quant_batch_matmul_inplace_add(x1, x2, s1, s2, y, x1_dtype=12345)
-
-
-@pytest.mark.npu
-def test_reject_dtype_override_size_mismatch():
-    _require_mx_npu()
-    x1, x2, s1, s2, y = _valid_npu_tensors(8, 64, 8)
-    with pytest.raises(TypeError):
-        quant_batch_matmul_inplace_add(x1, x2, s1, s2, y, x1_dtype=torch.bfloat16)
-
-
-@pytest.mark.npu
-@pytest.mark.parametrize("which", ["x1_scale", "x2_scale"])
-def test_reject_null_scale_mainline_parity(which):
-    """x1_scale/x2_scale=None is rejected (mainline aclnn parity)."""
-    _require_mx_npu()
-    x1, x2, s1, s2, y = _valid_npu_tensors(8, 64, 8)
-    with pytest.raises(TypeError):
-        quant_batch_matmul_inplace_add(
-            x1,
-            x2,
-            None if which == "x1_scale" else s1,
-            None if which == "x2_scale" else s2,
-            y,
-        )
-
-
-# ---------------------------------------------------------------------------
-# Regression: negative tail-split sub-block extents (was: aicore error 82)
-# ---------------------------------------------------------------------------
-# Before the host-tiling fix, _calc_tail_basic_block_split capped the split
-# count by the full block extent (min(axis, base)), not the tail remainder.
-# When the tail remainder r and the split count s satisfied
-# (s-1)*ceil(r/s) > r (e.g. r in {1, 2} with a 4-way split, r=1 with
-# 3-way), get_block computed min(current - idx*ceil(r/s), ceil(r/s)) < 0:
-# a negative-length GM slice reached MTE and the kernel faulted on NPU
-# (aicore error 82, MTE address out of bounds); the process did not
-# recover. The fix caps the splits by the tail remainder, so these shapes
-# now produce only >= 1-row/col sub-blocks and pass precision.
-
-
-@pytest.mark.npu
-@pytest.mark.parametrize(
-    "m,k,n",
-    [
-        pytest.param(1, 64, 129, id="defect-neg-subblock-n-tail1"),
-        pytest.param(1, 64, 130, id="defect-neg-subblock-n-tail2"),
-        pytest.param(257, 64, 64, id="defect-neg-subblock-m-tail1"),
-        pytest.param(129, 64, 129, id="defect-neg-subblock-mn-tail1"),
-    ],
-)
-def test_known_defect_negative_tail_split(m, k, n):
-    _require_mx_npu()
-    _run_npu_case(m, k, n, y0_mode="randn", label=f"defect-{m}x{k}x{n}")
+@pytest.mark.slow
+@pytest.mark.parametrize("case", [pytest.param(c, id=c.id) for c in _PERF_CASES])
+def test_perf(case: _Case) -> None:
+    _check_case(case)

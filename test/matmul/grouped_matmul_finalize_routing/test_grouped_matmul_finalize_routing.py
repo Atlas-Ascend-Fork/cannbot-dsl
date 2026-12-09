@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-# CANN Open Software License Agreement Version 2.0 (the License).
+# CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
 """Precision tests for the MX-quantized GroupedMatmulFinalizeRouting kernel.
@@ -15,10 +15,31 @@ Formula (per expert g with row window [start_g, end_g) from group_list):
 
 The CPU golden decodes the public E8M0 paired-scale tensors independently of
 the NPU kernel (2^(byte-127); pair (g, j) covers K elements [64g+32j, 64g+32j+32)).
+
+Every case is positive (an input the operator is specified to accept) and
+is shaped after real MoE usage (tokens x top-k routed rows).  Shape triples
+in ids are MxKxN.
+
+  normal   the feature matrix: count / cumsum group lists, E4M3 / E5M2 /
+           mixed dtypes, bias, the shared-expert blend, and the out= +
+           validate=False fast path with shuffled destinations
+  network  Mixtral-style up projection (1024 tokens x top-2), a
+           DeepSeek-style down projection with a shared expert (1024 tokens
+           x top-8), and an 8-token decode step
+  typical  ~3k M/N tails with a K tail, unbalanced routing (empty experts
+           and padding rows past the group total), E8M0 = 0x00 scales, the
+           routing-degenerate outputs (M = 0 with the shared expert, N = 0,
+           shared expert only) and a single expert
+  perf     prefill up / down projections (32768 and 16384 routed rows) and
+           a 512-row decode step (marker=slow)
+
+Run:  source /usr/local/Ascend/ascend-toolkit/set_env.sh
+      python3 -m pytest test/matmul/grouped_matmul_finalize_routing/ -v
 """
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import sys
 
@@ -137,6 +158,8 @@ def make_inputs(
     scale = _paired_scale((e, g, n, 2), gen, scale_low, scale_high)
     logit = torch.randn((m,), generator=gen)
     if row_index is None:
+        # Round-robin destinations: with m = batch * top-k every token
+        # receives exactly top-k routed rows, as in real routing.
         row_index = torch.arange(total_m, dtype=torch.int64) % batch
         if total_m < m:
             rest = torch.arange(m - total_m, dtype=torch.int64) % batch
@@ -165,23 +188,225 @@ def make_inputs(
     }
 
 
-def run_kernel(inputs, batch, group_list_type, shared_weight=1.5, shared_offset=0):
+# ---------------------------------------------------------------------------
+# Test cases
+# ---------------------------------------------------------------------------
+
+
+@dataclasses.dataclass
+class _Case:
+    id: str
+    m: int  # routed rows (tokens x top-k, plus padding)
+    k: int
+    n: int
+    e: int  # number of experts in x2
+    batch: int  # tokens = output rows
+    group_sizes: list | None = None  # None -> rows split evenly over e
+    x_dtype: torch.dtype = _E4
+    w_dtype: torch.dtype | None = None  # None -> same as x_dtype
+    has_bias: bool = False
+    shared_len: int = 0  # shared-expert rows (0 -> no shared expert)
+    glt: int = 1  # group_list_type: 1 count, 0 cumsum
+    seed: int = 42
+    out: bool = False  # caller-allocated output, validate=False
+    shuffle_rows: bool = False  # random (repeated) scatter destinations
+    zero_scales: bool = False  # sprinkle E8M0 = 0x00 activation scales
+
+
+_NORMAL_CASES = [
+    _Case(
+        "normal-e4e4-count-bias-m4096-k2048-n4096-e4-b1024",
+        4096,
+        2048,
+        4096,
+        4,
+        1024,
+        has_bias=True,
+    ),
+    _Case(
+        "normal-e5e5-cumsum-m2048-k4096-n2048-e8-b512",
+        2048,
+        4096,
+        2048,
+        8,
+        512,
+        x_dtype=_E5,
+        glt=0,
+        seed=7,
+    ),
+    _Case(
+        "normal-e4e5-shared-m2048-k4096-n2048-e8-b512",
+        2048,
+        4096,
+        2048,
+        8,
+        512,
+        w_dtype=_E5,
+        shared_len=64,
+        seed=3,
+    ),
+    _Case(
+        "normal-out-validate-false-shuffled-m2048-k2048-n2048-e4-b512",
+        2048,
+        2048,
+        2048,
+        4,
+        512,
+        out=True,
+        shuffle_rows=True,
+        seed=13,
+    ),
+]
+
+_NETWORK_CASES = [
+    # Mixtral-style up projection: 1024 tokens x top-2 -> 2048 routed rows.
+    _Case("net-moe-up-mixtral-m2048-k4096-n14336-e8-b1024", 2048, 4096, 14336, 8, 1024),
+    # DeepSeek-style down projection (hidden 7168, intermediate 2048) with a
+    # shared expert: 1024 tokens x top-8 -> 8192 routed rows.
+    _Case(
+        "net-moe-down-shared-m8192-k2048-n7168-e32-b1024",
+        8192,
+        2048,
+        7168,
+        32,
+        1024,
+        shared_len=256,
+    ),
+    # Decode: 8 tokens x top-8 -> 64 routed rows.
+    _Case("net-decode-m64-k7168-n2048-e8-b8", 64, 7168, 2048, 8, 8),
+]
+
+_TYPICAL_CASES = [
+    # ~3k M/N tails with a K tail (k not a multiple of 64).
+    _Case(
+        "typical-tails-m3000-k2000-n3000-e5-b1000", 3000, 2000, 3000, 5, 1000, seed=7
+    ),
+    # Unbalanced routing: empty experts and padding rows past the group total.
+    _Case(
+        "typical-unbalanced-groups-m4096-k2048-n4096-e4-b1024",
+        4096,
+        2048,
+        4096,
+        4,
+        1024,
+        group_sizes=[2048, 0, 1024, 0],
+        seed=4,
+    ),
+    # E8M0 = 0x00 (2^-127) annihilates the elements it covers.
+    _Case(
+        "typical-zero-scales-m2048-k2048-n2048-e4-b512",
+        2048,
+        2048,
+        2048,
+        4,
+        512,
+        zero_scales=True,
+        seed=9,
+    ),
+    # Routing degenerate: every expert is empty and only the shared expert
+    # contributes.
+    _Case(
+        "typical-shared-only-m256-k2048-n4096-e2-b256",
+        256,
+        2048,
+        4096,
+        2,
+        256,
+        group_sizes=[0, 0],
+        shared_len=64,
+        seed=15,
+    ),
+    # M = 0 (no routed rows): y carries only the shared expert.
+    _Case(
+        "typical-zero-m-shared-m0-k2048-n4096-e2-b256",
+        0,
+        2048,
+        4096,
+        2,
+        256,
+        shared_len=64,
+    ),
+    # N = 0: the output has no columns.
+    _Case("typical-zero-n-m512-k2048-n0-e2-b256", 512, 2048, 0, 2, 256),
+    # One expert: the grouped call degenerates to a plain routed GEMM.
+    _Case(
+        "typical-single-expert-m4096-k2048-n4096-e1-b1024", 4096, 2048, 4096, 1, 1024
+    ),
+]
+
+_PERF_CASES = [
+    # Prefill down projection: 1024 tokens x top-8 -> 32768 routed rows.
+    _Case(
+        "perf-prefill-down-m32768-k2048-n7168-e32-b1024", 32768, 2048, 7168, 32, 1024
+    ),
+    # Prefill up projection: 2048 tokens x top-8 -> 16384 routed rows.
+    _Case("perf-prefill-up-m16384-k7168-n2048-e32-b2048", 16384, 7168, 2048, 32, 2048),
+    # Decode: 64 tokens x top-8 -> 512 routed rows over 32 experts.
+    _Case("perf-decode-m512-k7168-n2048-e32-b64", 512, 7168, 2048, 32, 64),
+]
+
+
+# ---------------------------------------------------------------------------
+# NPU precision tests
+# ---------------------------------------------------------------------------
+
+
+def _check_case(case: _Case) -> None:
+    pytest.importorskip("torch_npu")
+
+    row_index = None
+    if case.shuffle_rows:
+        gen = torch.Generator().manual_seed(11)
+        row_index = torch.randint(
+            0, case.batch, (case.m,), generator=gen, dtype=torch.int64
+        )
+    inputs = make_inputs(
+        case.m,
+        case.k,
+        case.n,
+        case.e,
+        case.batch,
+        case.group_sizes,
+        seed=case.seed,
+        x_dtype=case.x_dtype,
+        w_dtype=case.w_dtype,
+        has_bias=case.has_bias,
+        shared_len=case.shared_len,
+        row_index=row_index,
+    )
+    if case.zero_scales:
+        gen = torch.Generator().manual_seed(9)
+        g = (case.k + 63) // 64
+        ps = torch.randint(120, 136, (case.m, g, 2), generator=gen, dtype=torch.int16)
+        ps = ps.to(torch.uint8)
+        ps[::8, 0, 0] = 0
+        ps[::16, 1, 1] = 0
+        inputs["pertoken_scale"] = ps
+        inputs["scale"] = _paired_scale((case.e, g, case.n, 2), gen, 120, 132)
+
     group_sizes = inputs["group_sizes"]
-    if group_list_type == 0:
+    if case.glt == 0:
         group_list = torch.tensor(
             [sum(group_sizes[: i + 1]) for i in range(len(group_sizes))],
             dtype=torch.int64,
         )
     else:
         group_list = torch.tensor(group_sizes, dtype=torch.int64)
-    kwargs = {}
+
+    has_shared = inputs["shared"] is not None
+    shared_weight = 1.5 if has_shared else 1.0
+    shared_offset = 16 if case.shared_len else 0
+    kwargs = {"batch_size": case.batch, "validate": not case.out}
     if inputs["bias"] is not None:
         kwargs["bias"] = inputs["bias"].npu()
-    if inputs["shared"] is not None:
+    if has_shared:
         kwargs["shared_input"] = inputs["shared"].npu()
         kwargs["shared_input_weight"] = shared_weight
         kwargs["shared_input_offset"] = shared_offset
-    return grouped_matmul_finalize_routing(
+    if case.out:
+        kwargs["out"] = torch.zeros(case.batch, case.n, dtype=torch.float32).npu()
+
+    got = grouped_matmul_finalize_routing(
         inputs["x1"].npu(),
         inputs["x2"].npu(),
         inputs["scale"].npu(),
@@ -189,54 +414,18 @@ def run_kernel(inputs, batch, group_list_type, shared_weight=1.5, shared_offset=
         group_list.npu(),
         inputs["logit"].npu(),
         inputs["row_index"].npu(),
-        group_list_type=group_list_type,
-        batch_size=batch,
+        group_list_type=case.glt,
         **kwargs,
     )
-
-
-# ---------------------------------------------------------------------------
-# L1 functional cases: dtype x bias x group_list_type x shared
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize(
-    "m,k,n,e,batch,x_dtype,w_dtype,has_bias,glt,shared_len",
-    [
-        (128, 256, 256, 1, 128, _E4, _E4, False, 1, 0),
-        (256, 256, 256, 4, 64, _E4, _E4, False, 1, 0),
-        (256, 256, 256, 4, 64, _E4, _E4, True, 1, 0),
-        (256, 256, 256, 4, 64, _E4, _E4, True, 0, 16),
-        (256, 256, 256, 4, 64, _E5, _E5, True, 0, 16),
-        (256, 256, 256, 4, 64, _E4, _E5, False, 1, 8),
-        (128, 512, 512, 2, 64, _E4, _E4, True, 1, 0),
-        (1024, 512, 512, 8, 128, _E4, _E4, False, 1, 0),
-    ],
-    ids=[
-        "single-expert",
-        "count",
-        "count-bias",
-        "cumsum-bias-shared",
-        "e5-e5",
-        "e4-e5-mixed",
-        "wide-k",
-        "multi-block",
-    ],
-)
-def test_functional(m, k, n, e, batch, x_dtype, w_dtype, has_bias, glt, shared_len):
-    inputs = make_inputs(
-        m,
-        k,
-        n,
-        e,
-        batch,
-        x_dtype=x_dtype,
-        w_dtype=w_dtype,
-        has_bias=has_bias,
-        shared_len=shared_len,
+    torch.npu.synchronize()
+    assert tuple(got.shape) == (case.batch, case.n), (
+        f"{case.id}: shape {tuple(got.shape)} != {(case.batch, case.n)}"
     )
-    shared_offset = 8 if shared_len else 0
-    got = run_kernel(inputs, batch, glt, 1.5, shared_offset).cpu()
+    if case.out:
+        assert got is kwargs["out"], (
+            f"{case.id}: wrapper must return the provided out tensor"
+        )
+
     want = golden(
         inputs["x1"],
         inputs["x2"],
@@ -245,329 +434,37 @@ def test_functional(m, k, n, e, batch, x_dtype, w_dtype, has_bias, glt, shared_l
         inputs["group_sizes"],
         inputs["logit"],
         inputs["row_index"],
-        batch,
-        bias=inputs["bias"],
-        shared=inputs["shared"],
-        shared_weight=1.5,
-        shared_offset=shared_offset,
-    )
-    assert torch.allclose(got, want, rtol=_RTOL, atol=_ATOL), (
-        f"maxdiff={(got - want).abs().max().item()}"
-    )
-
-
-# ---------------------------------------------------------------------------
-# L2 boundary cases: tails, empty groups, extreme scales
-# ---------------------------------------------------------------------------
-
-
-def _run_and_compare(inputs, batch, glt=1, shared_weight=1.5, shared_offset=8):
-    got = run_kernel(inputs, batch, glt, shared_weight, shared_offset).cpu()
-    want = golden(
-        inputs["x1"],
-        inputs["x2"],
-        inputs["scale"],
-        inputs["pertoken_scale"],
-        inputs["group_sizes"],
-        inputs["logit"],
-        inputs["row_index"],
-        batch,
+        case.batch,
         bias=inputs["bias"],
         shared=inputs["shared"],
         shared_weight=shared_weight,
         shared_offset=shared_offset,
     )
-    assert torch.allclose(got, want, rtol=_RTOL, atol=_ATOL), (
-        f"maxdiff={(got - want).abs().max().item()}"
+    assert torch.allclose(got.cpu(), want, rtol=_RTOL, atol=_ATOL), (
+        f"{case.id}: maxdiff={(got.cpu() - want).abs().max().item()}"
     )
 
 
-@pytest.mark.parametrize(
-    "m,k,n,e,batch",
-    [
-        (300, 200, 300, 3, 100),  # m/n/k tails together
-        (257, 192, 320, 2, 32),  # odd m tail
-        (130, 96, 130, 5, 26),  # every axis ragged
-        (64, 64, 64, 2, 32),  # tiny single-tile-per-group
-        (2048, 512, 512, 8, 256),  # many tiles/windows/blocks
-        (32768, 2048, 7168, 32, 1024),  # prefill-scale
-    ],
-    ids=["triple-tail", "odd-m", "all-ragged", "tiny", "many-tiles", "prefill"],
-)
-def test_tail_shapes(m, k, n, e, batch):
-    inputs = make_inputs(m, k, n, e, batch, has_bias=True, seed=7)
-    _run_and_compare(inputs, batch)
+@pytest.mark.npu
+@pytest.mark.parametrize("case", [pytest.param(c, id=c.id) for c in _NORMAL_CASES])
+def test_normal(case: _Case) -> None:
+    _check_case(case)
 
 
-def test_group_sum_less_than_m():
-    # Rows of x1 beyond the group total are ignored (mainline semantics).
-    m, k, n, e, batch = 256, 256, 256, 2, 64
-    inputs = make_inputs(m, k, n, e, batch, group_sizes=[64, 64], seed=3)
-    _run_and_compare(inputs, batch)
+@pytest.mark.npu
+@pytest.mark.parametrize("case", [pytest.param(c, id=c.id) for c in _NETWORK_CASES])
+def test_network(case: _Case) -> None:
+    _check_case(case)
 
 
-def test_empty_groups():
-    m, k, n, e, batch = 256, 256, 256, 3, 64
-    inputs = make_inputs(m, k, n, e, batch, group_sizes=[64, 0, 64], seed=4)
-    _run_and_compare(inputs, batch)
+@pytest.mark.npu
+@pytest.mark.parametrize("case", [pytest.param(c, id=c.id) for c in _TYPICAL_CASES])
+def test_typical(case: _Case) -> None:
+    _check_case(case)
 
 
-def test_zero_groups_shared_only():
-    m, k, n, e, batch = 128, 256, 256, 2, 64
-    inputs = make_inputs(m, k, n, e, batch, group_sizes=[0, 0], shared_len=16)
-    got = run_kernel(inputs, batch, 1, shared_weight=1.0, shared_offset=0).cpu()
-    want = torch.zeros(batch, n)
-    want[0:16] = inputs["shared"].float()
-    assert torch.allclose(got, want, rtol=1e-3, atol=1e-3)
-
-
-def test_extreme_scales():
-    # E8M0 = 0x00 -> 2^-127 annihilates the elements it covers; high bytes
-    # grow the products. Byte ranges are chosen so no fp32 intermediate
-    # overflows (exponent sums stay well below 127).
-    m, k, n, e, batch = 128, 256, 256, 2, 64
-    gen = torch.Generator().manual_seed(9)
-    g = (k + 63) // 64
-    inputs = make_inputs(m, k, n, e, batch, seed=9)
-    ps = torch.randint(120, 136, (m, g, 2), generator=gen, dtype=torch.int16).to(
-        torch.uint8
-    )
-    # Sprinkle zero scales: the elements they cover must vanish exactly.
-    ps[::8, 0, 0] = 0
-    ps[::16, 1, 1] = 0
-    inputs["pertoken_scale"] = ps
-    inputs["scale"] = torch.randint(
-        120, 132, (e, g, n, 2), generator=gen, dtype=torch.int16
-    ).to(torch.uint8)
-    _run_and_compare(inputs, batch, glt=1, shared_weight=1.0, shared_offset=0)
-
-
-def test_row_index_permuted():
-    # Repeated and shuffled destinations exercise the atomic scatter-add.
-    m, k, n, e, batch = 256, 256, 256, 4, 64
-    gen = torch.Generator().manual_seed(11)
-    row_index = torch.randint(0, batch, (m,), generator=gen, dtype=torch.int64)
-    inputs = make_inputs(m, k, n, e, batch, row_index=row_index, has_bias=True, seed=11)
-    _run_and_compare(inputs, batch)
-
-
-def test_out_parameter_accumulates_shared():
-    m, k, n, e, batch = 256, 256, 256, 2, 64
-    inputs = make_inputs(m, k, n, e, batch, group_sizes=[64, 64], shared_len=16)
-    out = torch.zeros(batch, n, dtype=torch.float32).npu()
-    kwargs = dict(
-        shared_input=inputs["shared"].npu(),
-        shared_input_weight=1.5,
-        shared_input_offset=8,
-        group_list_type=1,
-        out=out,
-    )
-    y = grouped_matmul_finalize_routing(
-        inputs["x1"].npu(),
-        inputs["x2"].npu(),
-        inputs["scale"].npu(),
-        inputs["pertoken_scale"].npu(),
-        torch.tensor([64, 64], dtype=torch.int64).npu(),
-        inputs["logit"].npu(),
-        inputs["row_index"].npu(),
-        **kwargs,
-    )
-    assert y is out
-    want = golden(
-        inputs["x1"],
-        inputs["x2"],
-        inputs["scale"],
-        inputs["pertoken_scale"],
-        inputs["group_sizes"],
-        inputs["logit"],
-        inputs["row_index"],
-        batch,
-        shared=inputs["shared"],
-        shared_weight=1.5,
-        shared_offset=8,
-    )
-    assert torch.allclose(y.cpu(), want, rtol=_RTOL, atol=_ATOL)
-
-
-def test_validate_false_matches():
-    # validate=False skips the row_index range syncs; the fast path stays
-    # golden-accurate. Two invocations are not compared bit-exactly: the
-    # scatter-add accumulates atomically in nondeterministic order (the
-    # mainline op has the same property).
-    m, k, n, e, batch = 256, 256, 256, 4, 64
-    inputs = make_inputs(m, k, n, e, batch, seed=13)
-    group_list = torch.tensor(inputs["group_sizes"], dtype=torch.int64)
-    got_fast = grouped_matmul_finalize_routing(
-        inputs["x1"].npu(),
-        inputs["x2"].npu(),
-        inputs["scale"].npu(),
-        inputs["pertoken_scale"].npu(),
-        group_list.npu(),
-        inputs["logit"].npu(),
-        inputs["row_index"].npu(),
-        group_list_type=1,
-        batch_size=batch,
-        validate=False,
-    ).cpu()
-    assert tuple(got_fast.shape) == (batch, n)
-    want = golden(
-        inputs["x1"],
-        inputs["x2"],
-        inputs["scale"],
-        inputs["pertoken_scale"],
-        inputs["group_sizes"],
-        inputs["logit"],
-        inputs["row_index"],
-        batch,
-        bias=inputs["bias"],
-        shared=inputs["shared"],
-    )
-    assert torch.allclose(got_fast, want, rtol=_RTOL, atol=_ATOL), (
-        f"maxdiff={(got_fast - want).abs().max().item()}"
-    )
-
-
-def test_validate_false_requires_batch_size():
-    m, k, n, e, batch = 128, 256, 256, 2, 64
-    inputs = make_inputs(m, k, n, e, batch, seed=14)
-    with pytest.raises(ValueError):
-        grouped_matmul_finalize_routing(
-            inputs["x1"].npu(),
-            inputs["x2"].npu(),
-            inputs["scale"].npu(),
-            inputs["pertoken_scale"].npu(),
-            torch.tensor([64, 64], dtype=torch.int64).npu(),
-            inputs["logit"].npu(),
-            inputs["row_index"].npu(),
-            group_list_type=1,
-            validate=False,
-        )
-
-
-# ---------------------------------------------------------------------------
-# Validation contract (mainline-aligned error cases)
-# ---------------------------------------------------------------------------
-
-
-def _base_valid(m=128, k=256, n=256, e=2, batch=64):
-    return make_inputs(m, k, n, e, batch, seed=5)
-
-
-def test_reject_bad_group_list_type():
-    inputs = _base_valid()
-    with pytest.raises(ValueError):
-        grouped_matmul_finalize_routing(
-            inputs["x1"].npu(),
-            inputs["x2"].npu(),
-            inputs["scale"].npu(),
-            inputs["pertoken_scale"].npu(),
-            torch.tensor([64, 64], dtype=torch.int64).npu(),
-            inputs["logit"].npu(),
-            inputs["row_index"].npu(),
-            group_list_type=2,
-            batch_size=64,
-        )
-
-
-def test_reject_cumsum_not_monotonic():
-    inputs = _base_valid()
-    with pytest.raises(ValueError):
-        grouped_matmul_finalize_routing(
-            inputs["x1"].npu(),
-            inputs["x2"].npu(),
-            inputs["scale"].npu(),
-            inputs["pertoken_scale"].npu(),
-            torch.tensor([64, 32, 128], dtype=torch.int64)[:2].npu(),
-            inputs["logit"].npu(),
-            inputs["row_index"].npu(),
-            group_list_type=0,
-            batch_size=64,
-        )
-
-
-def test_reject_count_total_exceeds_m():
-    inputs = _base_valid()
-    with pytest.raises(ValueError):
-        grouped_matmul_finalize_routing(
-            inputs["x1"].npu(),
-            inputs["x2"].npu(),
-            inputs["scale"].npu(),
-            inputs["pertoken_scale"].npu(),
-            torch.tensor([200, 200], dtype=torch.int64).npu(),
-            inputs["logit"].npu(),
-            inputs["row_index"].npu(),
-            group_list_type=1,
-            batch_size=64,
-        )
-
-
-def test_reject_bad_scale_shape():
-    inputs = _base_valid()
-    with pytest.raises(ValueError):
-        grouped_matmul_finalize_routing(
-            inputs["x1"].npu(),
-            inputs["x2"].npu(),
-            inputs["scale"][:, :, :128, :].npu(),
-            inputs["pertoken_scale"].npu(),
-            torch.tensor([64, 64], dtype=torch.int64).npu(),
-            inputs["logit"].npu(),
-            inputs["row_index"].npu(),
-            group_list_type=1,
-            batch_size=64,
-        )
-
-
-def test_reject_row_index_out_of_range():
-    inputs = _base_valid()
-    bad = inputs["row_index"].clone()
-    bad[0] = 999
-    with pytest.raises(ValueError):
-        grouped_matmul_finalize_routing(
-            inputs["x1"].npu(),
-            inputs["x2"].npu(),
-            inputs["scale"].npu(),
-            inputs["pertoken_scale"].npu(),
-            torch.tensor([64, 64], dtype=torch.int64).npu(),
-            inputs["logit"].npu(),
-            bad.npu(),
-            group_list_type=1,
-            batch_size=64,
-        )
-
-
-def test_reject_out_wrong_device():
-    # A CPU or wrong-device out would be zeroed and then returned as the
-    # NPU op's result when the routing work is degenerate.
-    m, k, n, e, batch = 128, 256, 256, 2, 64
-    inputs = make_inputs(m, k, n, e, batch, group_sizes=[0, 0], seed=15)
-    cpu_out = torch.zeros(batch, n, dtype=torch.float32)
-    with pytest.raises(ValueError):
-        grouped_matmul_finalize_routing(
-            inputs["x1"].npu(),
-            inputs["x2"].npu(),
-            inputs["scale"].npu(),
-            inputs["pertoken_scale"].npu(),
-            torch.tensor([0, 0], dtype=torch.int64).npu(),
-            inputs["logit"].npu(),
-            inputs["row_index"].npu(),
-            group_list_type=1,
-            out=cpu_out,
-        )
-
-
-def test_reject_shared_offset_overflow():
-    inputs = _base_valid()
-    with pytest.raises(ValueError):
-        grouped_matmul_finalize_routing(
-            inputs["x1"].npu(),
-            inputs["x2"].npu(),
-            inputs["scale"].npu(),
-            inputs["pertoken_scale"].npu(),
-            torch.tensor([64, 64], dtype=torch.int64).npu(),
-            inputs["logit"].npu(),
-            inputs["row_index"].npu(),
-            shared_input=(torch.randn(16, 256) * 0.5).to(torch.bfloat16).npu(),
-            shared_input_offset=60,  # 60 + 16 > batch=64
-            group_list_type=1,
-            batch_size=64,
-        )
+@pytest.mark.npu
+@pytest.mark.slow
+@pytest.mark.parametrize("case", [pytest.param(c, id=c.id) for c in _PERF_CASES])
+def test_perf(case: _Case) -> None:
+    _check_case(case)

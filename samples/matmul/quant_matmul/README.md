@@ -377,9 +377,16 @@ y = quant_batch_matmul_inplace_add(x1, x2, scale_a, scale_b, y)  # y += dequant_
 ## 精度测试
 
 测试代码位于 `test/matmul/quant_matmul/test_quant_batch_matmul_inplace_add.py`，
-87 个用例（4 组 dtype × 对齐/尾块 Shape × 3 种 y 初值，含非法输入拒绝、主线入参
-对齐（group_sizes/dtype 覆盖/null scale）与尾块切分回归，CPU golden
-独立实现，容差 atol=rtol=1e-3），
+共 17 个正向精度用例，全部比对独立 CPU golden（E8M0 解码 + FP32 分组矩阵乘，容差
+atol=rtol=1e-3），按四个维度组织，shape 均取真实业务规模：
+
+| 维度 | 数量 | 用例 |
+| :-- | :--: | :-- |
+| 正常场景 | 4 | 4 组 FP8 dtype 组合，y 初值取零 / 全一 / 随机，含主线对齐入参（`group_sizes=[1,1,32]`、uint8 传输视图 + dtype 提示） |
+| 网络 shape | 2 | Llama-7B FFN 投影（单个 2048 token micro-batch 的梯度累加）、反向传播（E5M2 梯度 × E4M3 激活） |
+| 典型 shape | 8 | M/N/K 尾块（3998×4093×512）、K<64 半满 scale 组、K>16384 单输出块、M/N 尾块余量为 1 的再切分形态、N=1、最小 shape（8×16×8） |
+| 性能 shape | 3 | 4096³、宽 N（4096×4096×8192，E5M2）、micro-batch 长 K（512×32768×4096），标记 `slow` |
+
 pytest 驱动：
 
 ```bash

@@ -74,8 +74,16 @@ y = npu_weight_quant_batchmatmul(x, w, s)   # -> (M, N) FP16
 pytest test/matmul/weight_quant_batchmatmul/test_weight_quant_batchmatmul_a16w4.py -v
 ```
 
-CPU golden 为 torch FP32 独立参考（E2M1 位格式查表 × 2^(e-127)），
-内联于测试文件，与 DSL 实现零共享代码。
+共 13 个正向精度用例，CPU golden 为 torch FP32 独立参考（E2M1 位格式查表
+× 2^(e-127)），内联于测试文件，与 DSL 实现零共享代码；按四个维度组织，
+shape 均取真实业务规模：
+
+| 维度 | 数量 | 用例 |
+| :-- | :--: | :-- |
+| 正常场景 | 2 | 快速开始 shape（1024×4096×1024）、中等方阵（512×2048×2048） |
+| 网络 shape | 4 | Llama-3-8B FFN up/gate 投影（4096→14336）与 down 投影（14336→4096），各 2048 token；32 token 的 decode（N=4096，以及窄输出 N=1024） |
+| 典型 shape | 4 | 1k 级 M/N 尾块、窄 N（N=200）、K 尾（比 128 的整倍数多一个 scale 组，K=4128）、K=32 单 scale 组 |
+| 性能 shape | 3 | 4096³、单 M tile 行 × 宽 N（128×4096×4096）、hidden 8192（4096×8192×8192），标记 `slow` |
 
 ## 已知限制
 
