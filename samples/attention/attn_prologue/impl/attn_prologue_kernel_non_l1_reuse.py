@@ -18,6 +18,7 @@ import cannbotdsl.reg as reg
 
 
 from .attn_prologue_kernel_common import AttnPrologueCommon
+
 from .attn_prologue_tiling import (A2_BUF_DEPTH_DECODE, A2_BUF_DEPTH_PREFILL, AIV_PER_BLOCK, BN_B_FULL_HEAD,
                                    FIXPIPE_ACCUMULATE, FIXPIPE_DUAL_DST, FIXPIPE_FINAL, FLOAT8_E4M3FN, FLOAT8_E8M0,
                                    L0_DEPTH, MX_GROUP, MX_PAIR, MX_PAIR_WIDTH, NZ_M_FRAC, RESIDENT_HEAD_PANELS,
@@ -373,7 +374,7 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         scale_l0, scale_l1, groups_l1, l1_x, l1_sx, l1_w, l1_sw, l0a, l0b, l0c = (self._alloc_a1_buffers())
         tiling = self.tiling
 
-        for qa_projection_task_idx in range(cbd.get_block_idx(), tiling.tiles_a1_qa, tiling.block_dim):
+        for qa_projection_task_idx in range(cbd.get_block_idx(), tiling.tiles_a1_qa, cbd.get_block_num()):
             self._a1_tile(l1_x, l1_sx, l1_w, l1_sw, l0a, l0b, l0c, gm_x, gm_dsx, gm_wqa, gm_dswqa, gm_ws_qa,
                           qa_projection_task_idx, tiling.n_tiles_qa, scale_l0, groups_l1)
         self._publish_a1()
@@ -410,13 +411,13 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         if cbd.const_expr(tiling.split_k > 1):
             qa_sum = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, rank)))
             qa_comp = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, rank)))
-        for kv_slot in range(cbd.get_block_idx(), tiling.tiles_a1_kv, tiling.block_dim):
+        for kv_slot in range(cbd.get_block_idx(), tiling.tiles_a1_kv, cbd.get_block_num()):
             self._a1_tile(l1_x, l1_sx, l1_w, l1_sw, l0a, l0b, l0c, gm_x, gm_dsx, gm_wkv, gm_dswkv, gm_ws_kv, kv_slot,
                           tiling.n_tiles_kv, scale_l0, groups_l1)
         aiv = cbd.get_block_idx() * AIV_PER_BLOCK + cbd.get_subblock_id()
         tokens = gm_index.shape[0]
         actual_tiles = (tokens + token_tile_rows - 1) // token_tile_rows
-        for token_tile_idx in range(aiv, actual_tiles, tiling.block_dim * AIV_PER_BLOCK):
+        for token_tile_idx in range(aiv, actual_tiles, cbd.get_block_num() * AIV_PER_BLOCK):
             rows = cbd.tile_slice(gm_index, (token_tile_rows, 1), (token_tile_idx, 0)).shape[0]
             self._qr_tile(gm_ws_qa, gm_qr, gm_qr_bf16, gm_dqr2d, ub_qa, ub_qr, ub_qr_bf16, ub_exp, ub_scale, gamma_qr,
                           qa_sum, qa_comp, token_tile_idx, rows, norm_eps)
@@ -435,7 +436,7 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         scale_l0, scale_l1, groups_l1, l1_x, l1_sx, l1_w, l1_sw, l0a, l0b, l0c = (self._alloc_a1_buffers())
         tiling = self.tiling
         for projection_task_idx in range(cbd.get_block_idx(), tiling.tiles_a1_qa + tiling.tiles_a1_kv,
-                                         tiling.block_dim):
+                                         cbd.get_block_num()):
             if projection_task_idx < tiling.tiles_a1_qa:
                 self._a1_tile(l1_x, l1_sx, l1_w, l1_sw, l0a, l0b, l0c, gm_x, gm_dsx, gm_wqa, gm_dswqa, gm_ws_qa,
                               projection_task_idx, tiling.n_tiles_qa, scale_l0, groups_l1)
@@ -470,7 +471,7 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         aiv = cbd.get_block_idx() * AIV_PER_BLOCK + cbd.get_subblock_id()
         tokens = gm_index.shape[0]
         actual_tiles = (tokens + token_tile_rows - 1) // token_tile_rows
-        for token_tile_idx in range(aiv, actual_tiles, tiling.block_dim * AIV_PER_BLOCK):
+        for token_tile_idx in range(aiv, actual_tiles, cbd.get_block_num() * AIV_PER_BLOCK):
             rows = cbd.tile_slice(gm_index, (token_tile_rows, 1), (token_tile_idx, 0)).shape[0]
             self._qr_tile(gm_ws_qa, gm_qr, gm_qr_bf16, gm_dqr2d, ub_qa, ub_qr, ub_qr_bf16, ub_exp, ub_scale, gamma_qr,
                           qa_sum, qa_comp, token_tile_idx, rows, norm_eps)
@@ -491,8 +492,9 @@ class BResidentKernelBase(NonL1ReuseKernelBase):
         scales = cbd.RingBuffer(cbd.MemLoc.L1, FLOAT8_E8M0,
                                 cbd.make_layout((self.tiling.k_l1_b // MX_GROUP, self.tiling.bn_b)), depth=2,
                                 data_format="nz")
-        self._fill_w_b(weights, scales, gm_wqb, gm_dswqb,
-                       cbd.get_block_idx(), 0, self.tiling.k_l1_b // MX_PAIR_WIDTH)
+        if cbd.get_block_idx() < self.tiling.head_count * (self.tiling.head_size // self.tiling.bn_b):
+            self._fill_w_b(weights, scales, gm_wqb, gm_dswqb,
+                           cbd.get_block_idx(), 0, self.tiling.k_l1_b // MX_PAIR_WIDTH)
         return weights, scales
 
     @cbd.jit
@@ -504,6 +506,7 @@ class BResidentKernelBase(NonL1ReuseKernelBase):
         双窗口轮转。每个 B 任务后插入一次 KV 后处理，最后按实际任务数补齐剩余 KV 分块。
         """
         tiling = self.tiling
+        blocks = cbd.get_block_num()
         tokens = gm_index.shape[0]
         actual_tiles = (tokens + tiling.bm_a2 - 1) // tiling.bm_a2
         token_tile_rows, output_tile_cols, reduction_tile_cols, k_l1 = (tiling.bm_b, tiling.bn_b, tiling.bk_b,
@@ -541,6 +544,7 @@ class BResidentKernelBase(NonL1ReuseKernelBase):
 
         # 各核完成当前 token 分块的所有 head 任务后再前进，每块只加载一次 QR 和 RoPE 表。
         subblock = cbd.get_subblock_id()
+        local_heads = (tiling.head_count * panels_per_head + blocks - 1 - cbd.get_block_idx()) // blocks
         for owner in range(tiling.owners_b):
             cbd.mem_copy(l1_a.next_write(), cbd.tile_slice(gm_qr, (token_tile_rows, rank), (owner, 0)))
             cbd.mem_copy(cbd.from_tensor(l1_sa.next_write(), dtype=FLOAT8_E8M0,
@@ -555,25 +559,23 @@ class BResidentKernelBase(NonL1ReuseKernelBase):
             cbd.mem_copy(ub_cos.next_write(), cbd.tile_slice(gm_cos, (token_tile_rows, VL), (owner, 0)))
             sin_tab = ub_sin.next_read()
             cos_tab = ub_cos.next_read()
-            for head_tile in range(cbd.get_block_idx(), tiling.head_count * panels_per_head, tiling.block_dim):
+            for head_tile in range(cbd.get_block_idx(), tiling.head_count * panels_per_head, blocks):
                 head_token_task_idx = head_tile * tiling.owners_b + owner
                 self._b_cube(a_ready, sa_ready, l1_b, l1_sb, l0a, l0b, l0c, ub_acc, gm_wqb, gm_dswqb,
                              head_token_task_idx, scale_l0, groups_l1)
                 # owners_b 大于 1 时，本地迭代号不能直接用任务编号除以核数计算。
-                b_step = owner * ceil_div(tiling.head_count * panels_per_head - cbd.get_block_idx(), tiling.block_dim)
-                b_step += head_tile // tiling.block_dim
+                b_step = owner * local_heads
+                b_step += head_tile // blocks
                 self._service_kv(gm_gamma_kv, gm_sin, gm_cos, gm_index, gm_cache, gm_ws_kv, norm_eps,
                                  cbd.get_block_idx() * AIV_PER_BLOCK + subblock
-                                 + b_step * (tiling.block_dim * AIV_PER_BLOCK))
+                                 + b_step * (blocks * AIV_PER_BLOCK))
                 self._b_vec_reuse(ub_acc, ub_out, ub_tail, sin_tab, cos_tab, gm_q, head_token_task_idx, subblock)
 
-        if cbd.const_expr(tiling.tiles_a2 > tiling.min_b_iterations * (tiling.block_dim * AIV_PER_BLOCK)):
-            b_count = tiling.owners_b * ceil_div(tiling.head_count * panels_per_head - cbd.get_block_idx(),
-                                                 tiling.block_dim)
-            for kv_slot in range(cbd.get_block_idx() * AIV_PER_BLOCK + subblock
-                                 + b_count * (tiling.block_dim * AIV_PER_BLOCK), actual_tiles,
-                                 tiling.block_dim * AIV_PER_BLOCK):
-                self._service_kv(gm_gamma_kv, gm_sin, gm_cos, gm_index, gm_cache, gm_ws_kv, norm_eps, kv_slot)
+        b_count = tiling.owners_b * local_heads
+        for kv_slot in range(cbd.get_block_idx() * AIV_PER_BLOCK + subblock
+                             + b_count * (blocks * AIV_PER_BLOCK), actual_tiles,
+                             blocks * AIV_PER_BLOCK):
+            self._service_kv(gm_gamma_kv, gm_sin, gm_cos, gm_index, gm_cache, gm_ws_kv, norm_eps, kv_slot)
 
     @cbd.jit
     def _b_cube(self, l1_a, l1_sa, l1_b, l1_sb, l0a, l0b, l0c, ub_acc, gm_wqb, gm_dswqb, head_token_task_idx,
@@ -593,17 +595,10 @@ class BResidentKernelBase(NonL1ReuseKernelBase):
         if head_token_task_idx != cbd.get_block_idx() * tiling.owners_b:
             self._fill_w_b(l1_b, l1_sb, gm_wqb, gm_dswqb, wrow, 0, groups_l1)
         if cbd.const_expr(n_kw > 1):
-            self._fill_w_b(l1_b, l1_sb, gm_wqb, gm_dswqb, wrow, 1, groups_l1)
-        for kwp in range(n_kw // W_BUF):
-            kw0 = kwp * W_BUF
-            self._mm_window_b(l1_a, l1_sa, l1_b, l1_sb, l0a, l0b, accumulator, owner, kw0, scale_l0)
-            if kw0 + W_BUF < n_kw:
-                self._fill_w_b(l1_b, l1_sb, gm_wqb, gm_dswqb, wrow, kw0 + W_BUF, groups_l1)
-            self._mm_window_b(l1_a, l1_sa, l1_b, l1_sb, l0a, l0b, accumulator, owner, kw0 + 1, scale_l0)
-            if kw0 + W_BUF + 1 < n_kw:
-                self._fill_w_b(l1_b, l1_sb, gm_wqb, gm_dswqb, wrow, kw0 + W_BUF + 1, groups_l1)
-        if cbd.const_expr(n_kw % W_BUF != 0):
-            self._mm_window_b(l1_a, l1_sa, l1_b, l1_sb, l0a, l0b, accumulator, owner, n_kw - 1, scale_l0)
+            for kw in range(n_kw - 1):
+                self._fill_w_b(l1_b, l1_sb, gm_wqb, gm_dswqb, wrow, kw + 1, groups_l1)
+                self._mm_window_b(l1_a, l1_sa, l1_b, l1_sb, l0a, l0b, accumulator, owner, kw, scale_l0)
+        self._mm_window_b(l1_a, l1_sa, l1_b, l1_sb, l0a, l0b, accumulator, owner, n_kw - 1, scale_l0)
 
         cbd.mem_copy(ub_acc.next_write(), accumulator.partition(dim=1), cbd.copy_options(unit_flag=FIXPIPE_FINAL))
 
@@ -669,6 +664,7 @@ class BStreamingKernelBase(NonL1ReuseKernelBase):
         独立加载 RoPE 表。B 任务之间穿插 KV 后处理，末尾按实际任务数补齐剩余 KV 分块。
         """
         tiling = self.tiling
+        blocks = cbd.get_block_num()
         tokens = gm_index.shape[0]
         actual_tiles = (tokens + tiling.bm_a2 - 1) // tiling.bm_a2
         token_tile_rows, output_tile_cols, reduction_tile_cols, k_l1 = (tiling.bm_b, tiling.bn_b, tiling.bk_b,
@@ -705,20 +701,19 @@ class BStreamingKernelBase(NonL1ReuseKernelBase):
         ub_cos = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, VL)), depth=1)
 
         subblock = cbd.get_subblock_id()
-        for head_token_task_idx in range(cbd.get_block_idx(), tiling.tiles_b, tiling.block_dim):
+        for head_token_task_idx in range(cbd.get_block_idx(), tiling.tiles_b, blocks):
             self._b_cube(l1_a, l1_sa, l1_b, l1_sb, l0a, l0b, l0c, ub_acc, gm_qr, gm_dqr3d, gm_wqb, gm_dswqb,
                          head_token_task_idx, scale_l0, groups_l1)
             self._service_kv(gm_gamma_kv, gm_sin, gm_cos, gm_index, gm_cache, gm_ws_kv, norm_eps,
                              cbd.get_block_idx() * AIV_PER_BLOCK + subblock
-                             + (head_token_task_idx // tiling.block_dim) * (tiling.block_dim * AIV_PER_BLOCK))
+                             + (head_token_task_idx // blocks) * (blocks * AIV_PER_BLOCK))
             self._b_vec(ub_acc, ub_out, ub_tail, ub_sin, ub_cos, gm_sin, gm_cos, gm_q, head_token_task_idx, subblock)
 
-        if cbd.const_expr(tiling.tiles_a2 > tiling.min_b_iterations * (tiling.block_dim * AIV_PER_BLOCK)):
-            b_count = ceil_div(tiling.tiles_b - cbd.get_block_idx(), tiling.block_dim)
-            for kv_slot in range(cbd.get_block_idx() * AIV_PER_BLOCK + subblock
-                                 + b_count * (tiling.block_dim * AIV_PER_BLOCK), actual_tiles,
-                                 tiling.block_dim * AIV_PER_BLOCK):
-                self._service_kv(gm_gamma_kv, gm_sin, gm_cos, gm_index, gm_cache, gm_ws_kv, norm_eps, kv_slot)
+        b_count = (tiling.tiles_b + blocks - 1 - cbd.get_block_idx()) // blocks
+        for kv_slot in range(cbd.get_block_idx() * AIV_PER_BLOCK + subblock
+                             + b_count * (blocks * AIV_PER_BLOCK), actual_tiles,
+                             blocks * AIV_PER_BLOCK):
+            self._service_kv(gm_gamma_kv, gm_sin, gm_cos, gm_index, gm_cache, gm_ws_kv, norm_eps, kv_slot)
 
     @cbd.jit
     def _b_cube(self, l1_a, l1_sa, l1_b, l1_sb, l0a, l0b, l0c, ub_acc, gm_qr, gm_dqr3d, gm_wqb, gm_dswqb,

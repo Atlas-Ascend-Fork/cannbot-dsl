@@ -5599,7 +5599,7 @@ def test_new_mega_native_discovery(tmp_path):
     operators, _ = builder.load_catalog()
     selected = ["mega_mla", "mega_full_index"]
     sources = tmp_path / "sources"
-    builder.materialize_flat_sources(sources, selected, operators)
+    builder.materialize_sources(sources, selected, operators)
     with discover(collectors=sources, operators=selected) as tasks:
         assert list(tasks) == selected
         assert all(callable(callback) for callback in tasks.values())
@@ -5820,10 +5820,9 @@ def test_native_wheel_contains_mega_sources_and_resources(tmp_path, monkeypatch)
     assert (
         builder.main(
             [
-                "--operators",
-                *selected,
+                "--ops",
+                ",".join(selected),
                 "--jobs=1",
-                "--no-partial",
                 "--output-dir",
                 str(tmp_path / "out"),
                 "--work-dir",
@@ -5853,7 +5852,7 @@ def test_native_wheel_contains_mega_sources_and_resources(tmp_path, monkeypatch)
         assert "Requires-Dist: opkit" not in metadata_text
         assert "Requires-Dist: pytest" not in metadata_text
         assert "Requires-Dist: cannbot-dsl>=0.8.0" in metadata_text
-        assert "Requires-Python: <3.14,>=3.10" in metadata_text
+        assert "Requires-Dist: torch" in metadata_text.splitlines()
 
 
 def main(argv=None):

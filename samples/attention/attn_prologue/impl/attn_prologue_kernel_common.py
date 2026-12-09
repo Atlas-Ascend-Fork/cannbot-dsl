@@ -17,14 +17,19 @@ import cannbotdsl as cbd
 import cannbotdsl.reg as reg
 
 
-from .attn_prologue_tiling import (AttnPrologueTiling, E4M3_MAX, E8M0_BIAS, FP32_EXP_BIAS, FP32_EXP_SHIFT, MX_GROUP,
-                                   MX_PAIR, VL, ceil_div)
+from .attn_prologue_tiling import AttnPrologueKernelTiling, MX_GROUP, MX_PAIR, VL, ceil_div
+
+
+E8M0_BIAS = 127
+E4M3_MAX = 448.0
+FP32_EXP_SHIFT = 23
+FP32_EXP_BIAS = 127
 
 
 class AttnPrologueCommon:
     """保存静态 tiling，并提供三条流水共用的归约、量化、RoPE 和同步原语。"""
 
-    def __init__(self, tiling: AttnPrologueTiling):
+    def __init__(self, tiling: AttnPrologueKernelTiling):
         """保存一次编译特化所需的完整 tiling 配置。
 
         tiling 决定各阶段的分块尺寸、任务划分、缓冲深度和流水路径；kernel 内所有方法共享该对象，

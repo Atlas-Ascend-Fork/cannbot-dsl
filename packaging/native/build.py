@@ -9,8 +9,8 @@
 """Build selected sample operators into isolated native and wheel artifacts.
 
 Sources are explicitly registered relative to the repository's ``samples/``
-tree. Selected sources use their filenames as wheel module names;
-colliding filenames are rejected before compilation or artifact publication.
+tree. Registered Python packages retain their layout, while standalone sources
+use their filenames as wheel module names.
 """
 
 from __future__ import annotations
@@ -745,32 +745,41 @@ def merge_native_shards(
     write_json("manifest.json", dict(metadata, files=files))
 
 
-def materialize_flat_sources(
+def materialize_sources(
     destination: Path,
     selected: list[str],
     operators: dict[str, list[str]],
 ) -> None:
-    """Copy the selected sources into one flat directory.
-
-    Two consumers need this layout: the native collector imports each module by
-    filename from a single directory, and the samples' sibling imports resolve
-    either through the packaged ``ops`` package or as flat modules.
-    """
-    selected_sources: dict[str, Path] = {}
-    filenames = dict.fromkeys(
-        filename for operator in selected for filename in operators[operator]
-    )
-    for filename in filenames:
-        source = (OPS_ROOT / filename).resolve()
-        previous = selected_sources.get(source.name)
-        if previous is not None and previous != source:
+    """Preserve an explicitly listed package initializer and its sibling tree."""
+    selected_sources: dict[Path, Path] = {}
+    for operator in selected:
+        paths = [Path(name) for name in operators[operator]]
+        root = Path(os.path.commonpath([p.parent for p in paths]))
+        packaged = root / "__init__.py" in paths
+        if not packaged and any(path.name == "__init__.py" for path in paths):
+            raise ValueError(f"missing package initializer at {root} for {operator!r}")
+        if packaged and root.name != operator:
+            raise ValueError(f"package directory {root} must match export {operator!r}")
+        for path in paths:
+            relative = path.relative_to(root.parent) if packaged else Path(path.name)
+            source = (OPS_ROOT / path).resolve()
+            previous = selected_sources.setdefault(relative, source)
+            if previous != source:
+                raise ValueError(
+                    f"selected sources collide as {str(relative)!r}: {previous} and {source}"
+                )
+    for relative in selected_sources:
+        if (
+            relative.name == "__init__.py"
+            and relative.parent.with_suffix(".py") in selected_sources
+        ):
             raise ValueError(
-                f"selected sources collide as {source.name!r}: {previous} and {source}"
+                f"selected module and package collide as {relative.parent}"
             )
-        selected_sources[source.name] = source
-    destination.mkdir(parents=True, exist_ok=True)
-    for filename, source in selected_sources.items():
-        shutil.copy2(source, destination / filename)
+    for relative, source in selected_sources.items():
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
 
 
 def stage_python_package(
@@ -801,8 +810,10 @@ def stage_python_package(
         "register_directory(Path(__file__).resolve().parent / '_native')\n",
         encoding="utf-8",
     )
-    for source in sources.glob("*.py"):
-        shutil.copy2(source, staged_ops / source.name)
+    for source in sources.rglob("*.py"):
+        target = staged_ops / source.relative_to(sources)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
 
 
 def build_aicpu_metadata(
@@ -929,11 +940,8 @@ def main(argv: list[str] | None = None) -> int:
         configure_intermediate_environment(work_root, Path(temp)),
     ):
         stage = Path(temp)
-        # Flatten the per-operator sample directories. The collector imports
-        # modules by filename, and the samples' sibling imports resolve against
-        # this directory; the staged wheel ships the same set.
         sources = stage / "compile-sources"
-        materialize_flat_sources(sources, selected, operators)
+        materialize_sources(sources, selected, operators)
         if str(sources) not in sys.path:
             sys.path.insert(0, str(sources))
 

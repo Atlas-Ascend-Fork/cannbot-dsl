@@ -82,3 +82,5 @@ python3 -m pip install --force-reinstall --no-deps packaging/native/output/cannb
 ## 源码与导出
 
 `native/operators.json` 登记导出名、相对于 `samples/` 的源码路径和 AICPU kernel 映射，[网络清单](net/network.json)定义组成员。支持覆盖编译规格的算子可通过 `CANNBOTDSL_DS41_PROFILES` 指定 JSON 文件，配置示例见 [AOT 与 Native 算子包](../docs/zh/guide/programming/compilation/aot-packaging.md)。
+
+多文件算子在 `sources` 中列出公共根目录和子包的 `__init__.py`，根目录名须与导出名相同。Native 收集和 wheel 均保留该包的目录结构，例如 `ops/attn_prologue/impl/`。其余算子沿用平铺布局。

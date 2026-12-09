@@ -38,7 +38,7 @@ RMSNorm 对每个 token 的完整特征行独立计算，不减均值。QA 的�
 RMSNorm(v, gamma)[j] = v[j] * gamma[j] / sqrt(mean(v^2) + norm_eps)
 ```
 
-QR（以及网络侧的 BF16 x）每 32 个元素组成一组，采用与 HF `round_scale` 一致的规则：
+QR 每 32 个元素组成一组，采用与 HF `round_scale` 一致的规则：
 
 ```text
 amax = max(abs(group))
@@ -89,15 +89,13 @@ out[2*i]   = z[2*i] * cos[t,2*i]   - z[2*i+1] * sin[t,2*i]
 out[2*i+1] = z[2*i+1] * cos[t,2*i+1] + z[2*i] * sin[t,2*i+1]
 ```
 
-网络直接传入正常 sin 表，不需要调用方预先加负号；同一 token 的位置表在全部 Q head
+接口直接接收正常 sin 表，不需要调用方预先加负号；同一 token 的位置表在全部 Q head
 上广播。滑窗层使用 `cos_sin["win"]`，压缩注意力层使用 `cos_sin["comp"]`。
 
 ## 函数原型
 
 ```python
-from samples.attention.attn_prologue.attn_prologue import (
-    attn_prologue, prepare_attn_prologue, to_nz,
-)
+from samples.attention.attn_prologue import attn_prologue
 
 q, qr, descale_qr = attn_prologue(
     x, wqa, wqb, wkv,
@@ -108,9 +106,11 @@ q, qr, descale_qr = attn_prologue(
 )
 ```
 
-`to_nz(weight)` 将 NPU 上的权重转换为 NZ。
-`prepare_attn_prologue(...)` 接收相同参数，返回可复用的 `PreparedAttnPrologue`；
-调用其 `.run()` 执行计算并返回上述三个张量。`attn_prologue(...)` 等价于 prepare 后立即 run。
+仓库内从 `samples.attention.attn_prologue` 导入。单独使用此算子时，将 `samples/attention`
+加入 `PYTHONPATH`，使用 `from attn_prologue import attn_prologue`。同一进程固定使用一种源码包名，
+以便复用 Torch 注册和编译缓存。安装 Native wheel 后，从 `ops.attn_prologue` 导入。
+三个包入口都导出 `attn_prologue` 和 `export_attn_prologue`。前者执行算子，后者供 Native 构建收集 AOT 编译请求。
+加载权重时，可用 `torch_npu.npu_format_cast(weight, 29)` 将 NPU 上的 `wqa`、`wqb`、`wkv` 转换为 FRACTAL_NZ。
 
 ## 参数与约束
 
@@ -163,31 +163,61 @@ KV 不额外返回 scale，也不返回独立的 K、V 张量。
 
 ### host 侧准备与编译复用
 
-`prepare_attn_prologue` 按层校验标量、张量公共元数据、投影/scale/RMSNorm/RoPE/cache 各模块及 ND/NZ 布局，
-随后规划分块、分配输出与工作区、补齐物理尾行。分块器继续检查 L1/L0/UB 容量与 NZ 网格。
+`prepare_attn_prologue` 校验静态权重的形状、类型、设备及 ND/NZ 布局，
+随后由 `_run(spec)` 完成动态 T 模板选择、L1 回退、调度、L1/L0/UB 容量和 NZ 网格检查；`attn_prologue.py` 根据绑定结果分配输出与工作区、补齐物理尾行。
 L1 复用路径还将 QB 权重预打包为输出特征宽 256、归约宽 320 的面板，包含一次设备与 host 侧之间的数据往返。
 这些准备操作不计入 kernel 耗时。
 
-`.run()` 首次获取编译产物，后续直接复用。同进程中，相同分块与张量契约
-（shape、stride、dtype、device、ND/NZ 布局）可共享产物，LRU 缓存最多保留 32 项。
+`.run()` 首次获取编译产物，后续直接复用。同进程中，相同运行计划与张量契约
+（shape、stride、dtype、device、ND/NZ 布局）通过 `functools.cache` 共享产物。
 `norm_eps` 作为运行时 FP32 参数，其数值变化不触发重新编译。使用 `@host` 启动入口和
 `cannbotdsl.compile()`；kernel 辅助函数使用 `@jit`，寄存器计算使用 `vf(mode="simd")`。
-设备实现由 `_Launcher` 在编译前根据 tiling 绑定入口类。L1 复用使用独立入口；NonL1Reuse 按 A 阶段的
-Branch/Generic 编排和 B 阶段的 Resident/Streaming 缓冲策略组合成四个单继承入口类。路径无关的量化、
+`_run(spec)` 保存私有 tiling，编译时据此生成 host 启动入口。运行时的物理缓冲区和 AOT 的 TensorSpec 由同一份参数定义派生。
+L1 复用使用独立入口。通用入口将 A 阶段的共享队列或提前发布 QA 与 B 阶段的驻留或流式策略组合。路径无关的量化、
 RoPE 等原语位于公共基类，device 方法不再包含 `l1_reuse` 或 `b_resident` 分支。
 
-prepared 对象复用自己的输入参数、工作区和输出；重复 `.run()` 会覆盖同一组输出与目标 cache slot。
-需要保存旧结果时应另行复制。准备阶段可能复制输入或预打包权重，因此输入或权重变化后应重新 prepare。
-编译缓存只缓存产物，不缓存输入或工作区。
+prepared 对象跨调用持有静态权重、预打包 QB 和工作区。权重改变后应重新 prepare。同一个实例应在同一条 stream 上顺序执行。
+每次 run 校验本次全部输入、填充物理尾行、返回独立输出，并更新本次传入的 cache。动态模板允许 `1 <= T <= plan.token_count`，静态模板要求 T 等于准备时的值。
+模型侧管理 token、slot 和图回放。捕获图之前先预热；固定形状回放时，模型侧原地刷新已捕获的逻辑输入。
+
+### Torch 接口与图模式
+
+公共 `attn_prologue(...)` 通过 `torch.library.custom_op` 注册为
+`torch.ops.cannbotdsl.attn_prologue`，并声明原地修改 `kv_cache`。返回值仍为
+`(q, qr, descale_qr)`。显式 prepared 接口使用相同的输出语义。
+Fake 注册支持 Meta 张量及 `torch.compile` 的输出形状和 dtype 推导，不会触发设备编译或执行。
+
+```python
+compiled_op = torch.compile(
+    attn_prologue,
+    backend="npugraph_ex",
+    fullgraph=True,
+    dynamic=False,
+    options={"clone_input": False},
+)
+q, qr, descale_qr = compiled_op(
+    x, wqa, wqb, wkv,
+    descale_x, descale_wqa, descale_wqb, descale_wkv,
+    norm_weight_qr, norm_weight_kv,
+    rope_sin, rope_cos, cache_index, kv_cache,
+    norm_eps=1e-6,
+)
+```
+
+NZ 权重作为直接调用实参时使用 `clone_input=False`，避免后端克隆输入时改变物理布局；
+图构建后保持权重存储地址不变。图回放的输出缓冲遵循后端静态复用语义，需要保留上一轮结果时
+先执行 `clone()`。
 
 ### 分块与数据复用
 
-核数通过平台接口查询，分块不依赖具体机器型号。规划器优先尝试 L1 复用，条件不满足或容量不足时回退通用路径：
+所有路径在每次启动时读取当前 NPU stream 的 Cube 核数配额，并将它作为 host launch 的最后一个整数参数。相同模板可在不同配额下复用已编译程序；设备侧按实际启动块数分配任务。已有 L1 Native 产物需随此签名重新构建。
+
+规划器优先尝试 L1 复用，条件不满足或容量不足时回退通用路径。通用路径在编译时按 KV 投影和 QR 后处理的分块选择 A 阶段流水，按 `tiling.b_resident` 选择 B 阶段驻留或流式策略。每份 tiling 只生成一个设备入口，启动时按当前 stream 配额设置块数。
 
 | 路径 | 选择条件 | 分块与复用方式 |
 |---|---|---|
 | L1 复用 | 固定生产维度、`1 <= T <= 256`，QB 为完整且无额外填充、偏移为 0 的 NZ 存储，并通过容量检查 | 使用 8 个 K 分区；token 块按 16 行对齐，候选不超过 96 行。QA/KV 共享驻留 X 与 L0A，A1/B 复用 L1/L0 通道，QB 使用预打包面板和权重预取。 |
-| 通用 split-K | `T <= 256` 且未采用 L1 复用 | 根据并行度与容量选择 K 分区数，包含 4 分区优化；各 Cube 输出 FP32 部分和，由 Vector 合并。 |
+| 通用 split-K | `T <= 256` 且未采用 L1 复用 | 根据形状与容量选择 K 分区数，包含 4 分区优化；各 Cube 输出 FP32 部分和，由 Vector 合并。 |
 | 通用 split-T | `T > 256` | 主要沿 token 轴分配任务；大 prefill 在容量允许时采用单个 K 分区，减少工作区与归约开销。 |
 
 通用路径中的 `a1_window` 在容量允许时将更宽的 X/scale 窗口驻留 L1。
@@ -196,8 +226,9 @@ prepared 对象复用自己的输入参数、工作区和输出；重复 `.run()
 
 ### Cube / Vector 流水与同步
 
-通用路径根据 QA/KV 任务量决定是否拆分队列：拆分后增加的 Cube 任务波数不超过共享队列的 5% 时，
-先发布 QA，使 KV 的 Cube 投影与 QR 的 Vector 归一化、量化重叠；否则使用 QA/KV 共享队列。
+通用路径的 `branch` 先发布 QA，再让 Cube 计算 KV 投影，同时让 Vector 归约和量化 QR。
+这两段分别有 `tiles_a1_kv` 个投影任务和 `ceil(token_count / bm_a2)` 个 QR 任务。编译时，若两侧都能分给多个任务执行，则选 `branch`；任一侧只有一个任务则选 `shared`，将 QA/KV 投影合在一个队列中。这一策略反映分块结构，实际耗时还取决于启动配额。
+例如 H=1024、R=512、16 heads、D=128、Dr=32 时，T=1 与 T=128 都有 16 个 QA 和 4 个 KV 任务。T=1 只有一个 QR 块，选 `shared`。T=128 的 `bm_a2=2`，有 64 个 QR 块，选 `branch`。
 QR 就绪后 Cube 进入 QB，Vector 将 KV 后处理穿插在 QB 结果的消费之间，并在末尾补齐剩余 KV 任务。
 L1 复用路径同样在 QR 发布后允许 QB 与 KV 后处理重叠。
 
@@ -220,49 +251,16 @@ workspace_bytes = 4 * work_rows * split_k * (R + D)
 
 | 模块 | 主要实现 |
 |---|---|
-| 分块规划与路径选择 | [`AttnPrologueTiling.plan`](attn_prologue_tiling.py)、[`select_attn_prologue_kernel`](attn_prologue_kernel.py) |
-| 设备入口类 | [`L1ReuseAttnPrologueKernel`](attn_prologue_kernel_l1_reuse.py)；[NonL1Reuse](attn_prologue_kernel_non_l1_reuse.py) 的 `Branch/Generic × BResident/BStreaming` 四种组合 |
-| QA/KV 投影 | 非驻留路径 [`_a1_tile`](attn_prologue_kernel_non_l1_reuse.py) → `_mm_a`；L1 复用路径 [`_resident_a_project`](attn_prologue_kernel_l1_reuse.py) |
-| QR 部分和归约 | 非驻留路径 `_acc_partial_qa`；L1 复用路径 [`_acc_all_partials`](attn_prologue_kernel_common.py) |
-| QR RMSNorm 与动态量化 | [`_quantize_qr` 和 `_pack_scale`](attn_prologue_kernel_common.py) |
-| QB 投影与 Q 写回 | 非驻留路径 [`_stage_b`](attn_prologue_kernel_non_l1_reuse.py)；L1 复用路径 [`_resident_b_cube`](attn_prologue_kernel_l1_reuse.py) |
-| KV 归约、后处理与写回 | 非驻留路径 `_service_kv`；L1 复用路径 [`_reduce_normalize_a`](attn_prologue_kernel_l1_reuse.py)；公共 [`_finish_kv_row`](attn_prologue_kernel_common.py) |
-| 尾部 RoPE 与跨阶段发布 | 公共 [`_rope_pair` 和 `_publish_qr`](attn_prologue_kernel_common.py)；非驻留 [`_publish_a1`](attn_prologue_kernel_non_l1_reuse.py) |
-| 公共入口与编译缓存 | [`prepare_attn_prologue` 和 `_Launcher.compile_cached`](attn_prologue.py) |
-
-## 网络侧封装（替换现有 prolog）
-
-`NetworkAttnPrologue` 对现有 `Attention.compute_win_cache(self, x, kv_cache, attn_metadata)`
-提供等价入口，网络侧只替换调用：
-
-```python
-net = NetworkAttnPrologue(
-    wqa, wkv, wqb, descale_wqa, descale_wkv, descale_wqb,
-    norm_weight_qr, norm_weight_kv,
-    attention_type="win", weight_nz=True, norm_eps=1e-6,
-)
-win_kv, qr, q = net.compute_win_cache(
-    x_bf16, kv_cache, attn_metadata,
-    attention_type="win", norm_eps=1e-20,
-)
-```
-
-- `kv_cache` 可以是 `KVCache` 对象，封装层取 `kv_cache.win_kv`。
-- `attention_type` 必须按当前层显式传入（`"win"` 取 `cos_sin["win"]`，否则取 `"comp"`）；
-  `norm_eps` 使用网络值（通常 `1e-20`），不要沿用默认。
-- `cos_sin[key]` 是 `(cos, sin)` 元组；封装层按 `rope_sin=sin, rope_cos=cos` 传给 kernel。
-
-- `x`：BF16 `[T,H]`；每步由封装量化为 MXFP8（group=32），不融合进主 kernel。
-- 权重：逻辑 `[K,N]` E4M3，weight_scale `[K/64,N,2]` uint8 E8M0；构造时识别 ND/NZ，
-  一次性转置为内部 `[N,K]` 并预打包；gamma 为 BF16，构造时转 FP32。
-- `attn_metadata["cos_sin"]`：`{"win": (cos, sin), "comp": (cos, sin)}`，均为
-  FP32 `[T,1,1,Dr]`；`attention_type=="win"` 取 `"win"`，否则取 `"comp"`。
-- `attn_metadata["cache_slot_mapping"]["win_kv"]`：INT64 展平索引，允许 `-1`/越界；
-  无效 slot 只跳过 cache 写回，Q/QR 仍计算。
-- 返回 `(win_kv, qr, q)`；`win_kv` 是原地更新的 `kv_cache`。
-
-prepared 对象可通过 `update_inputs(x, descale_x, rope_sin, rope_cos, cache_index, norm_eps)`
-每步刷新；它直接改写 kernel 读取的补齐缓冲，避免图回放沿用 capture 时的数据。
+| 分块规划与路径选择 | [`make_tiling`](impl/attn_prologue_tiling.py) 和 [`run`](impl/attn_prologue_kernel.py)；`prepared.plan` 保留为兼容诊断视图 |
+| 物理参数定义 | [缓冲区准备与编译规格](attn_prologue.py)。运行时读取实际张量的形状、dtype 和 ND/NZ 格式；AOT 根据发布模板声明权重规格 |
+| 设备入口类 | [`L1ReuseAttnPrologueKernel`](impl/attn_prologue_kernel_l1_reuse.py)；[NonL1Reuse](impl/attn_prologue_kernel_non_l1_reuse.py) 的 `GenericBResident`、`GenericBStreaming`（shared）和 `BranchBResident`、`BranchBStreaming`（branch）入口 |
+| QA/KV 投影 | 非驻留路径 [`_a1_tile`](impl/attn_prologue_kernel_non_l1_reuse.py) → `_mm_a`；L1 复用路径 [`_resident_a_project`](impl/attn_prologue_kernel_l1_reuse.py) |
+| QR 部分和归约 | 非驻留路径 `_acc_partial_qa`；L1 复用路径 [`_acc_all_partials`](impl/attn_prologue_kernel_common.py) |
+| QR RMSNorm 与动态量化 | [`_quantize_qr` 和 `_pack_scale`](impl/attn_prologue_kernel_common.py) |
+| QB 投影与 Q 写回 | 非驻留路径 [`_stage_b`](impl/attn_prologue_kernel_non_l1_reuse.py)；L1 复用路径 [`_resident_b_cube`](impl/attn_prologue_kernel_l1_reuse.py) |
+| KV 归约、后处理与写回 | 非驻留路径 `_service_kv`；L1 复用路径 [`_reduce_normalize_a`](impl/attn_prologue_kernel_l1_reuse.py)；公共 [`_finish_kv_row`](impl/attn_prologue_kernel_common.py) |
+| 尾部 RoPE 与跨阶段发布 | 公共 [`_rope_pair` 和 `_publish_qr`](impl/attn_prologue_kernel_common.py)；非驻留 [`_publish_a1`](impl/attn_prologue_kernel_non_l1_reuse.py) |
+| 公共入口、编译缓存与 Native 导出 | [`attn_prologue`、`compile_cached` 和 `export_attn_prologue`](attn_prologue.py) |
 
 ## 调用示例
 
@@ -270,25 +268,29 @@ prepared 对象可通过 `update_inputs(x, descale_x, rope_sin, rope_cos, cache_
 在仓库根目录运行以下示例；输入构造复用测试工具，生成 `batch=12, sequence=6, T=72` 的数据：
 
 ```python
-import dataclasses
 import sys
 import torch
 import torch_npu
-from samples.attention.attn_prologue.attn_prologue import prepare_attn_prologue, to_nz
+from samples.attention.attn_prologue import attn_prologue
 
 sys.path.insert(0, "test/attention/attn_prologue")
 from test_attn_prologue import Case, SharedWeights, make_case_inputs, device_input
 
 torch.npu.set_device(0)
-inputs = make_case_inputs(Case("decode", 12, 6), SharedWeights())
-values = {
-    field.name: device_input(field.name, getattr(inputs, field.name), "npu:0", to_nz)
-    for field in dataclasses.fields(inputs)
+case = Case("decode", 12, 6)
+weights = SharedWeights()
+
+def weight_to_nz(weight):
+    return torch_npu.npu_format_cast(weight, 29)
+
+inputs = make_case_inputs(case, weights)
+step = {
+    name: device_input(name, getattr(inputs, name), "npu:0", weight_to_nz)
+    for name in ("x", "descale_x", "rope_sin", "rope_cos", "cache_index", "kv_cache")
 }
-prepared = prepare_attn_prologue(**values, norm_eps=1e-6)
-q, qr, descale_qr = prepared.run()
+q, qr, descale_qr = attn_prologue(**weights.device_fields("npu:0", weight_to_nz), **step, norm_eps=1e-6)
 torch.npu.synchronize()
-# q 为最终 Q；qr 和 descale_qr 为中间 MXFP8 结果；values["kv_cache"] 已被更新。
+# q 和 qr 为 BF16 输出，descale_qr 为量化 scale；step["kv_cache"] 已被更新。
 ```
 
 ## 精度验证

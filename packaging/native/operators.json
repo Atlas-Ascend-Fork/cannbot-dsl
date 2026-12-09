@@ -33,12 +33,14 @@
     "attn_prologue": {
       "export": "attn_prologue",
       "sources": [
+        "attention/attn_prologue/__init__.py",
         "attention/attn_prologue/attn_prologue.py",
-        "attention/attn_prologue/attn_prologue_kernel.py",
-        "attention/attn_prologue/attn_prologue_kernel_common.py",
-        "attention/attn_prologue/attn_prologue_kernel_l1_reuse.py",
-        "attention/attn_prologue/attn_prologue_kernel_non_l1_reuse.py",
-        "attention/attn_prologue/attn_prologue_tiling.py"
+        "attention/attn_prologue/impl/__init__.py",
+        "attention/attn_prologue/impl/attn_prologue_tiling.py",
+        "attention/attn_prologue/impl/attn_prologue_kernel.py",
+        "attention/attn_prologue/impl/attn_prologue_kernel_common.py",
+        "attention/attn_prologue/impl/attn_prologue_kernel_l1_reuse.py",
+        "attention/attn_prologue/impl/attn_prologue_kernel_non_l1_reuse.py"
       ]
     },
     "indexer_prologue_qw": {

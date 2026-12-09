@@ -1851,13 +1851,13 @@ def _create_accuracy_runtime(device, cpu_threads):
     import torch_npu  # noqa: F401
     from cannbotdsl import get_platform_info
 
-    # Use the repository loader so installed examples cannot shadow this sample.
-    test_root = str(HERE.parent)
-    if test_root not in sys.path:
-        sys.path.insert(0, test_root)
-    from _samples_path import load_sample
+    # Keep the repository implementation visible when invoked as a standalone script.
+    from importlib import import_module
 
-    kernel = load_sample("attention/attn_prologue/attn_prologue.py")
+    repo_root = str(HERE.parents[2])
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
+    kernel = import_module("samples.attention.attn_prologue.attn_prologue")
     torch.npu.set_device(device)
     torch.set_num_threads(cpu_threads)
     return AccuracyRuntime(
@@ -1889,21 +1889,25 @@ def _run_accuracy_case(
         shadow = runtime.shadow_for(case.heads)
         inputs = make_case_inputs(case, weights)
         cache = inputs.kv_cache.to(runtime.device)
-        values = dict(weights.device_fields(runtime.device, runtime.kernel.to_nz))
+        prepared = runtime.kernel.prepare_attn_prologue(
+            **weights.device_fields(runtime.device, runtime.kernel.to_nz),
+            token_count=case.T,
+            rope_width=case.Dr,
+        )
+        values = {}
         for name in ("x", "descale_x", "rope_sin", "rope_cos", "cache_index"):
             value = getattr(inputs, name)
             values[name] = device_input(
                 name, value, runtime.device, runtime.kernel.to_nz
             )
         values["kv_cache"] = cache
-        prepared = runtime.kernel.prepare_attn_prologue(**values, norm_eps=norm_eps)
-        LOGGER.info("RUN %s tiling=%s", case.case_id, prepared.tiling)
-        prepared.run()
+        LOGGER.info("RUN %s plan=%s", case.case_id, prepared.plan)
+        outputs = prepared.run(**values, norm_eps=norm_eps)
         torch.npu.synchronize()
         stats = validate_outputs(
             inputs,
             weights,
-            prepared.outputs,
+            outputs,
             cache,
             row_chunk=row_chunk,
             progress=_make_progress_reporter(case),
@@ -1938,7 +1942,7 @@ def _run_accuracy_case(
             fp64_review_dump_enabled=fp64_shadow,
             kernel_kwargs=kernel_kwargs,
             reference_norm_eps=norm_eps,
-            tiling=dataclasses.asdict(prepared.tiling),
+            plan=dataclasses.asdict(prepared.plan),
             workspace_bytes=prepared.workspace_bytes,
             full_output_validation=True,
             q_atol=0.02,
@@ -2216,6 +2220,166 @@ def test_attn_prologue_accuracy(case, accuracy_runtime, tmp_path):
     assert record["case_id"] == case.case_id
     assert record["full_output_validation"]
     assert record["passed"], record
+
+
+@pytest.mark.npu
+@pytest.mark.parametrize(
+    "case",
+    [
+        Case("decode", 12, 6),
+        Case("decode", 32, 6, heads=16),
+        Case("decode", 1, 1, H=1024, R=512, heads=16, D=128, Dr=32),
+        Case("decode", 1, 1, H=1024, R=512, heads=16, D=256, Dr=32),
+        Case("decode", 1, 2, H=1024, R=1024, heads=16, D=128, Dr=32),
+        Case("decode", 1, 128, H=1024, R=256, heads=16, D=128, Dr=32),
+        Case("decode", 1, 128, H=1024, R=512, heads=16, D=128, Dr=32),
+        Case("prefill", 1, 287, H=1024, R=512, heads=16, D=256, Dr=32),
+        Case("prefill", 1, 512, H=1024, R=512, heads=16, D=256, Dr=32),
+    ],
+)
+def test_program_reused_across_stream_quotas(case, accuracy_runtime):
+    """Check both L1 modes and the split-K/streaming and split-T/resident fallbacks."""
+    from cannbotdsl import get_platform_info
+
+    kernel = accuracy_runtime.kernel
+    device = accuracy_runtime.device
+    stream = torch.npu.Stream(device=device)
+    cores = get_platform_info(stream=stream).cube_core_num
+    if cores < 2:
+        pytest.skip("requires two different stream core quotas")
+    weights = SharedWeights((case.H, case.R, case.heads, case.D, case.Dr))
+    shadow = FP64Shadow(weights)
+    inputs = make_case_inputs(case, weights)
+    with torch.npu.stream(stream):
+        prepared = kernel.prepare_attn_prologue(
+            **weights.device_fields(device, kernel.to_nz),
+            token_count=case.T,
+            rope_width=case.Dr,
+        )
+        values = {
+            name: device_input(name, getattr(inputs, name), device, kernel.to_nz)
+            for name in ("x", "descale_x", "rope_sin", "rope_cos", "cache_index")
+        }
+        try:
+            for quota in dict.fromkeys((cores, min(28, cores), cores // 2)):
+                torch.npu.set_stream_limit(stream, cube_num=quota)
+                assert get_platform_info(stream=stream).cube_core_num == quota
+                before = kernel.compile_cached.cache_info()
+                cache = inputs.kv_cache.to(device)
+                outputs = prepared.run(**values, kv_cache=cache)
+                assert validate_outputs(
+                    inputs, weights, outputs, cache, shadow=shadow
+                ).passed
+                if quota != cores:
+                    after = kernel.compile_cached.cache_info()
+                    assert (
+                        after.misses == before.misses and after.hits == before.hits + 1
+                    )
+        finally:
+            torch.npu.reset_stream_limit(stream)
+
+
+@pytest.mark.npu
+def test_attn_prologue_torch_meta(accuracy_runtime):
+    """The registered op infers all public outputs without device execution."""
+    h, r, heads, d, dr = TARGET_PROFILE
+    t = 3
+    fp8, scale = torch.float8_e4m3fn, torch.float8_e8m0fnu
+    specs = [
+        ((t, h), fp8),
+        ((r, h), fp8),
+        ((heads * d, r), fp8),
+        ((d, h), fp8),
+        ((t, h // 64, 2), scale),
+        ((r, h // 64, 2), scale),
+        ((heads * d, r // 64, 2), scale),
+        ((d, h // 64, 2), scale),
+        ((r,), torch.float32),
+        ((d,), torch.float32),
+        ((t, dr), torch.float32),
+        ((t, dr), torch.float32),
+        ((t,), torch.int64),
+        ((2, 4, 1, kv_row_bytes(d)), torch.uint8),
+    ]
+    args = [torch.empty(shape, dtype=dtype, device="meta") for shape, dtype in specs]
+    q, qr, descale_qr = torch.ops.cannbotdsl.attn_prologue(*args)
+    assert q.shape == (t, heads, d) and q.dtype == torch.bfloat16
+    assert qr.shape == (t, r) and qr.dtype == torch.bfloat16
+    assert descale_qr.shape == (t, r // 64, 2) and descale_qr.dtype == torch.int8
+
+
+@pytest.mark.npu
+def test_attn_prologue_torch_interface(accuracy_runtime):
+    """The public Torch op executes and preserves the full numerical contract."""
+    case = Case("decode", 1, 1)
+    weights = accuracy_runtime.weights_for(case.heads)
+    inputs = make_case_inputs(case, weights)
+    cache = inputs.kv_cache.to(accuracy_runtime.device)
+    values = dict(
+        weights.device_fields(accuracy_runtime.device, accuracy_runtime.kernel.to_nz)
+    )
+    for name in ("x", "descale_x", "rope_sin", "rope_cos", "cache_index"):
+        values[name] = device_input(
+            name,
+            getattr(inputs, name),
+            accuracy_runtime.device,
+            accuracy_runtime.kernel.to_nz,
+        )
+    values["kv_cache"] = cache
+    outputs = accuracy_runtime.kernel.attn_prologue(**values)
+    torch.npu.synchronize()
+    stats = validate_outputs(
+        inputs,
+        weights,
+        outputs,
+        cache,
+        shadow=accuracy_runtime.shadow_for(case.heads),
+    )
+    assert stats.passed
+
+
+@pytest.mark.npu
+def test_prepared_graph_replay_reads_model_inputs(accuracy_runtime):
+    runtime = accuracy_runtime
+    case = Case("decode", 1, 6, heads=16)
+    weights = runtime.weights_for(case.heads)
+    prepared = runtime.kernel.prepare_attn_prologue(
+        **weights.device_fields(runtime.device, runtime.kernel.to_nz),
+        token_count=case.T,
+        rope_width=case.Dr,
+    )
+
+    def step_inputs(seed):
+        inputs = make_case_inputs(case, weights, seed=seed)
+        return {
+            name: device_input(
+                name, getattr(inputs, name), runtime.device, runtime.kernel.to_nz
+            )
+            for name in (
+                "x",
+                "descale_x",
+                "rope_sin",
+                "rope_cos",
+                "cache_index",
+                "kv_cache",
+            )
+        }
+
+    captured_inputs = step_inputs(2026)
+    updated = step_inputs(2027)
+    initial_cache = updated["kv_cache"].clone()
+    expected = prepared.run(**updated)
+    torch.npu.synchronize()
+    graph = torch.npu.NPUGraph()
+    with torch.npu.graph(graph):
+        captured_outputs = prepared.run(**captured_inputs)
+    for name, tensor in captured_inputs.items():
+        tensor.copy_(initial_cache if name == "kv_cache" else updated[name])
+    graph.replay()
+    torch.npu.synchronize()
+    for actual, reference in zip(captured_outputs, expected, strict=True):
+        assert torch.equal(actual, reference)
+    assert torch.equal(captured_inputs["kv_cache"], updated["kv_cache"])
 
 
 if __name__ == "__main__":

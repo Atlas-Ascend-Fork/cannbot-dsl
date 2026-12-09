@@ -18,6 +18,7 @@ import cannbotdsl.reg as reg
 
 
 from .attn_prologue_kernel_common import AttnPrologueCommon
+
 from .attn_prologue_tiling import (A2_BUF_DEPTH_DECODE, AIV_PER_BLOCK, FIXPIPE_ACCUMULATE, FIXPIPE_DUAL_DST,
                                    FIXPIPE_FINAL, FLOAT8_E8M0, L0_DEPTH, MX_GROUP, MX_PAIR, MX_PAIR_WIDTH, NZ_M_FRAC,
                                    PANEL_OUTPUT_TILES, RESIDENT_K_WINDOWS, VL, W_BUF, ZN_FRACTAL_BYTES, ceil_div,
@@ -27,6 +28,21 @@ from .attn_prologue_tiling import (A2_BUF_DEPTH_DECODE, AIV_PER_BLOCK, FIXPIPE_A
 @cbd.kernel
 class L1ReuseAttnPrologueKernel(AttnPrologueCommon):
     """在共享驻留流水中完成 A1、A2 和 B 阶段。"""
+
+    def __init__(self, tiling):
+        super().__init__(tiling)
+        self.a_groups = tiling.a_group_ranges
+        self.b_groups = tiling.b_group_ranges if tiling.owners_b != 2 else ()
+
+    @cbd.jit
+    def _group_count(self, ranges):
+        blocks = cbd.get_block_num()
+        groups = cbd.dtypes.int64(ranges[0][1])
+        for i in cbd.range_constexpr(1, len(ranges)):
+            lower, count = ranges[i]
+            if blocks >= lower:
+                groups = cbd.dtypes.int64(count)
+        return groups
 
     def __call__(self, gm_x, gm_dsx, gm_wqa, gm_dswqa, gm_wqb, gm_dswqb, gm_wkv, gm_dswkv, gm_gamma_qr, gm_gamma_kv,
                  gm_sin, gm_cos, gm_index, gm_cache, gm_q, gm_qr, gm_dqr2d, gm_dqr3d, gm_ws_qa, gm_ws_kv,
@@ -45,7 +61,13 @@ class L1ReuseAttnPrologueKernel(AttnPrologueCommon):
         twin_blocks = 2 if tiling.owners_b == 2 else 1
         prefetch_windows = 2 if twin_blocks == 2 else RESIDENT_K_WINDOWS
         seed_windows = 1 if twin_blocks == 2 else RESIDENT_K_WINDOWS
-        b_groups = tiling.groups_b_pair if twin_blocks == 2 else tiling.groups_b
+        if cbd.const_expr(twin_blocks == 2):
+            # twin 每个 (head, panel) 是一个 task；普通流水每个 (owner, group) 是一个 job。
+            prefetch_jobs = tiling.head_count * panels_per_head
+            b_groups = 1
+        else:
+            b_groups = self._group_count(self.b_groups)
+            prefetch_jobs = tiling.owners_b * b_groups
         l1_x, l1_sx, l1_w, l1_sw, l0a, l0b, l0c_a = self._alloc_shared_buffers(twin_blocks)
         # A 与 B 复用相同的物理 Channel，因此此部分容量按较大者计算。
         if cbd.const_expr(twin_blocks == 2):
@@ -56,7 +78,7 @@ class L1ReuseAttnPrologueKernel(AttnPrologueCommon):
                                    gm_ws_qa, gm_wkv, gm_dswkv, gm_ws_kv)
         # 发布 A1 交换区后，可在 AIV 归约期间加载 B panel。
         early_w, early_s = self._alloc_early_b_buffers(prefetch_windows)
-        if cbd.get_block_idx() < tiling.owners_b * b_groups:
+        if cbd.get_block_idx() < prefetch_jobs:
             if cbd.const_expr(twin_blocks == 2):
                 seed_task = cbd.get_block_idx()
             else:
@@ -64,7 +86,7 @@ class L1ReuseAttnPrologueKernel(AttnPrologueCommon):
             self._load_early_b_window(early_w, early_s, gm_wqb, gm_dswqb, seed_task,
                                       seed_task // panels_per_head, 0)
         self._publish_a1()
-        if cbd.get_block_idx() < tiling.owners_b * b_groups:
+        if cbd.get_block_idx() < prefetch_jobs:
             for u in cbd.range_constexpr(1, seed_windows):
                 seed_task = cbd.get_block_idx() % b_groups
                 self._load_early_b_window(early_w, early_s, gm_wqb, gm_dswqb, seed_task,
@@ -76,7 +98,7 @@ class L1ReuseAttnPrologueKernel(AttnPrologueCommon):
                                       early_w, early_s)
         else:
             self._stage_b_panels(l1_x, l1_sx, l0a, l0b, gm_qr, gm_dqr3d, gm_wqb, gm_dswqb, gm_sin, gm_cos, gm_q,
-                                 early_w, early_s)
+                                 early_w, early_s, b_groups)
 
     def _alloc_shared_buffers(self, twin_blocks):
         """分配 A/B 复用的激活、scale、权重和 L0 缓冲，保持 twin 槽位布局。"""
@@ -178,9 +200,9 @@ class L1ReuseAttnPrologueKernel(AttnPrologueCommon):
         """
         tiling = self.tiling
         # 同一个激活块服务于 QA 和 KV 的多个输出列任务。
-        groups = tiling.groups_a
+        groups = self._group_count(self.a_groups)
         n_count = tiling.n_tiles_qa + tiling.n_tiles_kv
-        for job in range(cbd.get_block_idx(), tiling.m_tiles_a1 * tiling.split_k * groups, tiling.block_dim):
+        for job in range(cbd.get_block_idx(), tiling.m_tiles_a1 * tiling.split_k * groups, cbd.get_block_num()):
             token_tile_idx = job // (tiling.split_k * groups)
             split = job // groups % tiling.split_k
             group = job % groups
@@ -240,9 +262,9 @@ class L1ReuseAttnPrologueKernel(AttnPrologueCommon):
         减少重复权重搬运；QA/KV 仍分别写入独立的部分和交换区。
         """
         tiling = self.tiling
-        groups = tiling.groups_a
+        groups = self._group_count(self.a_groups)
         n_count = tiling.n_tiles_qa + tiling.n_tiles_kv
-        for job in range(cbd.get_block_idx(), tiling.split_k * groups, tiling.block_dim):
+        for job in range(cbd.get_block_idx(), tiling.split_k * groups, cbd.get_block_num()):
             split = job // groups
             group = job % groups
             held_x = []
@@ -312,7 +334,7 @@ class L1ReuseAttnPrologueKernel(AttnPrologueCommon):
 
     @cbd.jit
     def _stage_b_panels(self, l1_x, l1_sx, l0a, l0b, gm_qr, gm_dqr, gm_w, gm_dsw, gm_sin, gm_cos, gm_q, early_w,
-                        early_s):
+                        early_s, groups):
         """驱动非 twin 驻留路径的 QB panel 流水和 Q 输出后处理。
 
         为当前 owner/token 分块准备 L0C、FP32/BF16 UB 以及 RoPE 表，按 (owner, group) 分配任务。
@@ -329,13 +351,12 @@ class L1ReuseAttnPrologueKernel(AttnPrologueCommon):
         ub_tail = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((1, VL)))
         ub_sin = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((half, VL)), depth=1)
         ub_cos = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((half, VL)), depth=1)
-        groups = tiling.groups_b
-        for job in range(cbd.get_block_idx(), tiling.owners_b * groups, tiling.block_dim):
+        for job in range(cbd.get_block_idx(), tiling.owners_b * groups, cbd.get_block_num()):
             owner = job // groups
             group = job % groups
             # 首个任务已在 A2 期间预取；后续 token 分块需先完成前一个 head
             # 循环，再重新填充所有 panel Channel。
-            if job >= tiling.block_dim:
+            if job >= cbd.get_block_num():
                 for u in cbd.range_constexpr(RESIDENT_K_WINDOWS):
                     scale_tile = cbd.tile_slice(gm_dsw, (tiling.head_size,
                                                          reduction_tile_cols // MX_PAIR_WIDTH, MX_PAIR),
@@ -481,7 +502,7 @@ class L1ReuseAttnPrologueKernel(AttnPrologueCommon):
             tile_x, tile_s = self._load_qr_partials(l1_x, l1_sx, gm_qr, gm_dqr, owner)
             held_x.append(tile_x)
             held_s.append(tile_s)
-        for task in range(cbd.get_block_idx(), task_total, tiling.block_dim):
+        for task in range(cbd.get_block_idx(), task_total, cbd.get_block_num()):
             head = task // panels_per_head
             half = task % panels_per_head
             for reduction_tile_idx in cbd.range_constexpr(nk):
@@ -521,7 +542,7 @@ class L1ReuseAttnPrologueKernel(AttnPrologueCommon):
                 next_task = task
                 next_kw = reduction_tile_idx + 1
                 if cbd.const_expr(reduction_tile_idx + 1 == nk):
-                    next_task = task + tiling.block_dim
+                    next_task = task + cbd.get_block_num()
                     next_kw = 0
                 if next_task < task_total:
                     next_head = next_task // panels_per_head
@@ -625,12 +646,12 @@ class L1ReuseAttnPrologueKernel(AttnPrologueCommon):
         # 实际 T 由运行时输入决定；填充行不进入归约与 cache 写回。
         tokens = gm_index.shape[0]
         actual_tiles = (tokens + token_tile_rows - 1) // token_tile_rows
-        for token_tile_idx in range(aiv, actual_tiles, tiling.block_dim * AIV_PER_BLOCK):
+        for token_tile_idx in range(aiv, actual_tiles, cbd.get_block_num() * AIV_PER_BLOCK):
             self._qr_tile(gm_ws_qa, gm_qr, gm_qr_bf16, gm_dqr2d, ub_qa, ub_qr, ub_qr_bf16, ub_exp, ub_scale, gamma_qr,
                           qa_sum, token_tile_idx, token_tile_rows, norm_eps)
 
         self._publish_qr()
-        for token_tile_idx in range(aiv, actual_tiles, tiling.block_dim * AIV_PER_BLOCK):
+        for token_tile_idx in range(aiv, actual_tiles, cbd.get_block_num() * AIV_PER_BLOCK):
             self._kv_tile(gm_ws_kv, gm_sin, gm_cos, gm_index, gm_cache, ub_kv, ub_sin, ub_cos, ub_kvb, ub_tail,
                           ub_kv_bits, gamma_kv, kv_sum, token_tile_idx, token_tile_rows, norm_eps)
 
