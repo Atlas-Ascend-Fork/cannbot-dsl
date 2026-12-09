@@ -355,13 +355,6 @@ mega_moe:
     - samples/mc2/mega_moe
     - test/mc2/mega_moe
   options: []
-fused_norm_rope_attn_rope_cast_fwd:
-  module: true
-  src:
-    - samples/attention/fused_norm_rope_attn_rope_cast_fwd
-    - test/attention/fused_norm_rope_attn_rope_cast_fwd
-  options:
-    - attention/fused_norm_rope_attn_rope_cast_fwd
 dynamic_mx_quant_sr:
   module: true
   src:

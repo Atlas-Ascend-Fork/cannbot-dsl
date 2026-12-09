@@ -1,10 +1,6 @@
 {
   "schema_version": 1,
   "operators": {
-    "fused_norm_rope_attn_rope_cast_fwd": {
-      "source": "samples/attention/fused_norm_rope_attn_rope_cast_fwd",
-      "test": "test/attention/fused_norm_rope_attn_rope_cast_fwd"
-    },
     "add": {
       "source": "samples/vector/add",
       "test": "test/vector/add"
@@ -260,7 +256,6 @@
       "packaging/net/"
     ],
     "inventory": [
-      "fused_norm_rope_attn_rope_cast_fwd",
       "add",
       "attn_epilogue",
       "attn_prologue",
@@ -841,17 +836,6 @@
           "@mega_moe/test"
         ],
         "tests": []
-      },
-      {
-        "name": "fused_norm_rope_attn_rope_cast_fwd",
-        "enabled": true,
-        "watch": [
-          "@fused_norm_rope_attn_rope_cast_fwd/source",
-          "@fused_norm_rope_attn_rope_cast_fwd/test"
-        ],
-        "tests": [
-          "@fused_norm_rope_attn_rope_cast_fwd/test"
-        ]
       },
       {
         "name": "dynamic_mx_quant_sr",

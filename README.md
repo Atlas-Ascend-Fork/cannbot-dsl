@@ -154,7 +154,6 @@ CANN 安装在其他位置时，使用实际的 `set_env.sh` 路径。构建 DS4
 | [moonep](samples/mc2/moonep) | `prefetch_weight()` | 专家并行场景的跨卡权重预取 |
 | [cross_entropy](samples/vector/cross_entropy) | `cross_entropy_forward()`、`cross_entropy_backward()` | 逐行 FP32 loss / LSE、显式 logits 反向与原地梯度写回 |
 | [engram_gate](samples/vector/engram_gate) | `engram_gate()` | Engram 残差门：双路 RMS、加权点积与 signed-sqrt sigmoid 门控 |
-| [fused_norm_rope_attn_rope_cast_fwd](samples/attention/fused_norm_rope_attn_rope_cast_fwd) | `fused_norm_rope_attn_rope_cast_fwd()` | Q RMSNorm、Q RoPE、Sparse Attention、O 共轭 RoPE 与 MXFP8 量化（含 SF 打包）的融合算子，其中 Q RMSNorm 为可选融合 |
 
 ## 📚 文档导航
 

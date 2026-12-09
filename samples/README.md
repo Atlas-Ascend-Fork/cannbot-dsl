@@ -21,7 +21,6 @@ Attention、MLA、KDA，以及专属索引、前后处理和 KV Cache 算子。
 - [flash_kda_cp_main](attention/flash_kda_cp_main/README.md)
 - [flash_kda_cp_preprocess](attention/flash_kda_cp_preprocess/README.md)
 - [flash_kda_fwd](attention/flash_kda_fwd/README.md)
-- [fused_norm_rope_attn_rope_cast_fwd](attention/fused_norm_rope_attn_rope_cast_fwd/README.md)
 - [fused_recurrent_kda_replayssm](attention/fused_recurrent_kda_replayssm/README.md)
 - [fused_recurrent_kda_snapshot](attention/fused_recurrent_kda_snapshot/README.md)
 - [indexer_prologue_k](attention/indexer_prologue_k/README.md)
