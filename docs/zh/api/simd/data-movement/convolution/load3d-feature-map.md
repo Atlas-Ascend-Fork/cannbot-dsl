@@ -24,9 +24,9 @@ Load3DFeatureMap(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| height | 输入 | 行输入特征图高度，1～32767，不含padding。 |
-| width | 输入 | 列输入特征图宽度，1～32767，不含padding。 |
-| channels | 输入 | 源操作数的通道数，取值范围：channelSize∈[0, 65535]。<br> 对于half，channelSize除16的余数应当为0，4或8。<br>对于int8_t和uint8_t，channelSize除32的余数应当为0，4，8或16。<br>对于int4b_t，channelSize为8，16，32，N*64，N*64+8，N*64+16，N*64+32，N为正整数。 |
+| height | 输入 | L1源特征图的实际高度，1～32767，不含填充。 |
+| width | 输入 | L1源特征图的实际宽度，1～32767，不含填充。 |
+| channels | 输入 | L1源特征图的实际通道数，取值范围：channelSize∈[0, 65535]。<br>对于half，channelSize除16的余数应当为0，4或8。<br>对于int8_t和uint8_t，channelSize除32的余数应当为0，4，8或16。<br>对于int4b_t，channelSize为8，16，32，N*64，N*64+8，N*64+16，N*64+32，N为正整数。 |
 | pad_top | 输入 | 可选，上边界补值行数，0～255。默认值为`0`。 |
 | pad_bottom | 输入 | 可选，下边界补值行数，0～255。默认值为`0`。 |
 | pad_left | 输入 | 可选，左边界补值列数，0～255。默认值为`0`。 |
@@ -38,7 +38,7 @@ Load3DFeatureMap(
 
 ## 约束说明
 
-`height`、`width`和`channels`须与L1 Buffer源特征图的实际尺寸一致。与`filter`、`stride`、`dilation`的组合要求见[load3d](./load3d.md#约束说明)。
+特征图尺寸与卷积核、步长和膨胀率的组合要求见[load3d的约束说明](./load3d.md#约束说明)。
 
 ## 调用示例
 

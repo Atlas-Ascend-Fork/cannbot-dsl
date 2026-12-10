@@ -1,6 +1,6 @@
 # Mmad计算关键特性说明
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [GEMV](./key-features-gemv.md) | **特性说明 |
 | [HF32](./key-features-hf32.md) | **特性说明 |

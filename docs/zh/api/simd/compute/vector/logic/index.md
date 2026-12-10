@@ -1,6 +1,6 @@
 # 逻辑计算
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [mask_and](./mask-and.md) | 根据`exec_mask`对源操作数`lhs`、`rhs`执行按位与（&）操作 |
 | [mask_not](./mask-not.md) | 根据`exec_mask`对源操作数`src`执行按位取反操作 |

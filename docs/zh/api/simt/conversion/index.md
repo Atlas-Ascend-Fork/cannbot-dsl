@@ -1,6 +1,6 @@
 # 类型转换
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [simt.cast](./cast.md) | 将标量`value`转换为`dtype`指定的数据类型 |
 | [simt.vcast](./vcast.md) | 将双分量短向量`value`转换为`dtype`指定的数据类型 |

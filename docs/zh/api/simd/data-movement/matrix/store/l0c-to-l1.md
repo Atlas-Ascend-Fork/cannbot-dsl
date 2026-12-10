@@ -10,6 +10,12 @@
 
 将L0C Buffer累加结果写入L1 Buffer，供后续矩阵计算或搬运使用。支持按NZ分形保存，也可写入满足对齐条件的ND或DN目标。
 
+<span id="store-feature-combinations"></span>
+
+下图展示L0C Buffer结果写入L1 Buffer时，随路处理与目标布局的组合。
+
+![L0C Buffer→L1 Buffer随路功能组合](../../../../figures/l0c2l1_function_combination.svg)
+
 ## 函数原型
 
 ```python
@@ -24,9 +30,16 @@ mem_copy(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `dst` | 输出 | L1 Buffer目标Tensor，元素类型和物理布局须与预期输出一致。使用稠密行连续目标时显式声明`data_format="nd"`，列连续输出可使用交换轴的目标视图。 |
-| `src` | 输入 | L0C Buffer源Tensor。带缩放的转换通过`src.convert(dtype, scale=...)`表达，ReLU通过`src.relu()`表达。 |
+| `dst` | 输出 | L1 Buffer目标Tensor，元素类型和物理布局须与预期输出一致。使用稠密行连续目标时显式声明`data_format="nd"`，列连续输出可使用交换轴的目标视图。NZ分形宽度须与输出类型和通道配置匹配，见[NZ2NZ](../store-features/feature-nz2nz.md)。 |
+| `src` | 输入 | L0C Buffer源Tensor。使用`src.convert(dtype)`指定目的元素类型，使用`src.relu()`启用ReLU。转换时可指定缩放系数`scale`，默认值为1。量化与ReLU的组合见[场景组合表](../store-features/feature-quantization-relu.md#quantization-relu-combinations)。 |
 | `options` | 输入 | 可选，默认值为`None`。FP32原值写入NZ L1 Buffer时，可用[channel_split](../store-features/feature-fp32-channel-split.md)选择匹配的分形宽度；`unit_flag`用于与矩阵乘配合，详见[UnitFlag特性说明](../../../compute/matrix/mmad-features/key-features-unit-flag.md)。片上目标不使用GM原子写入或非零缓存策略。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
+
+### 支持的数据类型
+
+| L0C源元素类型 | L1目的元素类型 |
+| --- | --- |
+| `float32` | `float32`、`float16`、`bfloat16`、`int8`、`uint8`、`int4x2`、`float8_e4m3fn`、`hifloat8` |
+| `int32` | `int32`、`float16`、`bfloat16`、`int8`、`uint8`、`int4x2` |
 
 ## 返回值说明
 
@@ -34,15 +47,11 @@ mem_copy(
 
 ## 约束说明
 
-- NZ目标的分形宽度须与输出类型和通道配置匹配，见[NZ2NZ](../store-features/feature-nz2nz.md)。
-- ND、DN目标要求单次处理一个矩阵，累加器的C0行步长为1。目标起点、连续维长度和目标步长折算为字节后均须按32字节对齐。
-- 类型转换与激活的组合见[L0C Buffer→L1 Buffer随路功能组合](../store-features/feature-quantization-relu.md#l0c-to-l1)。
+ND、DN目标每次只支持一个矩阵，累加器的C0行步长须为1。目标起点、连续维长度和目标步长折算为字节后均须按32字节对齐。
 
 ## 调用示例
 
-以下示例将形状为(16, 48)的FP32累加结果转换为FP16写入NZ L1 Buffer，再从L1 Buffer加载该结果与单位矩阵相乘，在Host侧校验最终输出。
-
-![L0C Buffer结果转换为FP16并按NZ格式保存到L1 Buffer](../../../../../guide/figures/matrix-l0c-l1-layout.svg)
+将FP32累加结果转换为FP16并写入L1 Buffer，再读回参与矩阵乘，在Host侧校验结果。
 
 ```python
 import cannbotdsl as cbd

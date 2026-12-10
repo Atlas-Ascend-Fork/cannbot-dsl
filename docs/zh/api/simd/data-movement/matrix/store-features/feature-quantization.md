@@ -2,16 +2,18 @@
 
 ## 特性说明
 
-L0C Buffer矩阵结果搬出时，可在写入目标前缩放并转换元素类型。通过[`convert`](../../../data-structures/tensor-types/tensor/convert.md)在源视图上指定输出类型和缩放系数。标量`scale`供全部元素共用，按列缩放时使用系数表。
+L0C矩阵结果搬出时，可使用`src.convert(dtype, scale=...)`指定目的元素类型和缩放系数，在同一次搬运中完成量化。
+
+| 量化方式 | 系数如何使用 | 源视图写法 |
+| --- | --- | --- |
+| 标量量化 | 整个矩阵共用一个缩放系数`s`。 | `src.convert(dtype, scale=s)` |
+| 逐列量化 | 每一列使用量化参数表`table`中对应的表项。 | `src.convert(dtype, scale=table)` |
 
 ## 特性约束
 
-`convert`的输出类型须与目标Tensor一致。标量系数和系数表各自支持的类型组合见[convert](../../../data-structures/tensor-types/tensor/convert.md)。系数表须为连续一维视图，并覆盖所需的输出列。单次双目标搬运不能组合量化。
-
-使用L1 Buffer中的逐列量化系数表时，每个硬件表项占64位，传入的表视图须覆盖完整表项，搬入FBUF的总字节数须为128的整数倍。表项编码和`offset`、`rounding_mode`的取值见[convert](../../../data-structures/tensor-types/tensor/convert.md)。
+- `dtype`须与目的Tensor的元素类型一致。支持的类型组合见[convert](../../../data-structures/tensor-types/tensor/convert.md)。
+- 逐列量化使用连续的一维参数表，表项须覆盖所有待输出的列。表项的编码和对齐要求见[量化参数表格式](../../../data-structures/tensor-types/tensor/convert.md#量化参数表格式)。
 
 ## 使用示例
 
-完整脚本先生成FP32累加结果，再通过标量缩放和`offset`量化为INT8并写回GM。见[INT8标量量化与偏移示例](../../../data-structures/tensor-types/tensor/convert.md#调用示例)。
-
-与激活的组合见[随路量化与随路ReLU场景组合](./feature-quantization-relu.md)。
+[INT8标量量化示例](../../../data-structures/tensor-types/tensor/convert.md#调用示例)使用同一缩放系数和偏移量，将FP32矩阵乘结果量化为INT8并写入GM。量化与普通ReLU的组合写法见[场景组合表](./feature-quantization-relu.md#quantization-relu-combinations)。

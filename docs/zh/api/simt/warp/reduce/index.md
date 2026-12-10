@@ -1,6 +1,6 @@
 # Warp Reduce类函数
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [simt.reduce_add](./reduce-add.md) | 对Warp内所有活跃线程输入的value求和 |
 | [simt.reduce_max](./reduce-max.md) | 对Warp内所有活跃线程输入的value求最大值 |

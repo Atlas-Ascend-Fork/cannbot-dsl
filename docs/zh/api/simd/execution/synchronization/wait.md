@@ -11,7 +11,7 @@
 ## 函数原型
 
 ```python
-wait(self, q: int | ScalarValue, *, blocking: bool = True) -> GroupSyncTicket | tuple[ScalarValue, GroupSyncTicket]
+wait(q: int | ScalarValue, *, blocking: bool = True) -> GroupSyncTicket | tuple[ScalarValue, GroupSyncTicket]
 ```
 
 ## 参数说明

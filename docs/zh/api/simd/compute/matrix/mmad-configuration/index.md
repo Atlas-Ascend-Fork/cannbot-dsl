@@ -1,6 +1,6 @@
 # Mmad计算辅助配置接口
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [set_fp32_mode](./set-fp32-mode.md) | 设置Mmad计算关闭HF32模式，其作用与`enable_hf32`相反，两个接口不同时生效 |
 | [enable_fp8](./enable-fp8.md) | 设置Mmad计算开启FP8模式，其作用与`enable_hif8`相反，两个接口不同时生效 |

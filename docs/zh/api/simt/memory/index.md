@@ -1,6 +1,6 @@
 # 访存与缓存控制
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [simt.l2cache_load](./l2cache-load.md) | 经L2 Cache读取ptr指向的数据 |
 | [simt.l2cache_store](./l2cache-store.md) | 将value写入ptr指向的GM地址，并缓存到L2 Cache，不填入Data Cache |

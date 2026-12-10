@@ -11,7 +11,7 @@
 ## 函数原型
 
 ```python
-acquire(self, q: int | ScalarValue, *, blocking: bool = True) -> GroupSyncTicket | tuple[ScalarValue, GroupSyncTicket]
+acquire(q: int | ScalarValue, *, blocking: bool = True) -> GroupSyncTicket | tuple[ScalarValue, GroupSyncTicket]
 ```
 
 ## 参数说明

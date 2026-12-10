@@ -81,7 +81,7 @@ cbd.mem_copy(ub_tile, src_tile)
 - 处理第0至6块时，`count=128`，将当前块的128个元素搬入UB。
 - 处理第7块时，`count=104`，将输入的最后104个元素搬入UB的前104个位置。
 
-`x_ub`的容量始终为128个元素，`ub_tile`的形状则为`(count,)`。Tensor下标的用法见[Tensor坐标与切片规则](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#坐标)。
+`x_ub`的容量始终为128个元素，`ub_tile`的形状则为`(count,)`。
 
 ## 将结果写回GM
 

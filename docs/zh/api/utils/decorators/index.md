@@ -1,8 +1,6 @@
 # 函数声明与装饰器
 
-用于声明DSL函数、结构体和编译产物的发布方式。
-
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [@kernel](./kernel.md) | `@kernel`用于声明在NPU AI Core上执行的核函数，也可以装饰类，以组织多个核函数方法和共享配置 |
 | [@aicpu_kernel](./aicpu-kernel.md) | `@aicpu_kernel`用于声明一个AI CPU函数 |

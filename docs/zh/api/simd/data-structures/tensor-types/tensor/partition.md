@@ -50,7 +50,7 @@ partition(self, *, dim: int, part_id: int | ScalarValue = None, alignment: int =
 
 ## 约束说明
 
-- 对已不支持读取`stride`和`data_format`的变换视图调用本接口后，仍不支持读取这两个属性；可以通过`physical_layout`查看原数据的存储布局。读取规则见[stride](./overview.md#形状变换后的跨度)。
+- 对已不支持读取`stride`和`data_format`的变换视图调用本接口后，仍不支持读取这两个属性；可以通过`physical_layout`查看原数据的存储布局。读取规则见[形状变换后的跨度](./reshape.md#形状变换后的跨度)。
 - 仅支持逻辑形状为非嵌套二维形状的Tensor。
 
 ## 调用示例

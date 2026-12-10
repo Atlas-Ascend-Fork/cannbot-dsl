@@ -1,6 +1,6 @@
 # Reg数据搬入
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [概述](./overview.md) | Reg数据搬入接口用于将Unified Buffer（UB）中的数据搬入矢量数据寄存器、掩码寄存器或非对齐寄存器 |
 | [vload_broadcast](./vload-broadcast.md) | 从UB读取标量或数据块并广播到矢量寄存器 |

@@ -1,6 +1,6 @@
 # CANNBot-DSL API参考
 
-| 分类 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [SIMD API](./simd/index.md) | 数据结构、数据搬运、计算和设备执行 |
 | [SIMT API](./simt/index.md) | 线程、同步、原子计算、Warp、数学、类型转换与访存 |

@@ -1,6 +1,6 @@
 # 标量原子操作
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [atomic_add](./atomic-add.md) | 对Global Memory中`ptr`指向的单个元素执行原子加操作 |
 | [atomic_and](./atomic-and.md) | 对Global Memory中`ptr`指向的单个元素执行原子按位与操作 |

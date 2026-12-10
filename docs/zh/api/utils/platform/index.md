@@ -4,7 +4,7 @@
 
 ## 接口
 
-| 接口 | 说明 |
+| 名称 | 说明 |
 | --- | --- |
 | [`get_platform_info`](./get-platform-info.md) | 查询NPU型号和可用核数。 |
 | [`get_mem_size`](./get-mem-size.md) | 查询指定片上存储的容量。 |

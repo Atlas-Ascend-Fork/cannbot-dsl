@@ -22,9 +22,11 @@ const apiSidebar = [
           { text: "Tensor", link: "/zh/api/simd/data-structures/tensor-types/tensor/", collapsed: true, items: [
             { text: "概述", link: "/zh/api/simd/data-structures/tensor-types/tensor/overview" },
             { text: "make_layout", link: "/zh/api/simd/data-structures/tensor-types/tensor/make_layout" },
+            { text: "make_tensor", link: "/zh/api/simd/data-structures/tensor-types/tensor/make_tensor" },
             { text: "from_tensor", link: "/zh/api/simd/data-structures/tensor-types/tensor/from_tensor" },
             { text: "view", link: "/zh/api/simd/data-structures/tensor-types/tensor/view" },
             { text: "reshape", link: "/zh/api/simd/data-structures/tensor-types/tensor/reshape" },
+            { text: "cat", link: "/zh/api/simd/data-structures/tensor-types/tensor/cat" },
             { text: "flatten", link: "/zh/api/simd/data-structures/tensor-types/tensor/flatten" },
             { text: "unflatten", link: "/zh/api/simd/data-structures/tensor-types/tensor/unflatten" },
             { text: "permute", link: "/zh/api/simd/data-structures/tensor-types/tensor/permute" },
@@ -237,7 +239,10 @@ const apiSidebar = [
             { text: "vnes", link: "/zh/api/simd/compute/vector/compare/vnes" },
           ] },
           { text: "排布变换", link: "/zh/api/simd/compute/vector/permute-select/", collapsed: true, items: [
+            { text: "vbitsort", link: "/zh/api/simd/compute/vector/permute-select/vbitsort" },
+            { text: "vmrgsort4", link: "/zh/api/simd/compute/vector/permute-select/vmrgsort4" },
             { text: "vsqueeze", link: "/zh/api/simd/compute/vector/permute-select/vsqueeze" },
+            { text: "vtranspose", link: "/zh/api/simd/compute/vector/permute-select/vtranspose" },
             { text: "vdeinterleave", link: "/zh/api/simd/compute/vector/permute-select/vdeinterleave" },
             { text: "vinterleave", link: "/zh/api/simd/compute/vector/permute-select/vinterleave" },
             { text: "vpack", link: "/zh/api/simd/compute/vector/permute-select/vpack" },
@@ -669,8 +674,6 @@ const apiSidebar = [
         { text: "get_platform_info", link: "/zh/api/utils/platform/get-platform-info" },
       ] },
       { text: "编译与发布", link: "/zh/api/utils/compilation/", collapsed: true, items: [
-        { text: "Host编译支持", link: "/zh/api/utils/compilation/host/" },
-        { text: "AOT编译与二进制产物发布", link: "/zh/api/utils/compilation/aot/" },
         { text: "编译参数规格", link: "/zh/api/utils/compilation/specs/", collapsed: true, items: [
           { text: "Dim", link: "/zh/api/utils/compilation/specs/dim" },
           { text: "StructSchema", link: "/zh/api/utils/compilation/specs/struct_schema" },

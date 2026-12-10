@@ -1,6 +1,6 @@
 # 标量计算
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [clear_nthbit](./clear-nthbit.md) | 对`dtypes.uint64`类型的标量`bits`执行位清除操作 |
 | [clz](./clz.md) | 统计从最高位开始连续为0的位数 |

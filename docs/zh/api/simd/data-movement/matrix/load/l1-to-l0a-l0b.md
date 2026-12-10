@@ -10,6 +10,8 @@
 
 将L1 Buffer矩阵加载到L0A Buffer或L0B Buffer，作为矩阵乘的左、右操作数。通过交换源视图的轴顺序可在搬入时转置；MX搬运可同时加载对应的缩放因子。
 
+L0B Buffer的一个512字节分形可容纳64×16个4位元素、32×16个8位元素、16×16个16位元素或8×16个32位元素。
+
 ## 函数原型
 
 ```python
@@ -56,13 +58,23 @@ $M$和$N$分别为左右矩阵的非归约轴长度，$K$为归约轴长度，$S
 
 ![ScaleA在L0A_MX Buffer中的分形排布](../../../../figures/scalea_l0a_fractal.svg)
 
+### 支持的数据类型
+
+搬入L0A或L0B时，源矩阵和目的矩阵的元素类型须一致。
+
+| 搬运场景 | 支持的元素类型 |
+| --- | --- |
+| 普通矩阵搬入L0A或L0B | `int8`、`uint8`、`int16`、`uint16`、`int32`、`uint32`、`float16`、`bfloat16`、`float32`、`hifloat8`、`float8_e4m3fn`、`float8_e5m2`、`int4x2`、`fp4x2_e2m1`、`fp4x2_e1m2` |
+| L0B二维分形转置重复搬运 | `int8`、`uint8`、`int32`、`uint32`、`float16`、`bfloat16`、`float32`、`hifloat8`、`float8_e4m3fn`、`float8_e5m2`、`int4x2`、`fp4x2_e2m1`、`fp4x2_e1m2` |
+| MX搬入L0A或L0B | 矩阵元素支持`float8_e4m3fn`、`float8_e5m2`、`fp4x2_e2m1`、`fp4x2_e1m2`。配套的缩放系数使用`float8_e8m0`。 |
+
 ## 返回值说明
 
 返回`None`。搬运结果写入`dst`。
 
 ## 约束说明
 
-L1 Buffer源起点须按32字节对齐，L0A Buffer、L0B Buffer目标起点须按512字节对齐。以L0B Buffer矩阵分形为例，每个512字节分形按元素位宽分别容纳64×16个4位元素、32×16个8位元素、16×16个16位元素或8×16个32位元素。
+L1源起点须按32字节对齐，L0A、L0B目标起点须按512字节对齐。
 
 ## 调用示例
 

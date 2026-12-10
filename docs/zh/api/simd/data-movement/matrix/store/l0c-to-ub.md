@@ -10,6 +10,12 @@
 
 将L0C Buffer矩阵结果送到UB，供矢量核继续处理。单目标模式写入一个AIV；双目标模式沿M轴或N轴拆分矩阵，由两个AIV分别接收。
 
+<span id="store-feature-combinations"></span>
+
+下图展示L0C Buffer结果搬到UB时的随路功能组合。双目标模式仅支持同类型原值搬运，不能叠加量化或ReLU。
+
+![L0C Buffer→UB随路功能组合](../../../../figures/l0c2ub_function_combination.svg)
+
 ## 函数原型
 
 ```python
@@ -24,15 +30,24 @@ mem_copy(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `dst` | 输出 | UB目标Tensor，按接收的数据类型和排布声明。双目标模式下，每个AIV的目标须容纳分配到的分区。 |
-| `src` | 输入 | L0C Buffer源Tensor。单目标可使用`src.convert(...)`或`src.relu()`描述随路处理。双目标使用`src.partition(dim=...)`，省略`part_id`。 |
+| `dst` | 输出 | UB目标Tensor，按接收的数据类型和排布声明。双目标模式的容量要求见[约束说明](#约束说明)。 |
+| `src` | 输入 | L0C Buffer源Tensor。单目标搬出时，使用[`src.convert(dtype)`](../../../data-structures/tensor-types/tensor/convert.md)指定目的元素类型，使用`src.relu()`启用ReLU。转换时可指定缩放系数`scale`，默认值为1。双目标使用`src.partition(dim=...)`，省略`part_id`。 |
 | `options` | 输入 | 可选，默认值为`None`。单目标使用`dst_subblock=0`或`1`指定AIV，默认AIV0。单目标FP32原值搬到NZ时可配置[channel_split](../store-features/feature-fp32-channel-split.md)。双目标省略`dst_subblock`，不组合量化、ReLU或显式通道拆分。矩阵乘与搬出配合使用的`unit_flag`见[UnitFlag特性说明](../../../compute/matrix/mmad-features/key-features-unit-flag.md)。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
 
-| UB目标 | 使用条件 |
+### UB目标布局
+
+| 布局 | 单目标搬出 | 双目标搬出 |
+| --- | --- | --- |
+| ND | 支持类型转换、量化和ReLU，适用组合见[场景组合表](../store-features/feature-quantization-relu.md#quantization-relu-combinations)。 | 源类型为`float32`或`int32`，两个目标均与源同类型。 |
+| DN | 使用转置视图。目标起点、M方向连续长度和步长按字节计算，均须为32的倍数。见[NZ2DN](../store-features/feature-nz2dn.md)。 | 不支持。 |
+| NZ | 支持转换或量化。例如，`float32`可量化为`int8`并写入C0=32的目标；4位输出使用`int4x2`，按[通道合并布局](../store-features/feature-low-bit-channel-merge.md)存放。 | 源和两个目标均须为`float32`。见[双目标模式](../store-features/feature-dual-destination.md)。 |
+
+### 支持的数据类型
+
+| L0C源元素类型 | 单目标UB目的元素类型 |
 | --- | --- |
-| ND | 可按目标类型组合转换、量化或ReLU，见[随路功能组合](../store-features/feature-quantization-relu.md#l0c-to-ub)。 |
-| DN | 使用转置视图表达，限单目标。目标起点、M方向连续长度和步长折算为字节后须按32字节对齐，见[NZ2DN](../store-features/feature-nz2dn.md)。 |
-| NZ | 单目标可按目标类型转换或量化，例如将FP32结果量化为INT8并写入C0=32的目标。低位宽单目标输出见[Int8 Channel Merge](../store-features/feature-low-bit-channel-merge.md)。双目标仅支持FP32原值搬运，见[双目标模式](../store-features/feature-dual-destination.md)。 |
+| `float32` | `float32`、`float16`、`bfloat16`、`int8`、`uint8`、`int4x2`、`float8_e4m3fn`、`hifloat8` |
+| `int32` | `int32`、`float16`、`bfloat16`、`int8`、`uint8`、`int4x2` |
 
 ## 返回值说明
 
@@ -40,7 +55,7 @@ mem_copy(
 
 ## 约束说明
 
-使用[L0C Buffer到UB双目标模式](../store-features/feature-dual-destination.md)时，源、目标须同类型；每个AIV的UB须独立覆盖所接收分区的物理范围。NZ双目标须保留C0=16的FP32分形，DN目标限单目标。
+双目标搬出时，每个AIV的UB须独立容纳分配给它的分区，包括该分区物理布局中的间隔和补齐。
 
 ## 调用示例
 

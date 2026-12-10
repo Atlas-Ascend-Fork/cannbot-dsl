@@ -4,7 +4,7 @@ OpKit用于将CANNBot-DSL算子接入ACLNN工程。OpKit提供[@opkit.aclnn](../
 
 OpKit生成的是ACLNN工程输入，不是已经安装到系统中的最终库文件。算子工程需要使用自己的C++/CMake流程继续完成编译和部署。
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [aot.compile](./compile.md) | `cannbotdsl.compile`和`cannbotdsl.aot.compile`指向同一个函数，两种写法等价 |
 | [aot.build](./publication.md) | 从发布入口构建可随Python包分发的预编译二进制产物 |

@@ -1,6 +1,6 @@
 # 归约计算
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [vpair_reduce_sum](./vpair-reduce-sum.md) | 根据`mask`将源操作数`src`中每两个相邻元素相加，得到计算结果 |
 | [vreduce_max_datablock](./vreduce-max-datablock.md) | 根据`mask`对每个`DataBlock`（32B）内的元素求最大值，得到各`DataBlock`的归约结果 |

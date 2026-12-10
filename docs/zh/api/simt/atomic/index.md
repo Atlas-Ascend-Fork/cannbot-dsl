@@ -1,6 +1,6 @@
 # 原子计算
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [simt.atomic_add](./atomic-add.md) | 对存储位置执行原子加 |
 | [simt.vatomic_add](./vatomic-add.md) | 逐分量执行原子加 |

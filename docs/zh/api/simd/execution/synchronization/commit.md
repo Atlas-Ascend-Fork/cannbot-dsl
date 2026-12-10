@@ -11,7 +11,7 @@
 ## 函数原型
 
 ```python
-commit(self, ticket: GroupSyncTicket) -> None
+commit(ticket: GroupSyncTicket) -> None
 ```
 
 ## 参数说明

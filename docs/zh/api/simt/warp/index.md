@@ -1,6 +1,6 @@
 # Warp 函数
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [Warp Vote类函数](./vote/index.md) | 汇总Warp各线程的判断结果 |
 | [Warp Shfl类函数](./shuffle/index.md) | 在Warp线程之间交换值 |

@@ -33,7 +33,14 @@ reshape(self, *shape: Shape) -> Tensor
 
 返回新Tensor，逻辑形状改为目标形状，`rank`随新形状确定；`dtype`、`memloc`不变，并共享原存储。
 
-返回视图的`stride`和`data_format`读取规则见[stride](./overview.md#形状变换后的跨度)。
+### 形状变换后的跨度
+
+`reshape`、`flatten`或`unflatten`改变形状后，ND视图满足以下任一条件时，可读取`stride`和`data_format`：
+
+- 视图按行连续存放。除首维长度外，其余各维长度和所有维度的步长均为编译期整数常量。
+- 变换前后的各维长度及原视图的各维步长均为编译期正整数，且维度拆分或合并未跨越存储间隔。判断间隔时忽略长度为`1`的维度。
+
+其他情况可通过`physical_layout`查看物理布局。
 
 ## 约束说明
 

@@ -1,11 +1,9 @@
 # 数据结构
 
-算子代码使用这些类型描述数据、片上存储、舍入方式和硬件流水。
-
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [dtypes](./data-types.md) | Tensor、寄存器和标量的元素类型 |
-| [RoundingMode](./rounding-mode.md) | 定义精度转换的舍入模式 |
-| [PIPE](./pipeline.md) | 定义设备流水及同步接口使用的枚举成员 |
+| [RoundingMode](./rounding-mode.md) | 精度转换时使用的舍入模式 |
+| [PIPE](./pipeline.md) | 同步接口中用于指定硬件流水的枚举 |
 | [张量](./tensor-types/index.md) | Tensor视图、TensorList、缓冲区和张量计算 |
-| [Array](./Array.md) | 创建定长数组并在核函数中按下标访问元素 |
+| [Array](./Array.md) | 在核函数中创建定长数组并按下标访问元素 |

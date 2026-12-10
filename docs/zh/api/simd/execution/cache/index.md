@@ -6,13 +6,13 @@ AI Core的标量计算单元直接读写全局内存（Global Memory，GM）时�
 
 > 这些接口不会由框架根据GM访问自动插入。使用Scalar直接读写GM时，调用方必须根据数据共享关系显式选择`dcci_*`、`dci`或bypass接口。
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [概述](./overview.md) | 缓存类型、读写策略和一致性 |
 
 ## 接口
 
-| 接口 | 说明 |
+| 名称 | 说明 |
 | --- | --- |
 | [`dcci_single`](./dcci-single.md) | 写回并失效指定GM地址所在的一个缓存行。 |
 | [`dcci_entire_out`](./dcci-entire-out.md) | 写回脏数据，并使所有GM缓存行失效。 |

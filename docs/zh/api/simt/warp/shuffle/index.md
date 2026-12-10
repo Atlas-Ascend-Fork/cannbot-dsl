@@ -1,6 +1,6 @@
 # Warp Shfl类函数
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [simt.shfl](./shfl.md) | Warp Shfl类接口主要实现Warp级数据交换，能够实现直接读取某个线程的数据，而不需要通过共享内存 |
 | [simt.shfl_up](./shfl-up.md) | 获取Warp内当前线程向前偏移delta（当前线程LaneId-delta）的线程输入的用于交换的value值 |

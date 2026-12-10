@@ -1,75 +1,75 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="964" height="414" viewBox="0 0 964 414" content="&lt;mxfile host=&quot;app.diagrams.net&quot; compressed=&quot;true&quot;&gt;&lt;diagram id=&quot;inter_core_sync_scenario_example.svg&quot; name=&quot;inter_core_sync_scenario_example.svg&quot;&gt;7Vtbd6I6FP41Weuch7rIDpfkEVS009qLto7tG0JARi4WsWp//VlUsHJwzsxQe+JMXb7ADgb4vnx7Z+8QRJrhqpNYs0kvdniAQPIS30GkhQAkBIBAmlke3xjwm2FgW0HV+tV30snGylT5zd7lvjdJNw0yfm0gbUSaSRynm6Nw1eRBdvvyzc3vtG7vmfAo/Zk/+CkP9/wpNz3zJOWrsskKFvkLbgzzdF288SQNA0RaEiLGPE3iKW/GQZwg0oriiCNiuH4QFCYExHXd7ZUFQjizTKxZ1mPC7dSKvKx3I4kXkcOdvPctUOGqw+OQp8kagbQq0bMunS33MDCpog+SNd8YvG2/b+ghMHMAvw8mCALTfv19BJ4yLgGqVBEFSa0iCqAdBlHyxyEKqiIWUvmPg1Rmgkep8sdBqmFVLKSqKEixQ1y7BqTZFdZ4HgeLlOuJPfBfeGHdntEfwY6lcgDT5ArsFFdRV9lhQNdqgq6fNxEUj76DfcpXKSLGLgUzy/Yj72cJyU1W4HsRIi2bRylPEDGyx/FtK9DzhtB3nA0ffO6/WOPXB8ju4MZRalqhH2SAmo+XVnTnR16X+4Oz/lnHyK8oyKL5+c54kKSim0H+Xj/UDsZKQ6IlHhltEFqhUpEadM90BMhh2KSfUkIEFJESYu+SED5JaEOiLB2FhLD0KTWkKFikhnDdpHQjoir4n1NEiqoeh4iEpcVCRaRpQgMRrps6b0TUOzvFopw3ihtKMYb/U0eq1mDavqToUEISlbqPJc65LCwalbHH7H8WUt3sXj8fZlnR2SkvynmkFR0BFiMkUdUFsULCiipWSfXrCxslnUJSjpAKRyMlUVUGsVICTRMrpfp1hkxK+BSUCiIpORYpgahig1gpEYqFSmnfuvkvSekUlQoitaORkqiSg+BMSSJipVS/5pBJCU5RaUskOxopfc6igyqJneDB+6oOcIpKBZH4eCZ4n7PsoIFgKb2r7HASUUahIjVUubyWBJKyT0SENDTpA1eToG7BoXd2ynq3fMrw76VBgL10fvDaINStY/zeLpESsTkvqVtqOLnELYWKfCwukdStYGQu8TRPzPmUK19LiHGJ5ONrF68I2UxR9xNXdomAiOFY88nW+2UnN1aa8iQjMVuUlugBPuKWyx6RQtUjarQKOzsU7B+/1eBtYP4M5gWe85RHth/8FT1eGq34fNluDxCYjwsWPEndm4uuqvuu/TTsPxkPT2HsAvM6qt5u3XQ7vQsEhjP+9qzH63g4u+1PJ7YXUEPyulPavTXHlz6770y/jJqzWD9fm9p0jCfn1/7oKur3hxcDBMZXBGY6al50u9dfWuHwyo0Xo/XTahxPn+7D8H48XCMwjJXipI9tEivMvE2Sq/ElW4/ueMRZT+0/p2zix2HPvDEvjW/etLukfefi1nugqj94HozJ3d31ZM74y8X9eNl7xqHTnQ+eO+7SJXo3IQjMawbLUaJ8uTZhTtaDxENgvAyZZ1zf3HM3ur25e1muH65WIw/HmPUesB6vZyR6QWAatxnspPX3jye4ZeUXyzu7o6+oCOyOPnKofS7Cqiwqp64lrPavlb93J7g6D4LiA4xd3Iv9CO/GvW6ZpdNDbRkZFFEdtRVEMWJ6nzsLmw8WIWpriOmIytmBYSBGUFtFrI1Y87ePttph1goYNGgxmy3IB9aAqtfHKmuACnsCLvzyGEBgvm2vfG3b2eZJ2v8A&lt;/diagram&gt;&lt;/mxfile&gt;">
-<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 4L0 8Z" fill="#12194b"/></marker></defs>
-<rect x="0" y="0" width="964" height="414" rx="0" fill="#fff" stroke="none" stroke-width="1"/>
-<rect x="41" y="50" width="206" height="227" rx="0" fill="#c3c3c3" stroke="none" stroke-width="1"/>
-<rect x="265" y="50" width="206" height="227" rx="0" fill="#c3c3c3" stroke="none" stroke-width="1"/>
-<rect x="491" y="50" width="206" height="227" rx="0" fill="#c3c3c3" stroke="none" stroke-width="1"/>
-<rect x="716" y="50" width="206" height="227" rx="0" fill="#c3c3c3" stroke="none" stroke-width="1"/>
-<rect x="100" y="74" width="81" height="69" rx="4" fill="#c1d3fc" stroke="none" stroke-width="1"/>
+<svg content="&lt;mxfile host=&quot;app.diagrams.net&quot; compressed=&quot;true&quot;&gt;&lt;diagram id=&quot;inter_core_sync_scenario_example.svg&quot; name=&quot;inter_core_sync_scenario_example.svg&quot;&gt;7Vtbd6I8FP01PNZFEi7Jo1gvrbVabR3bN4SAjFwU8frrJ1SwMjhf+1Hb2NYH1yIHzGXv7JyTExBQxVvVQ30yagUmdQUo2qFjCuhSgFBkP2aY6DbdGsCLoWfobt76yzGj0dZKFOnF3qCOPYq2NyTwfANVBVQJgyDaXnmrCnXj5v9qXIC1fzywazakfvTG/zgR9Q78LzEtaBjRVdaku/NkmFvDLFqn4x5FnsuuRAFpsygMxrQSuEHILH7gs0c0y3Hd1CRAZFnW7skUJxBbRvokrjGkRqT7dly7FgZz36RmUvsOLsYUDTwahWvWk1VmzOtMaXmAh1GeAyjqs63B3tWbAZBdJBj+G0/ICU+qUJ3Sj4BUAhlM5TyoUFTyoEKoHg1U9O1AhYrMHVXp26EqEf5zVf52qKpA4Y6qwglVA5jIMgqgGj+hD2eBO49oOTR6zoam1l0Jv4Y8ELP+TJVyyGOQB14hR8NdLYh7+YpVn/Z+D372F1aNts/CRDcc334rJ4lJdx3bZ0WDdYsyuxZ3x2FRWDm54TmmuaWEzpyNPnzuQNyCFfhRTfccN8a09nSj+/eseRaS9S66F3UteSLlCyflvSkhimk1vWRcryoIALkk4gyVBJcQzrEpiyV8IECB6GiE4h8pJASz7vbzhUTeJSRwFtKWR0k8FSEBsSCjX1tJspwNsT5fSaDolnUrpTz+P1NKsqKcjJR4bZr5SklVeTslUHRjvZVS6+LslxLqMCjJ6TT+TzUpaomohzZLR5QTr439UKSUStw8UxZ+QD5fTkX3/uWrfrxbujjvlxIqcU5NEHCTE6/cA185ATmb9eGhp+LZh62ezu4pQUiBpyQoXjkIvoJi8R53QRXPQsSCAmcHlXKJ0QkJCvJKRfAVFMLZVAQHQR06dv9fgjp7qJRL9ZQExSshwXkHJSLugiqekYgFBc8easclOSVB/cyUhCJyD/ng+3IS8OyhUi7BSYV8PzMpoUL+gnpXUuIspZhFWSwpUvbsCYryISkhVFLFjz19gkXTEa2L84Z4R6kE/z5NZDEIn+NEWDTL8bXXRoy4b4dR0UTEeW3csShLJ7Q2oqL5jXhtPEeOCaVS7k0Lbmsj+vjMxjNIBpGVw9xl10YGm2bqs9FuGYwLHT1itMY8xkfZIn51/Xz9xXApuzRimF8aVZxHnhwR+Y//iOFler4F9hTSWUR9w2Hdxf7TjXYZXC2r1R4b0dOcuFOx0Wk2lLJjGdN+d6o9Tr3AgsSuK+XqZadRbzUFqJnD34tysA76k7vueGTYLtZEuzHGjbva8MYhD/Xx9aAyCcpX65o6HoLRVdsZ3Prdbr/JmtF+saaiQaXZaLSvL73+rRXMB+vpahiMpw+e9zDsM7A1bSWb0VMVBTKp3YXh7fCGrAf31KekpXQXERk5gdeqdWo32m973Fjirtm8sx+x4vQWvSG6v2+PZoRumg/DZWsBPLMx6y3q1tJC5UbIaKm1CVwOQvm6XYMztO6FNmty0ye21u48UMu/69xvluvH29XABgEgrUfAhjtB/ob9VbuLgY+xJ6+Hvdk1ID0P2p+EacJgfxKiI35Iwy0Po1Bs6bxCI6Rm36NHIB8awfTtjX3o008djgF90URMvSVUJUHDAi4LVVlgIRwpd6k5N2hv7glVlRUF5jXYhaYJbMGqKgKpCqTy5b2vehTviwgs4TTGTfmHpATzLgAozKzAAw4YFpkGrPjyRefzvb0vS1H1Dw==&lt;/diagram&gt;&lt;/mxfile&gt;" xmlns="http://www.w3.org/2000/svg" width="964" height="414" viewBox="0 0 964 414">
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 4L0 8Z" fill="#12194b" /></marker></defs>
+<rect x="0" y="0" width="964" height="414" rx="0" fill="#fff" stroke="none" stroke-width="1" />
+<rect x="41" y="50" width="206" height="227" rx="0" fill="#e6eaee" stroke="none" stroke-width="1" />
+<rect x="265" y="50" width="206" height="227" rx="0" fill="#e6eaee" stroke="none" stroke-width="1" />
+<rect x="491" y="50" width="206" height="227" rx="0" fill="#e6eaee" stroke="none" stroke-width="1" />
+<rect x="716" y="50" width="206" height="227" rx="0" fill="#e6eaee" stroke="none" stroke-width="1" />
+<rect x="100" y="74" width="81" height="69" rx="4" fill="#c1d3fc" stroke="none" stroke-width="1" />
 <g transform="translate(140.5 0) scale(0.85 1) translate(-140.5 0)">
 <text x="140.5" y="116" text-anchor="middle" fill="#000" font-family="FZLanTingHeiS-R-GB, 方正兰亭黑简体, sans-serif" font-size="18" font-weight="400">
 <tspan x="140.5" dy="0">AIC 0</tspan>
 </text></g>
-<rect x="325" y="74" width="81" height="69" rx="4" fill="#c1d3fc" stroke="none" stroke-width="1"/>
+<rect x="325" y="74" width="81" height="69" rx="4" fill="#c1d3fc" stroke="none" stroke-width="1" />
 <g transform="translate(365.5 0) scale(0.85 1) translate(-365.5 0)">
 <text x="365.5" y="116" text-anchor="middle" fill="#000" font-family="FZLanTingHeiS-R-GB, 方正兰亭黑简体, sans-serif" font-size="18" font-weight="400">
 <tspan x="365.5" dy="0">AIC 1</tspan>
 </text></g>
-<rect x="551" y="74" width="81" height="69" rx="4" fill="#c1d3fc" stroke="none" stroke-width="1"/>
+<rect x="551" y="74" width="81" height="69" rx="4" fill="#c1d3fc" stroke="none" stroke-width="1" />
 <g transform="translate(591.5 0) scale(0.85 1) translate(-591.5 0)">
 <text x="591.5" y="116" text-anchor="middle" fill="#000" font-family="FZLanTingHeiS-R-GB, 方正兰亭黑简体, sans-serif" font-size="18" font-weight="400">
 <tspan x="591.5" dy="0">AIC 2</tspan>
 </text></g>
-<rect x="775" y="74" width="81" height="69" rx="4" fill="#c1d3fc" stroke="none" stroke-width="1"/>
+<rect x="775" y="74" width="81" height="69" rx="4" fill="#c1d3fc" stroke="none" stroke-width="1" />
 <g transform="translate(815.5 0) scale(0.85 1) translate(-815.5 0)">
 <text x="815.5" y="116" text-anchor="middle" fill="#000" font-family="FZLanTingHeiS-R-GB, 方正兰亭黑简体, sans-serif" font-size="18" font-weight="400">
 <tspan x="815.5" dy="0">AIC M-1</tspan>
 </text></g>
-<rect x="52" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1"/>
+<rect x="52" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1" />
 <g transform="translate(92.5 0) scale(0.85 1) translate(-92.5 0)">
 <text x="92.5" y="236" text-anchor="middle" fill="#000" font-family="FZLanTingHeiS-R-GB, 方正兰亭黑简体, sans-serif" font-size="18" font-weight="400">
 <tspan x="92.5" dy="0">AIV 0-0</tspan>
 </text></g>
-<rect x="156" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1"/>
+<rect x="156" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1" />
 <g transform="translate(196.5 0) scale(0.85 1) translate(-196.5 0)">
 <text x="196.5" y="236" text-anchor="middle" fill="#000" font-family="FZLanTingHeiS-R-GB, 方正兰亭黑简体, sans-serif" font-size="18" font-weight="400">
 <tspan x="196.5" dy="0">AIV 0-1</tspan>
 </text></g>
-<rect x="277" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1"/>
+<rect x="277" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1" />
 <g transform="translate(317.5 0) scale(0.85 1) translate(-317.5 0)">
 <text x="317.5" y="236" text-anchor="middle" fill="#000" font-family="FZLanTingHeiS-R-GB, 方正兰亭黑简体, sans-serif" font-size="18" font-weight="400">
 <tspan x="317.5" dy="0">AIV 1-0</tspan>
 </text></g>
-<rect x="381" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1"/>
+<rect x="381" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1" />
 <g transform="translate(421.5 0) scale(0.85 1) translate(-421.5 0)">
 <text x="421.5" y="236" text-anchor="middle" fill="#000" font-family="FZLanTingHeiS-R-GB, 方正兰亭黑简体, sans-serif" font-size="18" font-weight="400">
 <tspan x="421.5" dy="0">AIV 1-1</tspan>
 </text></g>
-<rect x="503" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1"/>
+<rect x="503" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1" />
 <g transform="translate(543.5 0) scale(0.85 1) translate(-543.5 0)">
 <text x="543.5" y="236" text-anchor="middle" fill="#000" font-family="FZLanTingHeiS-R-GB, 方正兰亭黑简体, sans-serif" font-size="18" font-weight="400">
 <tspan x="543.5" dy="0">AIV 2-0</tspan>
 </text></g>
-<rect x="607" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1"/>
+<rect x="607" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1" />
 <g transform="translate(647.5 0) scale(0.85 1) translate(-647.5 0)">
 <text x="647.5" y="236" text-anchor="middle" fill="#000" font-family="FZLanTingHeiS-R-GB, 方正兰亭黑简体, sans-serif" font-size="18" font-weight="400">
 <tspan x="647.5" dy="0">AIV 2-1</tspan>
 </text></g>
-<rect x="727" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1"/>
+<rect x="727" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1" />
 <g transform="translate(767.5 0) scale(0.85 1) translate(-767.5 0)">
 <text x="767.5" y="223" text-anchor="middle" fill="#000" font-family="FZLanTingHeiS-R-GB, 方正兰亭黑简体, sans-serif" font-size="18" font-weight="400">
 <tspan x="767.5" dy="0">AIV</tspan>
 <tspan x="767.5" dy="20">M-1-0</tspan>
 </text></g>
-<rect x="831" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1"/>
+<rect x="831" y="194" width="81" height="69" rx="4" fill="#b0eee4" stroke="none" stroke-width="1" />
 <g transform="translate(871.5 0) scale(0.85 1) translate(-871.5 0)">
 <text x="871.5" y="223" text-anchor="middle" fill="#000" font-family="FZLanTingHeiS-R-GB, 方正兰亭黑简体, sans-serif" font-size="18" font-weight="400">
 <tspan x="871.5" dy="0">AIV</tspan>
 <tspan x="871.5" dy="20">M-1-1</tspan>
 </text></g>
-<rect x="44" y="182" width="878" height="93" rx="0" fill="none" stroke="#00c956" stroke-width="2" stroke-dasharray="14 8"/>
-<path d="M75 277 V289 Q75 301 83 301 H466 Q478 301 478 314 Q478 301 490 301 H873 Q882 301 882 289 V277" fill="none" stroke="#000" stroke-width="2"/>
-<rect x="370" y="314" width="215" height="50" rx="4" fill="#b6e8fa" stroke="none" stroke-width="1"/>
+<rect x="44" y="182" width="878" height="93" rx="0" fill="none" stroke="#00c956" stroke-width="2" stroke-dasharray="14 8" />
+<path d="M75 277 V289 Q75 301 83 301 H466 Q478 301 478 314 Q478 301 490 301 H873 Q882 301 882 289 V277" fill="none" stroke="#000" stroke-width="2" />
+<rect x="370" y="314" width="215" height="50" rx="4" fill="#b6e8fa" stroke="none" stroke-width="1" />
 <g transform="translate(477.5 0) scale(0.85 1) translate(-477.5 0)">
 <text x="477.5" y="346" text-anchor="middle" fill="#000" font-family="FZLanTingHeiS-R-GB, 方正兰亭黑简体, sans-serif" font-size="17" font-weight="400">
 <tspan x="477.5" dy="0">GM上做ReduceSum的结果</tspan>

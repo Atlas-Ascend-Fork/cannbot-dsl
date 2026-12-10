@@ -11,7 +11,7 @@
 ## 函数原型
 
 ```python
-release(self, ticket: GroupSyncTicket) -> None
+release(ticket: GroupSyncTicket) -> None
 ```
 
 ## 参数说明

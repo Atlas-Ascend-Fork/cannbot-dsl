@@ -1,6 +1,6 @@
 # 矩阵搬出关键特性
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [NZ2ND](./feature-nz2nd.md) | 将L0C Buffer矩阵从NZ排布写成ND排布 |
 | [NZ2DN](./feature-nz2dn.md) | 交换逻辑轴，将L0C Buffer矩阵从NZ排布写成DN排布 |

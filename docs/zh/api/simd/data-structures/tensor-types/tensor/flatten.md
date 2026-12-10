@@ -27,7 +27,7 @@ flatten(self, start_dim: int = 0, end_dim: int = -1) -> Tensor
 
 起止轴相同时，直接返回原Tensor。
 
-合并多个轴后，返回视图的`stride`和`data_format`读取规则见[stride](./overview.md#形状变换后的跨度)。
+合并多个轴后，返回视图的`stride`和`data_format`读取规则见[形状变换后的跨度](./reshape.md#形状变换后的跨度)。
 
 ## 约束说明
 

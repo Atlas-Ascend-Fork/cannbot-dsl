@@ -32,6 +32,8 @@ GM→UB默认使用DMA。DMA支持Compact和Normal两种UB存放方式，也支�
 
 ### DMA
 
+分区搬入仅支持DMA单源单目标。使用[partition](../../data-structures/tensor-types/tensor/partition.md)选取GM源分区，UB目标须能容纳该分区。
+
 <a id="compact-模式的填充"></a>
 
 #### Compact模式的填充
@@ -84,10 +86,22 @@ DMA只支持在一个连续块轴上做常量填充，每侧填充量最多32字
 
 - **转置**可通过[`Tensor.permute`](../../data-structures/tensor-types/tensor/permute.md)调整源视图的轴顺序。
 - **切片**可通过`Tensor[...]`或[`tile_slice`](../../data-structures/tensor-types/tensor-compute/tile-slice.md)选取源数据区域。
-- **填充**通过`Tensor.pad`指定左右填充宽度、方式和值。`mode="constant"`使用给定的`value`，`mode="replicate"`使用边界值。
+- **填充**通过[Tensor.pad](../../data-structures/tensor-types/tensor/pad.md)指定宽度、方式和值。多轴填充和边界值填充须显式选择NDDMA。`mode="constant"`使用给定的`value`，`mode="replicate"`使用边界值。
 - **广播**通过将源Tensor的某一维步长设为0实现，搬运沿该维重复读取同一位置。
 
 这些操作用于描述源视图，数据在调用`mem_copy`时搬运。
+
+### 支持的数据类型
+
+源和目的Tensor的元素类型须相同。
+
+| 元素类型 | 普通DMA | NDDMA |
+| --- | :---: | :---: |
+| `int8`、`uint8`、`int16`、`uint16`、`int32`、`uint32` | 支持 | 支持 |
+| `float16`、`bfloat16`、`float32`、`hifloat8` | 支持 | 支持 |
+| `int64`、`uint64`、`float64` | 支持 | 不支持 |
+| `float8_e4m3fn`、`float8_e5m2`、`float8_e8m0` | 支持 | 不支持 |
+| `int4x2`、`fp4x2_e2m1`、`fp4x2_e1m2` | 支持 | 不支持 |
 
 ## 返回值说明
 
@@ -95,9 +109,7 @@ DMA只支持在一个连续块轴上做常量填充，每侧填充量最多32字
 
 ## 约束说明
 
-DMA的UB目标须覆盖实际对齐写入范围。显式逻辑填充计入目标形状，对齐尾部不计入。多轴填充和边界值填充须显式选择NDDMA，默认模式不会自动切换；填充宽度、方式和值由源视图的[pad](../../data-structures/tensor-types/tensor/pad.md)描述。
-
-分区搬入使用DMA，仅支持单源单目标。通过[partition](../../data-structures/tensor-types/tensor/partition.md)从GM源选取指定分区，UB目标须能容纳该分区的有效数据。
+显式逻辑填充计入UB目标形状，DMA对齐产生的尾部补齐只占用存储空间。目标须容纳实际写入的全部字节。
 
 ## 调用示例
 

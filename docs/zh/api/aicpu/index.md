@@ -1,6 +1,6 @@
 # AI CPU API
 
-| 分类 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [概述](./overview.md) | AI CPU核函数的参数类、GM字段和标量类型 |
 | [compile_aicpu_kernel](./compile.md) | 将AI CPU核函数编译为可在NPU上启动的算子 |

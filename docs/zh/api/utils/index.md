@@ -1,6 +1,6 @@
 # Utils API
 
-| 分类 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [函数声明与装饰器](./decorators/index.md) | 声明DSL函数、数据结构和发布入口 |
 | [语法糖](./syntax-sugar/index.md) | 循环范围和编译期条件 |

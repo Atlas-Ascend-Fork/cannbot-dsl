@@ -1,34 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1032" height="348" viewBox="0 0 1032 348" role="img" aria-labelledby="mx-flow-title mx-flow-desc" font-family="FZLanTingHei-R-GBK, 方正兰亭黑_GBK, sans-serif" content="&lt;mxfile host=&quot;app.diagrams.net&quot; compressed=&quot;true&quot;&gt;&lt;diagram id=&quot;mx_matrix_computation_workflow.svg&quot; name=&quot;MX矩阵基础计算流程图&quot;&gt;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&lt;/diagram&gt;&lt;/mxfile&gt;">
+<svg content="&lt;mxfile host=&quot;app.diagrams.net&quot; compressed=&quot;true&quot;&gt;&lt;diagram id=&quot;mx_matrix_computation_workflow.svg&quot; name=&quot;MX矩阵基础计算流程图&quot;&gt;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&lt;/diagram&gt;&lt;/mxfile&gt;" xmlns="http://www.w3.org/2000/svg" width="1032" height="348" viewBox="0 0 1032 348" role="img" aria-labelledby="mx-flow-title mx-flow-desc" font-family="FZLanTingHei-R-GBK, 方正兰亭黑_GBK, sans-serif">
   <title id="mx-flow-title">MX矩阵基础计算流程图</title>
   <desc id="mx-flow-desc">A、ScaleA、B、ScaleB、Bias与随路量化数据从GM经L1进入各自Buffer；MX矩阵乘加输出L0C，经结果搬运回到GM。MX系数加载由数据搬运的mx_scale选项表达，所有图形和文本均可编辑。</desc>
   <defs>
-    <marker id="mx-flow-arrow" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L7 3L0 6Z" fill="#171717"/></marker>
-    <marker id="mx-flow-blue-arrow" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L7 3L0 6Z" fill="#5277ff"/></marker>
-    <g id="mx-flow-l1"><rect width="80" height="28" fill="#e9edff" stroke="#5277ff" stroke-width="0.8"/><text x="40" y="18" fill="#101843" font-size="12" text-anchor="middle">L1 Buffer</text></g>
+    <marker id="mx-flow-arrow" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L7 3L0 6Z" fill="#171717" /></marker>
+    <marker id="mx-flow-blue-arrow" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L7 3L0 6Z" fill="#5277ff" /></marker>
+    <g id="mx-flow-l1"><rect width="80" height="28" fill="#e9edff" stroke="#5277ff" stroke-width="0.8" /><text x="40" y="18" fill="#101843" font-size="12" text-anchor="middle">L1 Buffer</text></g>
   </defs>
-  <rect width="1032" height="348" fill="#fff"/>
+  <rect width="1032" height="348" fill="#fff" />
   <g fill="#fff" stroke="#111843" stroke-width="0.7">
-    <rect x="141" y="2" width="793" height="314" rx="8"/><rect x="131" y="15" width="793" height="314" rx="8"/><rect x="86" y="29" width="813" height="313" rx="8"/>
+    <rect x="141" y="2" width="793" height="314" rx="8" /><rect x="131" y="15" width="793" height="314" rx="8" /><rect x="86" y="29" width="813" height="313" rx="8" />
   </g>
-  <rect x="94" y="37" width="800" height="297" fill="#eef0f3"/>
-  <g fill="#bfd2fe"><rect x="1" y="1" width="80" height="346"/><rect x="951" y="1" width="81" height="346"/></g>
-  <g fill="#5277ff"><rect x="10" y="15" width="63" height="312"/><rect x="960" y="15" width="63" height="312"/></g>
+  <rect x="94" y="37" width="800" height="297" fill="#eef0f3" />
+  <g fill="#bfd2fe"><rect x="1" y="1" width="80" height="346" /><rect x="951" y="1" width="81" height="346" /></g>
+  <g fill="#c2d5fe"><rect x="10" y="15" width="63" height="312" /><rect x="960" y="15" width="63" height="312" /></g>
   <g font-family="FZLanTingHei-R-GBK, 方正兰亭黑_GBK, sans-serif" font-size="12" text-anchor="middle">
-    <text x="41" y="178" fill="#fff">GM</text><text x="991" y="178" fill="#fff">GM</text>
-    <use href="#mx-flow-l1" x="182" y="46"/><use href="#mx-flow-l1" x="182" y="89"/><use href="#mx-flow-l1" x="182" y="127"/>
-    <use href="#mx-flow-l1" x="182" y="165"/><use href="#mx-flow-l1" x="182" y="218"/><use href="#mx-flow-l1" x="182" y="265"/>
+    <text x="41" y="178" fill="#202329">GM</text><text x="991" y="178" fill="#202329">GM</text>
+    <use href="#mx-flow-l1" x="182" y="46" /><use href="#mx-flow-l1" x="182" y="89" /><use href="#mx-flow-l1" x="182" y="127" />
+    <use href="#mx-flow-l1" x="182" y="165" /><use href="#mx-flow-l1" x="182" y="218" /><use href="#mx-flow-l1" x="182" y="265" />
     <g fill="#e9edff" stroke="#5277ff" stroke-width="0.8">
-      <rect x="418" y="46" width="111" height="38"/><rect x="418" y="90" width="111" height="25" stroke-dasharray="3 4"/>
-      <rect x="418" y="127" width="111" height="38"/><rect x="418" y="176" width="111" height="26" stroke-dasharray="3 4"/>
-      <rect x="418" y="218" width="111" height="26"/><rect x="418" y="269" width="111" height="27"/>
-      <rect x="682" y="136" width="100" height="74"/>
+      <rect x="418" y="46" width="111" height="38" /><rect x="418" y="90" width="111" height="25" stroke-dasharray="3 4" />
+      <rect x="418" y="127" width="111" height="38" /><rect x="418" y="176" width="111" height="26" stroke-dasharray="3 4" />
+      <rect x="418" y="218" width="111" height="26" /><rect x="418" y="269" width="111" height="27" />
+      <rect x="682" y="136" width="100" height="74" />
     </g>
     <g fill="#101843">
       <text x="474" y="70">L0A Buffer</text><text x="474" y="107">L0A_MX Buffer</text>
       <text x="474" y="151">L0B Buffer</text><text x="474" y="194">L0B_MX Buffer</text>
       <text x="474" y="236">BT Buffer</text><text x="474" y="287">FP Buffer</text><text x="732" y="178">L0C Buffer</text>
     </g>
-    <g fill="none" stroke="#17b7a6" stroke-width="0.7"><ellipse cx="619" cy="173" rx="32" ry="35"/><ellipse cx="852" cy="173" rx="29" ry="22"/></g>
+    <g fill="none" stroke="#17b7a6" stroke-width="0.7"><ellipse cx="619" cy="173" rx="32" ry="35" /><ellipse cx="852" cy="173" rx="29" ry="22" /></g>
     <g fill="#101843" font-size="10">
       <text x="619" y="167">matmul</text><text x="619" y="183" font-size="9">mx_mode=True</text><text x="852" y="177">mem_copy</text>
     </g>
@@ -43,16 +43,16 @@
   </g>
   <g fill="none" stroke-width="0.8">
     <g stroke="#5277ff" marker-end="url(#mx-flow-blue-arrow)">
-      <path d="M81 60H181"/><path d="M81 103H181"/><path d="M81 141H181"/>
-      <path d="M81 179H181"/><path d="M81 232H181"/><path d="M81 279H181"/>
+      <path d="M81 60H181" /><path d="M81 103H181" /><path d="M81 141H181" />
+      <path d="M81 179H181" /><path d="M81 232H181" /><path d="M81 279H181" />
     </g>
     <g stroke="#171717" marker-end="url(#mx-flow-arrow)">
-      <path d="M262 60H417"/><path d="M262 103H417"/><path d="M262 141H417"/>
-      <path d="M262 179H417"/><path d="M262 232H417"/><path d="M262 282H417"/>
-      <path d="M529 65L587 166"/><path d="M529 103L588 169"/><path d="M529 146L587 172"/>
-      <path d="M529 189L587 176"/><path d="M529 232L588 179"/>
-      <path d="M651 173H681"/><path d="M782 173H822"/><path d="M881 173H951"/>
-      <path d="M529 282H852V195"/>
+      <path d="M262 60H417" /><path d="M262 103H417" /><path d="M262 141H417" />
+      <path d="M262 179H417" /><path d="M262 232H417" /><path d="M262 282H417" />
+      <path d="M529 65L587 166" /><path d="M529 103L588 169" /><path d="M529 146L587 172" />
+      <path d="M529 189L587 176" /><path d="M529 232L588 179" />
+      <path d="M651 173H681" /><path d="M782 173H822" /><path d="M881 173H951" />
+      <path d="M529 282H852V195" />
     </g>
   </g>
 </svg>

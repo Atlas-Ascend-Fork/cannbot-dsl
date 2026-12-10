@@ -2,46 +2,28 @@
 
 ## 特性说明
 
-矩阵结果从L0C Buffer搬到GM、UB或L1 Buffer时，可按输出类型选用缩放、类型转换和激活。下图按目标位置列出硬件随路处理的组合。DSL的调用还须满足对应方向的目标布局、类型和单目标或双目标限制。
+下表列出L0C矩阵结果搬出时，[随路量化](./feature-quantization.md)与[普通ReLU](./feature-relu.md)的常用写法。两者同时启用时，先将负输入置零，再执行量化。
 
-<a id="l0c-to-gm"></a>
+<span id="quantization-relu-combinations"></span>
 
-### L0C Buffer→GM {#l0c→gm}
+| 使用场景 | 传给`mem_copy`的源视图 |
+| --- | --- |
+| 仅执行ReLU | `src.relu()` |
+| 仅执行标量量化 | `src.convert(dtype, scale=s)` |
+| 仅执行逐列量化 | `src.convert(dtype, scale=table)` |
+| ReLU + 标量量化 | `src.relu().convert(dtype, scale=s)` |
+| ReLU + 逐列量化 | `src.relu().convert(dtype, scale=table)` |
 
-![L0C Buffer→GM硬件随路功能组合](../../../../figures/l0c2gm_function_combination.svg)
-
-约束见[L0C Buffer→GM](../store/l0c-to-gm.md)。
-
-<a id="l0c-to-ub"></a>
-
-### L0C Buffer→UB {#l0c→ub}
-
-![L0C Buffer→UB硬件随路功能组合](../../../../figures/l0c2ub_function_combination.svg)
-
-约束见[L0C Buffer→UB](../store/l0c-to-ub.md)。
-
-<a id="l0c-to-l1"></a>
-
-### L0C Buffer→L1 Buffer {#l0c→l1}
-
-![L0C Buffer→L1 Buffer硬件随路功能组合](../../../../figures/l0c2l1_function_combination.svg)
-
-约束见[L0C Buffer→L1 Buffer](../store/l0c-to-l1.md)。
+`dtype`为目的元素类型，`s`为整张矩阵共用的缩放系数，`table`为按输出列编码的量化参数表。
 
 ## 特性约束
 
-使用`.relu().convert(...)`组合ReLU和带缩放的转换。目标Tensor的数据类型须与`convert`指定的类型一致。UB双目标模式不能组合ReLU或量化；NZ单目标的分形宽度须与输出类型匹配。
-
-| 通路和目标 | DSL组合示例 | 适用条件 |
-| --- | --- | --- |
-| L0C Buffer→GM，ND | FP32累加结果经ReLU和标量缩放写为INT8 | GM目标声明为INT8。 |
-| L0C Buffer→UB，NZ | FP32累加结果按标量系数写为INT8 | 使用单目标、C0=32的NZ布局。 |
-| L0C Buffer→L1 Buffer，NZ | FP32累加结果转换为FP16，供下一次矩阵计算使用 | L1 Buffer目标声明为FP16 NZ。 |
-| L0C Buffer→UB，双目标 | 同类型原值搬运 | 不能同时启用量化或ReLU。 |
+- 搬出到UB的双目标模式仅支持同类型原值搬运，不能叠加量化或ReLU。
+- 搬出到单个NZ目标时，目标分形宽度须与输出类型匹配。各通路的要求见[L0C→GM](../store/l0c-to-gm.md)、[L0C→UB](../store/l0c-to-ub.md)和[L0C→L1](../store/l0c-to-l1.md)。
 
 ## 使用示例
 
-以下脚本生成同时含正值和负值的FP32 L0C Buffer结果，在一次`mem_copy`中执行ReLU和标量量化，写入INT8 GM目标。Host逐元素校验ReLU、缩放、舍入和饱和后的结果。
+以下代码先将FP32矩阵乘结果中的负值置零，再乘以`2.0`，量化为INT8并写入GM。
 
 ```python
 import cannbotdsl as cbd

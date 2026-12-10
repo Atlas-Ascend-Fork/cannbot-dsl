@@ -1,6 +1,6 @@
 # 线程信息
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [simt.thread_idx](./thread-idx.md) | 获取当前线程在所属逻辑块中的三维坐标`(x, y, z)`，各维编号从0开始 |
 | [simt.thread_dim](./thread-dim.md) | 获取当前逻辑块在x、y、z三个方向上的线程数量 |

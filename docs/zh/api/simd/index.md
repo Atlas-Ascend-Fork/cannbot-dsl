@@ -1,6 +1,6 @@
 # SIMD API
 
-| 分类 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [数据结构](./data-structures/index.md) | 数据类型、Tensor、缓冲区和切块规格 |
 | [数据搬运](./data-movement/index.md) | GM与片上存储之间的搬运，以及卷积搬运 |

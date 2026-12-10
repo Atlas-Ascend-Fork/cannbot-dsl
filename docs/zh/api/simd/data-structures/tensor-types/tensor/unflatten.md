@@ -33,7 +33,7 @@ unflatten(self, dim: int, sizes: Shape) -> Tensor
 
 返回新Tensor，逻辑形状将指定轴拆分为给定长度，`rank`随新形状确定；`dtype`、`memloc`不变，并共享原存储。
 
-返回视图的`stride`和`data_format`读取规则见[stride](./overview.md#形状变换后的跨度)。
+返回视图的`stride`和`data_format`读取规则见[形状变换后的跨度](./reshape.md#形状变换后的跨度)。
 
 ## 约束说明
 

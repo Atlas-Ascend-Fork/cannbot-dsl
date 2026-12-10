@@ -35,10 +35,7 @@
 
 ## DN格式（Dimension-N）
 
-- 定义：通用的N维张量格式，其物理存储顺序对应于ND格式在内存维度上的转置排列，即ND遵循row major（行主序）规则，DN遵循column major（列主序）。列主序示意图如下所示：
-
-    ![column major layout示意图](../../../../figures/column_major_layout.svg)
-
+- 定义：通用的N维张量格式，其物理存储顺序对应于ND格式在内存维度上的转置排列，即ND遵循row major（行主序）规则，DN遵循column major（列主序）。
 - 场景：通常存在于Global Memory（GM）中。若此输入要作为矩阵计算的输入，需要转换成Nz格式。
 - 转换示例：可以使用[`mem_copy`](../../../data-movement/basic/mem-copy.md)的DN2Nz随路转换将其转换为Nz格式以适配Cube单元。
 

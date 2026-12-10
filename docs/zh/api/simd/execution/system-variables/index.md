@@ -1,10 +1,8 @@
 # 系统变量
 
-系统变量接口用于查询设备Kernel的逻辑核、物理核、子核、系统周期和状态信息，以及判断当前编译通道。
-
 ## 接口
 
-| 接口 | 说明 |
+| 名称 | 说明 |
 | --- | --- |
 | [get_block_idx](./get-block-idx.md) | 获取当前执行Kernel的逻辑核索引。 |
 | [get_block_num](./get-block-num.md) | 获取本次Kernel启动配置的逻辑核数。 |

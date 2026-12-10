@@ -1,6 +1,6 @@
 # Reg数据搬出
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [概述](./overview.md) | Reg数据搬出接口用于将矢量数据寄存器、掩码寄存器或非对齐寄存器中的数据写入Unified Buffer（UB） |
 | [vmask_store](./vmask-store.md) | 将掩码寄存器的位数据写入Unified Buffer（UB） |

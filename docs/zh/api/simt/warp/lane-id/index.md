@@ -1,6 +1,6 @@
 # Lane ID类函数
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [simt.lane_idx](./lane-idx.md) | 获取当前线程在所属线程束（Warp）中的Lane编号 |
 | [simt.lanemask_eq](./lanemask-eq.md) | 生成32位Lane位图 |

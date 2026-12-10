@@ -1,6 +1,6 @@
 # 张量
 
-| 入口 | 内容 |
+| 名称 | 说明 |
 | --- | --- |
 | [Tensor](./tensor/index.md) | Tensor属性、布局与视图操作 |
 | [TensorList](./tensor-list.md) | `TensorList`表示运行时传入的一组Tensor |
