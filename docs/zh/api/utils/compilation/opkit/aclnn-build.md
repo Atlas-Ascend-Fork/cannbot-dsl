@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-`opkit.build`从DSL源码收集编译任务，按模式生成设备产物、ACLNN Host C++ 源码或Native Host静态库。生成的Host产物供后续C++/CMake工程使用。
+`opkit.build`从DSL源码收集编译任务，按模式生成设备产物、ACLNN Host C++ 源码或可重定位的Host静态库。生成的Host产物供后续C++/CMake工程使用。
 
 ## 函数原型
 
@@ -44,9 +44,9 @@ opkit.build(
 
 - `output`和`out_dir`必须且只能指定一个。
 - `native`为`None`或`False`时，`mode="all"` 和`mode="host"` 至少需要一个 [@opkit.aclnn](../../decorators/aclnn.md) 入口。仅构建设备产物的`mode="kernel"` 可以只使用 [@aot.export](../../decorators/export.md)。
-- `native=True`时，`"all"` 和 `"host"` 生成Native Host静态库，使用 `@aot.export`提供编译任务。`"prepare"` 也要求`native=True`。`native`开关不影响 `"kernel"` 的设备产物。
+- `native=True`时，`"all"` 和 `"host"` 生成可重定位的Host静态库，使用 `@aot.export`提供编译任务。`"prepare"` 也要求`native=True`。`native`开关不影响 `"kernel"` 的设备产物。
 - `group`仅可用于 `"kernel"` 和 `"prepare"`，且须满足`0 <= index < count`。分组构建要求发布入口通过循环调用同一个编译工厂。
-- 最终库文件的名称、链接和安装由使用这些产物的工程决定。发布方式的适用场景见 [Native与ACLNN的选择](./native-or-aclnn.md)。
+- 最终库文件的名称、链接和安装由使用这些产物的工程决定。发布方式的适用场景见 [Python与ACLNN发布方式的选择](./native-or-aclnn.md)。
 
 ## 调用示例
 

@@ -14,7 +14,7 @@
 
 | 遇到的问题 | 可以查看什么 | 使用方法 |
 | --- | --- | --- |
-| 编译失败 | 根据编译器报告的错误消息和DSL源码位置，检查参数和缓冲区声明 | [错误码参考](../../appendix/error-code-reference.md) |
+| 编译失败 | 根据编译器报告的错误消息和DSL源码位置，检查参数和缓冲区声明 | [错误码参考](../../appendix/error_codes/error-code-reference.md) |
 | 想核对DSL算子生成的指令 | 打开对应编译变体的`kernel.asc`，查看数据搬运、计算和同步操作 | [查看生成源码](./ascendc-dump.md#查看源码) |
 | 设备报告AI Core Error | 默认保存基础异常信息。编译时开启`CANNBOTDSL_AIC_ERROR_DEBUG=1`，在产物中保留设备行号、Ascend C源码及可用的Python来源映射，供报告展示代码位置和上下文 | [定位AI Core Error](./aic-error-debug.md#python源码定位) |
 | 输出与参考结果不一致 | 用`cbd.print`查看核号、索引等标量，用`dump_tensor`检查搬入的数据，用`dump_reg`检查SIMD寄存器中的计算结果 | [检查核函数中的中间结果](./debugging.md#检查核函数中的中间结果) |

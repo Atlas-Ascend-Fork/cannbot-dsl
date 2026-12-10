@@ -82,6 +82,7 @@ def run_parts(a, b, out):
 
 > [!NOTE]说明
 > 框架根据每次访问的Tensor生成搬运与乘加参数，并处理RingBuffer读写和轮转时的依赖。算子代码确定K块大小，在第一次乘加时初始化`acc`，在后续乘加时保留已有结果。
+
 > [!CAUTION]注意
 > 同一个输出块在整个K循环内使用同一块L0C。若L0C也使用RingBuffer，应在K循环前调用一次`next_write()`取得累加Tensor。
 

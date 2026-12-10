@@ -27,7 +27,7 @@ def add(x, y):
 ```
 
 > [!NOTE]在线编译与预编译产物
-> `superkernel.enabled=True`让编译产物包含SuperKernel入口。本例同时设置`compile={"force_jit": True}`，跳过Native预编译产物查找，优先复用与当前配置匹配的编译缓存，未命中时再在线编译。部署时若要使用已安装的SuperKernel预编译产物，将`force_jit`设为默认值`False`。
+> `superkernel.enabled=True`让编译产物包含SuperKernel入口。本例同时设置`compile={"force_jit": True}`，跳过预编译二进制产物的查找，优先复用与当前配置匹配的编译缓存，未命中时再在线编译。部署时若要使用已安装的SuperKernel预编译产物，将`force_jit`设为默认值`False`。
 
 在模型中连续调用两次已注册的加法。第一个节点计算`x + y`，第二个节点用这个中间结果再加一次`y`。用融合范围标出两个节点，并在图编译时开启融合。
 

@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-`register_directory`将 [aot.build](./publication.md) 生成的Native产物目录加入当前进程的查找路径，使后续Host调用可以复用其中已发布的编译结果。部署时可直接注册已发布的目录。
+`register_directory`将 [aot.build](./publication.md) 生成的产物目录加入当前进程的查找路径，使后续Host调用可以复用其中已发布的编译结果。部署时可直接注册已发布的目录。
 
 ## 函数原型
 
@@ -18,7 +18,7 @@ aot.register_directory(path: str | PathLike[str]) -> None
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `path` | 输入 | 包含Native产物清单的目录路径，可以是字符串或PathLike。 |
+| `path` | 输入 | 包含预编译二进制产物及其清单的目录路径，可以是字符串或PathLike。 |
 
 ## 返回值说明
 
@@ -26,12 +26,12 @@ aot.register_directory(path: str | PathLike[str]) -> None
 
 ## 约束说明
 
-- `path`必须指向完整的Native产物目录，不能只指向单个二进制文件。
+- `path`须指向包含预编译二进制产物及其清单的目录。
 - 注册操作不会执行编译；资源在后续查找时按需读取。
 
 ## 调用示例
 
-将脚本保存为`register_index.py`。示例先构建包含清单的Native产物，再将生成目录注册到当前进程。
+将脚本保存为`register_index.py`。示例先构建预编译的二进制产物及清单，再将生成目录注册到当前进程。
 
 ```python
 from pathlib import Path

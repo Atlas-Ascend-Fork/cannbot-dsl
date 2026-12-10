@@ -5,6 +5,6 @@
 | 入口 | 内容 |
 | --- | --- |
 | [编译参数规格](./specs/index.md) | 描述输入参数的类型、维度和布局 |
-| [OpKit/ACLNN编译配置](./opkit/index.md) | 编译算子并生成Native或ACLNN集成产物 |
+| [OpKit/ACLNN编译配置](./opkit/index.md) | 编译算子并生成供Python调用的预编译二进制产物或供ACLNN集成的产物 |
 | [Host编译支持](./host/index.md) | 提前编译Host入口所需的参数规格 |
-| [AOT编译与Native发布](./aot/index.md) | 提前编译Host入口并发布或注册Native产物 |
+| [AOT编译与二进制产物发布](./aot/index.md) | 提前编译Host入口并发布或注册预编译的二进制产物 |

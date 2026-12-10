@@ -39,7 +39,7 @@ python operator.py
 
 [`CANNBOTDSL_AIC_ERROR_DEBUG`](../../appendix/env_vars/CANNBOTDSL_AIC_ERROR_DEBUG.md)不控制异常监测，也不打开手动ASC、Tensor或tiling导出。旧的`CANNBOTDSL_AIC_ERROR_SOURCE`不再参与配置。开启源码定位后，产物会因保存源码及映射而增大；需要恢复轻量产物时，将开关设为`0`后重新编译。
 
-两种编译模式分别匹配JIT缓存及Native/AOT产物；已生成的`.o`、`.so`不会因运行时修改开关而增加或删除源码。完整配置、报告字段及已有产物的处理方式见[AIC异常诊断](../debugging/aic-error-debug.md#配置方法)。
+两种编译模式分别匹配JIT缓存及预编译的二进制产物；已生成的`.o`、`.so`不会因运行时修改开关而增加或删除源码。完整配置、报告字段及已有产物的处理方式见[AIC异常诊断](../debugging/aic-error-debug.md#配置方法)。
 
 ## 编译缓存
 

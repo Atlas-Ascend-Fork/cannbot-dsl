@@ -66,7 +66,7 @@ for length in (64, 1000):
     torch.testing.assert_close(out.cpu(), x.cpu())
 ```
 
-## 通过Native算子包发布
+## 通过预编译算子包发布
 
 下面以复制算子为例，`export_copy()`供打包工具在构建时调用，`copy_tensor(x)`供应用在安装后调用。
 
@@ -112,7 +112,7 @@ def copy_tensor(x):
 
 > [!NOTE]构建与调用
 >
-> - 生成的wheel文件包含算子的Python源码、预编译的AI Core二进制文件和产物清单。构建步骤见 [Native编译与打包说明](../../../../../packaging/README.md)。
+> - 生成的wheel文件包含算子的Python源码、预编译的AI Core二进制文件和产物清单。构建步骤见 [预编译算子包构建说明](../../../../../packaging/README.md)。
 > - 安装wheel后，从算子模块导入`copy_tensor`，调用`y = copy_tensor(x)`即可取得输入Tensor的副本。
 
 默认配置下，未匹配到预编译产物时可以回退到在线编译。验证发布规格时，可设置`CANNBOTDSL_BINARY_MODE=require`，使缺少匹配产物的调用直接报错。

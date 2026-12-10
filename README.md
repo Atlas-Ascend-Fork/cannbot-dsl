@@ -43,6 +43,7 @@ CANNBot 是 [CANN](https://hiascend.com/software/cann) 社区的 Infra 智能体
 | 操作系统 | CANN 支持的 Linux 发行版，见[硬件兼容性查询](https://www.hiascend.com/hardware/compatibility) |
 | Python | CPython 3.9～3.14（0.8.5 PyPI wheel 覆盖范围） |
 | CANN | 9.2.0 及以后，见 [CANN 安装部署](https://www.hiascend.com/zh/cann/download?versionId=813&ids=d806%2Ch0501%2Ch0601%2Ch0703&currentTab=0) |
+| TorchNPU | 按所用 CANN、PyTorch 和 Python 版本选择配套安装包，见[昇腾社区 TorchNPU 安装指南](https://www.hiascend.com/developer/software/ai-frameworks/pytorch/download) |
 | CANNBot-DSL | 0.8.5 |
 
 > CANN 软件包请以 [CANN 安装部署](https://www.hiascend.com/zh/cann/download?versionId=813&ids=d806%2Ch0501%2Ch0601%2Ch0703&currentTab=0)页面提供的产品和架构匹配版本为准。
@@ -67,28 +68,30 @@ source ${install_path}/ascend-toolkit/set_env.sh
 
 ### 2. 安装 CANNBot-DSL
 
-CANNBot-DSL 0.8.5 已发布到 PyPI。发行包名为 `cannbot-dsl`，导入名为 `cannbotdsl`：
+自 CANN 9.3.0 起，Toolkit 随附 CANNBot-DSL。若所用 Toolkit 未随附 CANNBot-DSL，或需要更换版本，可从 PyPI 安装。以下以 0.8.5 为例。发行包名为 `cannbot-dsl`，导入名为 `cannbotdsl`。
 
 ```bash
 python -m pip install cannbot-dsl==0.8.5
 ```
 
-
-安装完成后验证版本：
+在运行算子所用的 Python 环境中检查 CANNBot-DSL 版本。
 
 ```bash
 python -c 'import cannbotdsl; print(cannbotdsl.__version__)'
 ```
 
-接下来可运行源码样例，或将已登记的算子编译为 Native wheel。按网络分组或单个算子构建的方法见 [Native 打包](packaging/README.md)。
+> [!NOTE]
+> 使用 Toolkit 随附的版本时，若 `import cannbotdsl` 提示缺少 `pybind11`，请在执行导入检查的 Python 环境中安装 `pybind11>=2.9.2,<=3.0.1`，然后重新执行导入检查。
+
+安装后可运行源码样例，也可以将已登记的算子提前编译并随 wheel 分发。按网络分组或按单个算子构建的方法见[算子包构建说明](packaging/README.md)。
 
 ### 3. 获取源码并运行算子
 
 获取源码、运行Add样例和精度测试的方法见[源码构建](docs/zh/install/source-build.md)。
 
-### 4. 编译、打包并安装 Native 算子包
+### 4. 构建与安装预编译算子包
 
-需要提前编译并分发算子时，可将 `samples/` 中已登记的算子打包为 Native wheel。
+需要分发算子时，可将 `samples/` 中已登记的算子提前编译，把 Python 接口和预编译的二进制产物一起打包为 wheel。
 支持按 `k3`、`ds41` 网络分组、单个算子或全部已登记算子构建。
 
 激活已安装 DSL、PyTorch 和 `torch_npu` 的 Python 环境后，在仓库根目录执行以下命令。示例 wheel 对应 Python 3.12、Linux x86_64，实际路径以构建输出的 `Wheel:` 为准。
@@ -103,7 +106,7 @@ python3 -c 'import ops; print(ops.__file__)'
 ```
 
 CANN 安装在其他位置时，使用实际的 `set_env.sh` 路径。构建 DS41 分组时，将命令改为 `--group=ds41`，wheel 文件名中的 `_k3` 对应改为 `_ds41`。
-其他构建选项见 [Native 打包说明](packaging/README.md)，预编译配置覆盖与运行时验证见 [AOT 与 Native 算子包](docs/zh/guide/programming/compilation/aot-packaging.md)。
+其他构建选项见 [算子包构建说明](packaging/README.md)，预编译配置覆盖与运行时验证见 [离线编译与部署](docs/zh/guide/programming/compilation/aot-packaging.md)。
 
 
 ## 📦 算子列表
@@ -167,7 +170,7 @@ CANN 安装在其他位置时，使用实际的 `set_env.sh` 路径。构建 DS4
 | AI CPU API | AI CPU 核函数的参数、编译、验证和启动 | [AI CPU API](docs/zh/api/aicpu/index.md) |
 | 算子样例 | 各样例目录下的 README：接口签名、数据类型约束与运行方式 | [samples/](samples/README.md) |
 | 精度测试 | 与样例一一对应的 pytest 用例 | [test/](test/) |
-| Native 打包 | 把 `samples/` 下的算子编译打包为 Native wheel | [packaging/README.md](packaging/README.md) |
+| 算子包构建 | 将 `samples/` 中的算子提前编译并打包为 wheel | [packaging/README.md](packaging/README.md) |
 | 发布说明 | 框架版本、安装和升级说明 | [Release Notes](docs/zh/release-notes.md) |
 | 更新日志 | 算子与网络变更 | [CHANGELOG.md](CHANGELOG.md) |
 
@@ -182,9 +185,9 @@ cannbot-dsl/
 ├── test/          # 按相同类别组织的测试代码
 ├── figures/       # 样例 README 使用的性能对比图
 ├── catalog/       # CI 算子身份、路径与测试路由清单
-├── packaging/     # 网络分组、Native 编译与 wheel 打包
+├── packaging/     # 算子分组、离线编译与 wheel 打包
 │   ├── net/       # 网络算子分组清单
-│   └── native/    # Native 编译与打包入口
+│   └── native/    # 离线编译与打包入口
 └── scripts/       # CI 与合规检查脚本
 ```
 

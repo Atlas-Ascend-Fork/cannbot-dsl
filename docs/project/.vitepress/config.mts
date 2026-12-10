@@ -670,7 +670,7 @@ const apiSidebar = [
       ] },
       { text: "编译与发布", link: "/zh/api/utils/compilation/", collapsed: true, items: [
         { text: "Host编译支持", link: "/zh/api/utils/compilation/host/" },
-        { text: "AOT编译与Native发布", link: "/zh/api/utils/compilation/aot/" },
+        { text: "AOT编译与二进制产物发布", link: "/zh/api/utils/compilation/aot/" },
         { text: "编译参数规格", link: "/zh/api/utils/compilation/specs/", collapsed: true, items: [
           { text: "Dim", link: "/zh/api/utils/compilation/specs/dim" },
           { text: "StructSchema", link: "/zh/api/utils/compilation/specs/struct_schema" },
@@ -1295,10 +1295,6 @@ const guideSidebar = [
       {
         "text": "使用限制与常见问题",
         "link": "/zh/guide/limitations"
-      },
-      {
-        "text": "Ascend C概念对照",
-        "link": "/zh/guide/appendix"
       }
     ],
     "link": "/zh/guide/appendix/"

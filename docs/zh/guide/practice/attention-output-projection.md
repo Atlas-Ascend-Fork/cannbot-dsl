@@ -256,7 +256,7 @@ python3 -m pytest -q 'test/attention/attn_epilogue/test_attn_epilogue.py::test_a
 
 **按发布规格准备程序。** 以两个分组、17个Token、ND格式的FP8权重为例。导出函数根据配置得出激活的shape为`(17, 16, 512)`，再构造两次投影的权重、缩放因子和位置编码表的规格。它把七个输入的shape、类型、格式以及目标核数传给与运行时共用的`_compile`。这一步只需规格，无需创建真实输入或执行投影。导出函数在开始时清空`_compile`的Python缓存，使每种待发布规格都向构建工具提交编译请求。
 
-### 构建并使用Native算子包
+### 构建并使用预编译算子包
 
 默认导出规格没有包含本节的17个Token用例。要复现这次部署，可在算子仓根目录准备以下JSON配置`profiles.json`。示例中的28是验证设备可用的Cube核数，部署到其他设备时，取目标执行流的`cbd.get_platform_info(stream=torch.npu.current_stream()).cube_core_num`。
 
@@ -268,13 +268,13 @@ python3 -m pytest -q 'test/attention/attn_epilogue/test_attn_epilogue.py::test_a
 }
 ```
 
-将配置传给构建工具。生成的wheel包含上述三个Python模块、AI Core二进制和产物清单。按构建输出的wheel路径安装即可。[Native构建说明](../../../../packaging/README.md)
+将配置传给构建工具。生成的wheel包含上述三个Python模块、AI Core二进制和产物清单。按构建输出的wheel路径安装即可。[预编译算子包构建说明](../../../../packaging/README.md)
 
 ```bash
 CANNBOTDSL_DS41_PROFILES="$PWD/profiles.json" python3 packaging/native/build.py --ops=attn_epilogue
 ```
 
-**安装后执行。** 应用从`ops`导入公开函数，仍传入相同的七个Tensor。对于wheel已包含的规格，启用Native产物匹配后，运行时的`_compile`可以取得预编译程序，再由`launch`使用本次数据执行投影。部署验证可设置`CANNBOTDSL_BINARY_MODE=require`，确保本例匹配到wheel中的产物。
+**安装后执行。** 应用从`ops`导入公开函数，仍传入相同的七个Tensor。对于wheel已包含的规格，启用预编译二进制产物查找后，运行时的`_compile`可以取得预编译程序，再由`launch`使用本次数据执行投影。部署验证可设置`CANNBOTDSL_BINARY_MODE=require`，确保本例匹配到wheel中的产物。
 
 ```python
 from ops.attn_epilogue import attn_epilogue

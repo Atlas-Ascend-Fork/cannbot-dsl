@@ -22,21 +22,20 @@
 
 ### 执行时判断条件
 
-下面的辅助函数从核函数中调用。`flag`是执行时传入的布尔参数，函数根据它的值返回1或0：
+下面的`@jit`辅助函数从 AI Core 核函数中调用。`flag`是运行时传入的布尔参数。
 
 ```python
 import cannbotdsl as cbd
 
 @cbd.jit
 def choose_runtime(flag: cbd.dtypes.bool):
+    value = 0
     if flag:
         value = 1
-    else:
-        value = 0
     return value
 ```
 
-框架为两个分支生成代码。本次执行传入`True`时返回1，下次传入`False`时返回0，可以使用同一个编译结果。
+`flag`在执行时决定返回值。传入`True`时返回1，传入`False`时返回0，两次调用可以使用同一个编译结果。
 
 ### 编译时选择分支
 
@@ -90,11 +89,10 @@ for i in cbd.range_constexpr(4):
 第二种写法在生成程序时依次处理4次循环体，相当于依次生成加0、加1、加2、加3的计算。第一种写法先生成循环，再由编译器进行循环优化。
 
 > [!NOTE]循环展开选项
-> `cbd.range(4, unroll=2)`向编译器请求每组展开2次迭代；`cbd.range(4, unroll_full=True)`请求展开全部4次迭代。需要在生成程序时逐次执行循环体，则使用上例中的`cbd.range_constexpr(4)`。
-> [!CAUTION]避免在编译期展开大循环
-> `cbd.range_constexpr(n)`要求`n`在编译时已知。框架在编译时逐次执行循环体。若每次迭代都生成搬运或计算操作，迭代次数越多，生成的代码就越多，编译可能长时间没有响应。
->
-> 遍历大量数据块时，即使块数在编译时已知，也建议写成`for t in cbd.range(blocks):`，让核函数在运行时循环处理。仅在迭代次数较少且需要按迭代展开代码时使用`cbd.range_constexpr`。
+> `cbd.range(4, unroll=2)`请求编译器每组展开2次迭代，`cbd.range(4, unroll_full=True)`请求展开全部4次。
+
+> [!CAUTION]注意
+> 遍历大量数据块时，请用`cbd.range(blocks)`。`cbd.range_constexpr`会在编译时展开循环，迭代次数过多可能导致编译长时间无响应。
 
 ## 使用约束
 
@@ -102,7 +100,7 @@ for i in cbd.range_constexpr(4):
 
 | 场景 | 要求 | 常用写法 |
 | --- | --- | --- |
-| 分支结束后使用变量 | 每条可能路径都须给出确定值 | 在分支前初始化，或在`if`、`else`中分别赋值 |
+| AI Core 运行时分支结束后使用标量变量 | 在进入分支前初始化该变量 | 先写`value = 0`，再按条件更新`value` |
 | 跨分支或循环更新变量 | 数据类型和容器结构须兼容 | 保持变量类型、容器种类和元素数量一致 |
 | 分支外使用Tensor视图 | 运行时分支内新建的局部视图不能直接带出 | 将后续共用的视图定义在分支外 |
 | 循环后保留迭代中的值 | 运行时循环变量只能在循环体内使用 | 在循环前初始化另一个变量，在循环中更新它 |
@@ -122,17 +120,19 @@ for i in cbd.range_constexpr(4):
 
 本例处理0和1两次迭代，在`i == 2`时结束编译期循环。
 
-### 分支后使用的变量须有确定值
+### 在 AI Core 运行时分支前初始化变量
 
-**错误写法**：只在`flag`为真时定义`value`，但分支结束后总会使用它。
+本例在 AI Core 核函数或其调用的`@jit`函数中执行。`value`首次定义在运行时分支内，即使`if`和`else`都给它赋值，分支结束后使用它仍会报编译错误。
 
 ```python
 if flag:
     value = 1
+else:
+    value = 0
 out[0] = value
 ```
 
-**修正**：在分支前给出初始值，或在`else`分支中赋值。
+在进入`if`前初始化`value`，就可以在分支结束后将它写入`out`。
 
 ```python
 value = 0

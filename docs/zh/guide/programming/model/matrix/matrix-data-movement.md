@@ -292,5 +292,6 @@ cbd.mem_copy(result_l1, acc.convert(cbd.dtypes.float16))
 
 > [!NOTE]说明
 > 根据两端的`shape=(16, 48)`及NZ布局，并按类型转换要求，框架将结果搬入L1。
+
 > [!CAUTION]注意
 > 当前L0C→L1搬运要求使用NZ目标，具体类型及随路功能组合见[mem_copy](../../../../api/simd/data-movement/basic/mem-copy.md)。

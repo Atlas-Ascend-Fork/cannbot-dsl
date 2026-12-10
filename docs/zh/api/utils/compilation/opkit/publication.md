@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-`aot.build`扫描并执行 [@aot.export](../../decorators/export.md) 标记的发布入口，将编译结果整理为可随Python包发布的Native产物目录。
+`aot.build`扫描并执行 [@aot.export](../../decorators/export.md) 标记的发布入口，将预编译的二进制产物和清单写入输出目录，供Python包分发。
 
 ## 函数原型
 
@@ -20,7 +20,7 @@ aot.build(*, collectors: str | PathLike[str], target: str, output: str | PathLik
 | --- | --- | --- |
 | `collectors` | 输入 | 包含 [@aot.export](../../decorators/export.md) 发布入口脚本的扫描目录。 |
 | `target` | 输入 | 目标设备型号。 |
-| `output` | 输入 | Native产物输出目录。 |
+| `output` | 输入 | 预编译二进制产物的输出目录。 |
 | `operators` | 输入 | 要构建的发布入口名称列表。默认值为`None`，构建扫描到的全部入口。 |
 | `pattern` | 输入 | Python文件名匹配模式，默认值为 `"*.py"`。 |
 
@@ -32,11 +32,11 @@ aot.build(*, collectors: str | PathLike[str], target: str, output: str | PathLik
 
 - 每个选中的发布入口都必须收集到编译产物。可在入口中调用 [aot.compile](./compile.md)。
 - 输出目录必须是新的发布目录，不能覆盖已有产物。
-- 发布方式的适用场景见 [Native与ACLNN的选择](./native-or-aclnn.md)。
+- 发布方式的适用场景见 [Python与ACLNN发布方式的选择](./native-or-aclnn.md)。
 
 ## 调用示例
 
-将脚本保存为`publish_index.py`。示例发现本文件中的发布入口，构建Native产物并检查清单。
+将脚本保存为`publish_index.py`。示例发现本文件中的发布入口，构建预编译的二进制产物并检查清单。
 
 ```python
 from pathlib import Path

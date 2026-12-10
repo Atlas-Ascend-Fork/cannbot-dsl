@@ -115,4 +115,3 @@
     - [算子错误码参考](appendix/error_codes/operator-error-code-api.md)
     - [框架错误码参考](appendix/error_codes/error-code-reference.md)
   - [使用限制与常见问题](appendix/limitations.md)
-  - [Ascend C概念对照](appendix/appendix.md)

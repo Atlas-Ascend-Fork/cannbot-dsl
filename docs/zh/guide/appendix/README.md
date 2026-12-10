@@ -9,4 +9,3 @@
   - [算子错误码参考](error_codes/operator-error-code-api.md)
   - [框架错误码参考](error_codes/error-code-reference.md)
 - [使用限制与常见问题](./limitations.md)
-- [Ascend C概念对照](./appendix.md)

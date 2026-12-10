@@ -1,36 +1,101 @@
 # 环境准备
 
-开发和运行CANNBot-DSL算子，需要准备配有昇腾NPU的Linux环境，并完成以下安装和检查：
+请在配有昇腾 NPU 的 Linux 环境中安装 CANNBot-DSL，并按以下步骤验证快速入门环境。
 
-- **安装CANN。** 根据设备型号和主机架构，参考《[CANN快速安装](https://www.hiascend.com/cann/download)》安装驱动、固件和CANN软件包。
+## 环境安装
 
-  > [!NOTE]说明
-  > 安装完成后，使用运行算子的用户登录环境，执行`source ${INSTALL_DIR}/set_env.sh`设置环境变量。`${INSTALL_DIR}`为CANN的实际安装目录，例如`/usr/local/Ascend/cann`。
+### 安装驱动和固件
 
-- **准备Python环境。** 自CANN 9.3.0起，Toolkit随附CANNBot-DSL。使用随附版本时，使用安装Toolkit时选用的Python环境即可。
+首次安装或需要更新驱动和固件时，请在[固件与驱动下载页](https://www.hiascend.com/hardware/firmware-drivers/communi)按设备型号和目标 CANN 版本选包，并按对应的安装指南操作。已有驱动和固件与目标 CANN 版本配套时，可以继续安装 CANN 软件包。
 
-  如果所用Toolkit未随附CANNBot-DSL，或需要更换版本，可从[PyPI](https://pypi.org/project/cannbot-dsl/)安装。
+### 安装 CANN 软件包
+
+在[CANN 快速安装](https://www.hiascend.com/cann/download)选择 Ascend 950PR&950DT 系列产品、所需的 CANN 版本和 CPU 架构，下载 Toolkit 和同版本的算子包。可用 `uname -m` 查询 CPU 架构。
+
+| 软件包 | 用途 |
+| --- | --- |
+| CANN Toolkit | 提供编译工具和开发所需的运行库 |
+| CANN 算子包（Ops） | 提供与设备型号配套的算子库 |
+
+使用 `.run` 安装包时，先安装 Toolkit，再安装同版本的算子包。下面以 `/usr/local/Ascend` 为安装路径示例。请把两个变量的值替换为下载的完整文件名，包含 `.run` 后缀。
+
+```bash
+toolkit_run='实际的 Toolkit 安装包文件名'
+ops_run='实际的算子包文件名'
+install_path=/usr/local/Ascend
+
+bash "./${toolkit_run}" --install --install-path="${install_path}"
+bash "./${ops_run}" --install --install-path="${install_path}"
+```
+
+### CANNBot-DSL 依赖
+
+- **使用 Toolkit 随附的版本。** 自 CANN 9.3.0 起，Toolkit 随附 CANNBot-DSL。
+- **从 PyPI 安装。** Toolkit 未随附 CANNBot-DSL，或需要更换版本时，可从 PyPI 安装。将命令中的 `<版本号>` 替换为所需版本。
 
   ```bash
   python -m pip install "cannbot-dsl==<版本号>"
   ```
 
-  将`<版本号>`替换为所需的配套版本，安装信息见[发布说明](../../release-notes.md)。
+**快速入门样例的依赖**
 
-  > [!NOTE]说明
-  > 运行快速入门示例还需安装与CANN配套的PyTorch和`torch_npu`，用于准备输入数据和验证结果。请安装到运行示例所用的Python环境中，具体方法见[TorchNPU安装](https://www.hiascend.com/developer/software/ai-frameworks/pytorch/download)。
+装好 CANN Toolkit 后，在运行样例所用的 Python 环境中安装 PyTorch 和 TorchNPU。版本和安装命令见[TorchNPU 安装指南](https://www.hiascend.com/developer/software/ai-frameworks/pytorch/download)。
 
-- **检查环境。** 执行以下命令，检查设备状态、CANNBot-DSL版本以及NPU是否可用。
+## 环境验证
 
-  ```bash
-  npu-smi info
-  python -c 'import cannbotdsl as cbd; print(cbd.__version__, cbd.__file__)'
-  python -c 'import torch, torch_npu; print(torch.npu.is_available())'
-  ```
+先按[环境变量配置](#环境变量配置)加载 CANN 环境变量，再在同一个终端中执行以下检查。
 
-  确认设备状态正常、导入的CANNBot-DSL版本符合预期，且最后一条命令输出`True`。
+1. **检查 CANNBot-DSL。** 打印版本号和 Python 实际加载的文件路径。
 
-  > [!NOTE]说明
-  > 通过PyPI更换版本后，如果仍导入Toolkit随附的版本，可根据第二条命令输出的包路径检查`PYTHONPATH`，确认当前Python环境的包目录位于Toolkit包目录之前。
+   ```bash
+   python -c 'import cannbotdsl as cbd; print(cbd.__version__); print(cbd.__file__)'
+   ```
 
-检查通过后，可运行[矢量加法快速入门（SIMD）](./add-simd.md)或[Gather算子快速入门（SIMT）](./gather-simt.md)。
+   例如，从 PyPI 安装到虚拟环境中的 0.8.5 可能输出如下内容。
+
+   ```text
+   0.8.5
+   /opt/venvs/cannbot/lib/python3.11/site-packages/cannbotdsl/__init__.py
+   ```
+
+   如果通过 PyPI 更换版本后，路径仍指向 Toolkit 的安装目录，说明当前 Python 加载的是 Toolkit 随附版本。此时可检查 `PYTHONPATH` 中的包搜索路径。若导入报错提示缺少构建依赖，参见[导入时报缺少编译依赖](#导入时报缺少编译依赖)。
+
+2. **检查样例运行环境。** 安装 PyTorch 和 TorchNPU 后，确认 PyTorch 可以访问 NPU。
+
+   ```bash
+   python -c 'import torch, torch_npu; print(torch.npu.is_available())'
+   ```
+
+   预期输出如下。
+
+   ```text
+   True
+   ```
+
+检查通过后，可运行[矢量加法快速入门（SIMD）](./add-simd.md)或[Gather 算子快速入门（SIMT）](./gather-simt.md)。
+
+### 导入时报缺少编译依赖
+
+使用 Toolkit 随附的 CANNBot-DSL 时，导入报错若提到以下软件，请补装相应项目，再重试 `import cannbotdsl`。
+
+| 报错提到 | 怎么处理 |
+| --- | --- |
+| CMake | 安装 CMake 3.20 或更高版本 |
+| C++ 编译器 | 安装支持 C++17 的编译器 |
+| `pybind11` | 安装 `>=2.9.2,<=3.0.1` 版本 |
+
+如果缺少 `pybind11`，运行以下命令。
+
+```bash
+python -m pip install 'pybind11>=2.9.2,<=3.0.1'
+```
+
+## 环境变量配置
+
+安装 Toolkit 后，在运行算子的终端中执行安装程序提示的 `source` 命令。下面以 `set_env.sh` 位于 `/usr/local/Ascend/cann` 为例。请按实际安装路径替换。
+
+```bash
+source /usr/local/Ascend/cann/set_env.sh
+```
+
+每次打开新终端运行算子前，都需要执行该命令。

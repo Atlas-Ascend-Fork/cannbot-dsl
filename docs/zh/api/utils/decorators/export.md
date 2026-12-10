@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-`@aot.export(name)` 为编译任务指定发布名称。Native发布时，[aot.build](../compilation/opkit/publication.md) 按名称收集并执行这些入口。
+`@aot.export(name)` 为编译任务指定发布名称。发布预编译的二进制产物时，[aot.build](../compilation/opkit/publication.md) 按名称收集并执行这些入口。
 
 ## 函数原型
 
