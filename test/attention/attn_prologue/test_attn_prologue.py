@@ -1201,6 +1201,8 @@ class Case:
     @property
     def case_id(self):
         suffix = "" if self.heads == 64 else f"-n{self.heads}"
+        if (self.D, self.Dr) != (512, 64):
+            suffix += f"-d{self.D}-dr{self.Dr}"
         return f"{self.phase}-b{self.batch}-s{self.s}-t{self.T}{suffix}"
 
     def record(self):
@@ -1228,6 +1230,7 @@ def all_cases():
         Case("decode", 16, 1, heads=16),
         Case("decode", 16, 6, heads=16),
         Case("decode", 32, 6, heads=16),
+        Case("prefill", 4, 1024, heads=16),
     ]
     return cases
 
@@ -1827,23 +1830,15 @@ class AccuracyRuntime:
         self._weights = {}
         self._shadows = {}
 
-    def weights_for(self, heads):
-        if heads not in self._weights:
-            self._weights[heads] = SharedWeights(
-                profile=(
-                    TARGET_PROFILE[0],
-                    TARGET_PROFILE[1],
-                    heads,
-                    TARGET_PROFILE[3],
-                    TARGET_PROFILE[4],
-                )
-            )
-        return self._weights[heads]
+    def weights_for(self, profile):
+        if profile not in self._weights:
+            self._weights[profile] = SharedWeights(profile=profile)
+        return self._weights[profile]
 
-    def shadow_for(self, heads):
-        if heads not in self._shadows:
-            self._shadows[heads] = FP64Shadow(self.weights_for(heads))
-        return self._shadows[heads]
+    def shadow_for(self, profile):
+        if profile not in self._shadows:
+            self._shadows[profile] = FP64Shadow(self.weights_for(profile))
+        return self._shadows[profile]
 
 
 def _create_accuracy_runtime(device, cpu_threads):
@@ -1885,8 +1880,9 @@ def _run_accuracy_case(
             )
         start_time = time.monotonic()
         LOGGER.info("START %s", case.case_id)
-        weights = runtime.weights_for(case.heads)
-        shadow = runtime.shadow_for(case.heads)
+        profile = (case.H, case.R, case.heads, case.D, case.Dr)
+        weights = runtime.weights_for(profile)
+        shadow = runtime.shadow_for(profile)
         inputs = make_case_inputs(case, weights)
         cache = inputs.kv_cache.to(runtime.device)
         prepared = runtime.kernel.prepare_attn_prologue(
@@ -1943,6 +1939,8 @@ def _run_accuracy_case(
             kernel_kwargs=kernel_kwargs,
             reference_norm_eps=norm_eps,
             plan=dataclasses.asdict(prepared.plan),
+            template=prepared._binding._tiling.template,
+            bn_a1=prepared._binding._tiling.bn_a1,
             workspace_bytes=prepared.workspace_bytes,
             full_output_validation=True,
             q_atol=0.02,
@@ -2180,15 +2178,39 @@ def test_head_count_supported_shapes(heads):
 
 
 _NPU_CASES = [
+    pytest.param(
+        Case("decode", 1, 6, heads=16, D=128, Dr=32), id="decode-b1-s6-t6-n16-d128-dr32"
+    ),
+    pytest.param(
+        Case("prefill", 1, 257, heads=16, D=128, Dr=32),
+        id="prefill-b1-s257-t257-n16-d128-dr32",
+    ),
+    pytest.param(
+        Case("prefill", 1, 1024, D=128, Dr=32), id="prefill-b1-s1024-t1024-d128-dr32"
+    ),
+    pytest.param(
+        Case("decode", 1, 1, heads=16, Dr=16), id="decode-b1-s1-t1-n16-d512-dr16"
+    ),
+    pytest.param(Case("decode", 16, 6, Dr=48), id="decode-b16-s6-t96-d512-dr48"),
+    pytest.param(Case("decode", 1, 6, D=512, Dr=32), id="decode-b1-s6-t6-d512-dr32"),
+    pytest.param(
+        Case("decode", 256, 1, heads=16, D=512, Dr=32),
+        id="decode-b256-s1-t256-n16-d512-dr32",
+    ),
     pytest.param(Case("decode", 1, 1), id="decode-b1-s1-t1"),
-    pytest.param(Case("decode", 12, 6), id="decode-b12-s6-t72"),
-    pytest.param(Case("decode", 1, 6, heads=16), id="decode-b1-s6-t6-n16"),
-    pytest.param(Case("decode", 8, 1, heads=16), id="decode-b8-s1-t8-n16"),
     pytest.param(Case("decode", 16, 1, heads=16), id="decode-b16-s1-t16-n16"),
-    pytest.param(Case("decode", 16, 6, heads=16), id="decode-b16-s6-t96-n16"),
+    pytest.param(Case("decode", 4, 6, heads=16), id="decode-b4-s6-t24-n16"),
+    pytest.param(Case("decode", 8, 6), id="decode-b8-s6-t48"),
+    pytest.param(Case("decode", 64, 1, heads=16), id="decode-b64-s1-t64-n16"),
+    pytest.param(Case("decode", 12, 6), id="decode-b12-s6-t72"),
+    pytest.param(Case("decode", 16, 6), id="decode-b16-s6-t96"),
     pytest.param(Case("decode", 32, 6, heads=16), id="decode-b32-s6-t192-n16"),
+    pytest.param(Case("decode", 256, 1), id="decode-b256-s1-t256"),
+    pytest.param(Case("prefill", 1, 257, heads=16), id="prefill-b1-s257-t257-n16"),
     pytest.param(Case("prefill", 1, 1024), id="prefill-b1-s1024-t1024"),
-    pytest.param(Case("prefill", 1, 2048), id="prefill-b1-s2048-t2048"),
+    pytest.param(Case("prefill", 1, 2048, heads=16), id="prefill-b1-s2048-t2048-n16"),
+    pytest.param(Case("prefill", 4, 1024, heads=16), id="prefill-b4-s1024-t4096-n16"),
+    pytest.param(Case("prefill", 1, 4096), id="prefill-b1-s4096-t4096"),
 ]
 
 
@@ -2218,6 +2240,20 @@ def test_attn_prologue_accuracy(case, accuracy_runtime, tmp_path):
     record = _run_accuracy_case(case, accuracy_runtime)
     (tmp_path / "accuracy.jsonl").write_text(json.dumps(record) + "\n")
     assert record["case_id"] == case.case_id
+    assert record["template"] == record["expected_template"]
+    plan = record["plan"]
+    assert (plan["head_count"], plan["head_size"], plan["rope_width"]) == (
+        case.heads,
+        case.D,
+        case.Dr,
+    )
+    assert case.R % record["bn_a1"] == case.D % record["bn_a1"] == 0
+    if plan["dynamic_tokens"]:
+        assert plan["l1_reuse"]
+        uppers = accuracy_runtime.kernel._TOKEN_RANGE_UPPERS
+        assert plan["token_count"] == next(t for t in uppers if t >= case.T)
+    else:
+        assert plan["token_count"] == case.T
     assert record["full_output_validation"]
     assert record["passed"], record
 
@@ -2312,7 +2348,9 @@ def test_attn_prologue_torch_meta(accuracy_runtime):
 def test_attn_prologue_torch_interface(accuracy_runtime):
     """The public Torch op executes and preserves the full numerical contract."""
     case = Case("decode", 1, 1)
-    weights = accuracy_runtime.weights_for(case.heads)
+    weights = accuracy_runtime.weights_for(
+        (case.H, case.R, case.heads, case.D, case.Dr)
+    )
     inputs = make_case_inputs(case, weights)
     cache = inputs.kv_cache.to(accuracy_runtime.device)
     values = dict(
@@ -2333,7 +2371,9 @@ def test_attn_prologue_torch_interface(accuracy_runtime):
         weights,
         outputs,
         cache,
-        shadow=accuracy_runtime.shadow_for(case.heads),
+        shadow=accuracy_runtime.shadow_for(
+            (case.H, case.R, case.heads, case.D, case.Dr)
+        ),
     )
     assert stats.passed
 
@@ -2342,7 +2382,7 @@ def test_attn_prologue_torch_interface(accuracy_runtime):
 def test_prepared_graph_replay_reads_model_inputs(accuracy_runtime):
     runtime = accuracy_runtime
     case = Case("decode", 1, 6, heads=16)
-    weights = runtime.weights_for(case.heads)
+    weights = runtime.weights_for((case.H, case.R, case.heads, case.D, case.Dr))
     prepared = runtime.kernel.prepare_attn_prologue(
         **weights.device_fields(runtime.device, runtime.kernel.to_nz),
         token_count=case.T,

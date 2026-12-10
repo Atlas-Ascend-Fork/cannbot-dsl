@@ -303,17 +303,17 @@ CPU 测试与 `--list` 不加载 NPU 运行时。
 在仓库根目录运行：
 
 ```bash
-# CPU：12 个用例覆盖 FP8 判据，以及 Q/QR/scale/KV/未命中 cache 的损坏检测。
-bash scripts/ci/run_tests.sh --ops=attn_prologue --mode=cpu
-# CI 冒烟：4 个正向用例，覆盖 T=1/72 decode 与 T=1024/2048 prefill。
-bash scripts/ci/run_tests.sh --ops=attn_prologue --mode=npu
+# CPU：17 项检查覆盖 FP8 判据、以及 Q/QR/scale/KV/未命中 cache 的损坏检测。
+bash scripts/ci/run_tests.sh --ops=attention/attn_prologue --mode=cpu
+# CI 冒烟：21 个 NPU 正向用例。
+bash scripts/ci/run_tests.sh --ops=attention/attn_prologue --mode=npu
 # 或直接调用 pytest；非默认设备可设置 ATTN_PROLOGUE_TEST_DEVICE=npu:1。
 python3 -m pytest test/attention/attn_prologue -m npu -v
 # 查看标准矩阵（不需要 NPU）。
 python3 test/attention/attn_prologue/test_attn_prologue.py --list
 # 单个 decode 用例。
 python3 test/attention/attn_prologue/test_attn_prologue.py --case-id decode-b12-s6-t72 --device npu:0 --output results/attn_prologue_smoke.jsonl
-# 完整的 12 个 decode 和 20 个 prefill 用例。
+# 完整的 17 个 decode 和 21 个 prefill 用例。
 python3 test/attention/attn_prologue/test_attn_prologue.py --device npu:0 --output results/attn_prologue_accuracy.jsonl
 ```
 
