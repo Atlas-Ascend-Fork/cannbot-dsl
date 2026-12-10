@@ -23,7 +23,7 @@ aicpu_kernel(
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `fn` | 输入 | 被装饰的函数。默认值为`None`，可写为`@aicpu_kernel`或`@aicpu_kernel(profile=...)`。 |
-| `profile` | 输入 | 性能上报配置，类型为[ProfileSpec](../diagnostics/profiling.md#aicpu-接口配置)。默认值为`None`，使用入口名，在`interface`模式下按`gm_in`和`gm_out`推导传入Tensor的角色。显式配置时仅上报选中的Tensor，名称填写参数类中的GM字段名。 |
+| `profile` | 输入 | 性能上报配置，类型为[ProfileSpec](../diagnostics/profiling.md#aicpu-接口配置)。在`interface`模式下，未指定的`name`和`op_type`均使用入口名。默认值为`None`，以Tensor传入的`gm_in`字段作为输入，`gm_out`字段作为输出。提供`ProfileSpec`时，`inputs`、`outputs`和`inouts`填写参数类中的GM字段名。未指定任何字段时，Tensor上报列表为空。 |
 
 ## 返回值说明
 
@@ -33,7 +33,8 @@ aicpu_kernel(
 
 - 入口函数接收一个参数，须用[参数类](../../aicpu/overview.md#声明参数类)标注类型。函数返回执行状态，通常用`0`表示成功。
 - `run_host`、`compile_aicpu_kernel`、`current_raw_stream`和`launch`只能在Host侧调用。
-- 上报Tensor信息须使用重新编译的`interface`动态库。调用[launch](../../aicpu/launch.md)时，显式选中的GM字段须传入NPU Tensor对象。`legacy`模式不支持Tensor信息上报。
+- `profile`类型不正确时抛出`TypeError`。指定的字段不存在或不是GM字段时，装饰阶段抛出`ValueError`。
+- 上报Tensor信息须使用重新编译的`interface`动态库。在`interface`模式下调用[launch](../../aicpu/launch.md)时，显式选中的GM字段须传入NPU Tensor对象。`legacy`模式不支持Tensor信息上报。
 
 ## 调用示例
 

@@ -22,7 +22,7 @@ get_platform_info(
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `force_refresh` | 输入 | 可选，是否重新查询硬件信息。`True`表示重新查询，`False`表示优先使用缓存，默认值为`False`。 |
-| `stream` | 输入 | 可选，指定查询核数时使用的NPU执行流，支持`torch.npu.Stream`对象或整数形式的流句柄。默认值为`None`，使用当前PyTorch NPU执行流。 |
+| `stream` | 输入 | 可选，指定查询核数上限的NPU执行流，支持`torch.npu.Stream`对象或整数形式的流句柄。默认值为`None`，可获取当前PyTorch NPU执行流时使用该流。无法获取流句柄或核数上限时，返回对应的硬件核数。 |
 
 ## 返回值说明
 
@@ -43,7 +43,7 @@ get_platform_info(
 
 ## 约束说明
 
-在Host侧执行，可在普通Python函数中直接调用。
+在Host侧执行，可在普通Python函数中直接调用。返回的`PlatformInfo`对象可能被后续查询复用，应作为只读对象使用。
 
 ## 调用示例
 
