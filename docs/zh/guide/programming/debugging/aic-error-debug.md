@@ -26,6 +26,15 @@ python run_operator.py
 find "${CANNBOTDSL_AIC_ERROR_DEBUG_DIR:-.dump/aic_error}" -type f -name 'error-*.log' ! -name '*.native.log'
 ```
 
+### 识别核函数执行超时
+
+当CANN通过异常回调上报核函数执行超时时，可在`error-*.log`首行查看错误码。`device error (error 507014)`表示AI Core执行超时，`device error (error 507034)`表示向量核执行超时。
+
+先看`Task binding`。值为`matched`时，可查看`Kernel`和提交时记录的参数。若报告给出`Source`，该行对应超时现场记录的指令位置，超时原因仍需结合核函数的执行流程判断。
+
+> [!NOTE]超时报告可提供的信息
+> 核函数执行超时时，`inputs-<sequence>.json`中的`not_aic_or_aiv_error`表示本次异常回调跳过了输入Tensor数值采集，因此超时报告没有配套的`.bin`或`.pt`输入文件。寄存器和程序计数器（PC）以设备实际返回的信息为准。
+
 ## 从报告定位异常代码
 
 <a id="阅读报告"></a>
@@ -62,5 +71,5 @@ print(list(x.shape), x.dtype)
 | --- | --- |
 | 没有核函数或当次参数 | `Task binding`为`pending`或`ambiguous`时，尚未确定唯一调用。在同一事件的`error-*.native.log`中核对`binding_lookup`和`launch_identity`记录的流号、任务号。 |
 | 有核函数，没有源码行 | 查看`Unavailable`说明，核对编译时的源码定位开关、与本次调用匹配的设备二进制及CANN符号化工具。 |
-| 缺少输入Tensor | 打开`inputs-<sequence>.json`，按参数检查设备内存读取和文件写入状态。 |
+| 缺少输入Tensor | 打开`inputs-<sequence>.json`查看采集状态。若已尝试采集，按参数检查设备内存读取和文件写入状态。 |
 | 只有原生日志 | 若已有`snapshot-<sequence>.json`，即使故障进程已退出，仍可能稍后生成标准报告。若报告迟迟未出现，查看同目录下是否有`snapshot-<sequence>.recovery-error`记录失败原因。若原生日志的`stage=checkpoint`显示`notify=no_snapshot`，检查报告目录的路径、写权限和剩余空间。 |
