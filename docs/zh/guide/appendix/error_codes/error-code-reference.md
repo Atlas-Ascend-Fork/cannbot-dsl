@@ -1,4 +1,4 @@
-# 错误码参考
+# 框架错误码参考
 
 CANNBot-DSL 在部分编译、参数校验和设备执行异常中会报告 `EZ6xxx` 错误码。根据日志中的编号查找对应条目，再结合报错指出的参数、源码位置和上下文排查。
 
@@ -9,16 +9,16 @@ EZ6104: block_dim must be greater than zero, got 0.
 ```
 
 > [!NOTE]说明
-> `INVALID_ARGUMENT` 和 `FE201_UNBOUND_REGION_STATE` 等是诊断类别。日志未给出 `EZ6xxx` 编号时，从错误消息和源码位置入手；需要查看生成的代码时，见[Ascend C源码归档](../programming/debugging/ascendc-dump.md)。
+> `INVALID_ARGUMENT` 和 `FE201_UNBOUND_REGION_STATE` 等是诊断类别。日志未给出 `EZ6xxx` 编号时，从错误消息和源码位置入手；需要查看生成的代码时，见[Ascend C源码归档](../../programming/debugging/ascendc-dump.md)。
 
-`EZ0001`～`EZ0038` 是日志接口的错误信息模板，见[log统一错误模板](../../api/utils/diagnostics/log/error_message.md)。设备异常报告同时给出底层 CANN 错误码时，可查阅 [CANN Runtime 错误码参考](https://gitcode.com/cann/runtime/blob/master/docs/zh/error_code_ref/README.md)。
+`EZ0001`～`EZ0038` 是日志接口的错误信息模板，见[算子错误码参考](operator-error-code-api.md)。设备异常报告同时给出底层 CANN 错误码时，可查阅 [CANN Runtime 错误码参考](https://gitcode.com/cann/runtime/blob/master/docs/zh/error_code_ref/README.md)。
 
 ## 源码与控制流
 
 | 错误码 | 错误描述 | 可能原因 | 处理方法 |
 | --- | --- | --- | --- |
 | `EZ6001` | 无法获取函数源码 | 源文件不可读，或在源码中未找到待编译的函数定义 | 检查函数名和文件路径。将函数定义放在可读取的 Python 文件中，重新导入并编译。 |
-| `EZ6002` | DSL 语法不受支持 | 使用了当前 DSL 无法处理的语法或控制流，例如在运行时分支中退出外层循环 | 查看诊断指向的语句，按[控制流](../programming/compilation/staging.md)说明调整分支或循环。 |
+| `EZ6002` | DSL 语法不受支持 | 使用了当前 DSL 无法处理的语法或控制流，例如在运行时分支中退出外层循环 | 查看诊断指向的语句，按[控制流](../../programming/compilation/staging.md)说明调整分支或循环。 |
 | `EZ6003` | 变量作用域错误 | 变量只在部分分支中赋值，或在循环内创建后被循环外代码使用 | 检查使用该变量的各条路径。在进入分支或循环前初始化后续需要读取的变量。 |
 | `EZ6004` | 控制流状态不一致 | 各分支更新的值具有不同结构或类型，或者循环中更新的值与初始值不匹配 | 对照各条路径及循环初始值，统一元素个数、嵌套结构和数据类型。 |
 
@@ -46,7 +46,7 @@ EZ6104: block_dim must be greater than zero, got 0.
 
 | 错误码 | 错误描述 | 可能原因 | 处理方法 |
 | --- | --- | --- | --- |
-| `EZ6301` | 编译环境不完整 | 未加载 CANN 环境，或缺少当前编译流程需要的工具 | 按[环境准备](../getting-started/environment.md)检查启动编译的环境，确认安装路径和报错指出的工具可用。 |
+| `EZ6301` | 编译环境不完整 | 未加载 CANN 环境，或缺少当前编译流程需要的工具 | 按[环境准备](../../getting-started/environment.md)检查启动编译的环境，确认安装路径和报错指出的工具可用。 |
 | `EZ6302` | 编译工作目录不可用 | 无法创建工作目录、路径被同名文件占用，或当前用户无写入权限 | 检查报错路径及其父目录，改用可写的工作目录。 |
 | `EZ6303` | IR 校验或转换失败 | 生成的中间表示未通过校验，或编译阶段无法转换相关操作 | 阅读首条校验或转换诊断，结合关联的 Python 源码核对操作和参数。 |
 | `EZ6304` | 原生编译或链接失败 | Ascend C 或 AI CPU 工具链中的编译、链接命令失败 | 从日志中找到失败命令。编译失败时查看首条源码诊断，链接失败时核对未解析符号和依赖库。 |
@@ -56,7 +56,7 @@ EZ6104: block_dim must be greater than zero, got 0.
 
 | 错误码 | 错误描述 | 可能原因 | 处理方法 |
 | --- | --- | --- | --- |
-| `EZ6401` | 找不到匹配的 Native 产物 | 将[二进制产物查找模式](./env_vars/CANNBOTDSL_BINARY_MODE.md)设为 `require`，且框架未找到符合当前规格、编译目标和 ABI 的产物 | 确认算子包已安装或注册，核对输入规格与构建目标。部署时安装或重新导出匹配的产物。允许回退到在线编译的环境可使用 `prefer`。 |
+| `EZ6401` | 找不到匹配的 Native 产物 | 将[二进制产物查找模式](../env_vars/CANNBOTDSL_BINARY_MODE.md)设为 `require`，且框架未找到符合当前规格、编译目标和 ABI 的产物 | 确认算子包已安装或注册，核对输入规格与构建目标。部署时安装或重新导出匹配的产物。允许回退到在线编译的环境可使用 `prefer`。 |
 | `EZ6402` | 预编译产物格式或 ABI 不兼容 | 预留 | 当前版本未使用此编号上报。 |
 | `EZ6403` | 预编译产物异常或加载失败 | 例如，产物清单无效，或 AI CPU 共享库无法加载 | 按报错路径检查清单、相关文件和加载依赖。文件缺失或损坏时，重新安装或生成完整产物。 |
 
@@ -65,7 +65,7 @@ EZ6104: block_dim must be greater than zero, got 0.
 | 错误码 | 错误描述 | 可能原因 | 处理方法 |
 | --- | --- | --- | --- |
 | `EZ6501` | 启动参数所在设备不一致 | 同一次 AI CPU 启动传入了位于不同 NPU 上的 Tensor | 检查输入和输出所在的设备，将本次启动使用的 Tensor 放在同一 NPU 上。 |
-| `EZ6502` | 设备执行或通信失败 | AI Core 执行异常，或底层通信操作失败 | 查看报告中的底层错误码、设备、执行流和任务信息。AI Core 异常按[设备异常定位](../programming/debugging/aic-error-debug.md#阅读报告)排查。通信失败时，结合有关进程的原始错误和日志定位。 |
+| `EZ6502` | 设备执行或通信失败 | AI Core 执行异常，或底层通信操作失败 | 查看报告中的底层错误码、设备、执行流和任务信息。AI Core 异常按[设备异常定位](../../programming/debugging/aic-error-debug.md#阅读报告)排查。通信失败时，结合有关进程的原始错误和日志定位。 |
 
 ## 异常报告
 

@@ -687,16 +687,19 @@ const apiSidebar = [
         ] },
       ] },
       { text: "调试与性能分析", link: "/zh/api/utils/diagnostics/", collapsed: true, items: [
+        { text: "概述", link: "/zh/api/utils/diagnostics/overview" },
         { text: "print", link: "/zh/api/utils/diagnostics/print" },
-        { text: "log", link: "/zh/api/utils/diagnostics/log/", collapsed: true, items: [
+        { text: "log日志打印", link: "/zh/api/utils/diagnostics/log/", collapsed: true, items: [
           { text: "log通用日志接口", link: "/zh/api/utils/diagnostics/log/log", collapsed: true, items: [
+            { text: "概述", link: "/zh/api/utils/diagnostics/log/log-overview" },
             { text: "debug", link: "/zh/api/utils/diagnostics/log/debug" },
             { text: "info", link: "/zh/api/utils/diagnostics/log/info" },
             { text: "warn", link: "/zh/api/utils/diagnostics/log/warn" },
             { text: "error", link: "/zh/api/utils/diagnostics/log/error" },
             { text: "error_without_report", link: "/zh/api/utils/diagnostics/log/error_without_report" },
           ] },
-          { text: "log统一错误模板", link: "/zh/api/utils/diagnostics/log/error_message", collapsed: true, items: [
+          { text: "log错误码接口", link: "/zh/api/utils/diagnostics/log/error_message", collapsed: true, items: [
+            { text: "概述", link: "/zh/api/utils/diagnostics/log/error-message-overview" },
             { text: "error_with_invalid_input_shape", link: "/zh/api/utils/diagnostics/log/error_with_invalid_input_shape" },
             { text: "error_with_invalid_attr", link: "/zh/api/utils/diagnostics/log/error_with_invalid_attr" },
             { text: "error_with_invalid_attr_size", link: "/zh/api/utils/diagnostics/log/error_with_invalid_attr_size" },
@@ -1269,12 +1272,25 @@ const guideSidebar = [
               { "text": "CANNBOTDSL_BISHENG（待废弃）", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_BISHENG" },
             ]
           },
+          { "text": "CANNBOTDSL_LOG_LEVEL", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_LOG_LEVEL" },
+          { "text": "CANNBOTDSL_LOG_TO_CONSOLE", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_LOG_TO_CONSOLE" },
+          { "text": "CANNBOTDSL_LOG_TO_FILE", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_LOG_TO_FILE" },
+          { "text": "CANNBOTDSL_LOG_FILE", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_LOG_FILE" },
+          { "text": "CANNBOTDSL_AIC_ERROR_DEBUG", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_AIC_ERROR_DEBUG" },
+          { "text": "CANNBOTDSL_AIC_ERROR_DEBUG_DIR", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_AIC_ERROR_DEBUG_DIR" },
+          { "text": "CANNBOTDSL_DUMP_ASCENDC", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_DUMP_ASCENDC" },
+          { "text": "CANNBOTDSL_DUMP_DIR", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_DUMP_DIR" },
         ],
         "link": "/zh/guide/appendix/env_vars/"
       },
       {
         "text": "错误码参考",
-        "link": "/zh/guide/error-code-reference"
+        "link": "/zh/guide/appendix/error_codes/",
+        "collapsed": true,
+        "items": [
+          { "text": "算子错误码参考", "link": "/zh/guide/appendix/error_codes/operator-error-code-api" },
+          { "text": "框架错误码参考", "link": "/zh/guide/appendix/error_codes/error-code-reference" },
+        ]
       },
       {
         "text": "使用限制与常见问题",

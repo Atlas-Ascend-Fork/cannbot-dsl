@@ -6,9 +6,9 @@
 
 | 配置 | 作用 |
 | --- | --- |
-| CANNBOTDSL_DUMP_ASCENDC=1 | 导出编译生成的Ascend C源码、执行前的输入Tensor和提交前的Tiling信息 |
+| [`CANNBOTDSL_DUMP_ASCENDC`](../../appendix/env_vars/CANNBOTDSL_DUMP_ASCENDC.md) | 普通源码、输入Tensor和Tiling导出，取值及生效时机见变量说明。 |
 | CANNBOTDSL_DUMP_MLIR=1 | 保存中间表示，供编译问题定位 |
-| CANNBOTDSL_DUMP_DIR | 指定保存目录，默认是当前目录下的.dump |
+| [`CANNBOTDSL_DUMP_DIR`](../../appendix/env_vars/CANNBOTDSL_DUMP_DIR.md) | 指定普通dump保存目录，取值与默认行为见变量说明。 |
 | CANNBOTDSL_JIT_TIME_PROFILING=1 | 输出编译阶段耗时 |
 
 ```bash
@@ -34,10 +34,10 @@ python operator.py
 
 | 配置 | 作用 |
 | --- | --- |
-| `CANNBOTDSL_AIC_ERROR_DEBUG` | 使用`0`或`1`，默认`0`。开启后添加`-lineinfo`，并在算子产物中嵌入AscendC源码和可用的Python来源映射及快照；关闭时保留kernel标识和参数布局，不嵌入这些源码快照。 |
-| `CANNBOTDSL_AIC_ERROR_DEBUG_DIR` | 指定异常诊断目录，默认`.dump/aic_error`，收到异常后才创建；不随普通dump目录`CANNBOTDSL_DUMP_DIR`改变。 |
+| [`CANNBOTDSL_AIC_ERROR_DEBUG`](../../appendix/env_vars/CANNBOTDSL_AIC_ERROR_DEBUG.md) | 配置异常源码定位信息，取值、默认行为及编译要求见变量说明。 |
+| [`CANNBOTDSL_AIC_ERROR_DEBUG_DIR`](../../appendix/env_vars/CANNBOTDSL_AIC_ERROR_DEBUG_DIR.md) | 指定异常诊断目录，默认路径及目录创建时机见变量说明。 |
 
-`CANNBOTDSL_AIC_ERROR_DEBUG`不控制异常监测，也不打开手动ASC、Tensor或tiling导出。旧的`CANNBOTDSL_AIC_ERROR_SOURCE`不再参与配置。开启源码定位后，产物会因保存源码及映射而增大；需要恢复轻量产物时，将开关设为`0`后重新编译。
+[`CANNBOTDSL_AIC_ERROR_DEBUG`](../../appendix/env_vars/CANNBOTDSL_AIC_ERROR_DEBUG.md)不控制异常监测，也不打开手动ASC、Tensor或tiling导出。旧的`CANNBOTDSL_AIC_ERROR_SOURCE`不再参与配置。开启源码定位后，产物会因保存源码及映射而增大；需要恢复轻量产物时，将开关设为`0`后重新编译。
 
 两种编译模式分别匹配JIT缓存及Native/AOT产物；已生成的`.o`、`.so`不会因运行时修改开关而增加或删除源码。完整配置、报告字段及已有产物的处理方式见[AIC异常诊断](../debugging/aic-error-debug.md#配置方法)。
 
@@ -66,15 +66,16 @@ python operator.py
 
 ## 日志
 
-日志配置在导入模块时读取。以下命令开启DEBUG级别的终端日志：
+框架侧日志的配置方式、取值和生效时机统一见[环境变量参考](../../appendix/env_vars/README.md)：
 
-```bash
-export CANNBOTDSL_LOG_LEVEL=10
-export CANNBOTDSL_LOG_TO_CONSOLE=1
-python operator.py
-```
+| 环境变量 | 配置用途 |
+| --- | --- |
+| [CANNBOTDSL_LOG_LEVEL](../../appendix/env_vars/CANNBOTDSL_LOG_LEVEL.md) | 设置框架侧日志等级。 |
+| [CANNBOTDSL_LOG_TO_CONSOLE](../../appendix/env_vars/CANNBOTDSL_LOG_TO_CONSOLE.md) | 配置终端日志输出。 |
+| [CANNBOTDSL_LOG_TO_FILE](../../appendix/env_vars/CANNBOTDSL_LOG_TO_FILE.md) | 配置文件日志输出。 |
+| [CANNBOTDSL_LOG_FILE](../../appendix/env_vars/CANNBOTDSL_LOG_FILE.md) | 指定日志文件路径。 |
 
-需要保存文件时，可同时设置`CANNBOTDSL_LOG_TO_FILE=1`和`CANNBOTDSL_LOG_FILE`。报告编译问题时保留完整异常、目标架构、参数规格及软件环境。
+报告编译问题时保留完整异常、目标架构、参数规格及软件环境。
 
 ## 中间源码复用
 
@@ -86,7 +87,7 @@ export CANNBOTDSL_DUMP_DIR="$PWD/operator-dump"
 python operator.py
 ```
 
-复用文件需满足当前编译请求的ABI和入口要求。此设置与`CANNBOTDSL_DUMP_ASCENDC=1`互斥；缺失或不匹配的文件会报错。开启EarlyStart时还有相应的源码一致性校验，不能任意修改等待位置后继续复用。
+复用文件需满足当前编译请求的ABI和入口要求。此设置与[`CANNBOTDSL_DUMP_ASCENDC=1`](../../appendix/env_vars/CANNBOTDSL_DUMP_ASCENDC.md)互斥；缺失或不匹配的文件会报错。开启EarlyStart时还有相应的源码一致性校验，不能任意修改等待位置后继续复用。
 
 > [!NOTE]说明
 > 普通算子开发保持框架默认的缓冲区自动同步。调整内部转换流程或关闭同步不属于常规调优步骤；手动安排核内流水时，可按实际依赖使用[流水事件的通知与等待](../advanced/onchip-memory.md#流水事件的通知与等待)。

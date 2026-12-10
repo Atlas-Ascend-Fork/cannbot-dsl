@@ -38,6 +38,10 @@ asc_storealign(buf2 + 0, v8, mask4);
 
 编译[快速入门中的矢量加法](../../getting-started/add-simd.md#完整代码)时，开启源码导出即可查看上述代码。
 
+配置说明见[CANNBOTDSL_DUMP_ASCENDC](../../appendix/env_vars/CANNBOTDSL_DUMP_ASCENDC.md)。
+
+目录配置见[CANNBOTDSL_DUMP_DIR](../../appendix/env_vars/CANNBOTDSL_DUMP_DIR.md)。
+
 ```bash
 export CANNBOTDSL_DUMP_ASCENDC=1
 export CANNBOTDSL_DUMP_DIR="$PWD/add-dump"

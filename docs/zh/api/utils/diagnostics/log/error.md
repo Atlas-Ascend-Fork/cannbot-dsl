@@ -8,6 +8,15 @@
 
 打印算子ERROR级别日志。
 
+
+查看终端日志时，在启动进程前设置以下环境变量，示例中的接口调用会按DEBUG及以上等级输出：
+
+```bash
+export ASCEND_GLOBAL_LOG_LEVEL=0
+export ASCEND_LOG_PRINT_TO_STDOUT=1
+```
+
+以上配置开启终端输出。需要DSL CANN日志写入plog文件时，将`ASCEND_LOG_PRINT_TO_STDOUT`改为`0`；保存位置及完整配置见[日志输出配置](./log-overview.md#日志输出配置)。普通Python调用不生成CANN plog。
 ## 函数原型
 
 ```python
@@ -24,7 +33,7 @@ error(fmt: str, *args: str | int | float | cbd.ScalarValue, tag: str = "") -> No
 
 ## 返回值说明
 
-无返回值（Python返回`None`）。诊断信息按[日志输出配置](./log.md#日志输出配置)写入终端、日志文件或用户配置的Handler。
+无返回值（Python返回`None`）。诊断信息按[日志输出配置](./log-overview.md#日志输出配置)写入终端、日志文件或用户配置的Handler。
 
 ## 约束说明
 
@@ -41,12 +50,14 @@ import cannbotdsl as cbd
 
 def can_broadcast(dim1, dim2):
     if dim1 != dim2 and dim1 != 1 and dim2 != 1:
+        # 普通Python函数的非法广播分支：记录维度，返回False由调用方处理。
         cbd.log.error("%d and %d cannot broadcast!", dim1, dim2, tag="broadcast")
         return False
     return True
 
 
 def main():
+    # 开启DEBUG及以上等级的终端日志；此普通Python示例不写CANN plog。
     os.environ["ASCEND_GLOBAL_LOG_LEVEL"] = "0"
     os.environ["ASCEND_LOG_PRINT_TO_STDOUT"] = "1"
     assert not can_broadcast(2, 3)
@@ -58,8 +69,11 @@ if __name__ == "__main__":
     main()
 ```
 
-预期结果（除日志外的稳定输出）：
+预期结果（按上述配置启用终端输出，动态字段使用占位符）：
 
 ```text
+[ERROR] OP(<PID>,<进程名>):<时间> [<后端文件>:<后端行号>][NNOP][emit][<线程ID>] errno[561000] OpName:[can_broadcast] [<源文件>:<行号>][CANNBOT DSL][broadcast][@python] 2 and 3 cannot broadcast!
 error example passed
 ```
+
+时间、进程名、线程ID和源码位置以实际运行结果为准；自定义Python Formatter时，日志前缀可能不同。
