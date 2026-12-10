@@ -258,40 +258,38 @@ def _qwen_sparse_attn_metadata_kernel(a: QsaMetadataArgs):
         q_length = q_end - q_start
         if seqused_q_num > 0:
             q_length = a.seqused_q[batch_idx]
-        kv_length = a.seqused_kv[batch_idx]
-        if kv_length > 0:
-            for n2_idx in range(0, n2_num):
-                # base 等于“截至当前 token 已接收的页数”减去“当前 token
-                # 接收的页数”，与 planner 的 ``base = len(page_rows)``
-                # 语义一致，且无需跨 head 累加器。
-                running = 0
-                if batch_idx * n2_num * q_token_num + n2_idx * q_token_num > 0:
+        # Empty-KV batches still need zero-page tasks: the output is allocated
+        # with torch.empty and must be written by finalize_empty for every row.
+        for n2_idx in range(0, n2_num):
+            # base 等于“截至当前 token 已接收的页数”减去“当前 token
+            # 接收的页数”，与 planner 的 ``base = len(page_rows)``
+            # 语义一致，且无需跨 head 累加器。
+            running = 0
+            if batch_idx * n2_num * q_token_num + n2_idx * q_token_num > 0:
+                running = a.slot_end[
+                    batch_idx * n2_num * q_token_num + n2_idx * q_token_num - 1
+                ]
+            for q_idx in range(q_start, q_end):
+                local_q_idx = q_idx - q_start
+                selected_page_num = 0
+                if local_q_idx < q_length:
+                    selected_page_num = a.token_counts[n2_idx * q_token_num + q_idx]
                     running = a.slot_end[
-                        batch_idx * n2_num * q_token_num + n2_idx * q_token_num - 1
+                        batch_idx * n2_num * q_token_num + n2_idx * q_token_num + q_idx
                     ]
-                for q_idx in range(q_start, q_end):
-                    local_q_idx = q_idx - q_start
-                    selected_page_num = 0
-                    if local_q_idx < q_length:
-                        selected_page_num = a.token_counts[n2_idx * q_token_num + q_idx]
-                        running = a.slot_end[
-                            batch_idx * n2_num * q_token_num
-                            + n2_idx * q_token_num
-                            + q_idx
-                        ]
-                    base = running - selected_page_num
-                    for g_chunk_idx in range(0, g_chunk_num):
-                        if task_num >= task_capacity:
-                            return 4
-                        task_n2_idx[task_num] = n2_idx
-                        task_q_idx[task_num] = q_idx
-                        task_g_chunk_idx[task_num] = g_chunk_idx
-                        task_page_offset[task_num] = base
-                        task_page_num[task_num] = selected_page_num
-                        task_load[task_num] = (
-                            TASK_FIXED_WEIGHT + TASK_PAGE_WEIGHT * selected_page_num
-                        )
-                        task_num = task_num + 1
+                base = running - selected_page_num
+                for g_chunk_idx in range(0, g_chunk_num):
+                    if task_num >= task_capacity:
+                        return 4
+                    task_n2_idx[task_num] = n2_idx
+                    task_q_idx[task_num] = q_idx
+                    task_g_chunk_idx[task_num] = g_chunk_idx
+                    task_page_offset[task_num] = base
+                    task_page_num[task_num] = selected_page_num
+                    task_load[task_num] = (
+                        TASK_FIXED_WEIGHT + TASK_PAGE_WEIGHT * selected_page_num
+                    )
+                    task_num = task_num + 1
 
     # 每个任务最多使用一个 Cube core；无任务时仍保留一个启动 core，确保主
     # kernel 始终收到合法的 block dim。
