@@ -113,7 +113,7 @@ DMA只支持在一个连续块轴上做常量填充，每侧填充量最多32字
 
 ## 调用示例
 
-### Compact与Normal搬运 {#gm→ub-搬运示例}
+### Compact与Normal搬运
 
 使用 `(3, 5)` 的`float16`输入，演示Compact、Normal模式及常量填充，并校验有效输出。Compact行步长为5，Normal行步长为16；左右填充使用`Tensor.pad`。
 
@@ -173,7 +173,7 @@ normal_pad passed
 
 <a id="gm-multi-ub-example"></a>
 
-### 多源搬运 {#多源搬运-1}
+### 多源搬运
 
 从同一GM Tensor中选取第0～7行和第16～23行，按顺序拼接搬入目标，并写回校验。
 
@@ -217,7 +217,7 @@ multi-source GM->ub passed
 
 <a id="gm-multi-dst-ub-example"></a>
 
-### 多目标搬运 {#多目标搬运-1}
+### 多目标搬运
 
 将同一个 `(16, 32)` GM矩阵复制到同一底层存储的两个目标视图，分别写回并校验。
 

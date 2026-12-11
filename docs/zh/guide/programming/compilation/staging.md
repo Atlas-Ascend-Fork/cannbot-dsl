@@ -68,7 +68,7 @@ def choose_compiletime(enabled: cbd.Constexpr[bool]):
 | `for i in range(start, stop, step)` | 生成运行时计数循环，范围可使用运行时整数 | 在上述DSL函数体内，步长`step`必须大于0 |
 | `for i in cbd.range(...)` | 生成运行时计数循环，可设置`unroll=N`或`unroll_full=True` | 框架扩展，需导入`cannbotdsl`；不能在普通Python函数中独立使用 |
 | `for i in cbd.range_constexpr(...)` | 编译时遍历整数范围并展开循环 | 范围须在编译时确定，沿用Python `range`的正、负步长规则 |
-| `for item in (a, b)`或固定列表 | `item`按顺序取元组或列表中的元素 | 普通Python在运行时逐项迭代。DSL在编译时按元素顺序展开循环。 |
+| `for i in (a, b)`或`for i in [a, b]` | 编译时按顺序遍历固定长度的元组或列表 | 运行时传入的Tensor，一维可逐元素遍历，多维不支持直接遍历 |
 | `while condition` | 执行时反复判断条件 | 不能通过`break`、`continue`、`return`或`raise`提前退出运行时控制流 |
 | `while cbd.const_expr(condition)` | 编译时逐次判断并展开循环 | 每次判断都须在编译时确定 |
 

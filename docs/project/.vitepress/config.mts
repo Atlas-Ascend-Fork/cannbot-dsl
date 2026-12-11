@@ -674,19 +674,23 @@ const apiSidebar = [
         { text: "get_platform_info", link: "/zh/api/utils/platform/get-platform-info" },
       ] },
       { text: "编译与发布", link: "/zh/api/utils/compilation/", collapsed: true, items: [
-        { text: "编译参数规格", link: "/zh/api/utils/compilation/specs/", collapsed: true, items: [
-          { text: "Dim", link: "/zh/api/utils/compilation/specs/dim" },
-          { text: "StructSchema", link: "/zh/api/utils/compilation/specs/struct_schema" },
-          { text: "StructSpec", link: "/zh/api/utils/compilation/specs/struct_spec" },
-          { text: "TensorListSpec", link: "/zh/api/utils/compilation/specs/tensor_list_spec" },
+        { text: "参数与数据描述", link: "/zh/api/utils/compilation/specs/", collapsed: true, items: [
           { text: "TensorSpec", link: "/zh/api/utils/compilation/specs/tensor_spec" },
+          { text: "TensorListSpec", link: "/zh/api/utils/compilation/specs/tensor_list_spec" },
+          { text: "Dim", link: "/zh/api/utils/compilation/specs/dim" },
+          { text: "StructSpec", link: "/zh/api/utils/compilation/specs/struct_spec" },
+          { text: "StructSchema", link: "/zh/api/utils/compilation/specs/struct_schema" },
           { text: "Constexpr", link: "/zh/api/utils/compilation/specs/constexpr" },
         ] },
-        { text: "OpKit/ACLNN编译配置", link: "/zh/api/utils/compilation/opkit/", collapsed: true, items: [
+        { text: "Host入口编译", link: "/zh/api/utils/compilation/#host入口编译", collapsed: true, items: [
           { text: "aot.compile", link: "/zh/api/utils/compilation/opkit/compile" },
+        ] },
+        { text: "工程构建", link: "/zh/api/utils/compilation/#工程构建", collapsed: true, items: [
           { text: "aot.build", link: "/zh/api/utils/compilation/opkit/publication" },
-          { text: "aot.register_directory", link: "/zh/api/utils/compilation/opkit/runtime-registration" },
           { text: "opkit.build", link: "/zh/api/utils/compilation/opkit/aclnn-build" },
+        ] },
+        { text: "二进制产物部署", link: "/zh/api/utils/compilation/#二进制产物部署", collapsed: true, items: [
+          { text: "aot.register_directory", link: "/zh/api/utils/compilation/opkit/runtime-registration" },
         ] },
       ] },
       { text: "调试与性能分析", link: "/zh/api/utils/diagnostics/", collapsed: true, items: [

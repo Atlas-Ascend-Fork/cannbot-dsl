@@ -32,7 +32,7 @@ aot.build(*, collectors: str | PathLike[str], target: str, output: str | PathLik
 
 - 每个选中的发布入口都必须收集到编译产物。可在入口中调用 [aot.compile](./compile.md)。
 - 输出目录必须是新的发布目录，不能覆盖已有产物。
-- 发布方式的适用场景见 [Python与ACLNN发布方式的选择](./native-or-aclnn.md)。
+- 构建场景见[工程构建](../index.md#工程构建)。
 
 ## 调用示例
 

@@ -10,7 +10,7 @@ block 1中的2个AIV分别编号为AIV1-0、AIV1-1。
 
 ![同步控制模式示意图](../../../figures/3510_sync_control_mode_diagram.svg)
 
-## 多AI Core中AIC或者AIV全核同步（模式0） {#多-ai-core-中-aic-或者-aiv-全核同步-模式-0}
+## 多AI Core中AIC或者AIV全核同步（模式0）
 
 多AI Core中AIC或者AIV全核同步需要配套使用模式0的`cube_sync_block_arrive`/`cube_sync_block_wait`
 （AIC侧）或`vec_sync_block_arrive`/`vec_sync_block_wait`（AIV侧）接口，两侧的`mode`均取`0`。
@@ -61,7 +61,7 @@ AIC0和AIC1检测到各自对应的`flag_id=0`的计数器变为1，都解除`PI
 
 ![模式0：多AI Core中AIC全核同步](../../../figures/inter_core_aic_all_sync.svg)
 
-## 单个AI Core中AIV全核同步（模式1） {#单个-ai-core-中-aiv-全核同步-模式-1}
+## 单个AI Core中AIV全核同步（模式1）
 
 该场景需要配套使用模式1的`vec_sync_block_arrive`和`vec_sync_block_wait`接口，
 两侧的`mode`均取`1`。
@@ -103,7 +103,7 @@ AIV0-0和AIV0-1检测到各自对应的`flag_id=0`的计数器变为1，都解�
 
 ![模式1：单个AI Core中AIV全核同步](../../../figures/single_core_aiv_all_sync.svg)
 
-## 单个AI Core中AIC与AIV全核同步（模式2） {#单个-ai-core-中-aic-与-aiv-全核同步-模式-2}
+## 单个AI Core中AIC与AIV全核同步（模式2）
 
 单个AI Core中AIC与AIV全核同步需要配套使用模式2的`cube_sync_block_arrive`/`cube_sync_block_wait`
 和`vec_sync_block_arrive`/`vec_sync_block_wait`接口，两侧的`mode`均取`2`。
@@ -170,7 +170,7 @@ AIC0检测到对应的`flag_id=0`的计数器变为1，则AIC0核解除`PIPE.S`�
 
 ![模式2：单个AI Core中AIC与AIV全核同步（AIV进行vec_sync_block_arrive）](../../../figures/single_core_aic_aiv_sync_aiv_arrive.svg)
 
-## 单个AI Core中AIC与单个AIV同步（模式4） {#单个-ai-core-中-aic-与单个-aiv-同步-模式-4}
+## 单个AI Core中AIC与单个AIV同步（模式4）
 
 单个AI Core中AIC与单个AIV同步需要配套使用模式4的`cube_sync_intra_arrive`/`cube_sync_intra_wait`
 和`vec_sync_intra_arrive`/`vec_sync_intra_wait`接口。该场景可细分为两类：

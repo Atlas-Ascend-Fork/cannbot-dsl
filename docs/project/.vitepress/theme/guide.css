@@ -8,8 +8,11 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-.guide-page .vp-doc {
+.guide-page {
   --guide-reading-width: 56rem;
+}
+
+.guide-page .vp-doc {
   --guide-step-bg: color-mix(in srgb, var(--vp-c-brand-1) 3%, var(--vp-c-bg));
   font-size: 16px;
   font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -30,11 +33,20 @@
 .guide-page .vp-doc :where(p) { line-height: inherit; }
 .guide-page .vp-doc :where(li + li) { margin-top: 6px; }
 
-/* Keep long technical paragraphs readable on wide displays. The learning-path
- * landing page has no aside and retains its three-column layout. */
+/* Limit the reading width when the document and outline share a narrower frame. */
 .guide-page .VPDoc.has-aside .content-container {
-  max-width: 56rem !important;
+  max-width: var(--guide-reading-width) !important;
   min-width: 0;
+}
+
+@media (min-width: 1440px) {
+  .guide-page .VPDoc.has-sidebar.has-aside > .container > .aside {
+    flex-shrink: 0;
+  }
+
+  .guide-page .VPDoc.has-sidebar.has-aside .content-container {
+    max-width: none !important;
+  }
 }
 
 .guide-page .vp-doc :where(p, li, td, th) > a {

@@ -1,4 +1,4 @@
-# 概述 {#ai-cpu概述}
+# 概述
 
 AI CPU位于Device侧，可读写全局内存（GM），执行标量运算和条件判断。例如，AI CPU可根据GM中的实际序列长度划分任务，再由AI Core执行矢量或矩阵计算。详见[AI CPU编程基础](../../guide/programming/model/aicpu.md)。
 

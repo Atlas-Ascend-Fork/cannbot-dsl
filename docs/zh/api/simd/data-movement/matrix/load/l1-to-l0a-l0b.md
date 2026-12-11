@@ -1,4 +1,4 @@
-# L1 Buffer→L0A Buffer/L0B Buffer {#l1→l0a-l0b}
+# L1 Buffer→L0A Buffer/L0B Buffer
 
 ## 产品支持情况
 
@@ -80,7 +80,7 @@ L1源起点须按32字节对齐，L0A、L0B目标起点须按512字节对齐。
 
 <a id="l1-l0-transpose-matmul-example"></a>
 
-### 矩阵转置加载 {#l1→l0a-l0b-转置加载与矩阵乘示例}
+### 矩阵转置加载
 
 演示L1 Buffer→L0A Buffer/L0B Buffer转置加载和L1 Buffer→BIAS偏置加载，再执行带偏置的矩阵乘。结果与Host的`a_t.T @ b + bias`比较；`float16`偏置在加载到BIAS时转换为`float32`。
 

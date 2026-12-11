@@ -24,7 +24,7 @@ print(value: Tensor | ScalarValue, /, *, label: str | None = None, mode: str = "
 
 ## 参数说明
 
-### 格式化打印（Host和Kernel） {#按执行场景选择调用方式}
+### 格式化打印（Host和Kernel）
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |

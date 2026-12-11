@@ -1,4 +1,4 @@
-# L1 Buffer→BIAS {#l1→bias}
+# L1 Buffer→BIAS
 
 ## 产品支持情况
 

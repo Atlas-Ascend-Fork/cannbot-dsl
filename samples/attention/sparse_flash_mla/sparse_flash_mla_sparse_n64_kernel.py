@@ -1154,7 +1154,9 @@ class HighPerfSmlaVector:
                 invalid_odd = rr.vges(
                     odd_index_reg, dtypes.int32(valid_tile_kv_rows), mask=mask
                 )
-            max_cursor = rr.vstore_unalign_begin(self.buffer_storage.softmax_max_ub)
+            max_cursor = rr.vsqueeze_and_storeunalign_init(
+                self.buffer_storage.softmax_max_ub
+            )
             # Explicit int32 loop values select the VF scalar ABI.
             for query_head_row in cannbotdsl.range(
                 dtypes.int32(0),
@@ -1185,20 +1187,20 @@ class HighPerfSmlaVector:
                     softmax_state_offset + 2 * query_head_row,
                 )
                 row_max_reg = rr.vmax(row_max_reg, prior_max_reg, mask=mask)
-                squeezed = rr.vsqueeze_and_storeunalign_init(
-                    row_max_reg, mask=two_lanes
-                )
                 rr.vsqueeze_and_storeunalign(
                     self.buffer_storage.softmax_max_ub,
                     softmax_state_offset,
-                    squeezed,
+                    row_max_reg,
                     max_cursor,
+                    mask=two_lanes,
                 )
             rr.vsqueeze_and_storeunalign_finalize(
                 self.buffer_storage.softmax_max_ub, softmax_state_offset, max_cursor
             )
             rr.vmem_bar("vst_vld")
-            sum_cursor = rr.vstore_unalign_begin(self.buffer_storage.softmax_sum_ub)
+            sum_cursor = rr.vsqueeze_and_storeunalign_init(
+                self.buffer_storage.softmax_sum_ub
+            )
             for query_head_row in cannbotdsl.range(
                 dtypes.int32(0),
                 dtypes.int32(active_heads),
@@ -1229,14 +1231,12 @@ class HighPerfSmlaVector:
                     mask=mask,
                 )
                 row_sum_reg = rr.vdup(row_sum_reg, mask=mask)
-                squeezed = rr.vsqueeze_and_storeunalign_init(
-                    row_sum_reg, mask=two_lanes
-                )
                 rr.vsqueeze_and_storeunalign(
                     self.buffer_storage.softmax_sum_ub,
                     softmax_state_offset,
-                    squeezed,
+                    row_sum_reg,
                     sum_cursor,
+                    mask=two_lanes,
                 )
                 p_even_reg = rr.vcast(
                     exp_even_reg,

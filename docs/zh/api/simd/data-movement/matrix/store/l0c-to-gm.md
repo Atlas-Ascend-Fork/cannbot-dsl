@@ -1,4 +1,4 @@
-# L0C Buffer→GM {#l0c→gm}
+# L0C Buffer→GM
 
 ## 产品支持情况
 

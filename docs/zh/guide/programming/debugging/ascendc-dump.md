@@ -2,7 +2,7 @@
 
 编译DSL算子时，可以将生成的Ascend C源码保存为`kernel.asc`，用于查看设备上的加载、计算和写回指令。
 
-## 使用方法 {#在编译时保存源码}
+## 使用方法
 
 归档默认关闭。将[矢量加法示例](../../getting-started/add-simd.md#完整代码)保存为`add_simd.py`，在已配置CANNBot-DSL和CANN的终端执行：
 
@@ -15,7 +15,7 @@ find "$CANNBOTDSL_DUMP_DIR/asc" -name kernel.asc
 
 未设置`CANNBOTDSL_DUMP_DIR`时，源码保存在当前目录的`.dump/asc/`下。使用[离线编译](../compilation/aot-packaging.md)时，在构建算子包前开启归档，并在构建环境中查找源码。
 
-## 按输入规格查找源码 {#按入口、shape和dtype选择变体}
+## 按输入规格查找源码
 
 在`asc/`下先按模块名和函数名找到入口，再按输入的shape和dtype选择子目录，打开其中的`kernel.asc`。例如，要查看`RmsNorm.run`处理`[1024, 4096]`的FP16输入时的源码，选择图中以`gm_x-1024x4096-fp16`开头的目录。
 

@@ -1,4 +1,4 @@
-# L1 Buffer→UB {#l1→ub}
+# L1 Buffer→UB
 
 ## 产品支持情况
 

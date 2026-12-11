@@ -16,7 +16,7 @@ python run_operator.py
 
 将`run_operator.py`替换为自己的脚本。使用[离线编译](../compilation/aot-packaging.md)时，在构建环境开启源码定位，在执行环境设置报告目录。已有的`.o`或`.so`如果缺少行号或源码映射，需要重新编译。
 
-## 找到异常报告 {#一次异常如何生成报告}
+## 找到异常报告
 
 发生异常后，在当前工作目录的`.dump/aic_error/`下按故障进程的PID找到`process-<PID>-<后缀>/`。如果设置了`CANNBOTDSL_AIC_ERROR_DEBUG_DIR`，请到指定目录查找。打开`error-*.log`阅读文本报告，同名的`.json`文件可供程序读取。
 
@@ -47,7 +47,7 @@ find "${CANNBOTDSL_AIC_ERROR_DEBUG_DIR:-.dump/aic_error}" -type f -name 'error-*
 
 ![上半图为RMSNorm的Ascend C搬运指令（kernel.asc第345行）；下半图为独立的copy_kernel示例，Python语句return x[0]在第12行，内联调用在第20行。](../../figures/aic-error-rmsnorm-location.svg)
 
-## 查看当次调用的输入 {#异常输入tensor保存}
+## 查看当次调用的输入
 
 `Host argument values before launch`记录提交时的参数。按报告的`event sequence`打开同目录的`inputs-<sequence>.metadata.json`，查看各参数的保存状态、shape、dtype和format。
 
@@ -65,7 +65,7 @@ print(list(x.shape), x.dtype)
 > [!NOTE]输入Tensor的读取时机
 > 框架在异常发生后才读取输入Tensor的数值。从提交核函数到读取数据期间，如果这块内存被改写或复用，导出的数值可能与提交时的原始输入不同。
 
-## 报告不完整时 {#只有基础日志或报告缺失时}
+## 报告不完整时
 
 | 现象 | 检查方法 |
 | --- | --- |

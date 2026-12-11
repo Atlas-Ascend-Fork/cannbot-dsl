@@ -1,4 +1,4 @@
-# GM→L1 Buffer {#gm→l1}
+# GM→L1 Buffer
 
 ## 产品支持情况
 
@@ -30,7 +30,7 @@ mem_copy(
 
 ### 单源单目标搬运
 
-#### 按原排布搬运 {#高维切分数据搬运}
+#### 按原排布搬运
 
 - **ND→ND**。GM源和L1 Buffer目标均采用ND排布。L1 Buffer默认采用NZ，因此创建ND目标时须显式指定`data_format="nd"`。
 - **NZ→NZ**。GM源数据须已按NZ存放，源Tensor须声明实际的格式和物理布局。L1 Buffer目标采用与源匹配的NZ物理排布。
@@ -108,7 +108,7 @@ ND→NZ和DN→NZ搬运时，L1目标须容纳按分形补齐后的全部数据�
 
 <a id="gm-l1-2d-copy-example"></a>
 
-### 按原排布搬运 {#高维切分数据搬运-1}
+### 按原排布搬运
 
 先在Host将矩阵重排为NZ，再按NZ→NZ搬入L1 Buffer，写回后校验原始排布。
 
@@ -212,7 +212,7 @@ ND-to-ND copy passed
 
 <a id="gm-l1-nd2nz-example"></a>
 
-### ND→NZ搬运 {#nd→nz-搬运}
+### ND→NZ搬运
 
 将 `(32, 48)` 的ND GM矩阵搬入NZ L1 Buffer，再写回原始物理数据并校验NZ排布。
 
@@ -268,7 +268,7 @@ ND->NZ example passed
 
 <a id="gm-l1-dn2nz-example"></a>
 
-### DN→NZ搬运 {#dn→nz-搬运}
+### DN→NZ搬运
 
 采用等价的ND→ZN写法：对 `(48, 32)` 的NZ L1 Buffer目标调用`permute(1, 0)`，接收 `(32, 48)` 的ND GM输入，写回后校验物理排布。
 
@@ -324,7 +324,7 @@ DN->NZ example passed
 
 <a id="gm-multi-l1-nz-example"></a>
 
-### 多源搬运（NZ目标） {#多源搬运-nz-目标}
+### 多源搬运（NZ目标）
 
 从同一GM Tensor中选取第0～7行和第16～23行，按顺序拼接搬入目标，并写回校验。L1 Buffer目标为NZ，写回后校验原始NZ排布。
 
@@ -371,7 +371,7 @@ multi-source GM->l1_nz passed
 
 <a id="gm-multi-dst-l1-nz-example"></a>
 
-### 多目标搬运（NZ目标） {#多目标搬运-nz-目标}
+### 多目标搬运（NZ目标）
 
 将同一个 `(16, 32)` GM矩阵复制到同一底层存储的两个目标视图，分别写回并校验。NZ目标通过`from_tensor`声明，`offset`以字节为单位；写回结果按原始NZ排布校验。
 

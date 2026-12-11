@@ -1,4 +1,4 @@
-# Kernel启动配置 {#kernel-启动配置}
+# Kernel启动配置
 
 ## 功能说明
 

@@ -1,12 +1,12 @@
-# 编译参数规格 {#host-参数规格}
+# 参数与数据描述
 
-本目录介绍参数与数据描述接口，用于声明程序参数的数据类型、形状、布局及动态维度等信息，供提前编译使用。
+为 [aot.compile](../opkit/compile.md) 描述 Host 参数时，按参数类型选择 Tensor、Tensor 列表或结构体规格。使用 `Dim` 声明可变的长度或步长，并用结构体定义或函数参数注解补充类型信息。
 
 | 名称 | 说明 |
 | --- | --- |
-| [Dim](./dim.md) | 为Tensor shape、stride或Tensor列表长度声明动态值及其范围约束。 |
-| [StructSchema](./struct_schema.md) | 定义结构体名称、字段和字段类型。 |
-| [StructSpec](./struct_spec.md) | 描述提前编译时结构体参数的字段规格。 |
-| [TensorListSpec](./tensor_list_spec.md) | 提前编译Tensor列表参数时，告诉编译器列表长度，以及每个Tensor的类型和形状规则。 |
-| [TensorSpec](./tensor_spec.md) | 提前编译单个Tensor参数时，告诉编译器它的shape、dtype、stride和存储格式。 |
-| [Constexpr](./constexpr.md) | 标记编译期常量参数。 |
+| [TensorSpec](./tensor_spec.md) | 描述单个 Tensor 参数的形状、数据类型、步长和存储格式。 |
+| [TensorListSpec](./tensor_list_spec.md) | 描述 Tensor 列表的长度和元素规格。 |
+| [Dim](./dim.md) | 表达 Tensor 的动态维度、动态步长或 Tensor 列表的动态长度及其约束。 |
+| [StructSpec](./struct_spec.md) | 使用 `StructSchema` 描述提前编译时的结构体参数。 |
+| [StructSchema](./struct_schema.md) | 定义结构体的名称、字段和字段类型，可用于构造 `StructSpec` 或定义 [@datastruct](../../decorators/datastruct.md) 类型。 |
+| [Constexpr](./constexpr.md) | 将参数注解为编译期常量。调用时传入该参数的实际值。 |

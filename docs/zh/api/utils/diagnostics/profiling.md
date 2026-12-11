@@ -35,7 +35,7 @@ ProfileSpec(
 | `outputs` | 输入 | 可选，作为输出上报的Tensor形参名元组，例如`("out",)`。默认`()`。 |
 | `inouts` | 输入 | 可选，读写同一个Tensor的形参名元组，例如`("state",)`。参数同时计入输入和输出，默认`()`。 |
 
-### 名称配置与Tensor角色 {#名称配置与-tensor-角色}
+### 名称配置与Tensor角色
 
 普通函数的入口名是函数名。对`@kernel`装饰的类，入口名为`类名_方法名`，例如`CopyKernel___call__`或`CopyKernel_run`。类上显式设置的名称适用于该类的所有入口。
 

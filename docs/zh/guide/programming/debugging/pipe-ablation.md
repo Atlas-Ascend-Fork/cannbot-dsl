@@ -33,7 +33,7 @@ See LICENSE in the root of the software repository for the full text of the Lice
 
 例如，`MTE2`匹配AIC从GM搬入L1 Buffer和AIV从GM搬入UB的指令。`MTE3`匹配`AIV.MTE3`；分析矩阵结果搬出时使用`AIC.FIXPIPE`（`AIC.MTE3`也映射到该流水）。`V`以整次SIMD VF调用为单位。
 
-### 配置的作用范围 {#局部-jit-消融}
+### 配置的作用范围
 
 | 代码位置 | 使用的消融策略 |
 | --- | --- |
@@ -114,7 +114,7 @@ msprof --application="python pipe_ablation.py" --task-time=on --ai-core=on --out
 msprof --application="python pipe_ablation.py --drop" --task-time=on --ai-core=on --output=./profile-drop
 ```
 
-## 实验结果 {#报告与持久化}
+## 实验结果
 
 原始版本复制成功后，终端显示`normal copy passed`。消融版本打印编译报告中的流水统计，每行对应一条硬件流水：
 

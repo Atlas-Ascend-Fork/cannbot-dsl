@@ -1,4 +1,4 @@
-# L0C Buffer→L1 Buffer {#l0c→l1}
+# L0C Buffer→L1 Buffer
 
 ## 产品支持情况
 
