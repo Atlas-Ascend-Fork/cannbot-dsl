@@ -35,7 +35,10 @@ exercised rather than only the aligned body.  These eight cases cover:
 Paged-KV cases live in this same module.
 """
 
+import json
 import math
+from pathlib import Path
+
 import pytest
 import torch
 
@@ -274,6 +277,35 @@ _CASES = [
         id="func_pa_nz_tnd_window_mqa_d128_bf16_tail",
     ),
 ]
+
+
+def _load_testkit_large_cases():
+    """Load the Flash Attn shapes from ops-transformer-testkit@fd95c3d25."""
+    case_file = Path(__file__).with_name("testkit_large_cases.json")
+    with case_file.open(encoding="utf-8") as stream:
+        cases = json.load(stream)
+    dtypes_by_name = {"float16": torch.float16, "bfloat16": torch.bfloat16}
+    return [
+        pytest.param(
+            case["nq"],
+            case["nkv"],
+            case["d"],
+            dtypes_by_name[case["dtype"]],
+            *case["layouts"],
+            case["mask"],
+            case["q_lengths"],
+            case["kv_lengths"],
+            case.get("q_used"),
+            case.get("kv_used"),
+            *case.get("window", (-1, -1)),
+            case.get("block_size"),
+            False,
+            False,
+            id=case_id,
+            marks=pytest.mark.slow,
+        )
+        for case_id, case in cases.items()
+    ]
 
 
 def _pack_pages(k_dense, v_dense, block_table, layout, block_size):
@@ -700,7 +732,7 @@ def run_flash_attn(data, lse_enabled, metadata=None):
     "nq,nkv,d,dtype,layout_q,layout_kv,layout_out,mask,"
     "q_lengths,kv_lengths,q_used,kv_used,"
     "win_left,win_right,block_size,reverse_pages,noncontiguous_pa",
-    _CASES,
+    _CASES + _load_testkit_large_cases(),
 )
 def test_flash_attn_functional_precision(
     nq,

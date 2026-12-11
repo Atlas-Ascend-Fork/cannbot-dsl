@@ -17,7 +17,9 @@ Every end-to-end case runs metadata followed by the main operator and compares
 against an independent CPU reference.
 """
 
+import json
 import math
+from pathlib import Path
 
 import pytest
 import torch
@@ -487,10 +489,22 @@ FUNCTION_CASES = [
 ]
 
 
+def _load_testkit_large_cases():
+    """Load four redline shapes and 16 seed-2026 samples from the MLA testkit."""
+    case_file = Path(__file__).with_name("testkit_large_cases.json")
+    with case_file.open(encoding="utf-8") as stream:
+        cases = json.load(stream)
+    return [
+        pytest.param(_case(case_id, **kwargs), id=case_id, marks=pytest.mark.slow)
+        for case_id, kwargs in cases.items()
+    ]
+
+
 @pytest.mark.npu
 @pytest.mark.parametrize(
     "case",
-    [pytest.param(case, id=case["id"]) for case in FUNCTION_CASES],
+    [pytest.param(case, id=case["id"]) for case in FUNCTION_CASES]
+    + _load_testkit_large_cases(),
 )
 def test_flash_mla_with_kvcache(case, aclgraph_enabled):
     pytest.importorskip("torch_npu")
