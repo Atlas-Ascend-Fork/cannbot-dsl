@@ -88,7 +88,7 @@
   - [浮点数据类型](appendix/data-types.md)
   - [设备规格](appendix/hardware-specifications.md)
   - [编译配置参考](programming/compilation/compiler-options.md)
-  - [环境变量参考<a name="sub_menu"></a>](appendix/env_vars/README.md)
+  - [环境变量参考](appendix/env_vars/README.md)
     - [CANNBOTDSL_NPU_ARCH](appendix/env_vars/CANNBOTDSL_NPU_ARCH.md)
     - [CANNBOTDSL_BINARY_MODE](appendix/env_vars/CANNBOTDSL_BINARY_MODE.md)
     - [CANNBOTDSL_NATIVE_BINARY_MODE（待废弃）](appendix/env_vars/CANNBOTDSL_NATIVE_BINARY_MODE.md)
