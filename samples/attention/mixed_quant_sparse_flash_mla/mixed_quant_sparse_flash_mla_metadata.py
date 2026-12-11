@@ -6,10 +6,14 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
+
+# fmt: off
+
 import tempfile
 import threading
 
-from cannbotdsl.aicpu import gm_in, gm_out, I32, I64, aicpu_kernel, current_raw_stream
+import cannbotdsl.aicpu as aicpu
+
 
 AIC_CORE_MAX_NUM = 36
 AIV_CORE_MAX_NUM = 72
@@ -20,9 +24,7 @@ FD_METADATA_SIZE = 8
 FD_METADATA_BASE = AIC_CORE_MAX_NUM * FA_METADATA_SIZE  # 324
 # The first reserved word after FA[36][9] and FD[72][8] stores fdUsedVecNum.
 # The consumer uses this uniform count to gate the barrier and FD reduction.
-FD_USED_VEC_NUM_WORD = (
-    AIC_CORE_MAX_NUM * FA_METADATA_SIZE + AIV_CORE_MAX_NUM * FD_METADATA_SIZE
-)  # 900
+FD_USED_VEC_NUM_WORD = AIC_CORE_MAX_NUM * FA_METADATA_SIZE + AIV_CORE_MAX_NUM * FD_METADATA_SIZE  # 900
 
 FA_CORE_ENABLE_INDEX = 0
 FA_BN2_START_INDEX = 1
@@ -117,15 +119,15 @@ def _md_uniform(a):
 
 
 class _MqsmlaMetadataArgs:
-    win_len: gm_in(I32)  # [T1] valid ORI lengths.
-    cmp_len: gm_in(I32)  # [T1] valid CMP lengths; ignored when has_cmp=0.
-    metadata: gm_out(I32)  # Fixed int32[1024] FA/FD layout.
-    rows: I32  # T1
-    blocks: I32  # AIC launch count, matching workspace capacity.
-    has_cmp: I32
-    cu_q: gm_in(I32)
-    batch: I32
-    support_fd: I32
+    win_len: aicpu.gm_in(aicpu.I32)  # [T1] valid ORI lengths.
+    cmp_len: aicpu.gm_in(aicpu.I32)  # [T1] valid CMP lengths; ignored when has_cmp=0.
+    metadata: aicpu.gm_out(aicpu.I32)  # Fixed int32[1024] FA/FD layout.
+    rows: aicpu.I32  # T1
+    blocks: aicpu.I32  # AIC launch count, matching workspace capacity.
+    has_cmp: aicpu.I32
+    cu_q: aicpu.gm_in(aicpu.I32)
+    batch: aicpu.I32
+    support_fd: aicpu.I32
 
 
 # AICPU planner adapted from AscendC mixed_quant_sparse_flash_mla_metadata.
@@ -270,7 +272,7 @@ def _md_selective_fd_72(a):
     return 0
 
 
-@aicpu_kernel
+@aicpu.aicpu_kernel
 def _mqsmla_metadata_kernel(a: _MqsmlaMetadataArgs):
     if a.rows <= 0 or a.blocks <= 0 or a.blocks > AIC_CORE_MAX_NUM:
         return 1
@@ -288,14 +290,14 @@ def _mqsmla_metadata_kernel(a: _MqsmlaMetadataArgs):
     if a.support_fd == 0:
         return _md_uniform(a)
     # zeros is an AICPU DSL intrinsic lowered by the compiler.
-    fa_m_start = zeros(I64, AIC_CORE_MAX_NUM)  # noqa: F821
-    fa_s2_start = zeros(I64, AIC_CORE_MAX_NUM)  # noqa: F821
-    fa_m_end = zeros(I64, AIC_CORE_MAX_NUM)  # noqa: F821
-    fa_s2_end = zeros(I64, AIC_CORE_MAX_NUM)  # noqa: F821
-    fa_first_fd = zeros(I64, AIC_CORE_MAX_NUM)  # noqa: F821
-    fd_row = zeros(I64, AIC_CORE_MAX_NUM)  # noqa: F821
-    fd_ws = zeros(I64, AIC_CORE_MAX_NUM)  # noqa: F821
-    fd_num = zeros(I64, AIC_CORE_MAX_NUM)  # noqa: F821
+    fa_m_start = zeros(aicpu.I64, AIC_CORE_MAX_NUM)  # noqa: F821
+    fa_s2_start = zeros(aicpu.I64, AIC_CORE_MAX_NUM)  # noqa: F821
+    fa_m_end = zeros(aicpu.I64, AIC_CORE_MAX_NUM)  # noqa: F821
+    fa_s2_end = zeros(aicpu.I64, AIC_CORE_MAX_NUM)  # noqa: F821
+    fa_first_fd = zeros(aicpu.I64, AIC_CORE_MAX_NUM)  # noqa: F821
+    fd_row = zeros(aicpu.I64, AIC_CORE_MAX_NUM)  # noqa: F821
+    fd_ws = zeros(aicpu.I64, AIC_CORE_MAX_NUM)  # noqa: F821
+    fd_num = zeros(aicpu.I64, AIC_CORE_MAX_NUM)  # noqa: F821
 
     for i in range(0, MQSMLA_METADATA_TOTAL_SIZE):
         a.metadata[i] = 0
@@ -367,11 +369,8 @@ def _mqsmla_metadata_kernel(a: _MqsmlaMetadataArgs):
         blk = 0
         # Assign whole rows, advancing directly past zero-cost empty rows.
         while finished == 0:
-            if (
-                tiles_c == 0
-                or limit + last_c // FA_TOLERANCE_RATIO >= cost + rem_cost
-                or (cur_tile == 0 and tiles_c < FD_MIN_ROW_TILES and blk == 0)
-            ):
+            if (tiles_c == 0 or limit + last_c // FA_TOLERANCE_RATIO >= cost + rem_cost
+                or (cur_tile == 0 and tiles_c < FD_MIN_ROW_TILES and blk == 0)):
                 cost = cost + rem_cost
                 blk = blk + (tiles_c - cur_tile)
                 cur_row = cur_row + 1
@@ -501,51 +500,26 @@ def _get_compiled_metadata():
     """Load or compile the mqsmla metadata AICPU kernel once per process."""
     global _METADATA_COMPILED, _METADATA_DIRECTORY
     from pathlib import Path
-    from cannbotdsl.aicpu.toolchain import CompiledAicpuKernel, compile_aicpu_kernel
+    import cannbotdsl.aicpu.toolchain  # noqa: F401
 
     with _METADATA_LOCK:
         if _METADATA_COMPILED is None:
             binary = Path(__file__).parent / "_aicpu" / "mqsmla_metadata_kernel.so"
             if binary.is_file():
-                _METADATA_COMPILED = CompiledAicpuKernel(
-                    str(binary),
-                    _mqsmla_metadata_kernel.spec,
-                    name=_mqsmla_metadata_kernel.fn.__name__,
-                    launch_mode="interface",
-                )
+                _METADATA_COMPILED = aicpu.toolchain.CompiledAicpuKernel(str(binary), _mqsmla_metadata_kernel.spec,
+                    name=_mqsmla_metadata_kernel.fn.__name__, launch_mode="interface")
                 return _METADATA_COMPILED
-            _METADATA_DIRECTORY = tempfile.TemporaryDirectory(
-                prefix="mqsmla_metadata_aicpu_"
-            )
-            _METADATA_COMPILED = compile_aicpu_kernel(
-                _mqsmla_metadata_kernel,
-                workdir=_METADATA_DIRECTORY.name,
-                launch_mode="interface",
-            )
+            _METADATA_DIRECTORY = tempfile.TemporaryDirectory(prefix="mqsmla_metadata_aicpu_")
+            _METADATA_COMPILED = aicpu.toolchain.compile_aicpu_kernel(
+                _mqsmla_metadata_kernel, workdir=_METADATA_DIRECTORY.name, launch_mode="interface")
         return _METADATA_COMPILED
 
 
-def mixed_quant_sparse_flash_mla_metadata(
-    ori_topk_length,
-    cmp_topk_length,
-    *,
-    cu_seqlens_q=None,
-    seqused_q=None,
-    seqused_ori_kv=None,
-    seqused_cmp_kv=None,
-    batch_size=None,
-    max_seqlen_q=None,
-    max_seqlen_ori_kv=None,
-    max_seqlen_cmp_kv=None,
-    num_heads_q,
-    num_heads_kv,
-    head_dim,
-    quant_mode,
-    layout_q="TND",
-    layout_kv="PA_BBND",
-    has_ori_kv=True,
-    has_cmp_kv=True,
-):
+def mixed_quant_sparse_flash_mla_metadata(ori_topk_length, cmp_topk_length, *, cu_seqlens_q=None, seqused_q=None,
+                                          seqused_ori_kv=None, seqused_cmp_kv=None, batch_size=None, max_seqlen_q=None,
+                                          max_seqlen_ori_kv=None, max_seqlen_cmp_kv=None, num_heads_q, num_heads_kv,
+                                          head_dim, quant_mode, layout_q="TND", layout_kv="PA_BBND", has_ori_kv=True,
+                                          has_cmp_kv=True):
     """Generate batch-relative FA/FD metadata on AICPU.
 
     SELECTIVE_FD_72 selects the exact 72-row plan when eligible. Otherwise
@@ -554,46 +528,26 @@ def mixed_quant_sparse_flash_mla_metadata(
     """
     import torch
 
-    for name, value in (
-        ("ori_topk_length", ori_topk_length),
-        ("cmp_topk_length", cmp_topk_length),
-    ):
-        if (
-            not isinstance(value, torch.Tensor)
-            or value.dtype != torch.int32
-            or value.dim() != 2
-            or value.shape[1] != num_heads_kv
-            or value.shape[0] <= 0
-        ):
-            raise ValueError(
-                f"Invalid input: {name} must be an int32 tensor of shape [T1, N2]"
-            )
+    for name, value in (("ori_topk_length", ori_topk_length), ("cmp_topk_length", cmp_topk_length)):
+        if (not isinstance(value, torch.Tensor) or value.dtype != torch.int32 or value.dim() != 2
+            or value.shape[1] != num_heads_kv or value.shape[0] <= 0):
+            raise ValueError(f"Invalid input: {name} must be an int32 tensor of shape [T1, N2]")
         if not value.is_contiguous():
-            raise ValueError(
-                f"Invalid input: {name} must be contiguous (flat AICPU indexing)"
-            )
+            raise ValueError(f"Invalid input: {name} must be contiguous (flat AICPU indexing)")
     if ori_topk_length.shape != cmp_topk_length.shape:
         raise ValueError("Invalid input: topk_length tensors must have the same shape")
     if (num_heads_q, num_heads_kv, head_dim, quant_mode) != (64, 1, 512, 1):
-        raise ValueError(
-            "Invalid input: metadata supports num_heads_q=64, num_heads_kv=1, head_dim=512, quant_mode=1"
-        )
+        raise ValueError("Invalid input: metadata supports num_heads_q=64, num_heads_kv=1, head_dim=512, quant_mode=1")
     if layout_q != "TND" or layout_kv != "PA_BBND" or not has_ori_kv:
-        raise ValueError(
-            "Invalid input: metadata supports TND / PA_BBND with has_ori_kv=True"
-        )
+        raise ValueError("Invalid input: metadata supports TND / PA_BBND with has_ori_kv=True")
     device = ori_topk_length.device
     if cmp_topk_length.device != device:
-        raise ValueError(
-            "Invalid input: topk_length tensors must live on the same device"
-        )
+        raise ValueError("Invalid input: topk_length tensors must live on the same device")
 
     rows = ori_topk_length.shape[0]
     blocks = _get_cube_core_num(device)
     if not 0 < blocks <= AIC_CORE_MAX_NUM or rows > 2147483647:
-        raise ValueError(
-            "Invalid input: rows and cube core count must fit positive int32 metadata"
-        )
+        raise ValueError("Invalid input: rows and cube core count must fit positive int32 metadata")
 
     # No input tensor values are read on the host:
     # cu_seqlens_q only needs to be a well-formed [B+1] int32 span on the device.
@@ -601,38 +555,17 @@ def mixed_quant_sparse_flash_mla_metadata(
         cu_q = torch.tensor([0, rows], dtype=torch.int32, device=device)
     else:
         cu_q = cu_seqlens_q
-        if (
-            cu_q.dtype != torch.int32
-            or cu_q.dim() != 1
-            or cu_q.numel() < 2
-            or cu_q.device != device
-        ):
-            raise ValueError(
-                "Invalid input: cu_seqlens_q must be a 1-D int32 tensor on the same device"
-            )
+        if cu_q.dtype != torch.int32 or cu_q.dim() != 1 or cu_q.numel() < 2 or cu_q.device != device:
+            raise ValueError("Invalid input: cu_seqlens_q must be a 1-D int32 tensor on the same device")
         if not cu_q.is_contiguous():
             raise ValueError("Invalid input: cu_seqlens_q must be contiguous")
 
     batch = cu_q.numel() - 1
     compiled = _get_compiled_metadata()
     with torch.npu.device(device):
-        metadata = torch.empty(
-            MQSMLA_METADATA_TOTAL_SIZE, dtype=torch.int32, device=device
-        )
-        compiled.launch(
-            current_raw_stream(device.index),
-            metadata=metadata.data_ptr(),
-            cu_q=cu_q.data_ptr(),
-            rows=rows,
-            blocks=blocks,
-            batch=batch,
-            win_len=ori_topk_length.data_ptr(),
-            cmp_len=cmp_topk_length.data_ptr(),
-            has_cmp=int(has_cmp_kv),
-            support_fd=(
-                2 + int(SUPPORT_FD)
-                if SELECTIVE_FD_72 and rows == 72 and blocks == 32 and has_cmp_kv
-                else int(SUPPORT_FD)
-            ),
-        )
+        metadata = torch.empty(MQSMLA_METADATA_TOTAL_SIZE, dtype=torch.int32, device=device)
+        compiled.launch(aicpu.current_raw_stream(device.index), metadata=metadata.data_ptr(), cu_q=cu_q.data_ptr(),
+                        rows=rows, blocks=blocks, batch=batch, win_len=ori_topk_length.data_ptr(),
+                        cmp_len=cmp_topk_length.data_ptr(), has_cmp=int(has_cmp_kv), support_fd=(2 + int(SUPPORT_FD)
+                        if SELECTIVE_FD_72 and rows == 72 and blocks == 32 and has_cmp_kv else int(SUPPORT_FD)))
     return metadata

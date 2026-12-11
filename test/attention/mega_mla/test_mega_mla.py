@@ -14,8 +14,6 @@ Run pytest on this file, or use the test / benchmark / benchmark-paged /
 analyze-profile commands. Device-only dependencies are loaded on demand.
 """
 
-from cannbotdsl import from_tensor
-
 import argparse
 import ast
 from contextlib import nullcontext
@@ -130,6 +128,31 @@ from attention_sequence_inputs import (
     validate_attention_sequences,
 )
 from attention_workspace import AttentionWorkspaceLayout
+
+
+def _with_cpu_dsl(namespace):
+    """Bind explicit CPU stubs under the namespace used by extracted DSL code."""
+    bindings = {
+        "Buffer": "Buffer",
+        "RingBuffer": "RingBuffer",
+        "MemLoc": "MemLoc",
+        "dtypes": "dtypes",
+        "const_expr": "const_expr",
+        "copy_options": "copy_options",
+        "get_mem_size": "get_mem_size",
+        "get_subblock_id": "get_subblock_id",
+        "make_layout": "make_layout",
+        "matmul": "matmul",
+        "mem_copy": "mem_copy",
+        "range_constexpr": "range_constexpr",
+        "tile_slice": "tile_view",
+    }
+    members = vars(namespace.get("cbd", SimpleNamespace())).copy()
+    members.update(
+        {name: namespace[stub] for name, stub in bindings.items() if stub in namespace}
+    )
+    namespace["cbd"] = SimpleNamespace(**members)
+    return namespace
 
 
 # ============================================================================
@@ -557,7 +580,7 @@ def _device_probes():
         MegaMlaKernel, \
         Fp4CacheDecoder, \
         CompressedCacheGather
-    from cannbotdsl import MemLoc, Tensor, dtypes, tile_slice, vec_sync_all
+    from cannbotdsl import MemLoc, Tensor, dtypes, from_tensor, tile_slice, vec_sync_all
 
     from cannbotdsl import make_layout
     from cannbotdsl.buffer import Buffer
@@ -1357,7 +1380,7 @@ def test_projection_tasks_cover_all_outputs(grid, m_tiles):
             "projection_owners",
             "exec",
         ),
-        namespace,
+        _with_cpu_dsl(namespace),
     )
     obj = namespace["Projection"]()
     obj.grid = grid
@@ -1405,7 +1428,7 @@ def _constructor(filename, class_name, namespace=None):
         "SOFTMAX_UB_RESERVE_BYTES": 16 * 1024,
         **(namespace or {}),
     }
-    exec(compile(module, filename, "exec"), ns)
+    exec(compile(module, filename, "exec"), _with_cpu_dsl(ns))
     return ns[class_name]
 
 
@@ -1457,7 +1480,10 @@ def functional_entry(business, monkeypatch):
         validate_attention_geometry=public.validate_attention_geometry,
         COMPRESSED_DECODE_STRATEGIES=COMPRESSED_DECODE_STRATEGIES,
     )
-    exec(compile(ast.fix_missing_locations(module), "function_entry", "exec"), ns)
+    exec(
+        compile(ast.fix_missing_locations(module), "function_entry", "exec"),
+        _with_cpu_dsl(ns),
+    )
     actual_context = ns["_function_context"]
     ns["_function_context"] = lambda inputs, grid: (
         *context[:2],
@@ -1628,7 +1654,7 @@ def test_wqb_factory_and_n256_tiles(heads):
             "_make_query_expansion_matmul",
             "exec",
         ),
-        ns,
+        _with_cpu_dsl(ns),
     )
     proj_cls = _constructor(
         "qkv_projection.py",
@@ -1725,7 +1751,7 @@ def test_vector_rows_have_unique_owners(heads, grid, tokens):
         compile(
             ast.Module(body=selection, type_ignores=[]), "softmax_selection", "exec"
         ),
-        ns,
+        _with_cpu_dsl(ns),
     )
     fn = next(
         n
@@ -1746,7 +1772,7 @@ def test_vector_rows_have_unique_owners(heads, grid, tokens):
             ns = dict(
                 self=state, block=vec // 2, nblk=grid, get_subblock_id=lambda: vec % 2
             )
-            exec(owners, ns)
+            exec(owners, _with_cpu_dsl(ns))
             owned = [
                 (ns["token"], ns["head_start"] + r) for r in range(ns["row_count"])
             ]
@@ -1798,7 +1824,7 @@ def test_gather_nondivisible_token_ownership(grid, tokens):
             nblk=grid,
             get_subblock_id=lambda: vec % 2,
         )
-        exec(code, ns)
+        exec(code, _with_cpu_dsl(ns))
         visits = list(range(ns["tok_begin"], ns["tok_end"], ns["tok_stride"]))
         assert len(visits) <= (tokens + 2 * grid - 1) // (2 * grid)
         groups.extend((tok, ns["parts"]) for tok in visits)
@@ -1995,7 +2021,7 @@ def test_real_channel_factory_l0b_budget_and_default():
             "_create_projection_pipeline",
             "exec",
         ),
-        ns,
+        _with_cpu_dsl(ns),
     )
     for m in (16, 64):
         pipeline = ns["_create_projection_pipeline"](
@@ -2057,10 +2083,13 @@ def test_rms_source_contract_preserves_rounded_input(method_name, math_method_na
         and isinstance(n.targets[0], ast.Name)
         and n.targets[0].id == "h_bf16_ub"
     )
-    assert isinstance(bf16.value, ast.Call) and bf16.value.func.id == "Buffer"
-    assert ast.unparse(bf16.value.args[0]) == "MemLoc.UB"
-    assert ast.unparse(bf16.value.args[1]) == "dtypes.bfloat16"
-    assert ast.unparse(bf16.value.args[2]) == "make_layout((1, n))"
+    assert (
+        isinstance(bf16.value, ast.Call)
+        and ast.unparse(bf16.value.func) == "cbd.Buffer"
+    )
+    assert ast.unparse(bf16.value.args[0]) == "cbd.MemLoc.UB"
+    assert ast.unparse(bf16.value.args[1]) == "cbd.dtypes.bfloat16"
+    assert ast.unparse(bf16.value.args[2]) == "cbd.make_layout((1, n))"
     math_fn = next(
         n
         for n in cls.body
@@ -2070,10 +2099,10 @@ def test_rms_source_contract_preserves_rounded_input(method_name, math_method_na
     narrow = next(
         n
         for n in calls
-        if ast.unparse(n.func) == "rr.vcast"
-        and ast.unparse(n.args[0]) == "rr.vload(h_ub, c * VECTOR_CHUNK_ELEMENTS)"
+        if ast.unparse(n.func) == "reg.vcast"
+        and ast.unparse(n.args[0]) == "reg.vload(h_ub, c * VECTOR_CHUNK_ELEMENTS)"
     )
-    assert ast.unparse(narrow.args[1]) == "dtypes.bfloat16"
+    assert ast.unparse(narrow.args[1]) == "cbd.dtypes.bfloat16"
     assert any(
         k.arg == "rounding"
         and isinstance(k.value, ast.Constant)
@@ -2083,11 +2112,11 @@ def test_rms_source_contract_preserves_rounded_input(method_name, math_method_na
     unpack = next(
         n
         for n in calls
-        if ast.unparse(n.func) == "rr.vload_unpack"
+        if ast.unparse(n.func) == "reg.vload_unpack"
         and ast.unparse(n.args[0]) == "h_bf16_ub"
     )
     assert any(
-        k.arg == "unpack_mode" and ast.unparse(k.value) == "rr.UnpackMode.B16_TO_B32"
+        k.arg == "unpack_mode" and ast.unparse(k.value) == "reg.UnpackMode.B16_TO_B32"
         for k in unpack.keywords
     )
     xf = next(
@@ -2097,29 +2126,29 @@ def test_rms_source_contract_preserves_rounded_input(method_name, math_method_na
         and isinstance(n.targets[0], ast.Name)
         and n.targets[0].id == "xf"
     )
-    assert ast.unparse(xf.value.func) == "rr.vcast"
-    assert ast.unparse(xf.value.args[0].func) == "rr.vload_unpack"
-    assert ast.unparse(xf.value.args[1]) == "dtypes.float32"
+    assert ast.unparse(xf.value.func) == "reg.vcast"
+    assert ast.unparse(xf.value.args[0].func) == "reg.vload_unpack"
+    assert ast.unparse(xf.value.args[1]) == "cbd.dtypes.float32"
     packed = next(
         n
         for n in calls
-        if ast.unparse(n.func) == "rr.vstore_pack"
+        if ast.unparse(n.func) == "reg.vstore_pack"
         and ast.unparse(n.args[0]) == "h_bf16_ub"
     )
     barriers = [
         n.lineno
         for n in calls
-        if ast.unparse(n.func) == "rr.vmem_bar" and n.args[0].value == "vst_vld"
+        if ast.unparse(n.func) == "reg.vmem_bar" and n.args[0].value == "vst_vld"
     ]
     assert any(packed.lineno < line < unpack.lineno for line in barriers)
     assert any(
-        ast.unparse(n.func) == "rr.vload" and ast.unparse(n.args[0]) == "xf_ub"
+        ast.unparse(n.func) == "reg.vload" and ast.unparse(n.args[0]) == "xf_ub"
         for n in calls
     )
     # No new GM destination/copy or extra all-core synchronization in the helper.
-    assert not any(ast.unparse(n.func) == "global_sync_all" for n in calls)
+    assert not any(ast.unparse(n.func) == "cbd.global_sync_all" for n in calls)
     assert not any(
-        ast.unparse(n.func) == "mem_copy" and "h_bf16_ub" in ast.unparse(n)
+        ast.unparse(n.func) == "cbd.mem_copy" and "h_bf16_ub" in ast.unparse(n)
         for n in calls
     )
 
@@ -4153,6 +4182,8 @@ def test_mxfp8_projection_scales_device(rows, nz_weight):
             .contiguous()
             .flatten()
         )
+        # ACL memcpy must wait for the queued NPU format conversion.
+        torch.npu.synchronize()
         assert (
             acl.rt.memcpy(
                 raw.data_ptr(), raw.numel(), weight.data_ptr(), raw.numel(), 3
@@ -5345,7 +5376,7 @@ def test_review_l2_override_is_lazy_and_tolerant(monkeypatch, value, expected):
     namespace = dict(os=os, DEFAULT_L2_CAPACITY_BYTES=128 * 1024 * 1024)
     exec(
         compile(ast.Module(body=[fn], type_ignores=[]), "l2_override", "exec"),
-        namespace,
+        _with_cpu_dsl(namespace),
     )
     assert namespace["_l2_capacity_bytes"]() == expected
 
@@ -5426,7 +5457,10 @@ def test_review_split_k_partial_m_transfer_extents(filename, tokens):
         KL1_1=512,
         L2_CACHE_DISABLE=4,
     )
-    exec(compile(ast.Module(body=[fn], type_ignores=[]), filename, "exec"), namespace)
+    exec(
+        compile(ast.Module(body=[fn], type_ignores=[]), filename, "exec"),
+        _with_cpu_dsl(namespace),
+    )
     owner = SimpleNamespace(
         m=tokens,
         p1_m=pm,
@@ -5480,7 +5514,7 @@ def test_review_softmax_budget_uses_ub_capacity(ub_bytes, expected):
     )
     exec(
         compile(ast.Module(body=selection, type_ignores=[]), "softmax_budget", "exec"),
-        namespace,
+        _with_cpu_dsl(namespace),
     )
     assert state.softmax_batch_rows == expected
 
@@ -5566,7 +5600,7 @@ def _mega_mla_native_namespace(monkeypatch):
     )
     exec(
         compile(ast.Module(body=functions, type_ignores=[]), str(source), "exec"),
-        namespace,
+        _with_cpu_dsl(namespace),
     )
     return namespace
 
@@ -5744,7 +5778,7 @@ def test_mega_mla_export_tensor_contract(monkeypatch, tmp_path, batches, strateg
         AttentionWorkspaceLayout=AttentionWorkspaceLayout,
         AttentionSequenceConfig=AttentionSequenceConfig,
         AttentionSequenceFilter=lambda *a, **kw: SimpleNamespace(args=a, options=kw),
-        dsl=SimpleNamespace(
+        cbd=SimpleNamespace(
             dtypes=dt,
             TensorSpec=lambda shape, dtype, **kw: SimpleNamespace(
                 shape=shape, dtype=dtype, **kw
@@ -5851,7 +5885,7 @@ def test_native_wheel_contains_mega_sources_and_resources(tmp_path, monkeypatch)
         metadata_text = archive.read(metadata).decode()
         assert "Requires-Dist: opkit" not in metadata_text
         assert "Requires-Dist: pytest" not in metadata_text
-        assert "Requires-Dist: cannbot-dsl>=0.8.0" in metadata_text
+        assert "Requires-Dist: cannbot-dsl>=0.8.5" in metadata_text
         assert "Requires-Dist: torch" in metadata_text.splitlines()
 
 

@@ -7,18 +7,16 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 
 
+# fmt: off
+
 """Input contracts, runtime adapters and inlined MX quantization primitives."""
 
 import inspect
 
-import cannbotdsl as cb
+import cannbotdsl as cbd
 import torch
 import torch_npu
-from cannbotdsl import dtypes as dt
-from cannbotdsl import simt
-from cannbotdsl.buffer import Buffer as _Buffer
-from cannbotdsl.ring_buffer import RingBuffer as _RingBuffer
-from cannbotdsl.tensor import make_layout
+
 
 # Fixed model dimensions.
 HIDDEN_SIZE = 5120
@@ -56,15 +54,9 @@ METADATA_UB_FRACTION = 64
 BF16_NEG_INF_BITS = 0xFF80
 SCALE_DTYPE = torch.float8_e8m0fnu
 SCALE_DTYPES = (SCALE_DTYPE, torch.uint8)
-DTYPES = {
-    SCALE_DTYPE: dt.float8_e8m0,
-    torch.float8_e4m3fn: dt.float8_e4m3fn,
-    torch.bfloat16: dt.bfloat16,
-    torch.float32: dt.float32,
-    torch.int32: dt.int32,
-    torch.int8: dt.int8,
-    torch.uint8: dt.uint8,
-}
+DTYPES = {SCALE_DTYPE: cbd.dtypes.float8_e8m0, torch.float8_e4m3fn: cbd.dtypes.float8_e4m3fn,
+          torch.bfloat16: cbd.dtypes.bfloat16, torch.float32: cbd.dtypes.float32, torch.int32: cbd.dtypes.int32,
+          torch.int8: cbd.dtypes.int8, torch.uint8: cbd.dtypes.uint8}
 
 
 def check(tensor, name, shape, dtype, device):
@@ -80,9 +72,7 @@ def check(tensor, name, shape, dtype, device):
 
 def check_platform():
     """Return the Cube quota supported by both engines on the current stream."""
-    platform = cb.get_platform_info(
-        force_refresh=True, stream=torch.npu.current_stream()
-    )
+    platform = cbd.get_platform_info(force_refresh=True, stream=torch.npu.current_stream())
     cores = min(platform.cube_core_num, platform.vector_core_num // VECTOR_SUBBLOCKS)
     if cores < 2:
         raise RuntimeError("MegaReindex needs at least 2 Cube / 4 Vector cores")
@@ -103,15 +93,11 @@ def check_nz(tensor, name):
 
 
 def signature(args):
-    return tuple(
-        ("tensor", tuple(x.shape), x.dtype, tuple(x.stride()))
-        if isinstance(x, torch.Tensor)
-        else ("int64",)
-        for x in args
-    )
+    return tuple(("tensor", tuple(x.shape), x.dtype, tuple(x.stride())) if isinstance(x, torch.Tensor) else ("int64",)
+                 for x in args)
 
 
-_LAYOUT_API = "layout" in inspect.signature(_RingBuffer).parameters
+_LAYOUT_API = "layout" in inspect.signature(cbd.RingBuffer).parameters
 
 
 class _TransposedRing:
@@ -129,29 +115,19 @@ class _TransposedRing:
 
 def RingBuffer(mem_loc, shape, dtype, *, depth, data_format=None):
     if not _LAYOUT_API:
-        return _RingBuffer(mem_loc, shape, dtype, depth=depth, data_format=data_format)
+        return cbd.RingBuffer(mem_loc, shape, dtype, depth=depth, data_format=data_format)
     if data_format == "zn":
-        channel = _RingBuffer(
-            mem_loc,
-            dtype,
-            make_layout(tuple(reversed(shape))),
-            depth=depth,
-            data_format="nz",
-        )
+        channel = cbd.RingBuffer(mem_loc, dtype, cbd.make_layout(tuple(reversed(shape))), depth=depth, data_format="nz")
         return _TransposedRing(channel)
-    return _RingBuffer(
-        mem_loc, dtype, make_layout(shape), depth=depth, data_format=data_format
-    )
+    return cbd.RingBuffer(mem_loc, dtype, cbd.make_layout(shape), depth=depth, data_format=data_format)
 
 
 def Buffer(mem_loc, shape, dtype, *, data_format=None):
     if not _LAYOUT_API:
-        return _Buffer(mem_loc, shape, dtype, data_format=data_format)
+        return cbd.Buffer(mem_loc, shape, dtype, data_format=data_format)
     if data_format == "zn":
-        return _Buffer(
-            mem_loc, dtype, make_layout(tuple(reversed(shape))), data_format="nz"
-        ).permute(1, 0)
-    return _Buffer(mem_loc, dtype, make_layout(shape), data_format=data_format)
+        return cbd.Buffer(mem_loc, dtype, cbd.make_layout(tuple(reversed(shape))), data_format="nz").permute(1, 0)
+    return cbd.Buffer(mem_loc, dtype, cbd.make_layout(shape), data_format=data_format)
 
 
 class ResourceCheckedProgram:
@@ -192,72 +168,72 @@ FP8_ROUND_BIAS = FP8_ROUND_UNIT // 2 - 1
 FP8_EXPONENT_BIAS_OFFSET = (127 - 7) * (1 << FP8_MANTISSA_BITS)
 
 
-@cb.jit
+@cbd.jit
 def ceil_mx_scale(scaled):
     """Return E8M0 exponent and FP32 scale, rounding positive scaled upward."""
-    bits = dt.int32(simt.bitcast(scaled, dtype=dt.int32))
+    bits = cbd.dtypes.int32(cbd.simt.bitcast(scaled, dtype=cbd.dtypes.int32))
     exponent = (bits // FLOAT32_MANTISSA_UNIT) % FLOAT32_EXPONENT_VALUES
     if (bits % FLOAT32_MANTISSA_UNIT) != 0:
         exponent = exponent + 1
-    scale = simt.bitcast(exponent * FLOAT32_MANTISSA_UNIT, dtype=dt.float32)
+    scale = cbd.simt.bitcast(exponent * FLOAT32_MANTISSA_UNIT, dtype=cbd.dtypes.float32)
     return exponent, scale
 
 
-@cb.jit
+@cbd.jit
 def encode_fp8_e4m3(z):
     """Encode FP8 E4M3 with the original saturation and ties-to-even rules."""
-    z = simt.fmin(simt.fmax(z, dt.float32(-FP8_MAX)), dt.float32(FP8_MAX))
-    az = simt.abs(z)
-    zb = dt.int32(simt.bitcast(az, dtype=dt.int32))
-    code = dt.int32(0)
+    z = cbd.simt.fmin(cbd.simt.fmax(z, cbd.dtypes.float32(-FP8_MAX)), cbd.dtypes.float32(FP8_MAX))
+    az = cbd.simt.abs(z)
+    zb = cbd.dtypes.int32(cbd.simt.bitcast(az, dtype=cbd.dtypes.int32))
+    code = cbd.dtypes.int32(0)
     if az >= FP8_MIN_NORMAL:
         rounded = (zb + FP8_ROUND_BIAS + ((zb // FP8_ROUND_UNIT) % 2)) // FP8_ROUND_UNIT
-        code = dt.int32(rounded) - FP8_EXPONENT_BIAS_OFFSET
+        code = cbd.dtypes.int32(rounded) - FP8_EXPONENT_BIAS_OFFSET
     else:
-        subnormal = az * dt.float32(FP8_SUBNORMAL_SCALE)
-        code = dt.int32(subnormal)
-        fraction = subnormal - dt.float32(code)
+        subnormal = az * cbd.dtypes.float32(FP8_SUBNORMAL_SCALE)
+        code = cbd.dtypes.int32(subnormal)
+        fraction = subnormal - cbd.dtypes.float32(code)
         if (fraction > 0.5) or ((fraction == 0.5) and (code % 2 == 1)):
             code = code + 1
-    if dt.uint32(simt.bitcast(z, dtype=dt.uint32)) >= dt.uint32(FLOAT32_SIGN_BIT):
+    if cbd.dtypes.uint32(cbd.simt.bitcast(z, dtype=cbd.dtypes.uint32)) >= cbd.dtypes.uint32(FLOAT32_SIGN_BIT):
         code = code + FP8_SIGN_BIT
-    return dt.uint8(code)
+    return cbd.dtypes.uint8(code)
 
 
-@cb.jit
+@cbd.jit
 def encode_fp4_e2m1(z):
     """Encode E2M1 RNE; alternating > and >= preserve midpoint tie behavior."""
-    magnitude = simt.abs(z)
-    code = dt.uint8(0)
+    magnitude = cbd.simt.abs(z)
+    code = cbd.dtypes.uint8(0)
     if magnitude > 0.25:
-        code = dt.uint8(1)
+        code = cbd.dtypes.uint8(1)
     if magnitude >= 0.75:
-        code = dt.uint8(2)
+        code = cbd.dtypes.uint8(2)
     if magnitude > 1.25:
-        code = dt.uint8(3)
+        code = cbd.dtypes.uint8(3)
     if magnitude >= 1.75:
-        code = dt.uint8(4)
+        code = cbd.dtypes.uint8(4)
     if magnitude > 2.5:
-        code = dt.uint8(5)
+        code = cbd.dtypes.uint8(5)
     if magnitude >= 3.5:
-        code = dt.uint8(6)
+        code = cbd.dtypes.uint8(6)
     if magnitude > 5.0:
-        code = dt.uint8(7)
+        code = cbd.dtypes.uint8(7)
     if z < 0.0:
-        code = code + dt.uint8(8)
+        code = code + cbd.dtypes.uint8(8)
     return code
 
 
-@cb.jit
+@cbd.jit
 def quantize_fp8_group(value):
     """Return FP8 bits and E8M0 exponent for one participating group-32 lane.
 
     Call from a SIMT region with all 32 lanes of each MX group active.
     Loading, indexing, leader-only scale stores and DMA stay in the caller.
     """
-    amax = simt.reduce_max(simt.abs(value))
-    amax = simt.fmax(amax, dt.float32(FP8_AMAX_FLOOR))
-    scaled = amax * dt.float32(1.0 / FP8_MAX)
+    amax = cbd.simt.reduce_max(cbd.simt.abs(value))
+    amax = cbd.simt.fmax(amax, cbd.dtypes.float32(FP8_AMAX_FLOOR))
+    scaled = amax * cbd.dtypes.float32(1.0 / FP8_MAX)
     exponent, scale = ceil_mx_scale(scaled)
     z = value / scale
     return encode_fp8_e4m3(z), exponent

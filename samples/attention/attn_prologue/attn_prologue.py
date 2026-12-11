@@ -6,6 +6,9 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
+
+# fmt: off
+
 """支持 token 数泛化的 MXFP8 attention prologue。
 
 小 T 对 QA/KV 使用 split-K，在归一化前合并 FP32 部分和；大 T 使用有界的
@@ -16,18 +19,15 @@ FixPipe 使用补齐的物理尾块，公开输出和 cache 更新仍使用逻�
 
 from __future__ import annotations
 
-# fmt: off
-
 import ctypes
 import math
 import numbers
 from bisect import bisect_left
 from functools import cache
 
+import cannbotdsl as cbd
 import torch
 import torch_npu
-
-import cannbotdsl as cbd
 
 from .impl.attn_prologue_kernel import run as _run
 
@@ -49,13 +49,8 @@ def kv_row_bytes(head_size):
 
 
 # torch dtype 到 DSL dtype 的静态映射（TensorSpec 构造用）。
-_TORCH_TO_DSL_DTYPE = {
-    torch.int8: cbd.dtypes.int8,
-    torch.uint8: cbd.dtypes.uint8,
-    torch.int64: cbd.dtypes.int64,
-    torch.float32: cbd.dtypes.float32,
-    torch.bfloat16: cbd.dtypes.bfloat16,
-}
+_TORCH_TO_DSL_DTYPE = {torch.int8: cbd.dtypes.int8, torch.uint8: cbd.dtypes.uint8, torch.int64: cbd.dtypes.int64,
+                       torch.float32: cbd.dtypes.float32, torch.bfloat16: cbd.dtypes.bfloat16}
 
 
 ACL_MEMCPY_DEVICE_TO_HOST = 2
@@ -68,11 +63,8 @@ def _as_bytes(tensor: torch.Tensor) -> torch.Tensor:
     return tensor
 
 
-_KERNEL_ARGS = (
-    "x", "dsx", "wqa", "dswqa", "wqb", "dswqb", "wkv", "dswkv",
-    "gamma_qr", "gamma_kv", "sin", "cos", "index", "cache", "q", "qr", "dqr2d", "dqr3d",
-    "ws_qa", "ws_kv", "norm_eps", "qr_bf16",
-)
+_KERNEL_ARGS = ("x", "dsx", "wqa", "dswqa", "wqb", "dswqb", "wkv", "dswkv", "gamma_qr", "gamma_kv", "sin", "cos",
+                "index", "cache", "q", "qr", "dqr2d", "dqr3d", "ws_qa", "ws_kv", "norm_eps", "qr_bf16",)
 
 
 def _pack_b_weight_panels(weight, binding):
@@ -99,43 +91,29 @@ def _buffer_layout(binding, tokens):
     q_columns = plan.head_count * head
     work, pad, workspace = plan.work_rows, plan.pad_rows, plan.workspace_rows
     int8, fp32, bf16 = torch.int8, torch.float32, torch.bfloat16
-    return {
-        "x": ((work, hidden), int8),
-        "dsx": ((work, hidden // MX_PAIR_WIDTH, MX_PAIR), int8),
-        "gamma_qr": ((1, rank), fp32),
-        "gamma_kv": ((1, head), fp32),
-        "sin": ((table_rows, binding.table_width), fp32),
-        "cos": ((table_rows, binding.table_width), fp32),
-        "index": ((tokens, 1), torch.int64),
-        "cache": ((-1, kv_row_bytes(head)), torch.uint8),
-        "q": ((pad if plan.l1_reuse else tokens, q_columns), bf16),
-        "qr": ((pad, rank), int8),
-        "dqr2d": ((pad, plan.qr_groups), int8),
-        "dqr3d": ((pad, rank // MX_PAIR_WIDTH, MX_PAIR), int8),
-        "ws_qa": ((workspace, rank), fp32),
-        "ws_kv": ((workspace, head), fp32),
-        "norm_eps": ((), None),
-        "qr_bf16": ((pad, rank), bf16),
-    }
+    return {"x": ((work, hidden), int8), "dsx": ((work, hidden // MX_PAIR_WIDTH, MX_PAIR), int8),
+            "gamma_qr": ((1, rank), fp32), "gamma_kv": ((1, head), fp32),
+            "sin": ((table_rows, binding.table_width), fp32), "cos": ((table_rows, binding.table_width), fp32),
+            "index": ((tokens, 1), torch.int64), "cache": ((-1, kv_row_bytes(head)), torch.uint8),
+            "q": ((pad if plan.l1_reuse else tokens, q_columns), bf16), "qr": ((pad, rank), int8),
+            "dqr2d": ((pad, plan.qr_groups), int8), "dqr3d": ((pad, rank // MX_PAIR_WIDTH, MX_PAIR), int8),
+            "ws_qa": ((workspace, rank), fp32), "ws_kv": ((workspace, head), fp32), "norm_eps": ((), None),
+            "qr_bf16": ((pad, rank), bf16)}
 
 
 def _artifact_contracts(binding):
     plan = binding.plan
     if not (plan.l1_reuse and plan.dynamic_tokens):
-        raise ValueError(
-            f"AOT template T={plan.token_count}, N={plan.head_count} requires "
-            "dynamic L1 reuse; tiling selected a fallback"
-        )
+        raise ValueError(f"AOT template T={plan.token_count}, N={plan.head_count} requires "
+                         "dynamic L1 reuse; tiling selected a fallback")
     # AOT 导出没有实际张量，权重规格来自所发布的 MXFP8 模板。
     layout = _buffer_layout(binding, plan.token_count)
     hidden, rank, head = plan.hidden_size, plan.rank_size, plan.head_size
     rows = plan.head_count * head
     _, panel_shape = binding.qb_panel_views(rows, rank)
-    layout.update(
-        wqa=((rank, hidden), torch.int8), dswqa=((rank, hidden // MX_PAIR_WIDTH, MX_PAIR), torch.int8),
-        wqb=(panel_shape, torch.int8), dswqb=((rows, rank // MX_PAIR_WIDTH, MX_PAIR), torch.int8),
-        wkv=((head, hidden), torch.int8), dswkv=((head, hidden // MX_PAIR_WIDTH, MX_PAIR), torch.int8),
-    )
+    layout.update(wqa=((rank, hidden), torch.int8), dswqa=((rank, hidden // MX_PAIR_WIDTH, MX_PAIR), torch.int8),
+                  wqb=(panel_shape, torch.int8), dswqb=((rows, rank // MX_PAIR_WIDTH, MX_PAIR), torch.int8),
+                  wkv=((head, hidden), torch.int8), dswkv=((head, hidden // MX_PAIR_WIDTH, MX_PAIR), torch.int8))
     contracts = []
     for name in _KERNEL_ARGS:
         shape, dtype = layout[name]
@@ -201,18 +179,18 @@ def _require_nz(name: str, weight: torch.Tensor) -> torch.Tensor:
     fmt = torch_npu.get_npu_format(weight)
     if fmt != FRACTAL_NZ:
         raise ValueError(f"Weight {name} must use FRACTAL_NZ, got format={fmt}; "
-            f"convert it once with torch_npu.npu_format_cast({name}, {FRACTAL_NZ}) during weight loading")
+                         f"convert it once with torch_npu.npu_format_cast({name}, {FRACTAL_NZ}) during weight loading")
     return weight
 
 
-def prepare_attn_prologue(wqa, wqb, wkv, descale_wqa, descale_wqb, descale_wkv, norm_weight_qr, norm_weight_kv,
-                          *, token_count: int, rope_width: int):
+def prepare_attn_prologue(wqa, wqb, wkv, descale_wqa, descale_wqb, descale_wkv, norm_weight_qr, norm_weight_kv, *,
+                          token_count: int, rope_width: int):
     """绑定权重和执行规格。动态模板接受 1 到模板上界的 T，静态模板接受指定的 T。"""
     for name, size in (("token_count", token_count), ("rope_width", rope_width)):
         if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
             raise ValueError(f"{name} must be a positive integer")
-    weights = dict(wqa=wqa, wqb=wqb, wkv=wkv, descale_wqa=descale_wqa, descale_wqb=descale_wqb,
-                   descale_wkv=descale_wkv, norm_weight_qr=norm_weight_qr, norm_weight_kv=norm_weight_kv)
+    weights = dict(wqa=wqa, wqb=wqb, wkv=wkv, descale_wqa=descale_wqa, descale_wqb=descale_wqb, descale_wkv=descale_wkv,
+                   norm_weight_qr=norm_weight_qr, norm_weight_kv=norm_weight_kv)
     _validate_tensor_metadata(weights, "wqa")
     _validate_projection_weights(wqa, wqb, wkv)
     for name in ("wqa", "wqb", "wkv"):
@@ -228,11 +206,11 @@ def prepare_attn_prologue(wqa, wqb, wkv, descale_wqa, descale_wqb, descale_wkv, 
     geometry = (token_count, hidden, rank, wqb.shape[0] // head, head, rope_width)
     whole_qb = wqb.storage_offset() == 0 and wqb.untyped_storage().nbytes() == wqb.numel() * wqb.element_size()
     binding = _run((geometry, whole_qb, upper))
-    operands = dict(
-        wqa=_as_bytes(wqa), wqb=_pack_b_weight_panels(wqb, binding) if binding.plan.l1_reuse else _as_bytes(wqb),
-        wkv=_as_bytes(wkv), dswqa=_as_bytes(descale_wqa), dswqb=_as_bytes(descale_wqb), dswkv=_as_bytes(descale_wkv),
-        gamma_qr=norm_weight_qr.reshape(1, rank), gamma_kv=norm_weight_kv.reshape(1, head),
-    )
+    operands = dict(wqa=_as_bytes(wqa),
+                    wqb=_pack_b_weight_panels(wqb, binding) if binding.plan.l1_reuse else _as_bytes(wqb),
+                    wkv=_as_bytes(wkv), dswqa=_as_bytes(descale_wqa), dswqb=_as_bytes(descale_wqb),
+                    dswkv=_as_bytes(descale_wkv), gamma_qr=norm_weight_qr.reshape(1, rank),
+                    gamma_kv=norm_weight_kv.reshape(1, head))
     return PreparedAttnPrologue(binding, operands)
 
 
@@ -255,8 +233,8 @@ class PreparedAttnPrologue:
         """执行本次输入，原地更新本次 kv_cache，返回 (q, qr, descale_qr)。"""
         plan = self.plan
         _validate_norm_eps(norm_eps)
-        inputs = dict(x=x, descale_x=descale_x, rope_sin=rope_sin, rope_cos=rope_cos,
-                      cache_index=cache_index, kv_cache=kv_cache)
+        inputs = dict(x=x, descale_x=descale_x, rope_sin=rope_sin, rope_cos=rope_cos, cache_index=cache_index,
+                      kv_cache=kv_cache)
         _validate_tensor_metadata(inputs, "x")
         if x.device != self._device:
             raise ValueError("Inputs must be on the prepared weights' device")
@@ -280,7 +258,7 @@ class PreparedAttnPrologue:
             if source.shape == shape:
                 return source
             buffer = torch.zeros(shape, dtype=dtype, device=self._device)
-            buffer[:tokens, :source.shape[1]].copy_(source)
+            buffer[:tokens, : source.shape[1]].copy_(source)
             return buffer
 
         table_rows = self._layout["sin"][0][0]
@@ -367,8 +345,8 @@ def _validate_scale(name, payload, scale):
 
 def _validate_norm_inputs(norm_weight_qr, norm_weight_kv, rank_size, head_size):
     """第 3c 层：RMSNorm 权重必须覆盖对应的完整归约轴。"""
-    for name, tensor, width in (("norm_weight_qr", norm_weight_qr, rank_size), ("norm_weight_kv", norm_weight_kv,
-                                                                                head_size)):
+    for name, tensor, width in (("norm_weight_qr", norm_weight_qr, rank_size),
+                                ("norm_weight_kv", norm_weight_kv, head_size),):
         _require_shape(name, tensor, (width,))
         _require_dtype(name, tensor, torch.float32)
 
@@ -379,9 +357,7 @@ def _validate_rope_width(rope_width, head_size):
     if rope_width % ROPE_WIDTH_ALIGNMENT or rope_width > MAX_ROPE_WIDTH:
         # 两个 FP32 半区的起点都需要按 UB_ALIGN 字节对齐。
         raise NotImplementedError(
-            f"RoPE width must be divisible by {ROPE_WIDTH_ALIGNMENT} "
-            f"and at most {MAX_ROPE_WIDTH}, got {rope_width}"
-        )
+            f"RoPE width must be divisible by {ROPE_WIDTH_ALIGNMENT} and at most {MAX_ROPE_WIDTH}, got {rope_width}")
     if head_size // 2 < rope_width:
         raise NotImplementedError("RoPE tail must fit in the second FixPipe feature slice")
 
@@ -393,7 +369,7 @@ def _validate_cache_inputs(cache_index, kv_cache, token_count, head_size):
     row_bytes = kv_row_bytes(head_size)
     if kv_cache.ndim != 4:
         raise ValueError(f"Cache kv_cache must have shape [P, BS, 1, {row_bytes}] with P, BS > 0")
-    if (tuple(kv_cache.shape[2:]) != (1, row_bytes) or kv_cache.shape[0] <= 0 or kv_cache.shape[1] <= 0):
+    if tuple(kv_cache.shape[2:]) != (1, row_bytes) or kv_cache.shape[0] <= 0 or kv_cache.shape[1] <= 0:
         raise ValueError(f"Cache kv_cache must have shape [P, BS, 1, {row_bytes}] with P, BS > 0")
     _require_dtype("kv_cache", kv_cache, torch.uint8)
 
@@ -427,13 +403,11 @@ def export_attn_prologue():
 
 
 @torch.library.custom_op("cannbotdsl::attn_prologue", mutates_args=("kv_cache",), device_types="npu")
-def _attn_prologue(
-    x: torch.Tensor, wqa: torch.Tensor, wqb: torch.Tensor, wkv: torch.Tensor,
-    descale_x: torch.Tensor, descale_wqa: torch.Tensor, descale_wqb: torch.Tensor, descale_wkv: torch.Tensor,
-    norm_weight_qr: torch.Tensor, norm_weight_kv: torch.Tensor,
-    rope_sin: torch.Tensor, rope_cos: torch.Tensor, cache_index: torch.Tensor, kv_cache: torch.Tensor,
-    norm_eps: float = 1e-6,
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+def _attn_prologue(x: torch.Tensor, wqa: torch.Tensor, wqb: torch.Tensor, wkv: torch.Tensor, descale_x: torch.Tensor,
+                   descale_wqa: torch.Tensor, descale_wqb: torch.Tensor, descale_wkv: torch.Tensor,
+                   norm_weight_qr: torch.Tensor, norm_weight_kv: torch.Tensor, rope_sin: torch.Tensor,
+                   rope_cos: torch.Tensor, cache_index: torch.Tensor, kv_cache: torch.Tensor, norm_eps: float = 1e-6
+                   ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     if x.ndim != 2 or rope_sin.ndim != 2:
         raise ValueError("x and rope_sin must be matrices")
     prepared = prepare_attn_prologue(wqa, wqb, wkv, descale_wqa, descale_wqb, descale_wkv, norm_weight_qr,
@@ -442,27 +416,22 @@ def _attn_prologue(
 
 
 @_attn_prologue.register_fake
-def _attn_prologue_fake(x, wqa, wqb, wkv, descale_x, descale_wqa, descale_wqb, descale_wkv,
-                        norm_weight_qr, norm_weight_kv, rope_sin, rope_cos, cache_index, kv_cache, norm_eps=1e-6):
+def _attn_prologue_fake(x, wqa, wqb, wkv, descale_x, descale_wqa, descale_wqb, descale_wkv, norm_weight_qr,
+                        norm_weight_kv, rope_sin, rope_cos, cache_index, kv_cache, norm_eps=1e-6):
     token_count = x.shape[0]
     rank_size = wqa.shape[0]
     head_size = wkv.shape[0]
     head_count = wqb.shape[0] // head_size
-    return (
-        x.new_empty((token_count, head_count, head_size), dtype=torch.bfloat16),
-        x.new_empty((token_count, rank_size), dtype=torch.bfloat16),
-        x.new_empty((token_count, rank_size // MX_PAIR_WIDTH, MX_PAIR), dtype=torch.int8),
-    )
+    return (x.new_empty((token_count, head_count, head_size), dtype=torch.bfloat16),
+            x.new_empty((token_count, rank_size), dtype=torch.bfloat16),
+            x.new_empty((token_count, rank_size // MX_PAIR_WIDTH, MX_PAIR), dtype=torch.int8),)
 
 
-def attn_prologue(
-    x: torch.Tensor, wqa: torch.Tensor, wqb: torch.Tensor, wkv: torch.Tensor,
-    descale_x: torch.Tensor, descale_wqa: torch.Tensor, descale_wqb: torch.Tensor, descale_wkv: torch.Tensor,
-    norm_weight_qr: torch.Tensor, norm_weight_kv: torch.Tensor,
-    rope_sin: torch.Tensor, rope_cos: torch.Tensor, cache_index: torch.Tensor, kv_cache: torch.Tensor,
-    *, norm_eps: float = 1e-6,
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+def attn_prologue(x: torch.Tensor, wqa: torch.Tensor, wqb: torch.Tensor, wkv: torch.Tensor, descale_x: torch.Tensor,
+                  descale_wqa: torch.Tensor, descale_wqb: torch.Tensor, descale_wkv: torch.Tensor,
+                  norm_weight_qr: torch.Tensor, norm_weight_kv: torch.Tensor, rope_sin: torch.Tensor,
+                  rope_cos: torch.Tensor, cache_index: torch.Tensor, kv_cache: torch.Tensor, *, norm_eps: float = 1e-6
+                  ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """执行 MXFP8 prologue，原地更新 kv_cache，并返回 q、qr、descale_qr。"""
-    return _attn_prologue(x, wqa, wqb, wkv, descale_x, descale_wqa, descale_wqb, descale_wkv,
-                          norm_weight_qr, norm_weight_kv, rope_sin, rope_cos, cache_index, kv_cache,
-                          norm_eps=norm_eps)
+    return _attn_prologue(x, wqa, wqb, wkv, descale_x, descale_wqa, descale_wqb, descale_wkv, norm_weight_qr,
+                          norm_weight_kv, rope_sin, rope_cos, cache_index, kv_cache, norm_eps=norm_eps)

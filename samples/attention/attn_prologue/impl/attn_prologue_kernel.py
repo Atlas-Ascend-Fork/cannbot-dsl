@@ -6,27 +6,23 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
-"""按静态 tiling 选择 AttnPrologue 的设备流水，并提供 host 启动入口。"""
-
-__all__ = ["run"]
 
 # fmt: off
 
+"""按静态 tiling 选择 AttnPrologue 的设备流水，并提供 host 启动入口。"""
+
+__all__ = ["run"]
 from dataclasses import dataclass
 from functools import cached_property
 
 import cannbotdsl as cbd
 
 from .attn_prologue_kernel_l1_reuse import L1ReuseAttnPrologueKernel
-from .attn_prologue_kernel_non_l1_reuse import (
-    BranchBResidentAttnPrologueKernel,
-    BranchBStreamingAttnPrologueKernel,
-    GenericBResidentAttnPrologueKernel,
-    GenericBStreamingAttnPrologueKernel,
-)
-from .attn_prologue_tiling import (
-    AttnPrologueKernelTiling, NZ_C0_1B, NZ_M_FRAC, PANEL_OUTPUT_WIDTH, PANEL_REDUCTION_WIDTH, VL, make_tiling,
-)
+from .attn_prologue_kernel_non_l1_reuse import (BranchBResidentAttnPrologueKernel, BranchBStreamingAttnPrologueKernel,
+                                                GenericBResidentAttnPrologueKernel,
+                                                GenericBStreamingAttnPrologueKernel)
+from .attn_prologue_tiling import (AttnPrologueKernelTiling, NZ_C0_1B, NZ_M_FRAC, PANEL_OUTPUT_WIDTH,
+                                   PANEL_REDUCTION_WIDTH, VL, make_tiling)
 
 
 def _select_kernel(tiling):
@@ -52,8 +48,8 @@ class _KernelBinding:
                    norm_eps: cbd.dtypes.float32, gm_qr_bf16, launch_blocks: int):
             """按本次 stream 配额启动已选定的 kernel。"""
             kernel(tiling)[launch_blocks](gm_x, gm_dsx, gm_wqa, gm_dswqa, gm_wqb, gm_dswqb, gm_wkv, gm_dswkv,
-                                          gm_gamma_qr, gm_gamma_kv, gm_sin, gm_cos, gm_index, gm_cache, gm_q, gm_qr,
-                                          gm_dqr2d, gm_dqr3d, gm_ws_qa, gm_ws_kv, norm_eps, gm_qr_bf16)
+                   gm_gamma_qr, gm_gamma_kv, gm_sin, gm_cos, gm_index, gm_cache, gm_q, gm_qr, gm_dqr2d, gm_dqr3d,
+                   gm_ws_qa, gm_ws_kv, norm_eps, gm_qr_bf16)
 
         return launch
 
@@ -64,8 +60,7 @@ class _KernelBinding:
     def qb_panel_views(self, rows, cols):
         """给出完整 NZ 权重的分解形状及此 kernel 读取的 panel 形状。"""
         windows, panels = cols // PANEL_REDUCTION_WIDTH, rows // PANEL_OUTPUT_WIDTH
-        nz = (windows, PANEL_REDUCTION_WIDTH // NZ_C0_1B, panels,
-              PANEL_OUTPUT_WIDTH // NZ_M_FRAC, NZ_M_FRAC, NZ_C0_1B)
+        nz = (windows, PANEL_REDUCTION_WIDTH // NZ_C0_1B, panels, PANEL_OUTPUT_WIDTH // NZ_M_FRAC, NZ_M_FRAC, NZ_C0_1B,)
         return nz, (panels * windows, PANEL_OUTPUT_WIDTH * PANEL_REDUCTION_WIDTH)
 
 

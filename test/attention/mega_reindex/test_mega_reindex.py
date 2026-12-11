@@ -233,7 +233,7 @@ def test_mega_reindex_dependencies_and_ds41_registration():
     assert registered == {path.name for path in SAMPLE.glob("*.py")}
     assert groups["ds41"].count("mega_reindex") == 1
     selected = builder.choose_operators(
-        builder.parse_args(["--operator=mega_reindex"]), operators, groups
+        builder.parse_args(["--ops=mega_reindex"]), operators, groups
     )
     assert selected == ["mega_reindex"]
 
@@ -396,7 +396,7 @@ def test_resource_checks_follow_device_and_stream_on_every_launch():
                 current_stream=lambda: (state["device"], state["cores"]),
             )
         ),
-        "cb": SimpleNamespace(get_platform_info=platform),
+        "cbd": SimpleNamespace(get_platform_info=platform),
     }
     exec(
         compile(ast.Module(body=definitions, type_ignores=[]), "guard", "exec"),
@@ -871,11 +871,18 @@ def _make_case(compile_program=True):
 
     # run_smoke() reads these entries from the returned mapping; naming them
     # here keeps the locals() contract visible to linters.
-    return dict(locals(), json=json, version=version, cannbotdsl=cannbotdsl)
+    return dict(
+        locals(),
+        json=json,
+        version=version,
+        cannbotdsl=cannbotdsl,
+        max_cube_cores=_load_sample("reindex_runtime.py").check_platform(),
+    )
 
 
 def run_smoke():
     case = _make_case()
+    max_cube_cores = case["max_cube_cores"]
     B = case["B"]
     KV_S = case["KV_S"]
     S = case["S"]
@@ -1042,7 +1049,7 @@ def run_smoke():
         batch_candidates[:, 0, :64] = torch.arange(64, dtype=torch.int32)
         torch.npu.synchronize()
         with torch.npu.stream(metadata_stream):
-            quota = 8 if batch_count == 256 else 32
+            quota = min(8 if batch_count == 256 else 32, max_cube_cores)
             torch.npu.set_stream_limit(
                 metadata_stream, cube_num=quota, vector_num=2 * quota
             )
@@ -1159,7 +1166,9 @@ def run_smoke():
     with torch.npu.stream(quota_stream):
         previous = torch.npu.get_stream_limit(quota_stream)
         try:
-            for quota in (28, 8, 2, 32):
+            for quota in dict.fromkeys(
+                min(value, max_cube_cores) for value in (28, 8, 2, 32)
+            ):
                 torch.npu.set_stream_limit(
                     quota_stream, cube_num=quota, vector_num=2 * quota
                 )
@@ -1172,7 +1181,7 @@ def run_smoke():
                 for name, expected in quota_reference.items():
                     assert torch.equal(workspace_bytes()[name], expected), (quota, name)
                 assert program._core_count == quota
-                if quota == 28:
+                if quota == min(28, max_cube_cores):
                     graph = torch.npu.NPUGraph()
                     with torch.npu.graph(graph, stream=quota_stream):
                         program(*args)
@@ -1363,6 +1372,7 @@ def run_pa_batch():
     import torch
 
     ns = _make_case(compile_program=False)
+    max_cube_cores = ns["max_cube_cores"]
     prepare = ns["prepare_mega_reindex"]
     p = ns["p"]
     x = p["x"][:6].repeat(2, 1)
@@ -1431,7 +1441,9 @@ def run_pa_batch():
     with torch.npu.stream(stream):
         previous = torch.npu.get_stream_limit(stream)
         try:
-            for quota in (28, 8, 2, 32):
+            for quota in dict.fromkeys(
+                min(value, max_cube_cores) for value in (28, 8, 2, 32)
+            ):
                 torch.npu.set_stream_limit(stream, cube_num=quota, vector_num=2 * quota)
                 for workspace in (tw, pw):
                     for name, tensor in vars(workspace).items():
@@ -1448,7 +1460,7 @@ def run_pa_batch():
                 assert torch.equal(tw.indices.cpu(), pw.indices.cpu())
                 for name, expected in reference.items():
                     assert torch.equal(getattr(pw, name).cpu(), expected), (quota, name)
-                if quota == 28:
+                if quota == min(28, max_cube_cores):
                     graph = torch.npu.NPUGraph()
                     with torch.npu.graph(graph, stream=stream):
                         pa(*paargs)

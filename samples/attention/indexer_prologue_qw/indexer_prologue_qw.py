@@ -6,6 +6,9 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
+
+# fmt: off
+
 """Fused ``indexer_prologue_qw`` NPU kernel (CANNBotDSL, Ascend950 / dav-3510).
 
 One MIX_AIC_1_2 kernel, two cube paths and one vector epilogue::
@@ -30,18 +33,15 @@ manipulation and a small gather table, then packed two-per-byte.
 # directly or writes partials into workspace for a later reduction.
 
 from __future__ import annotations
-from cannbotdsl import from_tensor
 
-__all__ = [
-    "IndexerPrologueQw",
-    "build_e2m1_lut",
-    "plan",
-    "resolve_cube_cores",
-]
+
+__all__ = ["IndexerPrologueQw", "build_e2m1_lut", "plan", "resolve_cube_cores"]
 
 import os
 from dataclasses import dataclass
 
+import cannbotdsl as cbd
+import cannbotdsl.reg as reg
 import torch
 
 try:
@@ -49,86 +49,16 @@ try:
 except ImportError:  # CPU-only tests import this module without an NPU stack.
     torch_npu = None
 
-from cannbotdsl import (
-    Buffer,
-    Dim,
-    MemLoc,
-    RingBuffer,
-    Tensor,
-    TensorSpec,
-    compile as dsl_compile,
-    const_expr,
-    copy_options,
-    dtypes,
-    host,
-    get_block_idx,
-    get_block_num,
-    get_subblock_dim,
-    get_subblock_id,
-    jit,
-    kernel,
-    make_layout,
-    matmul,
-    mem_copy,
-    range_constexpr,
-    vf,
-)
 
-from cannbotdsl.aot import export
-from cannbotdsl.ops.reg import (
-    PackMode,
-    create_mask,
-    full_mask,
-    varange,
-    vabs,
-    vadd,
-    vadds,
-    vbitwise_and,
-    vbitwise_or,
-    vbitwise_xor,
-    vdups,
-    vgather,
-    vgather_reg,
-    vgts,
-    vload,
-    vlts,
-    vmadd,
-    vmaxs,
-    vmul,
-    vne,
-    vcast,
-    vmem_bar,
-    vpair_reduce_sum,
-    vreduce_max,
-    vreinterpret,
-    vselect,
-    vshl,
-    vshr,
-    vstore,
-    vstore_first,
-    vstore_pack,
-    vsub,
-)
-from cannbotdsl.ops.sync import (
-    PIPE,
-    cube_sync_all,
-    cube_sync_block_arrive,
-    cube_sync_block_wait,
-    global_sync_all,
-    vec_sync_all,
-    vec_sync_block_wait,
-)
-from cannbotdsl.tensor import tile_slice
-
-Float8E4M3FN = dtypes.float8_e4m3fn
-Float8E8M0 = dtypes.float8_e8m0
+Float8E4M3FN = cbd.dtypes.float8_e4m3fn
+Float8E8M0 = cbd.dtypes.float8_e8m0
 
 
 def tile_view(tensor, tiler, coord):
-    return tile_slice(tensor, tiler, coord)
+    return cbd.tile_slice(tensor, tiler, coord)
 
 
-@jit
+@cbd.jit
 def tile_origin(p, tile, t_live):
     origin = tile * p.base_m
     last = t_live - p.base_m
@@ -139,7 +69,7 @@ def tile_origin(p, tile, t_live):
     return origin
 
 
-@jit
+@cbd.jit
 def tile_rows(p, tile, t_live):
     rows = t_live - tile_origin(p, tile, t_live)
     if rows > p.base_m:
@@ -148,7 +78,7 @@ def tile_rows(p, tile, t_live):
 
 
 def local_slice(tensor, shape, stride=None, offset=0):
-    return from_tensor(tensor, layout=make_layout(shape, stride=stride), offset=offset)
+    return cbd.from_tensor(tensor, layout=cbd.make_layout(shape, stride=stride), offset=offset)
 
 
 def _mx_scale_view(tensor):
@@ -168,13 +98,13 @@ except ImportError:  # packaged net/ops wheel has no samples/ on sys.path
         return torch.npu.get_device_properties(0)
 
 
-I32 = dtypes.int32
+I32 = cbd.dtypes.int32
 # ``get_block_idx`` and ``get_block_num`` are int64, and a dynamic range wants
 # start, stop and step in one dtype, so the runtime work count is int64 too.
-I64 = dtypes.int64
-U32 = dtypes.uint32
-F32 = dtypes.float32
-U8 = dtypes.uint8
+I64 = cbd.dtypes.int64
+U32 = cbd.dtypes.uint32
+F32 = cbd.dtypes.float32
+U8 = cbd.dtypes.uint8
 
 VL = 64  # fp32 lanes in one 256-byte raw vector register
 SUBBLOCKS = 2  # AIVs per block on MIX_AIC_1_2; get_subblock_dim() at runtime
@@ -341,16 +271,10 @@ def band_height(base_m: int, n_heads: int) -> int:
     with T inside one base_m would make T land in a bucket whose Dim did not
     admit it.  ``n_bands``/``n_bands_workspace`` still follow the live T.
     """
-    legal = [
-        rows
-        for rows in range(1, base_m + 1)
-        if base_m % rows == 0 and (rows * n_heads) % VL == 0
-    ]
+    legal = [rows for rows in range(1, base_m + 1) if base_m % rows == 0 and (rows * n_heads) % VL == 0]
     if not legal:
         raise NotImplementedError(
-            f"no band height divides base_m={base_m} into whole "
-            f"{VL}-lane registers at N={n_heads}"
-        )
+            f"no band height divides base_m={base_m} into whole {VL}-lane registers at N={n_heads}")
     target = min(base_m, BAND_ROWS_MAX)
     fitting = [rows for rows in legal if rows <= target and rows & (rows - 1) == 0]
     if fitting:
@@ -521,17 +445,8 @@ class Plan:
     the plan the public entry will actually run.
     """
 
-    def __init__(
-        self,
-        t: int,
-        dim: int,
-        q_lora: int,
-        n_heads: int,
-        d: int,
-        dr: int,
-        cube_cores: int | None = None,
-        t_dyn: bool = False,
-    ):
+    def __init__(self, t: int, dim: int, q_lora: int, n_heads: int, d: int, dr: int, cube_cores: int | None = None,
+                 t_dyn: bool = False):
         if t < T_MIN or t > T_MAX:
             raise ValueError(f"T must be in [{T_MIN}, {T_MAX}], got {t}")
         self.t = t
@@ -561,9 +476,7 @@ class Plan:
         # set of binaries and which the split-T setting measured faster on.
         more_than_one_tile = self.n_head_blocks == 1
         self.l2_q = L2_Q if L2_Q is not None else (0 if more_than_one_tile else 1)
-        self.prefetch = (
-            PREFETCH if PREFETCH is not None else (1 if more_than_one_tile else 0)
-        )
+        self.prefetch = PREFETCH if PREFETCH is not None else (1 if more_than_one_tile else 0)
         self.bytes_used = {}
         self._init_w(dim, n_heads)
         self._init_q(q_lora, d)
@@ -583,9 +496,7 @@ class Plan:
         are now pinned or runtime, so the same binary serves a 28-, 32- or 36-core
         part; the core count is a host-side quantity only.
         """
-        return (self.dim, self.q_lora, self.n_heads, self.d, self.dr) + tuple(
-            getattr(self, f) for f in self.SHAPE_KEY
-        )
+        return (self.dim, self.q_lora, self.n_heads, self.d, self.dr) + tuple(getattr(self, f) for f in self.SHAPE_KEY)
 
     def assert_budgets(self) -> None:
         l1 = (
@@ -594,19 +505,10 @@ class Plan:
             + self.n_buf_wqb * self.base_n_q * self.k_l1_q  # wqb, fully resident
             + self.n_buf_wqb * self.scale_k_l1_len_q * self.base_n_q
             + D_X * self.base_m * self.k_l1_w * 2  # x
-            + D_X * self.base_n_w * self.k_l1_w * 2  # ww
-        )
-        l0a = (
-            D_L0AB_Q * self.base_m * self.base_k_q
-            + D_L0AB_W * self.base_m * self.base_k_w * 2
-        )
-        l0b = (
-            D_L0B_Q * self.base_n_q * self.base_k_q
-            + D_L0AB_W * self.base_n_w * self.base_k_w * 2
-        )
-        l0c = 4 * (
-            D_L0C_Q * self.base_m * self.base_n_q + 2 * self.base_m * self.base_n_w
-        )
+            + D_X * self.base_n_w * self.k_l1_w * 2)  # ww
+        l0a = D_L0AB_Q * self.base_m * self.base_k_q + D_L0AB_W * self.base_m * self.base_k_w * 2
+        l0b = D_L0B_Q * self.base_n_q * self.base_k_q + D_L0AB_W * self.base_n_w * self.base_k_w * 2
+        l0c = 4 * (D_L0C_Q * self.base_m * self.base_n_q + 2 * self.base_m * self.base_n_w)
         ub = (
             D_CV * self.rows_vec * self.d * FP32_BYTES  # cv_ub
             # packed q_ub, one D/2-byte slot per head of a store group
@@ -620,19 +522,11 @@ class Plan:
             + COS_SIN_COPIES * self.rows_vec * max(self.dr, 1) * FP32_BYTES
             # one band's partials plus the summed band; ``rows_red`` is the
             # derived band height, so this follows it rather than a constant
-            + (self.n_head_blocks + 1) * self.rows_red * self.n_heads * FP32_BYTES
-        )
-        for name, used, cap in (
-            ("L1", l1, L1_BYTES),
-            ("L0A", l0a, L0AB_BYTES),
-            ("L0B", l0b, L0AB_BYTES),
-            ("L0C", l0c, L0C_BYTES),
-            ("UB", ub, UB_BYTES),
-        ):
+            + (self.n_head_blocks + 1) * self.rows_red * self.n_heads * FP32_BYTES)
+        for name, used, cap in (("L1", l1, L1_BYTES), ("L0A", l0a, L0AB_BYTES), ("L0B", l0b, L0AB_BYTES),
+                                ("L0C", l0c, L0C_BYTES), ("UB", ub, UB_BYTES),):
             if used > cap:
-                raise ValueError(
-                    f"{name} budget exceeded: {used} > {cap} bytes; retune Plan"
-                )
+                raise ValueError(f"{name} budget exceeded: {used} > {cap} bytes; retune Plan")
         self.bytes_used = {"L1": l1, "L0A": l0a, "L0B": l0b, "L0C": l0c, "UB": ub}
 
     # Template choice: when ceil(T/128) < 25, split 32 heads into 16 groups of
@@ -752,10 +646,7 @@ class Plan:
                     best_wall, best_hb = wall, hb
             if pinned:
                 if self.n_heads % pinned:
-                    raise ValueError(
-                        f"head block count {pinned} does not divide "
-                        f"n_heads={self.n_heads}"
-                    )
+                    raise ValueError(f"head block count {pinned} does not divide n_heads={self.n_heads}")
                 best_hb = pinned
             self.n_head_blocks = best_hb
             self.heads_per_block = self.n_heads // self.n_head_blocks
@@ -763,9 +654,7 @@ class Plan:
             return
 
         if self.n_heads % forced:
-            raise ValueError(
-                f"head block count {forced} does not divide n_heads={self.n_heads}"
-            )
+            raise ValueError(f"head block count {forced} does not divide n_heads={self.n_heads}")
         self.n_head_blocks = forced
         self.heads_per_block = self.n_heads // self.n_head_blocks
         self.used_cores = self._grid(self.n_tiles * self.n_head_blocks)
@@ -811,8 +700,7 @@ class Plan:
         "k_l1_tiles_w",
         "qr_k_l1",
         "n_buf_wqb",
-        "reduce_at",
-    )
+        "reduce_at",)
 
     # Dynamic T requires a fixed buffer height, and the cross-core W reduction
     # must run after every work item has finished. A barrier inside a loop
@@ -833,19 +721,12 @@ class Plan:
         """
         problems = []
         if self.base_m > BASE_M or self.base_m % NZ_M_FRAC != 0:
-            problems.append(
-                f"base_m={self.base_m} is not a 16-row bucket height <= {BASE_M}"
-            )
+            problems.append(f"base_m={self.base_m} is not a 16-row bucket height <= {BASE_M}")
         if self.w_workspace and self.reduce_at != "tail":
             problems.append(
-                f"reduce_at={self.reduce_at!r} needs one work item per core, "
-                "which is a runtime property under t_dyn"
-            )
+                f"reduce_at={self.reduce_at!r} needs one work item per core, which is a runtime property under t_dyn")
         if problems:
-            raise ValueError(
-                f"T cannot be dynamic for this plan (T={self.t}): "
-                + "; ".join(problems)
-            )
+            raise ValueError(f"T cannot be dynamic for this plan (T={self.t}): " + "; ".join(problems))
 
     # Plan the W partial reduction. A band is a few rows of w; one AIV sums
     # every K slice of that band. split-K stores partials. split-T has none,
@@ -882,19 +763,15 @@ class Plan:
         ]
         if not legal:
             raise NotImplementedError(
-                f"no band height divides base_m={self.base_m} into whole "
-                f"{VL}-lane registers at N={self.n_heads}"
-            )
+                f"no band height divides base_m={self.base_m} into whole {VL}-lane registers at N={self.n_heads}")
         # Derived from the tile height and the live row count rather than pinned
         # to one number, because the cost is the DMA count: 2 rows cost 6.3 us of
         # AIV time at T=1536 and 16 rows 0.3 us above removing the reduction.
         # ``band_height`` stays inside the legal set, and ``IPQW_ROWS_RED_K``
         # still pins it for A/B runs.
         if ROWS_RED_K and ROWS_RED_K not in legal:
-            raise ValueError(
-                f"ROWS_RED_K={ROWS_RED_K} is not a legal band height for "
-                f"base_m={self.base_m} at N={self.n_heads}; legal: {legal}"
-            )
+            raise ValueError(f"ROWS_RED_K={ROWS_RED_K} is not a legal band height for "
+                             f"base_m={self.base_m} at N={self.n_heads}; legal: {legal}")
         self.rows_red = ROWS_RED_K or band_height(self.base_m, self.n_heads)
         self.n_bands_workspace = total_rows // self.rows_red
         # ``workspace`` is indexed by tile, so it carries the padded tile height; only
@@ -908,10 +785,7 @@ class Plan:
         # Head splitting always lands on one item per core, so this holds
         # wherever w_workspace is on, but it is cheap to keep honest.
         self.reduce_at = (
-            W_REDUCE_AT
-            if (not self.t_dyn and self.n_tiles * self.n_head_blocks == self.used_cores)
-            else "tail"
-        )
+            W_REDUCE_AT if (not self.t_dyn and self.n_tiles * self.n_head_blocks == self.used_cores) else "tail")
 
     def _pick_k_l1_w(self) -> int:
         """Largest <=256 K window dividing this core's slice of the reduction.
@@ -937,13 +811,8 @@ class Plan:
     def _pick_base_k_w(self) -> int:
         """L0 K step for the W path: as large as L0A allows next to the Q path."""
         q_l0a = (
-            D_L0AB_Q
-            * self.base_m
-            * (
-                int(os.environ.get("IPQW_BASE_K_Q", 0))
-                or min(128, ceil_div(self.q_lora, MX_K_ALIGN) * MX_K_ALIGN)
-            )
-        )
+            D_L0AB_Q * self.base_m
+            * (int(os.environ.get("IPQW_BASE_K_Q", 0)) or min(128, ceil_div(self.q_lora, MX_K_ALIGN) * MX_K_ALIGN)))
         budget = L0AB_BYTES - q_l0a
         best = 16
         for k in range(16, self.k_l1_w + 1, 16):
@@ -965,70 +834,49 @@ class Plan:
         converted here.
         """
         forced_window = int(os.environ.get("IPQW_K_L1_Q", 0))
-        want = (
-            self.q_lora // forced_window
-            if forced_window
-            else (D_WQB_SINGLE_HEAD if self.heads_per_block == 1 else D_WQB)
-        )
+        want = (self.q_lora // forced_window if forced_window
+                else (D_WQB_SINGLE_HEAD if self.heads_per_block == 1 else D_WQB))
         max_tiles = (CUBE_BUF_IDS - FIXED_CUBE_SLOTS) // 2
         for tiles in range(min(want, max_tiles), 0, -1):
             window = self.q_lora // tiles
             if self.q_lora % tiles or window % self.base_k_q or window % MX_K_ALIGN:
                 continue
             return tiles
-        raise NotImplementedError(
-            f"no legal wqb K window count for q_lora={self.q_lora} with "
-            f"base_k_q={self.base_k_q}"
-        )
+        raise NotImplementedError(f"no legal wqb K window count for q_lora={self.q_lora} with base_k_q={self.base_k_q}")
 
     def _check(self) -> None:
         if self.d % VL or self.dr % VL:
-            raise NotImplementedError(
-                f"fused kernel needs D and Dr as multiples of {VL}, got D={self.d}, Dr={self.dr}"
-            )
+            raise NotImplementedError(f"fused kernel needs D and Dr as multiples of {VL}, got D={self.d}, Dr={self.dr}")
         if self.rope_regs != 1:
             # Dr == 64 keeps interleaved RoPE pairs inside one register, so pass 1 can read
             # the pre-RoPE partner lanes from the register it is about to
             # overwrite.  Dr > 64 would need every rope register live at once
             # before any write-back; not implemented, and Dr=64 is the frozen
             # case (and what MLA uses).
-            raise NotImplementedError(
-                f"interleaved RoPE is implemented for Dr == {VL} only, got Dr={self.dr}"
-            )
+            raise NotImplementedError(f"interleaved RoPE is implemented for Dr == {VL} only, got Dr={self.dr}")
         if self.dr > self.d:
             raise ValueError(f"Dr={self.dr} exceeds D={self.d}")
         if self.q_lora % MX_K_ALIGN:
-            raise NotImplementedError(
-                f"q_lora must be a multiple of {MX_K_ALIGN}, got {self.q_lora}"
-            )
+            raise NotImplementedError(f"q_lora must be a multiple of {MX_K_ALIGN}, got {self.q_lora}")
         if self.dim % self.k_l1_w:
-            raise NotImplementedError(
-                f"dim must be a multiple of {self.k_l1_w}, got {self.dim}"
-            )
+            raise NotImplementedError(f"dim must be a multiple of {self.k_l1_w}, got {self.dim}")
         # ``wqb`` and ``ww`` arrive in FRACTAL_NZ and are copied to L1 by an
         # identity engine, which cannot pad a partial fractal the way nd2nz
         # does.  Every window this kernel cuts out of them therefore has to
         # land on the fractal grid: 16 rows, and C0 columns (32 for the
         # one-byte wqb, 16 for BF16 ww).
-        for name, extent, align in (
-            ("D (wqb NZ row tile)", self.d, NZ_M_FRAC),
-            ("k_l1_q (wqb NZ C0)", self.k_l1_q, NZ_C0_1B),
-            ("N (ww NZ row tile)", self.n_heads, NZ_M_FRAC),
-            ("k_l1_w (ww NZ C0)", self.k_l1_w, NZ_C0_2B),
-        ):
+        for name, extent, align in (("D (wqb NZ row tile)", self.d, NZ_M_FRAC),
+                                    ("k_l1_q (wqb NZ C0)", self.k_l1_q, NZ_C0_1B),
+                                    ("N (ww NZ row tile)", self.n_heads, NZ_M_FRAC),
+                                    ("k_l1_w (ww NZ C0)", self.k_l1_w, NZ_C0_2B),):
             if extent % align:
-                raise NotImplementedError(
-                    f"FRACTAL_NZ inputs need {name} as a multiple of {align}, "
-                    f"got {extent}"
-                )
+                raise NotImplementedError(f"FRACTAL_NZ inputs need {name} as a multiple of {align}, got {extent}")
         self.assert_budgets()
 
     def _init_w(self, dim: int, n_heads: int) -> None:
         """W-path tile. K is split across the cores that share a T-tile."""
         self.base_n_w = n_heads
-        self.w_k_split = (
-            bool(W_K_SPLIT) and self.n_head_blocks > 1 and dim % self.n_head_blocks == 0
-        )
+        self.w_k_split = bool(W_K_SPLIT) and self.n_head_blocks > 1 and dim % self.n_head_blocks == 0
         self.w_workspace = self.w_k_split
         self._plan_reduce()
         self.k_block = dim // self.n_head_blocks if self.w_k_split else dim
@@ -1038,9 +886,7 @@ class Plan:
         self.step_k_w = self.k_l1_w // self.base_k_w
         self.k_l1_tiles_w = ceil_div(self.k_block, self.k_l1_w)
         self.w_interleaved = self.k_l1_tiles_w % self.heads_per_block == 0
-        self.w_separate = self.w_k_split or (
-            self.w_leader_only and self.heads_per_block <= 8
-        )
+        self.w_separate = self.w_k_split or (self.w_leader_only and self.heads_per_block <= 8)
         if self.w_separate:
             self.w_per_head = 0
         elif self.w_interleaved:
@@ -1083,11 +929,9 @@ class Plan:
         # registers (rows_vec * heads) and a power-of-two head count.  Short
         # decode tiles (rows_vec < 64 with two heads) do not satisfy that and
         # keep the per-head descale store; q groups in every bucket.
-        self.dsc_grouped = bool(
-            (self.rows_vec * self.heads_per_block) % VL == 0
-            and self.heads_per_block & (self.heads_per_block - 1) == 0
-            and VL % self.heads_per_block == 0
-        )
+        self.dsc_grouped = bool((self.rows_vec * self.heads_per_block) % VL == 0
+                                and self.heads_per_block & (self.heads_per_block - 1) == 0
+                                and VL % self.heads_per_block == 0)
         self.dsc_store_heads = self.heads_per_block if self.dsc_grouped else 1
         self.dsc_slots = self.dsc_store_heads
 
@@ -1125,7 +969,7 @@ def plan(t: int, geo: Geometry) -> Plan:
 
 # Cross-core barrier before the W reduction. Every AIC must have stored its
 # partials to GM before any AIV reads them, so a later call cannot see leftovers.
-@jit
+@cbd.jit
 def store_to_vec_barrier():
     """All-core rendezvous for "every AIC's W partial is in GM".
 
@@ -1146,16 +990,16 @@ def store_to_vec_barrier():
     store, and a peer must not see the flag before the store lands.
     """
     grid_flag, funnel_flag = 1, 2
-    cube_sync_all()
-    cube_sync_block_arrive(PIPE.FIXPIPE, grid_flag, mode=0)
-    cube_sync_block_wait(PIPE.S, grid_flag, mode=0)
-    cube_sync_block_arrive(PIPE.MTE3, funnel_flag, mode=2)
-    vec_sync_block_wait(PIPE.S, funnel_flag)
+    cbd.cube_sync_all()
+    cbd.cube_sync_block_arrive(cbd.PIPE.FIXPIPE, grid_flag, mode=0)
+    cbd.cube_sync_block_wait(cbd.PIPE.S, grid_flag, mode=0)
+    cbd.cube_sync_block_arrive(cbd.PIPE.MTE3, funnel_flag, mode=2)
+    cbd.vec_sync_block_wait(cbd.PIPE.S, funnel_flag)
 
 
 # Prefetch this core's next qr tile and its scale so the copy overlaps the
 # current epilogue. work is the task id; a task is one (tile, head-group) pair.
-@jit
+@cbd.jit
 def _prefetch_qr(cube_q, qr_gm, descale_qr_gm, work, n_work):
     """Stage the next work item's ``qr`` so it rides under this tile's epilogue.
 
@@ -1167,20 +1011,20 @@ def _prefetch_qr(cube_q, qr_gm, descale_qr_gm, work, n_work):
     """
     p = cube_q.p
     tile = work // p.n_head_blocks
-    if const_expr(p.prefetch):
-        next_work = work + get_block_num()
+    if cbd.const_expr(p.prefetch):
+        next_work = work + cbd.get_block_num()
         if next_work < n_work:
             next_tile = next_work // p.n_head_blocks
             if next_tile != tile:
                 cube_q.load_qr(qr_gm, descale_qr_gm, next_tile)
 
 
-@jit
+@cbd.jit
 def w_barrier():
-    if const_expr(W_SYNC == "lean"):
+    if cbd.const_expr(W_SYNC == "lean"):
         store_to_vec_barrier()
     else:
-        global_sync_all()
+        cbd.global_sync_all()
 
 
 # ---------------------------------------------------------------------------
@@ -1196,15 +1040,9 @@ class CubeQ:
 
     def __init__(self, p: Plan):
         self.p = p
-        self.qr_l1 = RingBuffer(
-            MemLoc.L1, Float8E4M3FN, make_layout((p.base_m, p.qr_k_l1)), depth=1
-        )
-        self.scale_qr_l1 = RingBuffer(
-            MemLoc.L1,
-            Float8E8M0,
-            make_layout((p.scale_k_len_q, p.base_m)),
-            depth=1,
-        )
+        self.qr_l1 = cbd.RingBuffer(cbd.MemLoc.L1, Float8E4M3FN, cbd.make_layout((p.base_m, p.qr_k_l1)), depth=1)
+        self.scale_qr_l1 = cbd.RingBuffer(
+            cbd.MemLoc.L1, Float8E8M0, cbd.make_layout((p.scale_k_len_q, p.base_m)), depth=1)
         # ``wqb`` is handed over already in FRACTAL_NZ.  The GM-to-L1 identity
         # copy is a raw byte move and insists both sides share a dtype, and the
         # one-byte elements FRACTAL_NZ can describe are only the integers -- so
@@ -1216,44 +1054,20 @@ class CubeQ:
         # gemm_head) and a slot only has a statically known byte origin when
         # its ring is depth 1.
         self.wqb_l1 = [
-            RingBuffer(
-                MemLoc.L1,
-                U8,
-                make_layout((p.base_n_q, p.k_l1_q)),
-                depth=1,
-            )
-            for _ in range(p.n_buf_wqb)  # == k_l1_tiles_q
-        ]
+            cbd.RingBuffer(cbd.MemLoc.L1, U8, cbd.make_layout((p.base_n_q, p.k_l1_q)), depth=1)
+            for _ in range(p.n_buf_wqb)]  # == k_l1_tiles_q
         # No alias on the scales, so one rotating ring is fine here.
-        self.scale_wqb_l1 = RingBuffer(
-            MemLoc.L1,
-            Float8E8M0,
-            make_layout((p.scale_k_l1_len_q, p.base_n_q)),
-            depth=p.n_buf_wqb,
-        )
-        self.l0a = RingBuffer(
-            MemLoc.L0A,
-            Float8E4M3FN,
-            make_layout((p.base_m, p.base_k_q)),
-            depth=D_L0AB_Q,
-        )
-        self.l0b = RingBuffer(
-            MemLoc.L0B,
-            Float8E4M3FN,
-            make_layout((p.base_n_q, p.base_k_q)),
-            depth=D_L0B_Q,
-        )
-        self.l0c = RingBuffer(
-            MemLoc.L0C,
-            F32,
-            make_layout((p.base_m, p.base_n_q)),
-            depth=D_L0C_Q,
-        )
+        self.scale_wqb_l1 = cbd.RingBuffer(
+            cbd.MemLoc.L1, Float8E8M0, cbd.make_layout((p.scale_k_l1_len_q, p.base_n_q)), depth=p.n_buf_wqb)
+        self.l0a = cbd.RingBuffer(cbd.MemLoc.L0A, Float8E4M3FN, cbd.make_layout((p.base_m, p.base_k_q)), depth=D_L0AB_Q)
+        self.l0b = cbd.RingBuffer(
+            cbd.MemLoc.L0B, Float8E4M3FN, cbd.make_layout((p.base_n_q, p.base_k_q)), depth=D_L0B_Q)
+        self.l0c = cbd.RingBuffer(cbd.MemLoc.L0C, F32, cbd.make_layout((p.base_m, p.base_n_q)), depth=D_L0C_Q)
 
     # Copy qr and its scale for token tile into L1. Every head of this task
     # reuses them. A short last tile copies only the live rows; stores are
     # clipped to those rows as well.
-    @jit
+    @cbd.jit
     def load_qr(self, qr_gm, descale_qr_gm, tile):
         """Stage one T-tile's ``qr`` and its scales into L1.
 
@@ -1269,30 +1083,15 @@ class CubeQ:
         p = self.p
         origin = tile_origin(p, tile, self.t_live)
         rows = tile_rows(p, tile, self.t_live)
-        qr_src = from_tensor(
-            qr_gm,
-            layout=make_layout((rows, p.qr_k_l1)),
-            offset=origin * p.qr_k_l1,
-            data_format="nd",
-        )
-        scale_src = from_tensor(
-            descale_qr_gm,
-            layout=make_layout((rows, p.scale_k_len_q // MX_PAIR, MX_PAIR)),
-            offset=origin * p.scale_k_len_q,
-            data_format="nd",
-        ).flatten(start_dim=1)
-        mem_copy(
-            self.qr_l1.next_write(),
-            qr_src,
-            options=copy_options(l2_cache_ctl=p.l2_q),
-        )
-        mem_copy(
-            _mx_scale_view(self.scale_qr_l1.next_write()),
-            scale_src,
-            options=copy_options(l2_cache_ctl=p.l2_q),
-        )
+        qr_src = cbd.from_tensor(
+            qr_gm, layout=cbd.make_layout((rows, p.qr_k_l1)), offset=origin * p.qr_k_l1, data_format="nd")
+        scale_src = cbd.from_tensor(descale_qr_gm, layout=cbd.make_layout((rows, p.scale_k_len_q // MX_PAIR, MX_PAIR)),
+                                    offset=origin * p.scale_k_len_q, data_format="nd").flatten(start_dim=1)
+        cbd.mem_copy(self.qr_l1.next_write(), qr_src, options=cbd.copy_options(l2_cache_ctl=p.l2_q))
+        cbd.mem_copy(
+            _mx_scale_view(self.scale_qr_l1.next_write()), scale_src, options=cbd.copy_options(l2_cache_ctl=p.l2_q))
 
-    @jit
+    @cbd.jit
     def wait_qr(self):
         """The staged ``qr`` tile and its scales, as one transaction pair."""
         return self.qr_l1.next_read(), _mx_scale_view(self.scale_qr_l1.next_read())
@@ -1300,7 +1099,7 @@ class CubeQ:
     # Physical layout of a short tail. rows_l1 rounds the live row count up
     # to 16. Later L1 reads must use that same row pitch. Treating the tail
     # as a full 128 rows misaligns the K windows.
-    @jit
+    @cbd.jit
     def rows_view(self, qr_slot, scale_slot, rows_l1):
         """The staged tile cut to the row height its fill actually wrote.
 
@@ -1328,7 +1127,7 @@ class CubeQ:
         """
         return qr_slot, scale_slot
 
-    @jit
+    @cbd.jit
     def _fill_wqb(self, wqb_gm, descale_wqb_gm, head, kw, buf):
         """Stage K window ``kw`` of this head's ``wqb`` and its scales into L1."""
         p = self.p
@@ -1336,24 +1135,16 @@ class CubeQ:
         # Filled through the uint8 face, read back through an fp8 reinterpret
         # in gemm_head.  Both halves are written out by hand so the fill and
         # the read name the same depth-1 buffer.
-        mem_copy(
-            self.wqb_l1[buf].next_write(),
-            tile_view(wqb_gm, (p.base_n_q, p.k_l1_q), (head, kw)),
-            options=copy_options(l2_cache_ctl=p.l2_q),
-        )
-        scale_src = tile_view(
-            descale_wqb_gm, (p.base_n_q, groups, MX_PAIR), (head, kw, 0)
-        )
-        mem_copy(
-            self.scale_wqb_l1.next_write(),
-            scale_src.flatten(start_dim=1).permute(1, 0),
-            options=copy_options(l2_cache_ctl=p.l2_q),
-        )
+        cbd.mem_copy(self.wqb_l1[buf].next_write(), tile_view(wqb_gm, (p.base_n_q, p.k_l1_q), (head, kw)),
+                     options=cbd.copy_options(l2_cache_ctl=p.l2_q))
+        scale_src = tile_view(descale_wqb_gm, (p.base_n_q, groups, MX_PAIR), (head, kw, 0))
+        cbd.mem_copy(self.scale_wqb_l1.next_write(), scale_src.flatten(start_dim=1).permute(1, 0),
+                     options=cbd.copy_options(l2_cache_ctl=p.l2_q))
 
     # Reduce the whole q_lora K of one head into one L0C slot.
     # init is true only on the first K block. The next weight window can be
     # loaded while the current one is consumed.
-    @jit
+    @cbd.jit
     def gemm_head(self, wqb_gm, descale_wqb_gm, head, qr_rows, scale_rows):
         """Accumulate the whole q_lora reduction for one head into L0C.
 
@@ -1367,60 +1158,33 @@ class CubeQ:
         self._fill_wqb(wqb_gm, descale_wqb_gm, head, 0, 0)
         # Unrolled: keeps ``init`` a compile-time bool, so the hottest loop in
         # the kernel has no scf.if around its mmad.
-        for kw in range_constexpr(p.k_l1_tiles_q):
-            if const_expr(kw + 1 < p.k_l1_tiles_q):
-                self._fill_wqb(
-                    wqb_gm, descale_wqb_gm, head, kw + 1, (kw + 1) % p.n_buf_wqb
-                )
+        for kw in cbd.range_constexpr(p.k_l1_tiles_q):
+            if cbd.const_expr(kw + 1 < p.k_l1_tiles_q):
+                self._fill_wqb(wqb_gm, descale_wqb_gm, head, kw + 1, (kw + 1) % p.n_buf_wqb)
             buf = kw % p.n_buf_wqb
-            wqb_ready = from_tensor(self.wqb_l1[buf].next_read(), dtype=Float8E4M3FN)
+            wqb_ready = cbd.from_tensor(self.wqb_l1[buf].next_read(), dtype=Float8E4M3FN)
             scale_ready = self.scale_wqb_l1.next_read()
-            for kk in range_constexpr(p.step_k_q):
+            for kk in cbd.range_constexpr(p.step_k_q):
                 k_l0 = kw * p.step_k_q + kk
                 a_rows = self.l0a.next_write()
-                mem_copy(
-                    a_rows,
-                    tile_view(qr_rows, (p.base_m, p.base_k_q), (0, k_l0)),
-                    options=copy_options(
-                        mx_scale=tile_view(
-                            scale_rows, (p.base_m, p.scale_k_l0_len), (0, k_l0)
-                        )
-                    ),
-                )
-                mem_copy(
-                    self.l0b.next_write(),
-                    tile_view(wqb_ready, (p.base_n_q, p.base_k_q), (0, kk)),
-                    options=copy_options(
-                        mx_scale=tile_view(
-                            scale_ready, (p.scale_k_l0_len, p.base_n_q), (kk, 0)
-                        )
-                    ),
-                )
+                cbd.mem_copy(a_rows, tile_view(qr_rows, (p.base_m, p.base_k_q), (0, k_l0)), options=cbd.copy_options(
+                             mx_scale=tile_view(scale_rows, (p.base_m, p.scale_k_l0_len), (0, k_l0))))
+                cbd.mem_copy(self.l0b.next_write(), tile_view(wqb_ready, (p.base_n_q, p.base_k_q), (0, kk)),
+                             options=cbd.copy_options(
+                             mx_scale=tile_view(scale_ready, (p.scale_k_l0_len, p.base_n_q), (kk, 0))))
                 # matmul reads the declared L0 slot; later stores clip the tail.
                 self.l0a.next_read()
-                if const_expr(UNIT_FLAG):
+                if cbd.const_expr(UNIT_FLAG):
                     last_k = k_l0 == p.k_l0_tiles_q - 1
-                    matmul(
-                        l0c,
-                        a_rows,
-                        self.l0b.next_read(),
-                        init=(k_l0 == 0),
-                        unit_flag=3 if last_k else 2,
-                        mx_mode=True,
-                    )
+                    cbd.matmul(l0c, a_rows, self.l0b.next_read(), init=(k_l0 == 0), unit_flag=3 if last_k else 2,
+                               mx_mode=True)
                 else:
-                    matmul(
-                        l0c,
-                        a_rows,
-                        self.l0b.next_read(),
-                        init=(k_l0 == 0),
-                        mx_mode=True,
-                    )
+                    cbd.matmul(l0c, a_rows, self.l0b.next_read(), init=(k_l0 == 0), mx_mode=True)
 
     # Hand the Q accumulator from L0C straight to the vector UB. No GM hop.
     # rows is the live output height. rows_l1 is the accumulator layout.
     # They differ on a short tail.
-    @jit
+    @cbd.jit
     def drain_to_vec(self, cv_ub, rows, rows_l1):
         # The accumulator is packed with the M used by matmul on this tile.
         # Partition the live M so the two AIVs split the same rows the vector
@@ -1428,11 +1192,8 @@ class CubeQ:
         # boundary. ``rows_l1`` remains the accumulator layout height.
         c_rows = local_slice(self.l0c.next_read(), (rows, self.p.d))
         part_rows = c_rows.partition(dim=0, part_id=0).shape[0]
-        mem_copy(
-            cv_ub.next_write()[0:part_rows, 0 : self.p.d],
-            c_rows.partition(dim=0),
-            options=copy_options(unit_flag=3 if UNIT_FLAG else 0),
-        )
+        cbd.mem_copy(cv_ub.next_write()[0:part_rows, 0:self.p.d], c_rows.partition(dim=0),
+                     options=cbd.copy_options(unit_flag=3 if UNIT_FLAG else 0))
         return cv_ub.next_read()
 
 
@@ -1444,32 +1205,16 @@ class CubeW:
 
     def __init__(self, p: Plan):
         self.p = p
-        bf16 = dtypes.bfloat16
-        self.x_l1 = RingBuffer(
-            MemLoc.L1,
-            bf16,
-            make_layout((p.base_m, p.k_l1_w)),
-            depth=D_X,
-        )
-        self.ww_l1 = RingBuffer(
-            MemLoc.L1,
-            bf16,
-            make_layout((p.base_n_w, p.k_l1_w)),
-            depth=D_X,
-        )
-        self.l0a = RingBuffer(
-            MemLoc.L0A, bf16, make_layout((p.base_m, p.base_k_w)), depth=D_L0AB_W
-        )
-        self.l0b = RingBuffer(
-            MemLoc.L0B, bf16, make_layout((p.base_n_w, p.base_k_w)), depth=D_L0AB_W
-        )
-        self.l0c = RingBuffer(
-            MemLoc.L0C, F32, make_layout((p.base_m, p.base_n_w)), depth=2
-        )
+        bf16 = cbd.dtypes.bfloat16
+        self.x_l1 = cbd.RingBuffer(cbd.MemLoc.L1, bf16, cbd.make_layout((p.base_m, p.k_l1_w)), depth=D_X)
+        self.ww_l1 = cbd.RingBuffer(cbd.MemLoc.L1, bf16, cbd.make_layout((p.base_n_w, p.k_l1_w)), depth=D_X)
+        self.l0a = cbd.RingBuffer(cbd.MemLoc.L0A, bf16, cbd.make_layout((p.base_m, p.base_k_w)), depth=D_L0AB_W)
+        self.l0b = cbd.RingBuffer(cbd.MemLoc.L0B, bf16, cbd.make_layout((p.base_n_w, p.base_k_w)), depth=D_L0AB_W)
+        self.l0c = cbd.RingBuffer(cbd.MemLoc.L0C, F32, cbd.make_layout((p.base_m, p.base_n_w)), depth=2)
 
     # View of x that matches the L1 copy. A short tail uses rows_l1 as the
     # row pitch so later column blocks are not read from the wrong offset.
-    @jit
+    @cbd.jit
     def x_rows(self, slot, rows_l1):
         """This tile's ``x`` in L1, at the row height its fill actually wrote.
 
@@ -1490,15 +1235,11 @@ class CubeW:
         the same ``local_slice`` a dynamic-shape RingBuffer would apply itself.
         """
         p = self.p
-        return local_slice(
-            slot,
-            (rows_l1, p.k_l1_w),
-            stride=(p.k_l1_w, 1),
-        )
+        return local_slice(slot, (rows_l1, p.k_l1_w), stride=(p.k_l1_w, 1))
 
     # Interpret L0C at the rows_l1 height the matmul used, so the store
     # reads the head columns from the right place.
-    @jit
+    @cbd.jit
     def c_rows(self, slot, rows_l1):
         """This tile's L0C, at the row height the mmads wrote it at.
 
@@ -1509,13 +1250,9 @@ class CubeW:
         of the head axis -- the exact corruption the GM padding was hiding.
         """
         p = self.p
-        return local_slice(
-            slot,
-            (rows_l1, p.base_n_w),
-            stride=(p.base_n_w, 1),
-        )
+        return local_slice(slot, (rows_l1, p.base_n_w), stride=(p.base_n_w, 1))
 
-    @jit
+    @cbd.jit
     def gemm_head_slice(self, tile, local_head, h_block, l0c_slot, rows_l1):
         """Retire this local head's share of the K reduction into ``l0c_slot``.
 
@@ -1527,46 +1264,28 @@ class CubeW:
         ``scf.if`` around the ``init`` matmul reads as a second writer.
         """
         p = self.p
-        self._fill_window(
-            self.x_gm, self.ww_gm, tile, h_block, local_head * p.w_per_head
-        )
-        for j in range_constexpr(p.w_per_head):
-            if const_expr(j + 1 < p.w_per_head):
-                self._fill_window(
-                    self.x_gm,
-                    self.ww_gm,
-                    tile,
-                    h_block,
-                    local_head * p.w_per_head + j + 1,
-                )
+        self._fill_window(self.x_gm, self.ww_gm, tile, h_block, local_head * p.w_per_head)
+        for j in cbd.range_constexpr(p.w_per_head):
+            if cbd.const_expr(j + 1 < p.w_per_head):
+                self._fill_window(self.x_gm, self.ww_gm, tile, h_block, local_head * p.w_per_head + j + 1)
             x_ready = self.x_l1.next_read()
             ww_ready = self.ww_l1.next_read()
             x_rows = self.x_rows(x_ready, rows_l1)
-            for kk in range_constexpr(p.step_k_w):
+            for kk in cbd.range_constexpr(p.step_k_w):
                 a_rows = self.l0a.next_write()
-                mem_copy(
-                    a_rows,
-                    tile_view(x_rows, (p.base_m, p.base_k_w), (0, kk)),
-                )
-                mem_copy(
-                    self.l0b.next_write(),
-                    tile_view(ww_ready, (p.base_n_w, p.base_k_w), (0, kk)),
-                )
+                cbd.mem_copy(a_rows, tile_view(x_rows, (p.base_m, p.base_k_w), (0, kk)))
+                cbd.mem_copy(self.l0b.next_write(), tile_view(ww_ready, (p.base_n_w, p.base_k_w), (0, kk)))
                 self.l0a.next_read()
                 first = kk == 0 and j == 0
-                if const_expr(PROBE == "no_runtime_init"):
-                    matmul(l0c_slot, a_rows, self.l0b.next_read(), init=False)
-                elif const_expr(PROBE == "no_w_mmad"):
+                if cbd.const_expr(PROBE == "no_runtime_init"):
+                    cbd.matmul(l0c_slot, a_rows, self.l0b.next_read(), init=False)
+                elif cbd.const_expr(PROBE == "no_w_mmad"):
                     pass
                 else:
-                    matmul(
-                        l0c_slot,
-                        a_rows,
-                        self.l0b.next_read(),
-                        init=(local_head == 0) if const_expr(first) else False,
-                    )
+                    cbd.matmul(l0c_slot, a_rows, self.l0b.next_read(),
+                               init=(local_head == 0) if cbd.const_expr(first) else False)
 
-    @jit
+    @cbd.jit
     def _fill_window(self, x_gm, ww_gm, tile, k_base, kw):
         """Stage K window ``k_base + kw`` of ``x`` and ``ww`` into L1.
 
@@ -1577,86 +1296,59 @@ class CubeW:
         p = self.p
         origin = tile_origin(p, tile, self.t_live)
         rows = tile_rows(p, tile, self.t_live)
-        mem_copy(
-            self.x_l1.next_write(),
-            from_tensor(
-                x_gm,
-                layout=make_layout((rows, p.k_l1_w), stride=(p.dim, 1)),
-                offset=(origin * p.dim + (k_base + kw) * p.k_l1_w) * 2,
-                data_format="nd",
-            ),
-            options=copy_options(l2_cache_ctl=L2_W),
-        )
-        mem_copy(
-            self.ww_l1.next_write(),
-            tile_view(ww_gm, (p.base_n_w, p.k_l1_w), (0, k_base + kw)),
-            options=copy_options(l2_cache_ctl=L2_W),
-        )
+        cbd.mem_copy(self.x_l1.next_write(), cbd.from_tensor(x_gm,
+                     layout=cbd.make_layout((rows, p.k_l1_w), stride=(p.dim, 1)),
+                     offset=(origin * p.dim + (k_base + kw) * p.k_l1_w) * 2, data_format="nd"),
+                     options=cbd.copy_options(l2_cache_ctl=L2_W))
+        cbd.mem_copy(self.ww_l1.next_write(), tile_view(ww_gm, (p.base_n_w, p.k_l1_w), (0, k_base + kw)),
+                     options=cbd.copy_options(l2_cache_ctl=L2_W))
 
-    @jit
+    @cbd.jit
     def fill(self, tile, local_head, h_block):
         """Issue this local head's W-path L1 fills; does not wait for them."""
         p = self.p
-        for j in range_constexpr(p.w_per_head):
-            self._fill_window(
-                self.x_gm, self.ww_gm, tile, h_block, local_head * p.w_per_head + j
-            )
+        for j in cbd.range_constexpr(p.w_per_head):
+            self._fill_window(self.x_gm, self.ww_gm, tile, h_block, local_head * p.w_per_head + j)
 
-    @jit
+    @cbd.jit
     def drain(self, local_head, l0c_slot, rows_l1):
         """Retire the oldest staged window pair into ``l0c_slot``."""
         p = self.p
-        for j in range_constexpr(p.w_per_head):
+        for j in cbd.range_constexpr(p.w_per_head):
             x_ready = self.x_l1.next_read()
             ww_ready = self.ww_l1.next_read()
             x_rows = self.x_rows(x_ready, rows_l1)
-            for kk in range_constexpr(p.step_k_w):
+            for kk in cbd.range_constexpr(p.step_k_w):
                 a_rows = self.l0a.next_write()
-                mem_copy(
-                    a_rows,
-                    tile_view(x_rows, (p.base_m, p.base_k_w), (0, kk)),
-                )
-                mem_copy(
-                    self.l0b.next_write(),
-                    tile_view(ww_ready, (p.base_n_w, p.base_k_w), (0, kk)),
-                )
+                cbd.mem_copy(a_rows, tile_view(x_rows, (p.base_m, p.base_k_w), (0, kk)))
+                cbd.mem_copy(self.l0b.next_write(), tile_view(ww_ready, (p.base_n_w, p.base_k_w), (0, kk)))
                 self.l0a.next_read()
                 first = kk == 0 and j == 0
-                matmul(
-                    l0c_slot,
-                    a_rows,
-                    self.l0b.next_read(),
-                    init=(local_head == 0) if const_expr(first) else False,
-                )
+                cbd.matmul(l0c_slot, a_rows, self.l0b.next_read(),
+                           init=(local_head == 0) if cbd.const_expr(first) else False)
 
     # Finish this task's whole W reduction. Under split-K that is only
     # this core's K slice.
-    @jit
+    @cbd.jit
     def gemm_full(self, tile, k_base, l0c_slot, rows_l1):
         """This core's whole K slice as one reduction; used when Q cannot hide it."""
         p = self.p
         self._fill_window(self.x_gm, self.ww_gm, tile, k_base, 0)
-        for kw in range_constexpr(p.k_l1_tiles_w):
-            if const_expr(kw + 1 < p.k_l1_tiles_w):
+        for kw in cbd.range_constexpr(p.k_l1_tiles_w):
+            if cbd.const_expr(kw + 1 < p.k_l1_tiles_w):
                 self._fill_window(self.x_gm, self.ww_gm, tile, k_base, kw + 1)
             x_ready = self.x_l1.next_read()
             ww_ready = self.ww_l1.next_read()
             x_rows = self.x_rows(x_ready, rows_l1)
-            for kk in range_constexpr(p.step_k_w):
+            for kk in cbd.range_constexpr(p.step_k_w):
                 a_rows = self.l0a.next_write()
-                mem_copy(
-                    a_rows,
-                    tile_view(x_rows, (p.base_m, p.base_k_w), (0, kk)),
-                )
-                mem_copy(
-                    self.l0b.next_write(),
-                    tile_view(ww_ready, (p.base_n_w, p.base_k_w), (0, kk)),
-                )
+                cbd.mem_copy(a_rows, tile_view(x_rows, (p.base_m, p.base_k_w), (0, kk)))
+                cbd.mem_copy(self.l0b.next_write(), tile_view(ww_ready, (p.base_n_w, p.base_k_w), (0, kk)))
                 self.l0a.next_read()
                 first = kw == 0 and kk == 0
-                matmul(l0c_slot, a_rows, self.l0b.next_read(), init=const_expr(first))
+                cbd.matmul(l0c_slot, a_rows, self.l0b.next_read(), init=cbd.const_expr(first))
 
-    @jit
+    @cbd.jit
     def store(self, tile):
         """Whole-reduction store, straight into ``w``. Not used under w_workspace."""
         # softmax_scale folded into the fixpipe DEQSCALE register: the W path
@@ -1664,23 +1356,16 @@ class CubeW:
         p = self.p
         origin = tile_origin(p, tile, self.t_live)
         rows = tile_rows(p, tile, self.t_live)
-        dst = from_tensor(
-            self.w_gm,
-            layout=make_layout((rows, p.base_n_w)),
-            offset=origin * p.n_heads * 4,
-            data_format="nd",
-        )
+        dst = cbd.from_tensor(
+            self.w_gm, layout=cbd.make_layout((rows, p.base_n_w)), offset=origin * p.n_heads * 4, data_format="nd")
         c_rows = self.c_rows(self.l0c.next_read(), dst.shape[0])
-        mem_copy(
-            dst,
-            c_rows.convert(c_rows.dtype, scale=self.softmax_scale),
-            options=copy_options(l2_cache_ctl=L2_W),
-        )
+        cbd.mem_copy(
+            dst, c_rows.convert(c_rows.dtype, scale=self.softmax_scale), options=cbd.copy_options(l2_cache_ctl=L2_W))
 
     # Each K slice writes its W partial into a workspace region only it owns.
     # The store overwrites; it is not an atomic add, so the buffer does not
     # need to be zeroed. The vector unit sums the slices later.
-    @jit
+    @cbd.jit
     def store_partial(self, tile, h_block, n_tiles, rows_l1):
         """Write this core's K-slice partial to the rows it alone owns.
 
@@ -1698,16 +1383,10 @@ class CubeW:
         p = self.p
         origin = tile_origin(p, tile, self.t_live)
         c_rows = self.c_rows(self.l0c.next_read(), rows_l1)
-        mem_copy(
-            from_tensor(
-                self.workspace_gm,
-                layout=make_layout((p.base_m, p.base_n_w)),
-                offset=(h_block * (n_tiles * p.base_m) + origin) * p.n_heads * 4,
-                data_format="nd",
-            ),
-            c_rows.convert(c_rows.dtype, scale=self.softmax_scale),
-            options=copy_options(l2_cache_ctl=L2_W),
-        )
+        cbd.mem_copy(cbd.from_tensor(self.workspace_gm, layout=cbd.make_layout((p.base_m, p.base_n_w)),
+                     offset=(h_block * (n_tiles * p.base_m) + origin) * p.n_heads * 4, data_format="nd"),
+                     c_rows.convert(c_rows.dtype, scale=self.softmax_scale),
+                     options=cbd.copy_options(l2_cache_ctl=L2_W))
 
 
 # ---------------------------------------------------------------------------
@@ -1730,20 +1409,14 @@ class VectorQ:
         # a group store is one contiguous D/2*G_q-byte burst per row.  The pack
         # pass addresses its own slot with ``q_slot``, which is why the slot
         # moves between heads without the pass itself changing.
-        self.q_ub = Buffer(
-            MemLoc.UB, U8, make_layout((rows, p.q_store_heads * (p.d // 2)))
-        )
+        self.q_ub = cbd.Buffer(cbd.MemLoc.UB, U8, cbd.make_layout((rows, p.q_store_heads * (p.d // 2))))
         # Descale slots are always one ``enc_regs * VL`` block per head: the
         # E8M0 pass writes 64 packed bytes per register and a short tile rounds
         # up to a whole register, so the block is the unit that cannot collide.
         # ``dsc_t_ub`` is the row-major group copy (one row's descale bytes for
         # the whole group contiguous) that the grouped store reads.
-        self.dsc_ub = Buffer(
-            MemLoc.UB, U8, make_layout((p.dsc_slots * p.enc_regs * VL,))
-        )
-        self.dsc_t_ub = Buffer(
-            MemLoc.UB, U8, make_layout((rows * p.dsc_store_heads * p.groups,))
-        )
+        self.dsc_ub = cbd.Buffer(cbd.MemLoc.UB, U8, cbd.make_layout((p.dsc_slots * p.enc_regs * VL,)))
+        self.dsc_t_ub = cbd.Buffer(cbd.MemLoc.UB, U8, cbd.make_layout((rows * p.dsc_store_heads * p.groups,)))
         # ``dsc_ub`` as 32-bit words: one word is one row's descale byte group,
         # which is what the slot transpose gathers.
         self.dsc_w_ub = self.dsc_ub.view(I32)
@@ -1751,11 +1424,11 @@ class VectorQ:
         # Slot of the current head inside the q store group, set per head.
         self.q_slot = 0
         # Auto-buffer-sync orders MTE2 DMA against VF reads on Buffers.
-        self.amax_ub = Buffer(MemLoc.UB, F32, make_layout((p.amax_len,)))
-        self.off_ub = Buffer(MemLoc.UB, I32, make_layout((p.amax_len,)))
-        self.lut_ub = Buffer(MemLoc.UB, I32, make_layout((LUT_LEN,)))
-        self.cos_ub = Buffer(MemLoc.UB, F32, make_layout((rows, max(p.dr, 1))))
-        self.sin_ub = Buffer(MemLoc.UB, F32, make_layout((rows, max(p.dr, 1))))
+        self.amax_ub = cbd.Buffer(cbd.MemLoc.UB, F32, cbd.make_layout((p.amax_len,)))
+        self.off_ub = cbd.Buffer(cbd.MemLoc.UB, I32, cbd.make_layout((p.amax_len,)))
+        self.lut_ub = cbd.Buffer(cbd.MemLoc.UB, I32, cbd.make_layout((LUT_LEN,)))
+        self.cos_ub = cbd.Buffer(cbd.MemLoc.UB, F32, cbd.make_layout((rows, max(p.dr, 1))))
+        self.sin_ub = cbd.Buffer(cbd.MemLoc.UB, F32, cbd.make_layout((rows, max(p.dr, 1))))
         # W reduction staging.  ``band_ub`` holds every partial of one band so
         # the sum is whole-register adds; partial ``i`` starts exactly
         # ``red_regs`` registers in, because a band's innermost extent
@@ -1764,14 +1437,12 @@ class VectorQ:
         # VF-to-DMA handoffs are both ordered by vec_sync_all, which is
         # coarse but runs at most twice per band.
         if p.w_workspace:
-            self.band_ub = Buffer(
-                MemLoc.UB, F32, make_layout((p.n_head_blocks * p.rows_red, p.n_heads))
-            )
-            self.wsum_ub = Buffer(MemLoc.UB, F32, make_layout((p.rows_red, p.n_heads)))
+            self.band_ub = cbd.Buffer(cbd.MemLoc.UB, F32, cbd.make_layout((p.n_head_blocks * p.rows_red, p.n_heads)))
+            self.wsum_ub = cbd.Buffer(cbd.MemLoc.UB, F32, cbd.make_layout((p.rows_red, p.n_heads)))
 
     # Hand W bands out across every AIV. Each band is summed and stored by
     # one AIV, so the writes do not collide.
-    @jit
+    @cbd.jit
     def reduce_all(self, workspace, w_gm, n_bands, n_bands_workspace):
         """Sum the bands this AIV owns, round-robin over every AIV on chip.
 
@@ -1780,59 +1451,39 @@ class VectorQ:
         runtime under ``t_dyn``: a band is a fixed ``rows_red`` rows, so how many
         there are is the only thing T changes here.
         """
-        aiv = get_block_idx() * get_subblock_dim() + get_subblock_id()
-        for band in range(aiv, n_bands, get_block_num() * get_subblock_dim()):
+        aiv = cbd.get_block_idx() * cbd.get_subblock_dim() + cbd.get_subblock_id()
+        for band in range(aiv, n_bands, cbd.get_block_num() * cbd.get_subblock_dim()):
             self.reduce_w(workspace, w_gm, band, n_bands_workspace)
 
     # Load every K-slice partial of one band, add them in UB, and store
     # the sum to w.
-    @jit
+    @cbd.jit
     def reduce_w(self, workspace, w_gm, band, n_bands_workspace):
         """Sum every partial of one band out of UB and write it to ``w``."""
         p = self.p
-        for part in range_constexpr(p.n_head_blocks):
-            mem_copy(
-                local_slice(
-                    self.band_ub,
-                    (p.rows_red, p.n_heads),
-                    offset=part * p.red_regs * VL * 4,
-                ),
-                tile_view(
-                    workspace,
-                    (p.rows_red, p.n_heads),
-                    (part * n_bands_workspace + band, 0),
-                ),
-            )
-        vec_sync_all()
-        with vf(mode="simd"):
-            m32 = full_mask()
-            for reg in range_constexpr(p.red_regs):
-                acc = vload(self.band_ub, reg * VL)
-                for part in range_constexpr(1, p.n_head_blocks):
-                    acc = vadd(
-                        acc,
-                        vload(self.band_ub, (part * p.red_regs + reg) * VL),
-                        mask=m32,
-                    )
-                vstore(self.wsum_ub, reg * VL, acc, m32)
-        vec_sync_all()
+        for part in cbd.range_constexpr(p.n_head_blocks):
+            cbd.mem_copy(local_slice(self.band_ub, (p.rows_red, p.n_heads), offset=part * p.red_regs * VL * 4),
+                         tile_view(workspace, (p.rows_red, p.n_heads), (part * n_bands_workspace + band, 0)))
+        cbd.vec_sync_all()
+        with cbd.vf(mode="simd"):
+            m32 = reg.full_mask()
+            for reg_idx in cbd.range_constexpr(p.red_regs):
+                acc = reg.vload(self.band_ub, reg_idx * VL)
+                for part in cbd.range_constexpr(1, p.n_head_blocks):
+                    acc = reg.vadd(acc, reg.vload(self.band_ub, (part * p.red_regs + reg_idx) * VL), mask=m32)
+                reg.vstore(self.wsum_ub, reg_idx * VL, acc, m32)
+        cbd.vec_sync_all()
         out = tile_view(w_gm, (p.rows_red, p.n_heads), (band, 0))
-        mem_copy(out, local_slice(self.wsum_ub, (out.shape[0], p.n_heads)))
+        cbd.mem_copy(out, local_slice(self.wsum_ub, (out.shape[0], p.n_heads)))
 
-    @jit
+    @cbd.jit
     def load_tile_constants(self, lut_gm, cos_tile, sin_tile):
         """Per-T-tile prologue: DMA the LUT and the cos/sin tables into UB."""
-        mem_copy(self.lut_ub, tile_view(lut_gm, (LUT_LEN,), (0,)))
-        if const_expr(self.p.dr > 0):
-            part = get_subblock_id()
-            mem_copy(
-                self.cos_ub,
-                cos_tile.partition(dim=0, part_id=part),
-            )
-            mem_copy(
-                self.sin_ub,
-                sin_tile.partition(dim=0, part_id=part),
-            )
+        cbd.mem_copy(self.lut_ub, tile_view(lut_gm, (LUT_LEN,), (0,)))
+        if cbd.const_expr(self.p.dr > 0):
+            part = cbd.get_subblock_id()
+            cbd.mem_copy(self.cos_ub, cos_tile.partition(dim=0, part_id=part))
+            cbd.mem_copy(self.sin_ub, sin_tile.partition(dim=0, part_id=part))
         return self.lut_ub, self.cos_ub, self.sin_ub
 
     # Q epilogue, three passes: RoPE on the tail Dr channels, per-group
@@ -1841,7 +1492,7 @@ class VectorQ:
     # descale_q stores the E8M0 code of the scale that is multiplied back on
     # dequant, not its reciprocal. rows is the live row count of this AIV;
     # using the buffer capacity would walk off a short tail.
-    @jit
+    @cbd.jit
     def epilogue(self, cv_ub, rows, lut_ub, cos_ub, sin_ub):
         """RoPE then MXFP4 quantise ``cv_ub`` into ``q_ub`` / ``dsc_ub``."""
         self._rope_amax(cv_ub, rows, cos_ub, sin_ub)
@@ -1850,7 +1501,7 @@ class VectorQ:
 
     # Store packed q and the scale from UB to GM, limited to this
     # partition's live rows.
-    @jit
+    @cbd.jit
     def store_q(self, q_tile, heads, rows):
         """Write ``heads`` packed-q head slots, exactly ``rows`` rows.
 
@@ -1859,35 +1510,28 @@ class VectorQ:
         work item drops by a factor of ``heads``.
         """
         p = self.p
-        part = get_subblock_id()
+        part = cbd.get_subblock_id()
         width = heads * (p.d // 2)
-        mem_copy(
-            q_tile.partition(dim=0, part_id=part),
-            local_slice(self.q_ub, (rows, width), stride=(width, 1)),
-        )
+        cbd.mem_copy(q_tile.partition(dim=0, part_id=part), local_slice(self.q_ub, (rows, width), stride=(width, 1)))
 
-    @jit
+    @cbd.jit
     def store_dsc(self, dsc_tile, heads, rows):
         """Write the transposed descale group, exactly ``rows`` rows."""
         p = self.p
-        part = get_subblock_id()
+        part = cbd.get_subblock_id()
         width = heads * p.groups
-        mem_copy(
-            dsc_tile.partition(dim=0, part_id=part),
-            local_slice(self.dsc_t_ub, (rows, width), stride=(width, 1)),
-        )
+        cbd.mem_copy(
+            dsc_tile.partition(dim=0, part_id=part), local_slice(self.dsc_t_ub, (rows, width), stride=(width, 1)))
 
-    @jit
+    @cbd.jit
     def store_dsc_head(self, dsc_tile, rows):
         """Fallback store: one head's descale bytes, exactly ``rows`` rows."""
         p = self.p
-        part = get_subblock_id()
-        mem_copy(
-            dsc_tile.partition(dim=0, part_id=part),
-            local_slice(self.dsc_ub, (rows, p.groups), stride=(p.groups, 1)),
-        )
+        part = cbd.get_subblock_id()
+        cbd.mem_copy(dsc_tile.partition(dim=0, part_id=part),
+                     local_slice(self.dsc_ub, (rows, p.groups), stride=(p.groups, 1)))
 
-    @jit
+    @cbd.jit
     def repack_dsc(self, heads):
         """Transpose ``heads`` descale head slots into one row-major group.
 
@@ -1901,114 +1545,78 @@ class VectorQ:
         p = self.p
         head_bits = heads.bit_length() - 1
         slot_words = p.enc_regs * VL // p.groups
-        with vf(mode="simd"):
-            m32 = full_mask()
-            lane = varange(0, I32)
-            head_mask = vdups(heads - 1, I32, mask=m32)
-            slot_step = vdups(slot_words, I32, mask=m32)
-            for reg in range(heads):
-                words = vadds(lane, reg * VL, mask=m32)
-                slot = vbitwise_and(words, head_mask, mask=m32)
-                row = vshr(words, head_bits, mask=m32)
-                src = vadd(vmul(slot, slot_step, mask=m32), row, mask=m32)
-                vstore(
-                    self.dsc_t_w_ub,
-                    reg * VL,
-                    vgather(self.dsc_w_ub, vreinterpret(src, U32), mask=m32),
-                    m32,
-                )
+        with cbd.vf(mode="simd"):
+            m32 = reg.full_mask()
+            lane = reg.varange(0, I32)
+            head_mask = reg.vdups(heads - 1, I32, mask=m32)
+            slot_step = reg.vdups(slot_words, I32, mask=m32)
+            for reg_idx in range(heads):
+                words = reg.vadds(lane, reg_idx * VL, mask=m32)
+                slot = reg.vbitwise_and(words, head_mask, mask=m32)
+                row = reg.vshr(words, head_bits, mask=m32)
+                src = reg.vadd(reg.vmul(slot, slot_step, mask=m32), row, mask=m32)
+                reg.vstore(self.dsc_t_w_ub, reg_idx * VL,
+                           reg.vgather(self.dsc_w_ub, reg.vreinterpret(src, U32), mask=m32), m32)
 
-    @jit
+    @cbd.jit
     def _rope_amax(self, cv_ub, rows, cos_ub, sin_ub):
         """Inplace RoPE on the tail lanes, then per-group absolute max."""
         p = self.p
-        with vf(mode="simd"):
-            m32 = full_mask()
-            m_lo = create_mask("h", 32)
-            lane = varange(0, I32)
-            one_i = vdups(1, I32, mask=m32)
-            pair_idx = vreinterpret(vbitwise_xor(lane, one_i, mask=m32), U32)
-            group_idx = vreinterpret(
-                vbitwise_and(
-                    vadds(lane, VL // 2, mask=m32),
-                    vdups(VL - 1, I32, mask=m32),
-                    mask=m32,
-                ),
-                U32,
-            )
-            rope_sgn = vselect(
-                vdups(1.0, F32, mask=m32),
-                vdups(-1.0, F32, mask=m32),
-                cond_mask=vne(
-                    vbitwise_and(lane, one_i, mask=m32),
-                    vdups(0, I32, mask=m32),
-                    mask=m32,
-                ),
-            )
+        with cbd.vf(mode="simd"):
+            m32 = reg.full_mask()
+            m_lo = reg.create_mask("h", 32)
+            lane = reg.varange(0, I32)
+            one_i = reg.vdups(1, I32, mask=m32)
+            pair_idx = reg.vreinterpret(reg.vbitwise_xor(lane, one_i, mask=m32), U32)
+            group_idx = reg.vreinterpret(
+                reg.vbitwise_and(reg.vadds(lane, VL // 2, mask=m32), reg.vdups(VL - 1, I32, mask=m32), mask=m32), U32)
+            rope_sgn = reg.vselect(
+                reg.vdups(1.0, F32, mask=m32), reg.vdups(-1.0, F32, mask=m32),
+                cond_mask=reg.vne(reg.vbitwise_and(lane, one_i, mask=m32), reg.vdups(0, I32, mask=m32), mask=m32))
             for r in range(rows):
                 base = r * p.d
-                for i in range_constexpr(p.n_reg):
-                    x = vload(cv_ub, base + i * VL)
+                for i in cbd.range_constexpr(p.n_reg):
+                    x = reg.vload(cv_ub, base + i * VL)
                     pe = i - (p.n_reg - p.rope_regs)
-                    if const_expr(p.rope_regs > 0 and pe >= 0):
-                        cosv = vload(cos_ub, r * p.dr + pe * VL)
-                        sinv = vload(sin_ub, r * p.dr + pe * VL)
-                        rot = vmul(
-                            vreinterpret(
-                                vgather_reg(vreinterpret(x, I32), pair_idx), F32
-                            ),
-                            rope_sgn,
-                            mask=m32,
-                        )
+                    if cbd.const_expr(p.rope_regs > 0 and pe >= 0):
+                        cosv = reg.vload(cos_ub, r * p.dr + pe * VL)
+                        sinv = reg.vload(sin_ub, r * p.dr + pe * VL)
+                        rot = reg.vmul(reg.vreinterpret(reg.vgather_reg(reg.vreinterpret(x, I32), pair_idx), F32),
+                                       rope_sgn, mask=m32)
                         # vmadd(a, b, c) is the hardware a*b+c, so the addend is last.
-                        x = vmadd(rot, sinv, vmul(x, cosv, mask=m32), mask=m32)
-                        vstore(cv_ub, base + i * VL, x, m32)
-                    abs_d = vabs(x, mask=m32)
-                    abs_d_hi = vreinterpret(
-                        vgather_reg(vreinterpret(abs_d, I32), group_idx), F32
-                    )
+                        x = reg.vmadd(rot, sinv, reg.vmul(x, cosv, mask=m32), mask=m32)
+                        reg.vstore(cv_ub, base + i * VL, x, m32)
+                    abs_d = reg.vabs(x, mask=m32)
+                    abs_d_hi = reg.vreinterpret(reg.vgather_reg(reg.vreinterpret(abs_d, I32), group_idx), F32)
                     slot = r * p.groups + 2 * i
-                    vstore_first(self.amax_ub, slot, vreduce_max(abs_d, mask=m_lo))
-                    vstore_first(
-                        self.amax_ub, slot + 1, vreduce_max(abs_d_hi, mask=m_lo)
-                    )
+                    reg.vstore_first(self.amax_ub, slot, reg.vreduce_max(abs_d, mask=m_lo))
+                    reg.vstore_first(self.amax_ub, slot + 1, reg.vreduce_max(abs_d_hi, mask=m_lo))
             # Same-region store is not ordered against a later load.
-            vmem_bar("vst_vld")
+            reg.vmem_bar("vst_vld")
 
-    @jit
+    @cbd.jit
     def _e8m0_scales(self):
         """E8M0 code from the fp32 exponent. ceil(log2(amax/6)) is E-2 plus a mantissa bump."""
         p = self.p
-        with vf(mode="simd"):
-            m32 = full_mask()
-            zero_i = vdups(0, I32, mask=m32)
-            one_i = vdups(1, I32, mask=m32)
-            k_bias = vdups(E8M0_BIAS, I32, mask=m32)
-            mant_mask = vdups(FP32_MANTISSA_MASK, I32, mask=m32)
+        with cbd.vf(mode="simd"):
+            m32 = reg.full_mask()
+            zero_i = reg.vdups(0, I32, mask=m32)
+            one_i = reg.vdups(1, I32, mask=m32)
+            k_bias = reg.vdups(E8M0_BIAS, I32, mask=m32)
+            mant_mask = reg.vdups(FP32_MANTISSA_MASK, I32, mask=m32)
             for e in range(p.enc_regs):
-                ab = vreinterpret(vload(self.amax_ub, e * VL), I32)
-                exp_bits = vshr(ab, FP32_EXP_SHIFT, mask=m32)
-                mant = vbitwise_and(ab, mant_mask, mask=m32)
-                bump = vselect(
-                    one_i, zero_i, cond_mask=vgts(mant, FP32_HALF_MANTISSA, mask=m32)
-                )
-                e8m0_exp = vadd(vadds(exp_bits, -2, mask=m32), bump, mask=m32)
-                e8m0_exp = vmaxs(e8m0_exp, 1, mask=m32)
-                e8m0_exp = vselect(
-                    e8m0_exp, k_bias, cond_mask=vne(ab, zero_i, mask=m32)
-                )
-                vstore(
-                    self.off_ub,
-                    e * VL,
-                    vshl(vsub(e8m0_exp, k_bias, mask=m32), 3, mask=m32),
-                    m32,
-                )
-                vstore_pack(
-                    self.dsc_view, e * VL, e8m0_exp, m32, pack_mode=PackMode.B32_TO_B8
-                )
-            vmem_bar("vst_vld")
+                ab = reg.vreinterpret(reg.vload(self.amax_ub, e * VL), I32)
+                exp_bits = reg.vshr(ab, FP32_EXP_SHIFT, mask=m32)
+                mant = reg.vbitwise_and(ab, mant_mask, mask=m32)
+                bump = reg.vselect(one_i, zero_i, cond_mask=reg.vgts(mant, FP32_HALF_MANTISSA, mask=m32))
+                e8m0_exp = reg.vadd(reg.vadds(exp_bits, -2, mask=m32), bump, mask=m32)
+                e8m0_exp = reg.vmaxs(e8m0_exp, 1, mask=m32)
+                e8m0_exp = reg.vselect(e8m0_exp, k_bias, cond_mask=reg.vne(ab, zero_i, mask=m32))
+                reg.vstore(self.off_ub, e * VL, reg.vshl(reg.vsub(e8m0_exp, k_bias, mask=m32), 3, mask=m32), m32)
+                reg.vstore_pack(self.dsc_view, e * VL, e8m0_exp, m32, pack_mode=reg.PackMode.B32_TO_B8)
+            reg.vmem_bar("vst_vld")
 
-    @jit
+    @cbd.jit
     def _pack_e2m1(self, cv_ub, rows, lut_ub):
         """Gather the magnitude code, merge the sign, pack two nibbles per byte.
 
@@ -2019,70 +1627,52 @@ class VectorQ:
         compare-free index instead of the four-midpoint compare/select chain.
         """
         p = self.p
-        with vf(mode="simd"):
-            m32 = full_mask()
-            m_lo = create_mask("h", 32)
-            lane = varange(0, I32)
-            zero_i = vdups(0, I32, mask=m32)
-            k8 = vdups(8, I32, mask=m32)
-            mag_mask = vdups(FP32_MAG_MASK, I32, mask=m32)
-            lut_remainder_mask = vdups((1 << LUT_SHIFT) - 1, I32, mask=m32)
-            one_i = vdups(1, I32, mask=m32)
-            odd = vne(vbitwise_and(lane, one_i, mask=m32), zero_i, mask=m32)
-            pack_w = vselect(
-                vdups(16.0, F32, mask=m32), vdups(1.0, F32, mask=m32), cond_mask=odd
-            )
-            gsel = vshr(lane, 5, mask=m32)
+        with cbd.vf(mode="simd"):
+            m32 = reg.full_mask()
+            m_lo = reg.create_mask("h", 32)
+            lane = reg.varange(0, I32)
+            zero_i = reg.vdups(0, I32, mask=m32)
+            k8 = reg.vdups(8, I32, mask=m32)
+            mag_mask = reg.vdups(FP32_MAG_MASK, I32, mask=m32)
+            lut_remainder_mask = reg.vdups((1 << LUT_SHIFT) - 1, I32, mask=m32)
+            one_i = reg.vdups(1, I32, mask=m32)
+            odd = reg.vne(reg.vbitwise_and(lane, one_i, mask=m32), zero_i, mask=m32)
+            pack_w = reg.vselect(reg.vdups(16.0, F32, mask=m32), reg.vdups(1.0, F32, mask=m32), cond_mask=odd)
+            gsel = reg.vshr(lane, 5, mask=m32)
             for r in range(rows):
                 base = r * p.d
-                gbase = vadds(gsel, r * p.groups, mask=m32)
-                for i in range_constexpr(p.n_reg):
-                    if const_expr(i == 0):
-                        off = vgather(self.off_ub, vreinterpret(gbase, U32), mask=m32)
+                gbase = reg.vadds(gsel, r * p.groups, mask=m32)
+                for i in cbd.range_constexpr(p.n_reg):
+                    if cbd.const_expr(i == 0):
+                        off = reg.vgather(self.off_ub, reg.vreinterpret(gbase, U32), mask=m32)
                     else:
-                        off = vgather(
-                            self.off_ub,
-                            vreinterpret(vadds(gbase, 2 * i, mask=m32), U32),
-                            mask=m32,
-                        )
-                    xv = vload(cv_ub, base + i * VL)
-                    mag = vbitwise_and(vreinterpret(xv, I32), mag_mask, mask=m32)
-                    idx = vsub(vshr(mag, LUT_SHIFT, mask=m32), off, mask=m32)
-                    idx = vmaxs(idx, 0, mask=m32)
+                        off = reg.vgather(
+                            self.off_ub, reg.vreinterpret(reg.vadds(gbase, 2 * i, mask=m32), U32), mask=m32)
+                    xv = reg.vload(cv_ub, base + i * VL)
+                    mag = reg.vbitwise_and(reg.vreinterpret(xv, I32), mag_mask, mask=m32)
+                    idx = reg.vsub(reg.vshr(mag, LUT_SHIFT, mask=m32), off, mask=m32)
+                    idx = reg.vmaxs(idx, 0, mask=m32)
                     # A value exactly on the bucket's lower bound discards no
                     # bits, and only then may the exact-midpoint entry apply.
-                    inexact = vselect(
-                        one_i,
-                        zero_i,
-                        cond_mask=vne(
-                            vbitwise_and(mag, lut_remainder_mask, mask=m32),
-                            zero_i,
-                            mask=m32,
-                        ),
-                    )
-                    idx2 = vadd(vshl(idx, 1, mask=m32), inexact, mask=m32)
-                    code = vgather(lut_ub, vreinterpret(idx2, U32), mask=m32)
+                    inexact = reg.vselect(
+                        one_i, zero_i,
+                        cond_mask=reg.vne(reg.vbitwise_and(mag, lut_remainder_mask, mask=m32), zero_i, mask=m32))
+                    idx2 = reg.vadd(reg.vshl(idx, 1, mask=m32), inexact, mask=m32)
+                    code = reg.vgather(lut_ub, reg.vreinterpret(idx2, U32), mask=m32)
                     # Sign follows q < 0, so negative zero encodes as nibble 0.
-                    neg = vlts(xv, 0.0, mask=m32)
-                    sign = vselect(k8, zero_i, cond_mask=neg)
-                    nib = vbitwise_or(code, sign, mask=m32)
-                    nibf = vcast(nib, F32, mask=m32)
-                    packed = vcast(
-                        vpair_reduce_sum(vmul(nibf, pack_w, mask=m32), mask=m32),
-                        I32,
-                        mask=m32,
-                    )
-                    vstore_pack(
+                    neg = reg.vlts(xv, 0.0, mask=m32)
+                    sign = reg.vselect(k8, zero_i, cond_mask=neg)
+                    nib = reg.vbitwise_or(code, sign, mask=m32)
+                    nibf = reg.vcast(nib, F32, mask=m32)
+                    packed = reg.vcast(reg.vpair_reduce_sum(reg.vmul(nibf, pack_w, mask=m32), mask=m32), I32, mask=m32)
+                    reg.vstore_pack(
                         self.q_ub,
                         # A row of the group is G_q slots wide, and this head
                         # owns slot ``q_slot`` of it.
-                        r * (p.q_store_heads * (p.d // 2))
-                        + self.q_slot * (p.d // 2)
-                        + i * (VL // 2),
+                        r * (p.q_store_heads * (p.d // 2)) + self.q_slot * (p.d // 2) + i * (VL // 2),
                         packed,
                         m_lo,
-                        pack_mode=PackMode.B32_TO_B8,
-                    )
+                        pack_mode=reg.PackMode.B32_TO_B8)
 
 
 # ---------------------------------------------------------------------------
@@ -2094,13 +1684,13 @@ class _Launch:
     """Invariant GM handles for one launch. Per-tile values stay in arguments."""
 
 
-@jit
+@cbd.jit
 def _live_counts(p, t_live):
     """Tile and band counts for this launch. Static plans keep them constant."""
-    if const_expr(p.t_dyn):
+    if cbd.const_expr(p.t_dyn):
         n_tiles = (t_live + (p.base_m - 1)) // p.base_m
         n_work = n_tiles * p.n_head_blocks
-        if const_expr(p.w_workspace):
+        if cbd.const_expr(p.w_workspace):
             n_bands = (t_live + (p.rows_red - 1)) // p.rows_red
             n_bands_workspace = n_tiles * p.base_m // p.rows_red
         else:
@@ -2110,7 +1700,7 @@ def _live_counts(p, t_live):
     return p.n_tiles, p.n_tiles * p.n_head_blocks, p.n_bands, p.n_bands_workspace
 
 
-@jit
+@cbd.jit
 def _w_prefix(gm, work):
     """Retire this core's W reduction before the Q head loop when W is separate."""
     p = gm.p
@@ -2119,33 +1709,31 @@ def _w_prefix(gm, work):
     h_block = work % p.n_head_blocks
     rows_full = tile_rows(p, tile, gm.t_live)
     rows_l1 = ceil_div(rows_full, NZ_M_FRAC) * NZ_M_FRAC
-    if const_expr(not (PROBE == "no_w" and p.w_separate)):
+    if cbd.const_expr(not (PROBE == "no_w" and p.w_separate)):
         w_slot = cube_w.l0c.next_write()
     else:
         w_slot = None
-    if const_expr(p.w_separate) and const_expr(PROBE != "no_w"):
-        if const_expr(p.w_k_split):
+    if cbd.const_expr(p.w_separate) and cbd.const_expr(PROBE != "no_w"):
+        if cbd.const_expr(p.w_k_split):
             w_k_base = h_block * p.k_l1_tiles_w
         else:
             w_k_base = 0
         cube_w.gemm_full(tile, w_k_base, w_slot, rows_l1)
-        if const_expr(p.w_workspace):
+        if cbd.const_expr(p.w_workspace):
             cube_w.store_partial(tile, h_block, gm.n_tiles, rows_l1)
         else:
             cube_w.store(tile)
         w_slot = None
-        if const_expr(
-            p.w_workspace and p.reduce_at == "early" and PROBE != "no_reduce"
-        ):
-            if const_expr(PROBE != "no_sync"):
+        if cbd.const_expr(p.w_workspace and p.reduce_at == "early" and PROBE != "no_reduce"):
+            if cbd.const_expr(PROBE != "no_sync"):
                 w_barrier()
             gm.vec.reduce_all(gm.workspace, gm.w, gm.n_bands, gm.n_bands_workspace)
-    if const_expr(W_SCHED == "wpipe" and PROBE != "no_w" and not p.w_separate):
+    if cbd.const_expr(W_SCHED == "wpipe" and PROBE != "no_w" and not p.w_separate):
         cube_w.fill(tile, 0, 0)
     return w_slot
 
 
-@jit
+@cbd.jit
 def _q_heads(gm, work, lut_ub, cos_ub, w_slot):
     """One core's Q heads, with the W K-slice interleaved when that schedule is on."""
     p = gm.p
@@ -2163,12 +1751,8 @@ def _q_heads(gm, work, lut_ub, cos_ub, w_slot):
     # and splitting the clipped height diverge.
     origin = tile_origin(p, tile, gm.t_live)
     q_row = p.n_heads * (p.d // 2)
-    q_tile = from_tensor(
-        gm.q,
-        layout=make_layout((rows_full, p.d // 2), stride=(q_row, 1)),
-        offset=origin * q_row,
-        data_format="nd",
-    )
+    q_tile = cbd.from_tensor(gm.q, layout=cbd.make_layout((rows_full, p.d // 2), stride=(q_row, 1)),
+                             offset=origin * q_row, data_format="nd")
     rows = q_tile.partition(dim=0, part_id=gm.subblock).shape[0]
     drain_rows = q_tile.partition(dim=0, part_id=0).shape[0] * 2
     sin_ub = gm.sin_ub
@@ -2179,12 +1763,12 @@ def _q_heads(gm, work, lut_ub, cos_ub, w_slot):
     head_base = h_block * p.heads_per_block
     for local_head in range(p.heads_per_block):
         head = head_base + local_head
-        if const_expr(PROBE != "no_w" and W_SCHED == "wfirst" and not p.w_separate):
+        if cbd.const_expr(PROBE != "no_w" and W_SCHED == "wfirst" and not p.w_separate):
             cube_w.gemm_head_slice(tile, local_head, 0, w_slot, rows_l1)
         cube_q.gemm_head(gm.wqb, gm.descale_wqb, head, qr_rows, dqr_rows)
-        if const_expr(PROBE != "no_w" and W_SCHED == "wafter" and not p.w_separate):
+        if cbd.const_expr(PROBE != "no_w" and W_SCHED == "wafter" and not p.w_separate):
             cube_w.gemm_head_slice(tile, local_head, 0, w_slot, rows_l1)
-        elif const_expr(PROBE != "no_w" and W_SCHED == "wpipe" and not p.w_separate):
+        elif cbd.const_expr(PROBE != "no_w" and W_SCHED == "wpipe" and not p.w_separate):
             if local_head + 1 < p.heads_per_block:
                 cube_w.fill(tile, local_head + 1, 0)
             cube_w.drain(local_head, w_slot, rows_l1)
@@ -2194,80 +1778,38 @@ def _q_heads(gm, work, lut_ub, cos_ub, w_slot):
         # index itself, so each of the three vector passes keeps one body for
         # the whole head loop.
         vec.q_slot = local_head % q_group
-        vec.dsc_view = local_slice(
-            vec.dsc_ub,
-            (p.enc_regs, VL),
-            offset=(local_head % dsc_group) * p.enc_regs * VL,
-        )
+        vec.dsc_view = local_slice(vec.dsc_ub, (p.enc_regs, VL), offset=(local_head % dsc_group) * p.enc_regs * VL)
         vec.epilogue(cv_ready, rows, lut_ub, cos_ub, sin_ub)
-        if const_expr(p.dsc_grouped):
+        if cbd.const_expr(p.dsc_grouped):
             if (local_head + 1) % dsc_group == 0 or local_head + 1 == p.heads_per_block:
                 vec.repack_dsc(dsc_group)
                 vec.store_dsc(
-                    from_tensor(
-                        gm.descale_q,
-                        layout=make_layout(
-                            (rows_full, dsc_group * p.groups),
-                            stride=(p.n_heads * p.groups, 1),
-                        ),
-                        offset=origin * (p.n_heads * p.groups)
-                        + h_block * (dsc_group * p.groups),
-                        data_format="nd",
-                    ),
-                    dsc_group,
-                    rows,
-                )
+                    cbd.from_tensor(gm.descale_q,
+                    layout=cbd.make_layout((rows_full, dsc_group * p.groups), stride=(p.n_heads * p.groups, 1)),
+                    offset=origin * (p.n_heads * p.groups) + h_block * (dsc_group * p.groups), data_format="nd"),
+                    dsc_group, rows)
         else:
-            vec.store_dsc_head(
-                from_tensor(
-                    gm.descale_q,
-                    layout=make_layout(
-                        (rows_full, p.groups), stride=(p.n_heads * p.groups, 1)
-                    ),
-                    offset=origin * (p.n_heads * p.groups) + head * p.groups,
-                    data_format="nd",
-                ),
-                rows,
-            )
+            vec.store_dsc_head(cbd.from_tensor(gm.descale_q,
+                               layout=cbd.make_layout((rows_full, p.groups), stride=(p.n_heads * p.groups, 1)),
+                               offset=origin * (p.n_heads * p.groups) + head * p.groups, data_format="nd"), rows)
         if (local_head + 1) % q_group == 0 or local_head + 1 == p.heads_per_block:
-            vec.store_q(
-                from_tensor(
-                    gm.q,
-                    layout=make_layout(
-                        (rows_full, q_group * (p.d // 2)), stride=(q_row, 1)
-                    ),
-                    offset=origin * q_row
-                    + (head_base // q_group + (local_head + 1) // q_group - 1)
-                    * q_group
-                    * (p.d // 2),
-                    data_format="nd",
-                ),
-                q_group,
-                rows,
-            )
+            vec.store_q(cbd.from_tensor(gm.q,
+                        layout=cbd.make_layout((rows_full, q_group * (p.d // 2)), stride=(q_row, 1)),
+                        offset=origin * q_row
+                        + (head_base // q_group + (local_head + 1) // q_group - 1) * q_group * (p.d // 2),
+                        data_format="nd"), q_group, rows)
     _prefetch_qr(cube_q, gm.qr, gm.descale_qr, work, gm.n_work)
-    if const_expr(PROBE != "no_w" and not p.w_separate):
+    if cbd.const_expr(PROBE != "no_w" and not p.w_separate):
         cube_w.store(tile)
-    elif const_expr(PROBE == "no_w" and not p.w_separate):
+    elif cbd.const_expr(PROBE == "no_w" and not p.w_separate):
         cube_w.l0c.next_read()
 
 
-@jit
+@cbd.jit
 def _arm(p, direct, views, t_live):
     """Stash the launch tensors. Called from the kernel so the entry stays short."""
     x, wqb, weight_w, workspace = direct
-    (
-        qr,
-        q,
-        descale_q,
-        descale_qr,
-        descale_wqb,
-        lut,
-        rope_sin,
-        rope_cos,
-        w,
-        softmax_scale,
-    ) = views
+    (qr, q, descale_q, descale_qr, descale_wqb, lut, rope_sin, rope_cos, w, softmax_scale) = views
     cube_w = CubeW(p)
     cube_w.x_gm = x
     cube_w.ww_gm = weight_w
@@ -2279,8 +1821,8 @@ def _arm(p, direct, views, t_live):
     gm.cube_q = CubeQ(p)
     gm.cube_w = cube_w
     gm.vec = VectorQ(p)
-    gm.cv_ub = RingBuffer(MemLoc.UB, F32, make_layout((p.rows_vec, p.d)), depth=D_CV)
-    gm.subblock = get_subblock_id()
+    gm.cv_ub = cbd.RingBuffer(cbd.MemLoc.UB, F32, cbd.make_layout((p.rows_vec, p.d)), depth=D_CV)
+    gm.subblock = cbd.get_subblock_id()
     gm.qr = qr
     gm.q = q
     gm.wqb = wqb
@@ -2297,43 +1839,35 @@ def _arm(p, direct, views, t_live):
     gm.n_work = n_work
     gm.n_bands = n_bands
     gm.n_bands_workspace = n_bands_workspace
-    gm.first_work = get_block_idx()
+    gm.first_work = cbd.get_block_idx()
     gm.t_live = t_live
     gm.cube_q.t_live = t_live
     gm.cube_w.t_live = t_live
     return gm
 
 
-@jit
+@cbd.jit
 def _one_tile(gm, work):
     """One (token tile, head group): stage qr, retire W, then the Q heads."""
     p = gm.p
     tile = work // p.n_head_blocks
-    if const_expr(p.dr > 0):
+    if cbd.const_expr(p.dr > 0):
         rope_origin = tile_origin(p, tile, gm.t_live)
-        cos_tile = from_tensor(
-            gm.rope_cos,
-            layout=make_layout((tile_rows(p, tile, gm.t_live), p.dr)),
-            offset=rope_origin * p.dr * 4,
-            data_format="nd",
-        )
-        sin_tile = from_tensor(
-            gm.rope_sin,
-            layout=make_layout((tile_rows(p, tile, gm.t_live), p.dr)),
-            offset=rope_origin * p.dr * 4,
-            data_format="nd",
-        )
+        cos_tile = cbd.from_tensor(gm.rope_cos, layout=cbd.make_layout((tile_rows(p, tile, gm.t_live), p.dr)),
+                                   offset=rope_origin * p.dr * 4, data_format="nd")
+        sin_tile = cbd.from_tensor(gm.rope_sin, layout=cbd.make_layout((tile_rows(p, tile, gm.t_live), p.dr)),
+                                   offset=rope_origin * p.dr * 4, data_format="nd")
     else:
         cos_tile = None
         sin_tile = None
-    if const_expr(not p.prefetch):
+    if cbd.const_expr(not p.prefetch):
         gm.cube_q.load_qr(gm.qr, gm.descale_qr, tile)
     elif work == gm.first_work:
         gm.cube_q.load_qr(gm.qr, gm.descale_qr, tile)
     lut_ub, cos_ub, sin_ub = gm.vec.load_tile_constants(gm.lut, cos_tile, sin_tile)
     gm.sin_ub = sin_ub
     h_block = work % p.n_head_blocks
-    if const_expr(not p.w_leader_only) or h_block == 0:
+    if cbd.const_expr(not p.w_leader_only) or h_block == 0:
         w_slot = _w_prefix(gm, work)
         _q_heads(gm, work, lut_ub, cos_ub, w_slot)
 
@@ -2341,52 +1875,20 @@ def _one_tile(gm, work):
 # Device main loop. Each work item is one (token tile, head group).
 # Cores stride by the grid. The split-K W reduction runs after every
 # partial has been stored.
-@kernel
+@cbd.kernel
 class IndexerPrologueQwKernel:
     def __init__(self, t, dim, q_lora, n_heads, d, dr, cube_cores, t_dyn=False):
         self.p = Plan(t, dim, q_lora, n_heads, d, dr, cube_cores, t_dyn)
 
-    def __call__(
-        self,
-        x: Tensor,
-        qr: Tensor,
-        wqb: Tensor,
-        weight_w: Tensor,
-        descale_qr: Tensor,
-        descale_wqb: Tensor,
-        rope_sin: Tensor,
-        rope_cos: Tensor,
-        lut: Tensor,
-        q: Tensor,
-        descale_q: Tensor,
-        w: Tensor,
-        workspace: Tensor,
-        t_live: I64,
-        softmax_scale: F32,
-    ):
-        gm = _arm(
-            self.p,
-            (x, wqb, weight_w, workspace),
-            (
-                qr,
-                q,
-                descale_q,
-                descale_qr,
-                descale_wqb,
-                lut,
-                rope_sin,
-                rope_cos,
-                w,
-                softmax_scale,
-            ),
-            t_live,
-        )
-        for work in range(gm.first_work, gm.n_work, get_block_num()):
+    def __call__(self, x: cbd.Tensor, qr: cbd.Tensor, wqb: cbd.Tensor, weight_w: cbd.Tensor, descale_qr: cbd.Tensor,
+                 descale_wqb: cbd.Tensor, rope_sin: cbd.Tensor, rope_cos: cbd.Tensor, lut: cbd.Tensor, q: cbd.Tensor,
+                 descale_q: cbd.Tensor, w: cbd.Tensor, workspace: cbd.Tensor, t_live: I64, softmax_scale: F32):
+        gm = _arm(self.p, (x, wqb, weight_w, workspace),
+                  (qr, q, descale_q, descale_qr, descale_wqb, lut, rope_sin, rope_cos, w, softmax_scale), t_live)
+        for work in range(gm.first_work, gm.n_work, cbd.get_block_num()):
             _one_tile(gm, work)
-        if const_expr(
-            self.p.w_workspace and self.p.reduce_at == "tail" and PROBE != "no_reduce"
-        ):
-            if const_expr(PROBE != "no_sync"):
+        if cbd.const_expr(self.p.w_workspace and self.p.reduce_at == "tail" and PROBE != "no_reduce"):
+            if cbd.const_expr(PROBE != "no_sync"):
                 w_barrier()
             gm.vec.reduce_all(workspace, gm.w, gm.n_bands, gm.n_bands_workspace)
 
@@ -2395,18 +1897,7 @@ class IndexerPrologueQwKernel:
 class IndexerPrologueQw:
     """Host wrapper: validates, plans tiles, launches the fused kernel."""
 
-    def __init__(
-        self,
-        t,
-        dim,
-        q_lora,
-        n_heads,
-        d,
-        dr,
-        cube_cores=None,
-        t_dyn=False,
-        tile_plan=None,
-    ):
+    def __init__(self, t, dim, q_lora, n_heads, d, dr, cube_cores=None, t_dyn=False, tile_plan=None):
         # ``tile_plan`` lets ``_plan_for`` hand over the plan it already built to read
         # the shape key off, instead of building an identical second one.
         self.p = tile_plan or Plan(t, dim, q_lora, n_heads, d, dr, cube_cores, t_dyn)
@@ -2414,25 +1905,11 @@ class IndexerPrologueQw:
     # Recover the launch grid from the extra workspace rows, then run the kernel.
     # Those rows are a shape marker, not values the kernel reads. The grid is
     # the number of launched cores, not the number of work items.
-    @host
-    def run(
-        self,
-        x_gm: Tensor,
-        qr_gm: Tensor,
-        wqb_gm: Tensor,
-        ww_gm: Tensor,
-        descale_qr_gm: Tensor,
-        descale_wqb_gm: Tensor,
-        rope_sin_gm: Tensor,
-        rope_cos_gm: Tensor,
-        lut_gm: Tensor,
-        q_gm: Tensor,
-        descale_q_gm: Tensor,
-        w_gm: Tensor,
-        workspace_gm: Tensor,
-        t_live: I64,
-        softmax_scale: F32,
-    ):
+    @cbd.host
+    def run(self, x_gm: cbd.Tensor, qr_gm: cbd.Tensor, wqb_gm: cbd.Tensor, ww_gm: cbd.Tensor, descale_qr_gm: cbd.Tensor,
+            descale_wqb_gm: cbd.Tensor, rope_sin_gm: cbd.Tensor, rope_cos_gm: cbd.Tensor, lut_gm: cbd.Tensor,
+            q_gm: cbd.Tensor, descale_q_gm: cbd.Tensor, w_gm: cbd.Tensor, workspace_gm: cbd.Tensor, t_live: I64,
+            softmax_scale: F32):
         p = self.p
         # The grid, read back out of the marker rows the host put on the end of
         # ``workspace``.  Symbolic, so it is not in the binary key -- a host integer here
@@ -2444,30 +1921,14 @@ class IndexerPrologueQw:
         # blocks are scheduled in a second wave while the W reduction rendezvous
         # waits on blocks that have not launched.  T=1024 is 8 tiles x 16 head
         # blocks = 128 blocks on a 64-AIV part, and it hangs to an aicore timeout.
-        if const_expr(p.w_workspace):
+        if cbd.const_expr(p.w_workspace):
             tiles = (x_gm.shape[0] + (p.base_m - 1)) // p.base_m
             grid = workspace_gm.shape[0] - tiles * p.n_head_blocks * p.base_m
         else:
             grid = workspace_gm.shape[0]
-        IndexerPrologueQwKernel(
-            p.t, p.dim, p.q_lora, p.n_heads, p.d, p.dr, p.cube_cores, p.t_dyn
-        )[grid](
-            x_gm,
-            qr_gm,
-            wqb_gm,
-            ww_gm,
-            descale_qr_gm,
-            descale_wqb_gm,
-            rope_sin_gm,
-            rope_cos_gm,
-            lut_gm,
-            q_gm,
-            descale_q_gm,
-            w_gm,
-            workspace_gm,
-            t_live,
-            softmax_scale,
-        )
+        IndexerPrologueQwKernel(p.t, p.dim, p.q_lora, p.n_heads, p.d, p.dr, p.cube_cores, p.t_dyn)[grid](x_gm, qr_gm,
+                                wqb_gm, ww_gm, descale_qr_gm, descale_wqb_gm, rope_sin_gm, rope_cos_gm, lut_gm, q_gm,
+                                descale_q_gm, w_gm, workspace_gm, t_live, softmax_scale)
 
 
 # ---------------------------------------------------------------------------
@@ -2489,29 +1950,8 @@ FRACTAL_NZ = 29
 # ``plan_buckets`` enumerates, because T is dynamic but the head split is a
 # compile-time shape key.  Bounding the export by this matrix leaves the T
 # ranges served by the other keys with no installed binary.
-DEPLOYMENT_T = (
-    1,
-    4,
-    6,
-    8,
-    12,
-    16,
-    24,
-    32,
-    48,
-    72,
-    96,
-    192,
-    1024,
-    2048,
-    4096,
-    8192,
-    16384,
-    32768,
-    65536,
-    131072,
-    262144,
-)
+DEPLOYMENT_T = (1, 4, 6, 8, 12, 16, 24, 32, 48, 72, 96, 192, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072,
+                262144,)
 
 
 def _export_t_values() -> tuple[int, ...] | None:
@@ -2585,9 +2025,7 @@ def plan_buckets(geo, t_max=None):
         out.append((tile_plan, upper - NZ_M_FRAC + 1, min(upper, t_max)))
     seen: dict[tuple, list] = {}
     for tiles in range(1, ceil_div(t_max, BASE_M) + 1):
-        tile_plan = Plan(
-            tiles * BASE_M, dim, q_lora, n_heads, d, dr, cube_cores, t_dyn=True
-        )
+        tile_plan = Plan(tiles * BASE_M, dim, q_lora, n_heads, d, dr, cube_cores, t_dyn=True)
         entry = seen.setdefault(tile_plan.shape_key(), [tile_plan, tiles, tiles])
         entry[1] = min(entry[1], tiles)
         entry[2] = max(entry[2], tiles)
@@ -2627,9 +2065,7 @@ def _plan_for(t, geo):
     key = probe.shape_key()
     op = _PLAN_CACHE.get(key)
     if op is None:
-        op = IndexerPrologueQw(
-            t, dim, q_lora, n_heads, d, dr, cube_cores, t_dyn=True, tile_plan=probe
-        )
+        op = IndexerPrologueQw(t, dim, q_lora, n_heads, d, dr, cube_cores, t_dyn=True, tile_plan=probe)
         _PLAN_CACHE[key] = op
     return op
 
@@ -2656,19 +2092,19 @@ def _arg_specs(geo, rows_live, workspace_rows):
     dr = geo.dr
     groups = ceil_div(d, MX_GROUP_SIZE)
     specs = []
-    specs.append(TensorSpec((rows_live, dim), dtypes.bfloat16))
-    specs.append(TensorSpec((rows_live, q_lora), U8))
-    specs.append(TensorSpec((n_heads * d, q_lora), U8, storage_format="nz"))
-    specs.append(TensorSpec((n_heads, dim), dtypes.bfloat16, storage_format="nz"))
-    specs.append(TensorSpec((rows_live, ceil_div(q_lora, 64), 2), U8))
-    specs.append(TensorSpec((n_heads * d, ceil_div(q_lora, 64), 2), U8))
-    specs.append(TensorSpec((rows_live, dr), F32))
-    specs.append(TensorSpec((rows_live, dr), F32))
-    specs.append(TensorSpec((LUT_LEN,), I32))
-    specs.append(TensorSpec((rows_live, n_heads * (d // 2)), U8))
-    specs.append(TensorSpec((rows_live, n_heads * groups), U8))
-    specs.append(TensorSpec((rows_live, n_heads), F32))
-    specs.append(TensorSpec((workspace_rows, n_heads), F32))
+    specs.append(cbd.TensorSpec((rows_live, dim), cbd.dtypes.bfloat16))
+    specs.append(cbd.TensorSpec((rows_live, q_lora), U8))
+    specs.append(cbd.TensorSpec((n_heads * d, q_lora), U8, storage_format="nz"))
+    specs.append(cbd.TensorSpec((n_heads, dim), cbd.dtypes.bfloat16, storage_format="nz"))
+    specs.append(cbd.TensorSpec((rows_live, ceil_div(q_lora, 64), 2), U8))
+    specs.append(cbd.TensorSpec((n_heads * d, ceil_div(q_lora, 64), 2), U8))
+    specs.append(cbd.TensorSpec((rows_live, dr), F32))
+    specs.append(cbd.TensorSpec((rows_live, dr), F32))
+    specs.append(cbd.TensorSpec((LUT_LEN,), I32))
+    specs.append(cbd.TensorSpec((rows_live, n_heads * (d // 2)), U8))
+    specs.append(cbd.TensorSpec((rows_live, n_heads * groups), U8))
+    specs.append(cbd.TensorSpec((rows_live, n_heads), F32))
+    specs.append(cbd.TensorSpec((workspace_rows, n_heads), F32))
     specs.append(I64)
     specs.append(F32)
     return specs
@@ -2690,19 +2126,10 @@ def _bucket_dims(index, tile_plan, t_lo, t_hi):
     # slack and why there is no ``multiple_of``: they have to admit every core
     # count from 1 to MAX_CORES, since a bound is part of the contract and a
     # bound spelled in terms of the core count would specialise on it again.
-    workspace_rows = (
-        Dim(
-            f"WS{index}",
-            min=tile_plan.n_head_blocks * tiles_lo * tile_plan.base_m + 1,
-            max=tile_plan.n_head_blocks * tiles_hi * tile_plan.base_m + MAX_CORES,
-        )
-        if tile_plan.w_workspace
-        else Dim(f"WS{index}", min=1, max=MAX_CORES)
-    )
-    return (
-        Dim(f"T{index}", min=t_lo, max=t_hi),
-        workspace_rows,
-    )
+    workspace_rows = (cbd.Dim(f"WS{index}", min=tile_plan.n_head_blocks * tiles_lo * tile_plan.base_m + 1,
+                      max=tile_plan.n_head_blocks * tiles_hi * tile_plan.base_m + MAX_CORES) if tile_plan.w_workspace
+                      else cbd.Dim(f"WS{index}", min=1, max=MAX_CORES))
+    return (cbd.Dim(f"T{index}", min=t_lo, max=t_hi), workspace_rows)
 
 
 # ``plan_buckets`` builds a Plan per tile count over the whole T range, so it is
@@ -2755,10 +2182,7 @@ def _run_for(op, geo):
             # enumeration disagree, which is a bug, not a caller error.
             return op.run
         index, tile_plan, t_lo, t_hi = matched
-        fn = dsl_compile(
-            op.run,
-            *_arg_specs(geo, *_bucket_dims(index, tile_plan, t_lo, t_hi)),
-        )
+        fn = cbd.compile(op.run, *_arg_specs(geo, *_bucket_dims(index, tile_plan, t_lo, t_hi)))
         _COMPILED_CACHE[key] = fn
     return fn
 
@@ -2775,11 +2199,9 @@ def _check_workspace(op, t, partial_rows) -> None:
         return
     need = tile_plan.n_head_blocks * ceil_div(t, tile_plan.base_m) * tile_plan.base_m
     if partial_rows < need:
-        raise RuntimeError(
-            f"Workspace too small for T={t}: {partial_rows} partial rows "
-            f"allocated, {need} needed ({tile_plan.n_head_blocks} K slices x "
-            f"{ceil_div(t, tile_plan.base_m)} tiles x {tile_plan.base_m} rows)."
-        )
+        raise RuntimeError(f"Workspace too small for T={t}: {partial_rows} partial rows "
+                           f"allocated, {need} needed ({tile_plan.n_head_blocks} K slices x "
+                           f"{ceil_div(t, tile_plan.base_m)} tiles x {tile_plan.base_m} rows).")
 
 
 _LUT_CACHE: dict[torch.device, torch.Tensor] = {}
@@ -2836,17 +2258,12 @@ def _check_dtype(tensor, want, name):
 
 def _check_nz(tensor, name):
     if torch_npu.get_npu_format(tensor) != FRACTAL_NZ:
-        raise ValueError(
-            f"{name} must be in FRACTAL_NZ; convert it once at load time "
-            f"with to_nz({name}), not per step"
-        )
+        raise ValueError(f"{name} must be in FRACTAL_NZ; convert it once at load time with to_nz({name}), not per step")
 
 
 def _check_byte(tensor, name):
     if tensor.element_size() != 1:
-        raise ValueError(
-            f"{name} must be a one-byte fp8/e8m0 dtype, got {tensor.dtype}"
-        )
+        raise ValueError(f"{name} must be a one-byte fp8/e8m0 dtype, got {tensor.dtype}")
 
 
 def _check_prologue(bound):
@@ -2865,9 +2282,7 @@ def _check_prologue(bound):
     if wqb.shape[1] != q_lora:
         raise ValueError(f"wqb K {wqb.shape[1]} does not match qr q_lora {q_lora}")
     if n_heads == 0 or wqb.shape[0] % n_heads != 0:
-        raise ValueError(
-            f"wqb rows {wqb.shape[0]} must be a positive multiple of N={n_heads}"
-        )
+        raise ValueError(f"wqb rows {wqb.shape[0]} must be a positive multiple of N={n_heads}")
     d = wqb.shape[0] // n_heads
     if rope_sin.shape[0] != t:
         raise ValueError(f"RoPE tables have {rope_sin.shape[0]} rows, expected T={t}")
@@ -2875,12 +2290,10 @@ def _check_prologue(bound):
     frozen = (FROZEN_DIM, FROZEN_Q_LORA, FROZEN_N_HEADS, FROZEN_D, FROZEN_DR)
     got = (dim, q_lora, n_heads, d, dr)
     if got != frozen:
-        raise ValueError(
-            "indexer_prologue_qw only supports "
-            f"dim={FROZEN_DIM}, q_lora={FROZEN_Q_LORA}, N={FROZEN_N_HEADS}, "
-            f"D={FROZEN_D}, Dr={FROZEN_DR}; got dim={dim}, q_lora={q_lora}, "
-            f"N={n_heads}, D={d}, Dr={dr}"
-        )
+        raise ValueError("indexer_prologue_qw only supports "
+                         f"dim={FROZEN_DIM}, q_lora={FROZEN_Q_LORA}, N={FROZEN_N_HEADS}, "
+                         f"D={FROZEN_D}, Dr={FROZEN_DR}; got dim={dim}, q_lora={q_lora}, "
+                         f"N={n_heads}, D={d}, Dr={dr}")
     bound["t"] = t
     bound["q_lora"] = q_lora
     bound["n_heads"] = n_heads
@@ -2942,13 +2355,7 @@ def _launch_prologue(bound):
     workspace = torch.empty((workspace_rows, n_heads), dtype=torch.float32, device=dev)
     _check_workspace(op, t, partial_rows)
 
-    return _pack_and_run(
-        bound,
-        op,
-        geo,
-        workspace,
-        (qr_in, dqr_in, q_flat, dsc_flat, w_out, lut),
-    )
+    return _pack_and_run(bound, op, geo, workspace, (qr_in, dqr_in, q_flat, dsc_flat, w_out, lut))
 
 
 def _pack_and_run(bound, op, geo, workspace, outs):
@@ -2963,23 +2370,8 @@ def _pack_and_run(bound, op, geo, workspace, outs):
     n_heads = bound["n_heads"]
     d = bound["d"]
     dwqb = bound["descale_wqb"].reshape(n_heads * d, -1, 2).view(torch.uint8)
-    _run_for(op, geo)(
-        x.view(torch.bfloat16),
-        qr_in,
-        wqb.view(torch.uint8),
-        ww.view(torch.bfloat16),
-        dqr_in,
-        dwqb,
-        rope_sin,
-        rope_cos,
-        lut,
-        q_flat,
-        dsc_flat,
-        w_out,
-        workspace,
-        t,
-        float(bound["softmax_scale"]),
-    )
+    _run_for(op, geo)(x.view(torch.bfloat16), qr_in, wqb.view(torch.uint8), ww.view(torch.bfloat16), dqr_in, dwqb,
+             rope_sin, rope_cos, lut, q_flat, dsc_flat, w_out, workspace, t, float(bound["softmax_scale"]))
     q_out = q_flat.view(t, n_heads, d // 2)
     dsc_out = dsc_flat.view(t, n_heads, ceil_div(d, MX_K_ALIGN), MX_PAIR)
     q = bound.get("q")
@@ -3020,16 +2412,7 @@ def indexer_prologue_qw(*tensors, **options):
     Returns ``(q, descale_q, w)``. ``q`` is packed uint8 e2m1 with shape
     ``(T, N, D/2)``; ``descale_q`` is e8m0; ``w`` is fp32.
     """
-    names = (
-        "x",
-        "qr",
-        "wqb",
-        "ww",
-        "descale_qr",
-        "descale_wqb",
-        "rope_sin",
-        "rope_cos",
-    )
+    names = ("x", "qr", "wqb", "ww", "descale_qr", "descale_wqb", "rope_sin", "rope_cos")
     if len(tensors) > len(names):
         raise TypeError("indexer_prologue_qw takes the eight input tensors")
     bound = dict(zip(names, tensors))
@@ -3037,7 +2420,7 @@ def indexer_prologue_qw(*tensors, **options):
     return _launch_prologue(_check_prologue(bound))
 
 
-@export("indexer_prologue_qw")
+@cbd.aot.export("indexer_prologue_qw")
 def export_indexer_prologue_qw():
     """Package one artifact per template, not one artifact per T.
 
@@ -3050,32 +2433,13 @@ def export_indexer_prologue_qw():
     does not mean each core count needs its own template.
     """
     # Frozen geometry: hidden dim, q_lora, head count, head dim, RoPE length.
-    geo = Geometry(
-        FROZEN_DIM,
-        FROZEN_Q_LORA,
-        FROZEN_N_HEADS,
-        FROZEN_D,
-        FROZEN_DR,
-        resolve_cube_cores(),
-    )
+    geo = Geometry(FROZEN_DIM, FROZEN_Q_LORA, FROZEN_N_HEADS, FROZEN_D, FROZEN_DR, resolve_cube_cores())
     buckets = plan_buckets(geo)
     wanted = _export_shape_keys(buckets, geo)
     for index, (tile_plan, t_lo, t_hi) in enumerate(buckets):
         if tile_plan.shape_key() not in wanted:
             continue
-        op = IndexerPrologueQw(
-            tile_plan.t,
-            geo.dim,
-            geo.q_lora,
-            geo.n_heads,
-            geo.d,
-            geo.dr,
-            geo.cube_cores,
-            t_dyn=True,
-            tile_plan=tile_plan,
-        )
-        fn = dsl_compile(
-            op.run,
-            *_arg_specs(geo, *_bucket_dims(index, tile_plan, t_lo, t_hi)),
-        )
+        op = IndexerPrologueQw(tile_plan.t, geo.dim, geo.q_lora, geo.n_heads, geo.d, geo.dr, geo.cube_cores, t_dyn=True,
+                               tile_plan=tile_plan)
+        fn = cbd.compile(op.run, *_arg_specs(geo, *_bucket_dims(index, tile_plan, t_lo, t_hi)))
         fn.close()

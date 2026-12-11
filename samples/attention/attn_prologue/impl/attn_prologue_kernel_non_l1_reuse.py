@@ -7,15 +7,14 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 
 
+# fmt: off
+
 """NonL1Reuse AttnPrologue 的公共实现及四种单继承流水组合。"""
 
 from __future__ import annotations
 
-# fmt: off
-
 import cannbotdsl as cbd
 import cannbotdsl.reg as reg
-
 
 from .attn_prologue_kernel_common import AttnPrologueCommon
 
@@ -53,27 +52,25 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         """
         tiling = self.tiling
         token_tile_rows, output_tile_cols, reduction_tile_cols, k_l1 = (tiling.bm_a1, tiling.bn_a1, tiling.bk_a1,
-                                                                        tiling.k_l1_a1)
+            tiling.k_l1_a1,)
         scale_l0 = reduction_tile_cols // MX_GROUP
         scale_l1 = k_l1 // MX_GROUP
         groups_l1 = k_l1 // MX_PAIR_WIDTH
-        l1_x = cbd.RingBuffer(cbd.MemLoc.L1, FLOAT8_E4M3FN,
-                              cbd.make_layout((token_tile_rows, tiling.k_l1_x_a1)), depth=2, data_format="nz")
-        l1_sx = cbd.RingBuffer(cbd.MemLoc.L1, cbd.dtypes.uint8,
-                               cbd.make_layout((ceil_div(token_tile_rows,
-                                                         NZ_M_FRAC) * ceil_div(tiling.k_l1_x_a1 // MX_GROUP,
-                                                                               MX_PAIR) * ZN_FRACTAL_BYTES, )), depth=2,
+        l1_x = cbd.RingBuffer(cbd.MemLoc.L1, FLOAT8_E4M3FN, cbd.make_layout((token_tile_rows, tiling.k_l1_x_a1)),
+                              depth=2, data_format="nz")
+        l1_sx = cbd.RingBuffer(cbd.MemLoc.L1, cbd.dtypes.uint8, cbd.make_layout((ceil_div(token_tile_rows, NZ_M_FRAC)
+                               * ceil_div(tiling.k_l1_x_a1 // MX_GROUP, MX_PAIR) * ZN_FRACTAL_BYTES,)), depth=2,
                                data_format="nd")
-        l1_w = cbd.RingBuffer(cbd.MemLoc.L1, cbd.dtypes.int8,
-                              cbd.make_layout((output_tile_cols, k_l1)), depth=W_BUF, data_format="nz")
-        l1_sw = cbd.RingBuffer(cbd.MemLoc.L1, FLOAT8_E8M0,
-                               cbd.make_layout((scale_l1, output_tile_cols)), depth=W_BUF, data_format="nz")
-        l0a = cbd.RingBuffer(cbd.MemLoc.L0A, FLOAT8_E4M3FN,
-                             cbd.make_layout((token_tile_rows, reduction_tile_cols)), depth=L0_DEPTH)
-        l0b = cbd.RingBuffer(cbd.MemLoc.L0B, FLOAT8_E4M3FN,
-                             cbd.make_layout((output_tile_cols, reduction_tile_cols)), depth=L0_DEPTH)
-        l0c = cbd.RingBuffer(cbd.MemLoc.L0C, cbd.dtypes.float32,
-                             cbd.make_layout((token_tile_rows, output_tile_cols)), depth=1)
+        l1_w = cbd.RingBuffer(
+            cbd.MemLoc.L1, cbd.dtypes.int8, cbd.make_layout((output_tile_cols, k_l1)), depth=W_BUF, data_format="nz")
+        l1_sw = cbd.RingBuffer(
+            cbd.MemLoc.L1, FLOAT8_E8M0, cbd.make_layout((scale_l1, output_tile_cols)), depth=W_BUF, data_format="nz")
+        l0a = cbd.RingBuffer(
+            cbd.MemLoc.L0A, FLOAT8_E4M3FN, cbd.make_layout((token_tile_rows, reduction_tile_cols)), depth=L0_DEPTH)
+        l0b = cbd.RingBuffer(
+            cbd.MemLoc.L0B, FLOAT8_E4M3FN, cbd.make_layout((output_tile_cols, reduction_tile_cols)), depth=L0_DEPTH)
+        l0c = cbd.RingBuffer(
+            cbd.MemLoc.L0C, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, output_tile_cols)), depth=1)
         return scale_l0, scale_l1, groups_l1, l1_x, l1_sx, l1_w, l1_sw, l0a, l0b, l0c
 
     @cbd.jit
@@ -89,9 +86,9 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         tokens = gm_index.shape[0]
         actual_tiles = (tokens + token_tile_rows - 1) // token_tile_rows
         if token_tile_idx < actual_tiles:
-            a2_depth = (A2_BUF_DEPTH_PREFILL if tiling.template == "split_t" else A2_BUF_DEPTH_DECODE)
-            ub_kv = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32,
-                                   cbd.make_layout((token_tile_rows, head)), depth=a2_depth)
+            a2_depth = A2_BUF_DEPTH_PREFILL if tiling.template == "split_t" else A2_BUF_DEPTH_DECODE
+            ub_kv = cbd.RingBuffer(
+                cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, head)), depth=a2_depth)
             ub_gamma_kv = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((1, head)), depth=1)
             ub_sin = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, VL)), depth=1)
             ub_cos = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, VL)), depth=1)
@@ -146,8 +143,8 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         #  mem_copy 以源域为准：将 L0C 源逻辑域重绑定到目的实际域，
         # 尾块裁剪生效且物理布局保持不变。
         ws_tile = cbd.tile_slice(gm_ws, (token_tile_rows, output_tile_cols), (split * tiling.m_tiles_a1 + m, n))
-        cbd.mem_copy(ws_tile, cbd.from_tensor(accumulator, layout=cbd.make_layout(ws_tile.shape),
-                                              physical_layout=accumulator.physical_layout))
+        cbd.mem_copy(ws_tile, cbd.from_tensor(
+                     accumulator, layout=cbd.make_layout(ws_tile.shape), physical_layout=accumulator.physical_layout))
 
     @cbd.jit
     def _mm_a(self, l1_a, l1_sa, l1_b, l1_sb, l0a, l0b, l0c, gm_a, gm_dsa, m, kw, start_kw, scale_l0):
@@ -159,16 +156,16 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         """
         tiling = self.tiling
         token_tile_rows, output_tile_cols, reduction_tile_cols, k_l1 = (tiling.bm_a1, tiling.bn_a1, tiling.bk_a1,
-                                                                        tiling.k_l1_a1)
+            tiling.k_l1_a1,)
         groups_l0 = reduction_tile_cols // MX_PAIR_WIDTH
         sa_layout = cbd.make_layout((token_tile_rows, tiling.k_l1_x_a1 // MX_GROUP))
         w_ready = cbd.from_tensor(l1_b.next_read(), dtype=FLOAT8_E4M3FN)
         s_ready = l1_sb.next_read()
         if cbd.const_expr(tiling.a1_window):
             cbd.mem_copy(l1_a.next_write(), cbd.tile_slice(gm_a, (token_tile_rows, k_l1), (m, kw)))
-            cbd.mem_copy(cbd.from_tensor(l1_sa.next_write(), dtype=FLOAT8_E8M0, layout=sa_layout, data_format="zn"),
-                         cbd.tile_slice(gm_dsa, (token_tile_rows, k_l1 // MX_PAIR_WIDTH, MX_PAIR), (m, kw,
-                                                                                                    0)).flatten(1, 2))
+            cbd.mem_copy(
+                cbd.from_tensor(l1_sa.next_write(), dtype=FLOAT8_E8M0, layout=sa_layout, data_format="zn"),
+                cbd.tile_slice(gm_dsa, (token_tile_rows, k_l1 // MX_PAIR_WIDTH, MX_PAIR), (m, kw, 0)).flatten(1, 2))
             a_ready = l1_a.next_read()
             sa_ready = cbd.from_tensor(l1_sa.next_read(), dtype=FLOAT8_E8M0, layout=sa_layout, data_format="zn")
         for kl0 in range(k_l1 // reduction_tile_cols):
@@ -183,10 +180,8 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
                 cbd.mem_copy(l1_a.next_write(), cbd.tile_slice(gm_a, (token_tile_rows, reduction_tile_cols), (m, kb)))
                 cbd.mem_copy(cbd.from_tensor(l1_sa.next_write(), dtype=FLOAT8_E8M0, layout=sa_layout, data_format="zn"),
                              cbd.tile_slice(gm_dsa, (token_tile_rows, groups_l0, MX_PAIR), (m, kb, 0)).flatten(1, 2))
-                cbd.mem_copy(l0a.next_write(),
-                             l1_a.next_read(),
-                             cbd.copy_options(mx_scale=cbd.from_tensor(l1_sa.next_read(), dtype=FLOAT8_E8M0,
-                                                                       layout=sa_layout, data_format="zn")))
+                cbd.mem_copy(l0a.next_write(), l1_a.next_read(), cbd.copy_options(mx_scale=cbd.from_tensor(
+                             l1_sa.next_read(), dtype=FLOAT8_E8M0, layout=sa_layout, data_format="zn")))
             if cbd.const_expr(k_l1 == reduction_tile_cols):
                 cbd.mem_copy(l0b.next_write(), w_ready, cbd.copy_options(mx_scale=s_ready))
             else:
@@ -194,9 +189,8 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
                 cbd.mem_copy(l0b.next_write(),
                              cbd.tile_slice(w_ready, (output_tile_cols, reduction_tile_cols), (0, kl0)),
                              cbd.copy_options(mx_scale=weight_scale_tile))
-            cbd.matmul(l0c,
-                       l0a.next_read(),
-                       l0b.next_read(), init=(kb == start_kw * (k_l1 // reduction_tile_cols)), mx_mode=True)
+            cbd.matmul(l0c, l0a.next_read(), l0b.next_read(), init=(kb == start_kw * (k_l1 // reduction_tile_cols)),
+                       mx_mode=True)
 
     @cbd.jit
     def _qr_tile(self, gm_ws_qa, gm_qr, gm_qr_bf16, gm_dqr2d, ub_qa, ub_qr, ub_qr_bf16, ub_exp, ub_scale, gamma_qr,
@@ -211,11 +205,8 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         if cbd.const_expr(tiling.split_k > 1):
             self._acc_partial_qa(qa_sum, qa_comp, qa, rows, rank, True)
             for part in range(1, tiling.split_k):
-                cbd.mem_copy(ub_qa.next_write(),
-                             cbd.tile_slice(gm_ws_qa, (token_tile_rows, rank),
-                                            (part * tiling.m_tiles_a1 * tiling.bm_a1
-                                             // token_tile_rows + token_tile_idx,
-                                             0)))
+                cbd.mem_copy(ub_qa.next_write(), cbd.tile_slice(gm_ws_qa, (token_tile_rows, rank),
+                             (part * tiling.m_tiles_a1 * tiling.bm_a1 // token_tile_rows + token_tile_idx, 0)))
                 qa_part = ub_qa.next_read()
                 self._acc_partial_qa(qa_sum, qa_comp, qa_part, rows, rank, False)
             self._quantize_qr(qa_sum, gamma_qr, qr_slot, ub_qr_bf16, qr_bf16_slot, ub_exp, rows, norm_eps)
@@ -227,8 +218,7 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         cbd.mem_copy(cbd.tile_slice(gm_qr_bf16, (token_tile_rows, rank), (token_tile_idx, 0)), ub_qr_bf16.next_read())
         cbd.mem_copy(cbd.tile_slice(gm_dqr2d, (token_tile_rows, tiling.qr_groups), (token_tile_idx, 0)),
                      cbd.from_tensor(ub_scale.next_read(),
-                                     layout=cbd.make_layout((token_tile_rows, tiling.qr_groups),
-                                                            stride=(tiling.scale_stride, 1))))
+                     layout=cbd.make_layout((token_tile_rows, tiling.qr_groups), stride=(tiling.scale_stride, 1))))
 
     @cbd.jit
     def _kv_tile(self, gm_ws_kv, gm_sin, gm_cos, gm_index, gm_cache, ub_kv, ub_sin, ub_cos, ub_kvb, ub_tail, ub_kv_bits,
@@ -243,11 +233,8 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         if cbd.const_expr(tiling.split_k > 1):
             self._acc_partial(kv_sum, kv, rows, head, True)
             for part in range(1, tiling.split_k):
-                cbd.mem_copy(ub_kv.next_write(),
-                             cbd.tile_slice(gm_ws_kv, (token_tile_rows, head),
-                                            (part * tiling.m_tiles_a1 * tiling.bm_a1
-                                             // token_tile_rows + token_tile_idx,
-                                             0)))
+                cbd.mem_copy(ub_kv.next_write(), cbd.tile_slice(gm_ws_kv, (token_tile_rows, head),
+                             (part * tiling.m_tiles_a1 * tiling.bm_a1 // token_tile_rows + token_tile_idx, 0)))
                 kv_part = ub_kv.next_read()
                 self._acc_partial(kv_sum, kv_part, rows, head, False)
         sin_tab = ub_sin.next_read()
@@ -281,9 +268,8 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
     def _b_dst(self, gm_q, head_token_task_idx, subblock):
         """按 NonL1Reuse 的 head/token 布局计算当前 Vector 核的 GM Q 写回切片。"""
         tiling = self.tiling
-        return cbd.tile_slice(gm_q, (tiling.bm_b, tiling.b_cols),
-                              (head_token_task_idx % tiling.owners_b,
-                               (head_token_task_idx // tiling.owners_b) * FIXPIPE_DUAL_DST + subblock))
+        return cbd.tile_slice(gm_q, (tiling.bm_b, tiling.b_cols), (head_token_task_idx % tiling.owners_b,
+                              (head_token_task_idx // tiling.owners_b) * FIXPIPE_DUAL_DST + subblock,))
 
     @cbd.jit
     def _finish_q_plain(self, ub_acc, ub_out, rows):
@@ -304,8 +290,8 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
                 bf16_row_offset = token_row * out_pitch
                 for feature_vector_idx in range(feature_cols // VL):
                     reg.vstore_pack(ub_out, bf16_row_offset + feature_vector_idx * VL,
-                                   self._to_bf16(reg.vload(ub_acc, q_row_offset + feature_vector_idx * VL), full), full,
-                                   pack_mode=reg.PackMode.B32_TO_B16)
+                                    self._to_bf16(reg.vload(ub_acc, q_row_offset + feature_vector_idx * VL), full),
+                                    full, pack_mode=reg.PackMode.B32_TO_B16)
 
     @cbd.jit
     def _finish_q(self, ub_acc, ub_sin, ub_cos, ub_out, ub_tail, rows, subblock, head_tile):
@@ -319,10 +305,11 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         out_pitch = ub_out.physical_layout.stride[0]
         # interleave 输出由拥有 head 尾部的第二个 subblock 整段写出；另一个
         # subblock 只写前缀，避免两个 subblock 写同一段尾部。
-        if cbd.const_expr(tiling.template == "split_k"
-                          # 72：固定形状特判，此时 RoPE 尾部仅位于逻辑 head 后半区。
-                          and tiling.token_count == 72):
-            rope_lanes = (0 if head_tile % RESIDENT_HEAD_PANELS == 0 else (0 if subblock == 0 else rope_width))
+        if cbd.const_expr(
+            tiling.template == "split_k"
+            # 72：固定形状特判，此时 RoPE 尾部仅位于逻辑 head 后半区。
+            and tiling.token_count == 72):
+            rope_lanes = 0 if head_tile % RESIDENT_HEAD_PANELS == 0 else (0 if subblock == 0 else rope_width)
         else:
             rope_lanes = 0 if subblock == 0 else rope_width
         with cbd.vf(mode="simd"):
@@ -336,8 +323,8 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
                 bf16_row_offset = token_row * out_pitch
                 for feature_vector_idx in range((feature_cols - tail) // VL):
                     reg.vstore_pack(ub_out, bf16_row_offset + feature_vector_idx * VL,
-                                   self._to_bf16(reg.vload(ub_acc, q_row_offset + feature_vector_idx * VL), full), full,
-                                   pack_mode=reg.PackMode.B32_TO_B16)
+                                    self._to_bf16(reg.vload(ub_acc, q_row_offset + feature_vector_idx * VL), full),
+                                    full, pack_mode=reg.PackMode.B32_TO_B16)
                 # 直接写入两个半区不满足对齐时，先拼接完整尾部向量。
                 # 第一个切片的 RoPE 掩码为空，保留原始值。
                 # 2. 执行尾部 RoPE；3. 打包并对齐写出 BF16。
@@ -346,12 +333,12 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
                     # 两个 RoPE 半区，避免经过 UB 暂存区。
                     prefix_mask = reg.update_mask(tail - rope_lanes, elem_bits=32)[0]
                     reg.vstore_pack(ub_out, bf16_row_offset + feature_cols - tail,
-                                   self._to_bf16(reg.vload(ub_acc, q_row_offset + feature_cols - tail), prefix_mask),
-                                   prefix_mask, pack_mode=reg.PackMode.B32_TO_B16)
+                                    self._to_bf16(reg.vload(ub_acc, q_row_offset + feature_cols - tail), prefix_mask),
+                                    prefix_mask, pack_mode=reg.PackMode.B32_TO_B16)
                     rope_vec = self._rope_pair(ub_acc, q_row_offset + feature_cols - rope_width, None, 0, ub_sin,
                                                ub_cos, token_row, None, m_pair)
                     reg.vstore_pack(ub_out, bf16_row_offset + feature_cols - rope_width,
-                                   self._to_bf16(rope_vec, m_rope), m_rope, pack_mode=reg.PackMode.B32_TO_B16)
+                                    self._to_bf16(rope_vec, m_rope), m_rope, pack_mode=reg.PackMode.B32_TO_B16)
                 else:
                     reg.vstore(ub_tail, 0, reg.vload(ub_acc, q_row_offset + feature_cols - tail), m_tail)
                     rope_vec = self._rope_pair(ub_acc, q_row_offset + feature_cols - rope_width, None, 0, ub_sin,
@@ -359,8 +346,8 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
                     reg.vstore(ub_tail, tail - rope_width, rope_vec, m_rope)
                     reg.vmem_bar("vst_vld")
                     reg.vstore_pack(ub_out, bf16_row_offset + feature_cols - tail,
-                                   self._to_bf16(reg.vload(ub_tail, 0), m_tail), m_tail,
-                                   pack_mode=reg.PackMode.B32_TO_B16)
+                                    self._to_bf16(reg.vload(ub_tail, 0), m_tail), m_tail,
+                                    pack_mode=reg.PackMode.B32_TO_B16)
 
     @cbd.jit
     def _a1_branch(self, gm_x, gm_dsx, gm_wqa, gm_dswqa, gm_wkv, gm_dswkv, gm_ws_qa, gm_ws_kv, gm_gamma_qr, gm_index,
@@ -371,7 +358,7 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         随后进入 _a2_branch，由 Cube 继续生成 KV 部分和，同时 Vector 归约、RMSNorm 并量化 QA。
         该顺序解除 QR 对 KV 投影完成的不必要依赖，是本路径区别于通用共享流水的核心。
         """
-        scale_l0, scale_l1, groups_l1, l1_x, l1_sx, l1_w, l1_sw, l0a, l0b, l0c = (self._alloc_a1_buffers())
+        scale_l0, scale_l1, groups_l1, l1_x, l1_sx, l1_w, l1_sw, l0a, l0b, l0c = self._alloc_a1_buffers()
         tiling = self.tiling
 
         for qa_projection_task_idx in range(cbd.get_block_idx(), tiling.tiles_a1_qa, cbd.get_block_num()):
@@ -392,18 +379,18 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         """
         tiling = self.tiling
         token_tile_rows, rank = tiling.bm_a2, tiling.rank_size
-        a2_depth = (A2_BUF_DEPTH_PREFILL if tiling.template == "split_t" else A2_BUF_DEPTH_DECODE)
-        ub_qa = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32,
-                               cbd.make_layout((token_tile_rows, rank)), depth=a2_depth)
+        a2_depth = A2_BUF_DEPTH_PREFILL if tiling.template == "split_t" else A2_BUF_DEPTH_DECODE
+        ub_qa = cbd.RingBuffer(
+            cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, rank)), depth=a2_depth)
         ub_gamma_qr = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((1, rank)), depth=1)
-        ub_qr = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.uint8,
-                               cbd.make_layout((token_tile_rows, rank)), depth=a2_depth)
-        ub_qr_bf16 = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16,
-                                    cbd.make_layout((token_tile_rows, rank)), depth=a2_depth)
-        ub_exp = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.int32,
-                            cbd.make_layout((token_tile_rows + 1, max(tiling.exp_stride, VL))))
-        ub_scale = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.uint8,
-                                  cbd.make_layout((token_tile_rows, tiling.scale_stride)), depth=a2_depth)
+        ub_qr = cbd.RingBuffer(
+            cbd.MemLoc.UB, cbd.dtypes.uint8, cbd.make_layout((token_tile_rows, rank)), depth=a2_depth)
+        ub_qr_bf16 = cbd.RingBuffer(
+            cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((token_tile_rows, rank)), depth=a2_depth)
+        ub_exp = cbd.Buffer(
+            cbd.MemLoc.UB, cbd.dtypes.int32, cbd.make_layout((token_tile_rows + 1, max(tiling.exp_stride, VL))))
+        ub_scale = cbd.RingBuffer(
+            cbd.MemLoc.UB, cbd.dtypes.uint8, cbd.make_layout((token_tile_rows, tiling.scale_stride)), depth=a2_depth)
         cbd.mem_copy(ub_gamma_qr.next_write(), cbd.tile_slice(gm_gamma_qr, (1, rank), (0, 0)))
         gamma_qr = ub_gamma_qr.next_read()
 
@@ -433,10 +420,10 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         和 split-K 分块后调用 _a1_tile。激活与权重的 L1/L0 流水由共享缓冲承载，本函数不做归约、
         RMSNorm 或量化，只保证 gm_ws_qa/gm_ws_kv 中的部分和完整写出。
         """
-        scale_l0, scale_l1, groups_l1, l1_x, l1_sx, l1_w, l1_sw, l0a, l0b, l0c = (self._alloc_a1_buffers())
+        scale_l0, scale_l1, groups_l1, l1_x, l1_sx, l1_w, l1_sw, l0a, l0b, l0c = self._alloc_a1_buffers()
         tiling = self.tiling
-        for projection_task_idx in range(cbd.get_block_idx(), tiling.tiles_a1_qa + tiling.tiles_a1_kv,
-                                         cbd.get_block_num()):
+        for projection_task_idx in range(
+            cbd.get_block_idx(), tiling.tiles_a1_qa + tiling.tiles_a1_kv, cbd.get_block_num()):
             if projection_task_idx < tiling.tiles_a1_qa:
                 self._a1_tile(l1_x, l1_sx, l1_w, l1_sw, l0a, l0b, l0c, gm_x, gm_dsx, gm_wqa, gm_dswqa, gm_ws_qa,
                               projection_task_idx, tiling.n_tiles_qa, scale_l0, groups_l1)
@@ -449,18 +436,18 @@ class NonL1ReuseKernelBase(AttnPrologueCommon):
         """完成通用路径的 QR 归约量化；发布由调用方执行，KV 后处理由 _stage_b 穿插执行。"""
         tiling = self.tiling
         token_tile_rows, rank = tiling.bm_a2, tiling.rank_size
-        a2_depth = (A2_BUF_DEPTH_PREFILL if tiling.template == "split_t" else A2_BUF_DEPTH_DECODE)
-        ub_qa = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32,
-                               cbd.make_layout((token_tile_rows, rank)), depth=a2_depth)
+        a2_depth = A2_BUF_DEPTH_PREFILL if tiling.template == "split_t" else A2_BUF_DEPTH_DECODE
+        ub_qa = cbd.RingBuffer(
+            cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, rank)), depth=a2_depth)
         ub_gamma_qr = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((1, rank)), depth=1)
-        ub_qr = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.uint8,
-                               cbd.make_layout((token_tile_rows, rank)), depth=a2_depth)
-        ub_qr_bf16 = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16,
-                                    cbd.make_layout((token_tile_rows, rank)), depth=a2_depth)
-        ub_exp = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.int32,
-                            cbd.make_layout((token_tile_rows + 1, max(tiling.exp_stride, VL))))
-        ub_scale = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.uint8,
-                                  cbd.make_layout((token_tile_rows, tiling.scale_stride)), depth=a2_depth)
+        ub_qr = cbd.RingBuffer(
+            cbd.MemLoc.UB, cbd.dtypes.uint8, cbd.make_layout((token_tile_rows, rank)), depth=a2_depth)
+        ub_qr_bf16 = cbd.RingBuffer(
+            cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((token_tile_rows, rank)), depth=a2_depth)
+        ub_exp = cbd.Buffer(
+            cbd.MemLoc.UB, cbd.dtypes.int32, cbd.make_layout((token_tile_rows + 1, max(tiling.exp_stride, VL))))
+        ub_scale = cbd.RingBuffer(
+            cbd.MemLoc.UB, cbd.dtypes.uint8, cbd.make_layout((token_tile_rows, tiling.scale_stride)), depth=a2_depth)
 
         cbd.mem_copy(ub_gamma_qr.next_write(), cbd.tile_slice(gm_gamma_qr, (1, rank), (0, 0)))
         gamma_qr = ub_gamma_qr.next_read()
@@ -488,13 +475,14 @@ class BResidentKernelBase(NonL1ReuseKernelBase):
         将权重搬运隐藏在 QR/KV 的 Vector 工作之后；payload 的其余槽位由 B 阶段按游标轮转填充。
         """
         weights = cbd.RingBuffer(cbd.MemLoc.L1, cbd.dtypes.int8,
-                                 cbd.make_layout((self.tiling.bn_b, self.tiling.k_l1_b)), depth=W_BUF, data_format="nz")
+                                 cbd.make_layout((self.tiling.bn_b, self.tiling.k_l1_b)), depth=W_BUF,
+                                 data_format="nz")
         scales = cbd.RingBuffer(cbd.MemLoc.L1, FLOAT8_E8M0,
                                 cbd.make_layout((self.tiling.k_l1_b // MX_GROUP, self.tiling.bn_b)), depth=2,
                                 data_format="nz")
         if cbd.get_block_idx() < self.tiling.head_count * (self.tiling.head_size // self.tiling.bn_b):
-            self._fill_w_b(weights, scales, gm_wqb, gm_dswqb,
-                           cbd.get_block_idx(), 0, self.tiling.k_l1_b // MX_PAIR_WIDTH)
+            self._fill_w_b(
+                weights, scales, gm_wqb, gm_dswqb, cbd.get_block_idx(), 0, self.tiling.k_l1_b // MX_PAIR_WIDTH)
         return weights, scales
 
     @cbd.jit
@@ -510,34 +498,33 @@ class BResidentKernelBase(NonL1ReuseKernelBase):
         tokens = gm_index.shape[0]
         actual_tiles = (tokens + tiling.bm_a2 - 1) // tiling.bm_a2
         token_tile_rows, output_tile_cols, reduction_tile_cols, k_l1 = (tiling.bm_b, tiling.bn_b, tiling.bk_b,
-                                                                        tiling.k_l1_b)
+            tiling.k_l1_b,)
         rank, head = tiling.rank_size, tiling.head_size
         panels_per_head = head // output_tile_cols
         scale_l0 = reduction_tile_cols // MX_GROUP
         groups_l1 = k_l1 // MX_PAIR_WIDTH
 
         # 每个 token 分块对应一次 Channel 轮转，所有 head 任务共用该视图。
-        l1_a = cbd.RingBuffer(cbd.MemLoc.L1, FLOAT8_E4M3FN,
-                              cbd.make_layout((token_tile_rows, rank)), depth=1, data_format="nz")
+        l1_a = cbd.RingBuffer(
+            cbd.MemLoc.L1, FLOAT8_E4M3FN, cbd.make_layout((token_tile_rows, rank)), depth=1, data_format="nz")
         # E8M0 scale 以 uint8 原始字节承载，选槽时通过 from_tensor 创建 zn 视图。
-        l1_sa = cbd.RingBuffer(cbd.MemLoc.L1, cbd.dtypes.uint8,
-                               cbd.make_layout((ceil_div(token_tile_rows, NZ_M_FRAC)
-                                                * ceil_div(rank // MX_GROUP, MX_PAIR) * ZN_FRACTAL_BYTES,)),
-                               depth=1, data_format="nd")
+        l1_sa = cbd.RingBuffer(
+            cbd.MemLoc.L1, cbd.dtypes.uint8, cbd.make_layout(
+            (ceil_div(token_tile_rows, NZ_M_FRAC) * ceil_div(rank // MX_GROUP, MX_PAIR) * ZN_FRACTAL_BYTES,)), depth=1,
+            data_format="nd")
         l1_b = prefetched_qb_weights
         l1_sb = prefetched_qb_scales
-        l0a = cbd.RingBuffer(cbd.MemLoc.L0A, FLOAT8_E4M3FN,
-                             cbd.make_layout((token_tile_rows, reduction_tile_cols)), depth=L0_DEPTH)
-        l0b = cbd.RingBuffer(cbd.MemLoc.L0B, FLOAT8_E4M3FN,
-                             cbd.make_layout((output_tile_cols, reduction_tile_cols)),
+        l0a = cbd.RingBuffer(
+            cbd.MemLoc.L0A, FLOAT8_E4M3FN, cbd.make_layout((token_tile_rows, reduction_tile_cols)), depth=L0_DEPTH)
+        l0b = cbd.RingBuffer(cbd.MemLoc.L0B, FLOAT8_E4M3FN, cbd.make_layout((output_tile_cols, reduction_tile_cols)),
                              depth=1 if tiling.bn_b == BN_B_FULL_HEAD else L0_DEPTH)
-        l0c = cbd.RingBuffer(cbd.MemLoc.L0C, cbd.dtypes.float32,
-                             cbd.make_layout((token_tile_rows, output_tile_cols)), depth=1)
+        l0c = cbd.RingBuffer(
+            cbd.MemLoc.L0C, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, output_tile_cols)), depth=1)
         feature_cols = tiling.b_cols
-        ub_acc = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32,
-                                cbd.make_layout((token_tile_rows, feature_cols)), depth=1)
-        ub_out = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16,
-                                cbd.make_layout((token_tile_rows, feature_cols)), depth=1)
+        ub_acc = cbd.RingBuffer(
+            cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, feature_cols)), depth=1)
+        ub_out = cbd.RingBuffer(
+            cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((token_tile_rows, feature_cols)), depth=1)
         ub_tail = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((1, VL)))
         ub_sin = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, VL)), depth=1)
         ub_cos = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, VL)), depth=1)
@@ -547,11 +534,11 @@ class BResidentKernelBase(NonL1ReuseKernelBase):
         local_heads = (tiling.head_count * panels_per_head + blocks - 1 - cbd.get_block_idx()) // blocks
         for owner in range(tiling.owners_b):
             cbd.mem_copy(l1_a.next_write(), cbd.tile_slice(gm_qr, (token_tile_rows, rank), (owner, 0)))
-            cbd.mem_copy(cbd.from_tensor(l1_sa.next_write(), dtype=FLOAT8_E8M0,
-                                         layout=cbd.make_layout((token_tile_rows, rank // MX_GROUP)),
-                                         data_format="zn"),
-                         cbd.tile_slice(gm_dqr3d, (token_tile_rows, rank // MX_PAIR_WIDTH, MX_PAIR),
-                                        (owner, 0, 0)).flatten(1, 2))
+            cbd.mem_copy(
+                cbd.from_tensor(l1_sa.next_write(), dtype=FLOAT8_E8M0,
+                layout=cbd.make_layout((token_tile_rows, rank // MX_GROUP)), data_format="zn"),
+                cbd.tile_slice(gm_dqr3d, (token_tile_rows, rank // MX_PAIR_WIDTH, MX_PAIR), (owner, 0, 0)).flatten(
+                1, 2))
             a_ready = l1_a.next_read()
             sa_ready = cbd.from_tensor(l1_sa.next_read(), dtype=FLOAT8_E8M0,
                                        layout=cbd.make_layout((token_tile_rows, rank // MX_GROUP)), data_format="zn")
@@ -567,19 +554,17 @@ class BResidentKernelBase(NonL1ReuseKernelBase):
                 b_step = owner * local_heads
                 b_step += head_tile // blocks
                 self._service_kv(gm_gamma_kv, gm_sin, gm_cos, gm_index, gm_cache, gm_ws_kv, norm_eps,
-                                 cbd.get_block_idx() * AIV_PER_BLOCK + subblock
-                                 + b_step * (blocks * AIV_PER_BLOCK))
+                                 cbd.get_block_idx() * AIV_PER_BLOCK + subblock + b_step * (blocks * AIV_PER_BLOCK))
                 self._b_vec_reuse(ub_acc, ub_out, ub_tail, sin_tab, cos_tab, gm_q, head_token_task_idx, subblock)
 
         b_count = tiling.owners_b * local_heads
-        for kv_slot in range(cbd.get_block_idx() * AIV_PER_BLOCK + subblock
-                             + b_count * (blocks * AIV_PER_BLOCK), actual_tiles,
-                             blocks * AIV_PER_BLOCK):
+        for kv_slot in range(cbd.get_block_idx() * AIV_PER_BLOCK + subblock + b_count * (blocks * AIV_PER_BLOCK),
+                             actual_tiles, blocks * AIV_PER_BLOCK):
             self._service_kv(gm_gamma_kv, gm_sin, gm_cos, gm_index, gm_cache, gm_ws_kv, norm_eps, kv_slot)
 
     @cbd.jit
-    def _b_cube(self, l1_a, l1_sa, l1_b, l1_sb, l0a, l0b, l0c, ub_acc, gm_wqb, gm_dswqb, head_token_task_idx,
-                scale_l0, groups_l1):
+    def _b_cube(self, l1_a, l1_sa, l1_b, l1_sb, l0a, l0b, l0c, ub_acc, gm_wqb, gm_dswqb, head_token_task_idx, scale_l0,
+                groups_l1):
         """使用双窗口 QB 权重和驻留 QR 完成一个 head/token 任务的 MXFP8 投影。
 
         任务编号解析为 token owner 和权重行；计算当前窗口时预取后续窗口，全部 K 块累加到 L0C。
@@ -611,15 +596,14 @@ class BResidentKernelBase(NonL1ReuseKernelBase):
         """
         tiling = self.tiling
         token_tile_rows, output_tile_cols, reduction_tile_cols, k_l1 = (tiling.bm_b, tiling.bn_b, tiling.bk_b,
-                                                                        tiling.k_l1_b)
+            tiling.k_l1_b,)
         k_tiles = tiling.rank_size // reduction_tile_cols
         w_ready = cbd.from_tensor(l1_b.next_read(), dtype=FLOAT8_E4M3FN)
         s_ready = l1_sb.next_read()
         for kl0 in range(k_l1 // reduction_tile_cols):
             kb = kw * (k_l1 // reduction_tile_cols) + kl0
             activation_scale_tile = cbd.tile_slice(l1_sa, (token_tile_rows, scale_l0), (0, kb))
-            cbd.mem_copy(l0a.next_write(),
-                         cbd.tile_slice(l1_a, (token_tile_rows, reduction_tile_cols), (0, kb)),
+            cbd.mem_copy(l0a.next_write(), cbd.tile_slice(l1_a, (token_tile_rows, reduction_tile_cols), (0, kb)),
                          cbd.copy_options(mx_scale=activation_scale_tile))
             if cbd.const_expr(k_l1 == reduction_tile_cols):
                 cbd.mem_copy(l0b.next_write(), w_ready, cbd.copy_options(mx_scale=s_ready))
@@ -668,34 +652,32 @@ class BStreamingKernelBase(NonL1ReuseKernelBase):
         tokens = gm_index.shape[0]
         actual_tiles = (tokens + tiling.bm_a2 - 1) // tiling.bm_a2
         token_tile_rows, output_tile_cols, reduction_tile_cols, k_l1 = (tiling.bm_b, tiling.bn_b, tiling.bk_b,
-                                                                        tiling.k_l1_b)
+            tiling.k_l1_b,)
         _rank, head = tiling.rank_size, tiling.head_size
         scale_l1 = k_l1 // MX_GROUP
         scale_l0 = reduction_tile_cols // MX_GROUP
         groups_l1 = k_l1 // MX_PAIR_WIDTH
 
-        l1_a = cbd.RingBuffer(cbd.MemLoc.L1, FLOAT8_E4M3FN,
-                              cbd.make_layout((token_tile_rows, reduction_tile_cols)), depth=2, data_format="nz")
-        l1_sa = cbd.RingBuffer(cbd.MemLoc.L1, cbd.dtypes.uint8,
-                               cbd.make_layout((ceil_div(token_tile_rows, NZ_M_FRAC)
-                                                * ceil_div(scale_l0, MX_PAIR) * ZN_FRACTAL_BYTES,)),
-                               depth=2, data_format="nd")
-        l1_b = cbd.RingBuffer(cbd.MemLoc.L1, cbd.dtypes.int8,
-                              cbd.make_layout((output_tile_cols, k_l1)), depth=W_BUF, data_format="nz")
-        l1_sb = cbd.RingBuffer(cbd.MemLoc.L1, FLOAT8_E8M0,
-                               cbd.make_layout((scale_l1, output_tile_cols)), depth=W_BUF, data_format="nz")
-        l0a = cbd.RingBuffer(cbd.MemLoc.L0A, FLOAT8_E4M3FN,
-                             cbd.make_layout((token_tile_rows, reduction_tile_cols)), depth=L0_DEPTH)
-        l0b = cbd.RingBuffer(cbd.MemLoc.L0B, FLOAT8_E4M3FN,
-                             cbd.make_layout((output_tile_cols, reduction_tile_cols)),
+        l1_a = cbd.RingBuffer(cbd.MemLoc.L1, FLOAT8_E4M3FN, cbd.make_layout((token_tile_rows, reduction_tile_cols)),
+                              depth=2, data_format="nz")
+        l1_sa = cbd.RingBuffer(
+            cbd.MemLoc.L1, cbd.dtypes.uint8, cbd.make_layout(
+            (ceil_div(token_tile_rows, NZ_M_FRAC) * ceil_div(scale_l0, MX_PAIR) * ZN_FRACTAL_BYTES,)), depth=2,
+            data_format="nd")
+        l1_b = cbd.RingBuffer(
+            cbd.MemLoc.L1, cbd.dtypes.int8, cbd.make_layout((output_tile_cols, k_l1)), depth=W_BUF, data_format="nz")
+        l1_sb = cbd.RingBuffer(
+            cbd.MemLoc.L1, FLOAT8_E8M0, cbd.make_layout((scale_l1, output_tile_cols)), depth=W_BUF, data_format="nz")
+        l0a = cbd.RingBuffer(
+            cbd.MemLoc.L0A, FLOAT8_E4M3FN, cbd.make_layout((token_tile_rows, reduction_tile_cols)), depth=L0_DEPTH)
+        l0b = cbd.RingBuffer(cbd.MemLoc.L0B, FLOAT8_E4M3FN, cbd.make_layout((output_tile_cols, reduction_tile_cols)),
                              depth=1 if tiling.bn_b == BN_B_FULL_HEAD else L0_DEPTH)
-        l0c = cbd.RingBuffer(cbd.MemLoc.L0C, cbd.dtypes.float32,
-                             cbd.make_layout((token_tile_rows, head)), depth=1)
+        l0c = cbd.RingBuffer(cbd.MemLoc.L0C, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, head)), depth=1)
         feature_cols = tiling.b_cols
-        ub_acc = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32,
-                                cbd.make_layout((token_tile_rows, feature_cols)), depth=1)
-        ub_out = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16,
-                                cbd.make_layout((token_tile_rows, feature_cols)), depth=1)
+        ub_acc = cbd.RingBuffer(
+            cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, feature_cols)), depth=1)
+        ub_out = cbd.RingBuffer(
+            cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((token_tile_rows, feature_cols)), depth=1)
         ub_tail = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((1, VL)))
         ub_sin = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, VL)), depth=1)
         ub_cos = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((token_tile_rows, VL)), depth=1)
@@ -710,9 +692,8 @@ class BStreamingKernelBase(NonL1ReuseKernelBase):
             self._b_vec(ub_acc, ub_out, ub_tail, ub_sin, ub_cos, gm_sin, gm_cos, gm_q, head_token_task_idx, subblock)
 
         b_count = (tiling.tiles_b + blocks - 1 - cbd.get_block_idx()) // blocks
-        for kv_slot in range(cbd.get_block_idx() * AIV_PER_BLOCK + subblock
-                             + b_count * (blocks * AIV_PER_BLOCK), actual_tiles,
-                             blocks * AIV_PER_BLOCK):
+        for kv_slot in range(cbd.get_block_idx() * AIV_PER_BLOCK + subblock + b_count * (blocks * AIV_PER_BLOCK),
+                             actual_tiles, blocks * AIV_PER_BLOCK):
             self._service_kv(gm_gamma_kv, gm_sin, gm_cos, gm_index, gm_cache, gm_ws_kv, norm_eps, kv_slot)
 
     @cbd.jit
@@ -739,13 +720,13 @@ class BStreamingKernelBase(NonL1ReuseKernelBase):
                     for u in cbd.range_constexpr(W_BUF):
                         self._fill_w_b(l1_b, l1_sb, gm_wqb, gm_dswqb, wrow, kw0 + u, groups_l1)
                     for u in cbd.range_constexpr(W_BUF):
-                        self._mm_window_b(l1_a, l1_sa, l1_b, l1_sb, l0a, l0b, accumulator, gm_qr, gm_dqr3d,
-                                          owner, n, kw0 + u, scale_l0)
+                        self._mm_window_b(l1_a, l1_sa, l1_b, l1_sb, l0a, l0b, accumulator, gm_qr, gm_dqr3d, owner, n,
+                                          kw0 + u, scale_l0)
             else:
                 for kw in range(n_kw):
                     self._fill_w_b(l1_b, l1_sb, gm_wqb, gm_dswqb, wrow, kw, groups_l1)
-                    self._mm_window_b(l1_a, l1_sa, l1_b, l1_sb, l0a, l0b, accumulator, gm_qr, gm_dqr3d, owner, n,
-                                      kw, scale_l0)
+                    self._mm_window_b(
+                        l1_a, l1_sa, l1_b, l1_sb, l0a, l0b, accumulator, gm_qr, gm_dqr3d, owner, n, kw, scale_l0)
 
         cbd.mem_copy(ub_acc.next_write(), accumulator.partition(dim=1), cbd.copy_options(unit_flag=FIXPIPE_FINAL))
 
@@ -758,23 +739,20 @@ class BStreamingKernelBase(NonL1ReuseKernelBase):
         """
         tiling = self.tiling
         token_tile_rows, output_tile_cols, reduction_tile_cols, k_l1 = (tiling.bm_b, tiling.bn_b, tiling.bk_b,
-                                                                        tiling.k_l1_b)
+            tiling.k_l1_b,)
         k_tiles = tiling.rank_size // reduction_tile_cols
         w_ready = cbd.from_tensor(l1_b.next_read(), dtype=FLOAT8_E4M3FN)
         s_ready = l1_sb.next_read()
         for kl0 in range(k_l1 // reduction_tile_cols):
             kb = kw * (k_l1 // reduction_tile_cols) + kl0
-            cbd.mem_copy(l1_a.next_write(),
-                         cbd.tile_slice(gm_qr, (token_tile_rows, reduction_tile_cols), (owner, kb)))
+            cbd.mem_copy(l1_a.next_write(), cbd.tile_slice(gm_qr, (token_tile_rows, reduction_tile_cols), (owner, kb)))
             cbd.mem_copy(cbd.from_tensor(l1_sa.next_write(), dtype=FLOAT8_E8M0,
-                                         layout=cbd.make_layout((token_tile_rows, scale_l0)), data_format="zn"),
-                         cbd.tile_slice(gm_dqr3d, (token_tile_rows, reduction_tile_cols // MX_PAIR_WIDTH, MX_PAIR),
-                                        (owner, kb, 0)).flatten(1, 2))
-            cbd.mem_copy(l0a.next_write(),
-                         l1_a.next_read(),
-                         cbd.copy_options(mx_scale=cbd.from_tensor(l1_sa.next_read(), dtype=FLOAT8_E8M0,
-                                                                   layout=cbd.make_layout((token_tile_rows, scale_l0)),
-                                                                   data_format="zn")))
+                         layout=cbd.make_layout((token_tile_rows, scale_l0)), data_format="zn"), cbd.tile_slice(
+                         gm_dqr3d, (token_tile_rows, reduction_tile_cols // MX_PAIR_WIDTH, MX_PAIR), (owner, kb, 0)
+                         ).flatten(1, 2))
+            cbd.mem_copy(l0a.next_write(), l1_a.next_read(), cbd.copy_options(mx_scale=cbd.from_tensor(
+                         l1_sa.next_read(), dtype=FLOAT8_E8M0, layout=cbd.make_layout((token_tile_rows, scale_l0)),
+                         data_format="zn")))
             if cbd.const_expr(k_l1 == reduction_tile_cols):
                 cbd.mem_copy(l0b.next_write(), w_ready, cbd.copy_options(mx_scale=s_ready))
             else:
@@ -782,8 +760,8 @@ class BStreamingKernelBase(NonL1ReuseKernelBase):
                 cbd.mem_copy(l0b.next_write(),
                              cbd.tile_slice(w_ready, (output_tile_cols, reduction_tile_cols), (0, kl0)),
                              cbd.copy_options(mx_scale=weight_scale_tile))
-            cbd.matmul(cbd.tile_slice(l0c, (token_tile_rows, output_tile_cols), (0, n)),
-                       l0a.next_read(), l0b.next_read(), init=(kb == 0),
+            cbd.matmul(cbd.tile_slice(l0c, (token_tile_rows, output_tile_cols), (0, n)), l0a.next_read(),
+                       l0b.next_read(), init=(kb == 0),
                        unit_flag=FIXPIPE_FINAL if kb + 1 == k_tiles else FIXPIPE_ACCUMULATE, mx_mode=True)
 
     @cbd.jit

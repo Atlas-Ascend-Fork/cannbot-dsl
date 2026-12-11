@@ -38,7 +38,7 @@ def test_attn_epilogue_export_profiles(monkeypatch, tmp_path):
     collector = functions["export_attn_epilogue"]
     (registration,) = collector.decorator_list
     assert (
-        registration.func.id == "export"
+        ast.unparse(registration.func) == "cbd.aot.export"
         and ast.literal_eval(registration.args[0]) == "attn_epilogue"
     )
     collector.decorator_list.clear()

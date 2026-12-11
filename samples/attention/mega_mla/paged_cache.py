@@ -6,10 +6,12 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
+
+# fmt: off
+
 """Resolve request-local cache pages at the point of a device cache read."""
 
-from cannbotdsl import dtypes
-from cannbotdsl.lang.jit import jit
+import cannbotdsl as cbd
 
 
 class PagedCacheAddressing:
@@ -19,10 +21,10 @@ class PagedCacheAddressing:
         self.page_size = page_size
         self.batch_stride = batch_stride
 
-    @jit
+    @cbd.jit
     def page(self, index, block_table_gm, tok):
         # 负索引和有效前缀外的索引由调用方先屏蔽，不访问页表或cache。
-        page = dtypes.int64(index // self.page_size)
+        page = cbd.dtypes.int64(index // self.page_size)
         if self.batch_stride:
-            page = dtypes.int64(block_table_gm[tok // self.batch_stride, page])
+            page = cbd.dtypes.int64(block_table_gm[tok // self.batch_stride, page])
         return page

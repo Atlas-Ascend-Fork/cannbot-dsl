@@ -124,6 +124,14 @@ def _replay(call, state, initial, output):
 @pytest.mark.parametrize("ratio", [1, 2])
 def test_mega_compressor_bsh(batch, seq, ratio):
     pytest.importorskip("torch_npu")
+    if seq == 8192:
+        plan = op.PrefillPlan()
+        required = plan.mg * (512 // plan.d)
+        available = op._effective_cube_cores()
+        if available < required:
+            pytest.skip(
+                f"prepared prefill requires {required} Mix blocks; current stream has {available}"
+            )
     cpu = _inputs(batch, seq)
     x, wk, wg, state, gamma, starts, _, _, table = [t.npu() for t in cpu]
     x = x.view(batch, seq, 5120)

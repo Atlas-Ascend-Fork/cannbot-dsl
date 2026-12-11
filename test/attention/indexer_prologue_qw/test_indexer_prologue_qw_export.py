@@ -29,7 +29,7 @@ def _record_export(monkeypatch, t_values):
         compiled.append(specs[0].shape[0].name)
         return _Artifact()
 
-    monkeypatch.setattr(op, "dsl_compile", fake_compile)
+    monkeypatch.setattr(op.cbd, "compile", fake_compile)
     op.export_indexer_prologue_qw()
     return compiled
 

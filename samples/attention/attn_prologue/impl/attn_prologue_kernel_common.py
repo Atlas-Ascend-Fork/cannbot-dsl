@@ -7,15 +7,14 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 
 
+# fmt: off
+
 """三条 AttnPrologue 流水共用的路径无关实现。"""
 
 from __future__ import annotations
 
-# fmt: off
-
 import cannbotdsl as cbd
 import cannbotdsl.reg as reg
-
 
 from .attn_prologue_tiling import AttnPrologueKernelTiling, MX_GROUP, MX_PAIR, VL, ceil_div
 
@@ -52,8 +51,8 @@ class AttnPrologueCommon:
                 value = reg.vload(src, feature_vector_idx * VL)
                 for part in range(1, self.tiling.split_k):
                     value = reg.vadd(value,
-                                    reg.vload(src, part * src.physical_layout.stride[0] + feature_vector_idx * VL),
-                                    mask=mask)
+                                     reg.vload(src, part * src.physical_layout.stride[0] + feature_vector_idx * VL),
+                                     mask=mask)
                 reg.vstore(dst, feature_vector_idx * VL, value, mask)
 
     @cbd.jit
@@ -100,7 +99,7 @@ class AttnPrologueCommon:
             mask = reg.full_mask()
             for token_row in cbd.range(rows):
                 for feature_vector_idx in range(width // VL):
-                    dst_feature_offset = (token_row * dst.physical_layout.stride[0] + feature_vector_idx * VL)
+                    dst_feature_offset = token_row * dst.physical_layout.stride[0] + feature_vector_idx * VL
                     partial_values = reg.vload(src, token_row * src.physical_layout.stride[0] + feature_vector_idx * VL)
                     if cbd.const_expr(not first):
                         partial_values = reg.vadd(reg.vload(dst, dst_feature_offset), partial_values, mask=mask)
@@ -119,13 +118,13 @@ class AttnPrologueCommon:
             mask = reg.full_mask()
             for token_row in cbd.range(rows):
                 for feature_vector_idx in range(width // VL):
-                    dst_feature_offset = (token_row * dst.physical_layout.stride[0] + feature_vector_idx * VL)
+                    dst_feature_offset = token_row * dst.physical_layout.stride[0] + feature_vector_idx * VL
                     partial_values = reg.vload(src, token_row * src.physical_layout.stride[0] + feature_vector_idx * VL)
                     # 2. 初始化部分和，或对下一个部分和执行补偿求和。
                     if cbd.const_expr(first):
                         reg.vstore(dst, dst_feature_offset, partial_values, mask)
-                        reg.vstore(compensation, dst_feature_offset,
-                                   reg.vdups(0.0, cbd.dtypes.float32, mask=mask), mask)
+                        reg.vstore(
+                            compensation, dst_feature_offset, reg.vdups(0.0, cbd.dtypes.float32, mask=mask), mask)
                     else:
                         corrected = reg.vsub(partial_values, reg.vload(compensation, dst_feature_offset), mask=mask)
                         prior = reg.vload(dst, dst_feature_offset)
@@ -161,8 +160,8 @@ class AttnPrologueCommon:
                 for rank_vector_idx in range(rank // VL):
                     qa_values = reg.vload(ub_qa, qa_row_offset + rank_vector_idx * VL)
                     squared_values = reg.vmul(qa_values, qa_values, mask=full)
-                    square_sum_accumulator = reg.vadd(square_sum_accumulator,
-                                                     reg.vreduce_sum(squared_values, mask=full), mask=full)
+                    square_sum_accumulator = reg.vadd(
+                        square_sum_accumulator, reg.vreduce_sum(squared_values, mask=full), mask=full)
                 square_sum = reg.vdup(square_sum_accumulator, mask=full)
                 mean_square = reg.vadds(reg.vmuls(square_sum, inv_rank, mask=full), norm_eps, mask=full)
                 rstd = reg.vdiv(one, reg.vsqrt(mean_square, mask=full), mask=full)
@@ -170,27 +169,27 @@ class AttnPrologueCommon:
                 # 2. 逐个 rank 分组归一化，并确定共享量化 scale。
                 for rank_group_idx in range(rank // MX_GROUP):
                     rank_group_offset = rank_group_idx * MX_GROUP
-                    normalized_values = reg.vmul(reg.vload(ub_qa, qa_row_offset + rank_group_offset), rstd,
-                                                mask=group_mask)
-                    normalized_values = reg.vmul(normalized_values,
-                                                reg.vload(ub_gamma, rank_group_offset), mask=group_mask)
+                    normalized_values = reg.vmul(
+                        reg.vload(ub_qa, qa_row_offset + rank_group_offset), rstd, mask=group_mask)
+                    normalized_values = reg.vmul(
+                        normalized_values, reg.vload(ub_gamma, rank_group_offset), mask=group_mask)
                     # 公开 QR 是量化前的 BF16；内部 QB 的 MXFP8 量化继续使用 FP32
                     # 归一化值（接受与原小算子链路的数值差异，由网络精度对比验收）。
                     reg.vstore_pack(ub_qr_bf16_slot, token_row * bf16_pitch + rank_group_offset,
-                                   reg.vcast(normalized_values, cbd.dtypes.bfloat16, mask=group_mask), group_mask,
-                                   pack_mode=reg.PackMode.B32_TO_B16)
+                                    reg.vcast(normalized_values, cbd.dtypes.bfloat16, mask=group_mask), group_mask,
+                                    pack_mode=reg.PackMode.B32_TO_B16)
                     # sum 和 max 归约都只写第 0 个 lane，逐元素使用前必须广播。
                     amax = reg.vdup(reg.vreduce_max(reg.vabs(normalized_values, mask=group_mask), mask=group_mask),
-                                   mask=group_mask)
+                                    mask=group_mask)
                     shared_exponent = self._shared_exponent(amax, group_mask)
-                    payload = self._to_e4m3(reg.vmul(normalized_values,
-                                                    self._reciprocal(shared_exponent, group_mask), mask=group_mask),
-                                            group_mask)
+                    payload = self._to_e4m3(
+                        reg.vmul(normalized_values, self._reciprocal(shared_exponent, group_mask), mask=group_mask),
+                        group_mask)
                     # 3. 写出 payload 字节及编码后的分组指数。
                     reg.vstore_pack(ub_qr, token_row * qr_pitch + rank_group_offset, payload, group_mask,
-                                   pack_mode=reg.PackMode.B32_TO_B8)
+                                    pack_mode=reg.PackMode.B32_TO_B8)
                     reg.vstore_first(ub_exp, token_row * ub_exp.physical_layout.stride[0] + rank_group_idx,
-                                    reg.vadds(shared_exponent, E8M0_BIAS, mask=group_mask))
+                                     reg.vadds(shared_exponent, E8M0_BIAS, mask=group_mask))
 
     @cbd.jit
     def _shared_exponent(self, amax, mask):
@@ -204,8 +203,8 @@ class AttnPrologueCommon:
         bits = reg.vreinterpret(s0, cbd.dtypes.int32)
         # (bits + 0x7FFFFF) >> 23：尾数非零时进位到指数，等价于向上取整到 2 的幂。
         biased = reg.vshr(reg.vadds(bits, 0x007FFFFF, mask=mask), FP32_EXP_SHIFT, mask=mask)
-        exponent = reg.vmin(reg.vadds(biased, -FP32_EXP_BIAS, mask=mask),
-                           reg.vdups(127, cbd.dtypes.int32, mask=mask), mask=mask)
+        exponent = reg.vmin(
+            reg.vadds(biased, -FP32_EXP_BIAS, mask=mask), reg.vdups(127, cbd.dtypes.int32, mask=mask), mask=mask)
         return reg.vmaxs(exponent, -E8M0_BIAS, mask=mask)
 
     @cbd.jit
@@ -229,7 +228,7 @@ class AttnPrologueCommon:
         """
         clamped = reg.vmins(reg.vmaxs(value, -E4M3_MAX, mask=mask), E4M3_MAX, mask=mask)
         return reg.vcast(clamped, cbd.dtypes.float8_e4m3fn, mask=mask, rounding=reg.RoundingMode.RN,
-                        reg_layout=reg.RegLayout.ZERO)
+                         reg_layout=reg.RegLayout.ZERO)
 
     @cbd.jit
     def _pack_scale(self, ub_exp, ub_scale, rows):
@@ -249,8 +248,8 @@ class AttnPrologueCommon:
                     active_scale_lanes = min(VL, tiling.qr_groups - scale_vector_idx * VL)
                     mask = reg.update_mask(active_scale_lanes, elem_bits=32)[0]
                     reg.vstore_pack(ub_scale, token_row * scale_pitch + scale_vector_idx * VL,
-                                   reg.vload(ub_exp, token_row * exp_pitch + scale_vector_idx * VL), mask,
-                                   pack_mode=reg.PackMode.B32_TO_B8)
+                                    reg.vload(ub_exp, token_row * exp_pitch + scale_vector_idx * VL), mask,
+                                    pack_mode=reg.PackMode.B32_TO_B8)
 
     @cbd.jit
     def _quantize_kv_group(self, value, ub_kvb, payload_offset, ub_bits, group_index, mask):
@@ -274,9 +273,8 @@ class AttnPrologueCommon:
         reg.vstore_first(ub_bits, group_index, bf16_bits)
         scale_used = reg.vreinterpret(scale_bits, cbd.dtypes.float32)
         quotient = reg.vdiv(value, scale_used, mask=mask)
-        quotient = reg.vselect(quotient,
-                              reg.vdups(0.0, cbd.dtypes.float32, mask=mask),
-                              cond_mask=reg.vnes(scale_used, 0.0, mask=mask))
+        quotient = reg.vselect(
+            quotient, reg.vdups(0.0, cbd.dtypes.float32, mask=mask), cond_mask=reg.vnes(scale_used, 0.0, mask=mask))
         reg.vstore_pack(ub_kvb, payload_offset, self._to_e4m3(quotient, mask), mask, pack_mode=reg.PackMode.B32_TO_B8)
 
     @cbd.jit
@@ -306,8 +304,8 @@ class AttnPrologueCommon:
             for head_vector_idx in range(head_width // VL):
                 kv_values = reg.vload(ub_kv, kv_row_offset + head_vector_idx * VL)
                 squared_values = reg.vmul(kv_values, kv_values, mask=full)
-                square_sum_accumulator = reg.vadd(square_sum_accumulator,
-                                                 reg.vreduce_sum(squared_values, mask=full), mask=full)
+                square_sum_accumulator = reg.vadd(
+                    square_sum_accumulator, reg.vreduce_sum(squared_values, mask=full), mask=full)
             square_sum = reg.vdup(square_sum_accumulator, mask=full)
             mean_square = reg.vadds(reg.vmuls(square_sum, inv_head, mask=full), norm_eps, mask=full)
             rstd = reg.vdiv(one, reg.vsqrt(mean_square, mask=full), mask=full)
@@ -352,12 +350,12 @@ class AttnPrologueCommon:
 
             # 5. 16 个 BF16 scale 以小端连续写入 payload 之后的 scale 区。
             reg.vmem_bar("vst_vld")
-            scale_view = cbd.from_tensor(ub_kvb, dtype=cbd.dtypes.uint16,
-                                         layout=cbd.make_layout((1, group_count)), offset=head_width)
+            scale_view = cbd.from_tensor(
+                ub_kvb, dtype=cbd.dtypes.uint16, layout=cbd.make_layout((1, group_count)), offset=head_width)
             scale_mask = reg.update_mask(group_count, elem_bits=16)[0]
             reg.vstore(scale_view, 0,
-                      reg.vreinterpret(reg.vpack(reg.vload(ub_bits, 0), cbd.dtypes.uint16), cbd.dtypes.bfloat16),
-                      scale_mask)
+                       reg.vreinterpret(reg.vpack(reg.vload(ub_bits, 0), cbd.dtypes.uint16), cbd.dtypes.bfloat16),
+                       scale_mask)
 
     @cbd.jit
     def _rope_pair(self, src, src_feature_offset, gamma, gamma_feature_offset, ub_sin, ub_cos, table_row, rstd, mask):

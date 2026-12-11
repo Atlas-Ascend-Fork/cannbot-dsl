@@ -6,17 +6,16 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
+
+# fmt: off
+
 """attn_epilogue 的设备流水与共享规格。
 
 计算顺序为 inverse RoPE → BF16 → QuantA → MM1(FP32) → BF16 → QuantY → MM2 → BF16。
 """
 
-# fmt: off
-
 import cannbotdsl as cbd
-from cannbotdsl.ops import reg
-from cannbotdsl.ops.reg.cast import RoundingMode
-from cannbotdsl.ops.sync import cube_sync_notify, cube_sync_wait, vec_sync_notify, vec_sync_wait
+import cannbotdsl.reg as reg
 
 
 def _ceil_div(value, divisor):
@@ -80,9 +79,7 @@ class AttnEpilogueKernel:
         self.mm1_block_ranges, self.mm1_tiles_per_block = tiling["mm1_block_ranges"], tiling["mm1_tiles_per_block"]
         if not self.single_m and not self.mm1_tiles_per_block:
             self.mm1_block_ranges = tuple(
-                (group, start, self.block_num, n_tiles)
-                for group, start, _, n_tiles in self.mm1_block_ranges
-            )
+                (group, start, self.block_num, n_tiles) for group, start, _, n_tiles in self.mm1_block_ranges)
         self.mm1_l1_slots, self.mm1_l0c_num = tiling["mm1_l1_slots"], tiling["mm1_l0c_num"]
         self.quant_y_offset, self.quant_y_rows_map = tiling["quant_y_offset"], tiling["quant_y_rows_map"]
         self.quant_y_recv_rows = tiling["quant_y_recv_rows"]
@@ -91,17 +88,12 @@ class AttnEpilogueKernel:
         self.mm2_n_tiles = tiling["mm2_n_tiles"]
 
     @cbd.host
-    def __call__(
-        self, x, woa, wob, descale_woa, descale_wob, rope_sin, rope_cos, gm_aq, gm_asc, gm_yq, gm_ysc, gm_out,
-    ):
+    def __call__(self, x, woa, wob, descale_woa, descale_wob, rope_sin, rope_cos, gm_aq, gm_asc, gm_yq, gm_ysc, gm_out):
         self.run[self.block_num](
-            x, woa, wob, descale_woa, descale_wob, rope_sin, rope_cos, gm_aq, gm_asc, gm_yq, gm_ysc, gm_out,
-        )
+                 x, woa, wob, descale_woa, descale_wob, rope_sin, rope_cos, gm_aq, gm_asc, gm_yq, gm_ysc, gm_out)
 
     @cbd.kernel
-    def run(
-        self, x, woa, wob, descale_woa, descale_wob, rope_sin, rope_cos, gm_aq, gm_asc, gm_yq, gm_ysc, gm_out,
-    ):
+    def run(self, x, woa, wob, descale_woa, descale_wob, rope_sin, rope_cos, gm_aq, gm_asc, gm_yq, gm_ysc, gm_out):
         self.t, self.m_align16 = x.shape[0], gm_yq.shape[0]
         if cbd.const_expr(self.single_m):
             self.m_tiles = 1
@@ -117,34 +109,30 @@ class AttnEpilogueKernel:
         self.ub_tensor = cbd.UB.view(UB_PHYSICAL_BYTES)
 
         self._mm_make_prefetch_buffers(
-            self.mm1_bn_bk_map, MM1_OUTPUT_DIM, GROUP_INPUT_DIM, self.mm1_l1_k,
-            self.mm1_fp4, self.mm1_l1_slots,
-        )
+            self.mm1_bn_bk_map, MM1_OUTPUT_DIM, GROUP_INPUT_DIM, self.mm1_l1_k, self.mm1_fp4, self.mm1_l1_slots)
         self._mm1_prefetch_weights(woa, descale_woa)
         self._rope_run_with_quant_a(x, rope_sin, rope_cos, gm_aq, gm_asc, woa)
         self._mm_make_compute_buffers(self.mm1_l0c_num)
         if cbd.const_expr(self.mm1_fp4):
             # QuantA 写回完成后，FP4 搬入和解包才能覆盖 UB。
-            vec_sync_notify(cbd.PIPE.MTE3, cbd.PIPE.MTE2, event_id=STORAGE_REUSE_EVENT)
-            vec_sync_notify(cbd.PIPE.MTE3, cbd.PIPE.V, event_id=STORAGE_REUSE_EVENT)
-            vec_sync_wait(cbd.PIPE.MTE3, cbd.PIPE.MTE2, event_id=STORAGE_REUSE_EVENT)
-            vec_sync_wait(cbd.PIPE.MTE3, cbd.PIPE.V, event_id=STORAGE_REUSE_EVENT)
+            cbd.ops.sync.vec_sync_notify(cbd.PIPE.MTE3, cbd.PIPE.MTE2, event_id=STORAGE_REUSE_EVENT)
+            cbd.ops.sync.vec_sync_notify(cbd.PIPE.MTE3, cbd.PIPE.V, event_id=STORAGE_REUSE_EVENT)
+            cbd.ops.sync.vec_sync_wait(cbd.PIPE.MTE3, cbd.PIPE.MTE2, event_id=STORAGE_REUSE_EVENT)
+            cbd.ops.sync.vec_sync_wait(cbd.PIPE.MTE3, cbd.PIPE.V, event_id=STORAGE_REUSE_EVENT)
         if cbd.const_expr(self.rope_cols == GROUP_INPUT_DIM):
             self._quant_publish_activation(QUANT_A_VEC_FLAG, QUANT_A_CUBE_FLAG)
         self._mm1_run_with_quant_y(gm_aq, gm_asc, woa, descale_woa, gm_yq, gm_ysc)
 
         # MM1 取完 L1 后，MM2 才能向同一地址预取权重。
-        cube_sync_notify(cbd.PIPE.MTE1, cbd.PIPE.MTE2, event_id=STORAGE_REUSE_EVENT)
+        cbd.ops.sync.cube_sync_notify(cbd.PIPE.MTE1, cbd.PIPE.MTE2, event_id=STORAGE_REUSE_EVENT)
         if cbd.const_expr(self.mm1_fp4):
             # FP4 MM1 的末次 Fixpipe 完成后再发 NZ WOB 预取，保持原版交接顺序。
-            cube_sync_notify(cbd.PIPE.FIXPIPE, cbd.PIPE.MTE2, event_id=MM1_FIXPIPE_EVENT)
-        self._mm_make_prefetch_buffers(
-            ((self.mm2_bn, self.mm2_bk),), OUTPUT_DIM, self.ng * MM1_OUTPUT_DIM, self.mm2_l1_k,
-            False, self.mm2_l1_slots, is_mm2=True,
-        )
-        cube_sync_wait(cbd.PIPE.MTE1, cbd.PIPE.MTE2, event_id=STORAGE_REUSE_EVENT)
+            cbd.ops.sync.cube_sync_notify(cbd.PIPE.FIXPIPE, cbd.PIPE.MTE2, event_id=MM1_FIXPIPE_EVENT)
+        self._mm_make_prefetch_buffers(((self.mm2_bn, self.mm2_bk),), OUTPUT_DIM, self.ng * MM1_OUTPUT_DIM,
+                                       self.mm2_l1_k, False, self.mm2_l1_slots, is_mm2=True)
+        cbd.ops.sync.cube_sync_wait(cbd.PIPE.MTE1, cbd.PIPE.MTE2, event_id=STORAGE_REUSE_EVENT)
         if cbd.const_expr(self.mm1_fp4):
-            cube_sync_wait(cbd.PIPE.FIXPIPE, cbd.PIPE.MTE2, event_id=MM1_FIXPIPE_EVENT)
+            cbd.ops.sync.cube_sync_wait(cbd.PIPE.FIXPIPE, cbd.PIPE.MTE2, event_id=MM1_FIXPIPE_EVENT)
         self._mm2_prefetch_weights(wob, descale_wob)
         self._mm_make_compute_buffers((1,))
         self._quant_publish_activation(QUANT_Y_VEC_FLAG, QUANT_Y_CUBE_FLAG)
@@ -184,16 +172,13 @@ class AttnEpilogueKernel:
         """按 AIV 分批执行 RoPE，原位舍入到 BF16 后量化。"""
         if cbd.const_expr(self.rope_offset > 0):
             self._mm1_make_fp4_packed_buffer()
-        (
-            self.rope_ub_o, self.quant_a_ub_fp8, self.quant_a_ub_scale,
-            self.rope_ub_cos, self.rope_ub_sin, self.quant_a_ub_reciprocal,
-        ) = self._make_ub_buffers(self.rope_offset, (
-            ((self.rope_rows, self.rope_cols), cbd.dtypes.bfloat16, 1),
-            ((self.rope_rows, self.rope_cols), cbd.dtypes.uint8, 1),
-            ((self.rope_rows, self.rope_cols // MX_SCALE_GROUP_SIZE), cbd.dtypes.uint8, 1),
-            ((self.rope_rows, ROPE_DIM), cbd.dtypes.float32, 1), ((self.rope_rows, ROPE_DIM), cbd.dtypes.float32, 1),
-            ((1, self.rope_rows * self.rope_cols // (2 * QUANT_RECIPROCAL_ELEMS_PER_BYTE)), cbd.dtypes.uint16, 0),
-        ))
+        (self.rope_ub_o, self.quant_a_ub_fp8, self.quant_a_ub_scale, self.rope_ub_cos, self.rope_ub_sin,
+         self.quant_a_ub_reciprocal,) = self._make_ub_buffers(self.rope_offset, (
+         ((self.rope_rows, self.rope_cols), cbd.dtypes.bfloat16, 1),
+         ((self.rope_rows, self.rope_cols), cbd.dtypes.uint8, 1),
+         ((self.rope_rows, self.rope_cols // MX_SCALE_GROUP_SIZE), cbd.dtypes.uint8, 1),
+         ((self.rope_rows, ROPE_DIM), cbd.dtypes.float32, 1), ((self.rope_rows, ROPE_DIM), cbd.dtypes.float32, 1), (
+         (1, self.rope_rows * self.rope_cols // (2 * QUANT_RECIPROCAL_ELEMS_PER_BYTE)), cbd.dtypes.uint16, 0,),))
         x = x.view(self.t, self.ng * GROUP_INPUT_DIM)
         aiv_idx = cbd.get_block_idx() * MIX_VECTOR_PARTS + cbd.get_subblock_id()
         aiv_num = self.block_num * MIX_VECTOR_PARTS
@@ -231,8 +216,7 @@ class AttnEpilogueKernel:
                 self._rope_quant_a_compute_store_tile(gm_aq, gm_asc, ng_idx, row, valid_rows, rope_k_tile_idx)
             if cbd.const_expr(self.rope_cols < GROUP_INPUT_DIM):
                 self._quant_publish_activation(
-                    QUANT_A_VEC_FLAG + rope_k_tile_idx, QUANT_A_CUBE_FLAG + rope_k_tile_idx, wait_on_cube=False,
-                )
+                    QUANT_A_VEC_FLAG + rope_k_tile_idx, QUANT_A_CUBE_FLAG + rope_k_tile_idx, wait_on_cube=False)
 
     @cbd.jit
     def _rope_load_rows(self, x, rope_sin, rope_cos, row, valid_rows, col):
@@ -245,21 +229,16 @@ class AttnEpilogueKernel:
     def _rope_quant_a_compute_store_tile(self, gm_aq, gm_asc, ng_idx, row, valid_rows, rope_k_tile_idx):
         ub_o = self.rope_ub_o.next_read()
         self._rope_apply_inverse(
-            ub_o, self.rope_ub_cos.next_read(), self.rope_ub_sin.next_read(),
-            valid_rows, self.rope_cols // HEAD_DIM,
-        )
-        self._mx_quantize_bf16_to_fp8(
-            ub_o, self.quant_a_ub_fp8.next_write(), self.quant_a_ub_scale.next_write(), self.quant_a_ub_reciprocal,
-            valid_rows * self.rope_cols,
-        )
+            ub_o, self.rope_ub_cos.next_read(), self.rope_ub_sin.next_read(), valid_rows, self.rope_cols // HEAD_DIM)
+        self._mx_quantize_bf16_to_fp8(ub_o, self.quant_a_ub_fp8.next_write(), self.quant_a_ub_scale.next_write(),
+                                      self.quant_a_ub_reciprocal, valid_rows * self.rope_cols)
         gm_row = ng_idx * self.m_align16 + row
         col = rope_k_tile_idx * self.rope_cols
         col_end = col + self.rope_cols
-        cbd.mem_copy(gm_aq[gm_row:gm_row + valid_rows, col:col_end], self.quant_a_ub_fp8.next_read()[:valid_rows, None])
         cbd.mem_copy(
-            gm_asc[gm_row:gm_row + valid_rows, col // MX_SCALE_GROUP_SIZE:col_end // MX_SCALE_GROUP_SIZE],
-            self.quant_a_ub_scale.next_read()[:valid_rows, None],
-        )
+            gm_aq[gm_row:gm_row + valid_rows, col:col_end], self.quant_a_ub_fp8.next_read()[:valid_rows, None])
+        cbd.mem_copy(gm_asc[gm_row:gm_row + valid_rows, col // MX_SCALE_GROUP_SIZE:col_end // MX_SCALE_GROUP_SIZE],
+                     self.quant_a_ub_scale.next_read()[:valid_rows, None])
 
     @cbd.jit
     def _rope_apply_inverse(self, src, cos, sin, rows, heads):
@@ -284,7 +263,7 @@ class AttnEpilogueKernel:
                     even = reg.vadd(xc, xs, mask=full)
                     odd = reg.vsub(xc, xs, mask=full)
                     rotated = reg.vselect(even, odd, cond_mask=even_mask)
-                    rounded = reg.vcast(rotated, cbd.dtypes.bfloat16, mask=full, rounding=RoundingMode.RN)
+                    rounded = reg.vcast(rotated, cbd.dtypes.bfloat16, mask=full, rounding=reg.cast.RoundingMode.RN)
                     reg.vstore_pack(src, base, rounded, full, pack_mode=reg.PackMode.B32_TO_B16)
             reg.vmem_bar(mode="vst_vld")
 
@@ -304,45 +283,34 @@ class AttnEpilogueKernel:
                 bn, _ = self.mm1_bn_bk_map[bn_idx]
                 quant_y_rows, quant_y_recv_buffer_rows = self.quant_y_rows_map[bn_idx]
                 quant_y_elems = quant_y_rows * bn
-                (
-                    self.quant_y_ub_fp32, self.quant_y_ub_bf16, self.quant_y_ub_fp8,
-                    self.quant_y_ub_scale, self.quant_y_ub_scale_padded, self.quant_y_ub_reciprocal,
-                ) = self._make_ub_buffers(self.quant_y_offset, (
-                    ((quant_y_recv_buffer_rows, bn), cbd.dtypes.float32, 1),
-                    ((1, quant_y_elems), cbd.dtypes.bfloat16, 0),
-                    ((1, quant_y_elems), cbd.dtypes.uint8, 0),
-                    ((1, quant_y_elems // MX_SCALE_GROUP_SIZE + QUANT_CHUNK_ELEMENTS), cbd.dtypes.uint8, 0),
-                    ((quant_y_rows, UB_ALIGNMENT), cbd.dtypes.uint8, 0),
-                    ((1, quant_y_elems // (2 * QUANT_RECIPROCAL_ELEMS_PER_BYTE)), cbd.dtypes.uint16, 0),
-                ))
+                (self.quant_y_ub_fp32, self.quant_y_ub_bf16, self.quant_y_ub_fp8, self.quant_y_ub_scale,
+                 self.quant_y_ub_scale_padded, self.quant_y_ub_reciprocal,) = self._make_ub_buffers(self.quant_y_offset,
+                 (((quant_y_recv_buffer_rows, bn), cbd.dtypes.float32, 1), ((1, quant_y_elems), cbd.dtypes.bfloat16, 0),
+                 ((1, quant_y_elems), cbd.dtypes.uint8, 0),
+                 ((1, quant_y_elems // MX_SCALE_GROUP_SIZE + QUANT_CHUNK_ELEMENTS), cbd.dtypes.uint8, 0),
+                 ((quant_y_rows, UB_ALIGNMENT), cbd.dtypes.uint8, 0),
+                 ((1, quant_y_elems // (2 * QUANT_RECIPROCAL_ELEMS_PER_BYTE)), cbd.dtypes.uint16, 0),))
                 for tile_idx in cbd.range(self.mm1_first_tile, tile_end, tile_step):
                     ng_idx, row, col = self.mm1_first_position
                     is_first_tile_on_core = True
-                    if cbd.const_expr(
-                        self.mm1_tiles_per_block > 1
-                        or (self.mm1_tiles_per_block == 0
-                            and (not self.single_m or self.mm1_n_tile_offsets[-1] > self.block_num))
-                    ):
+                    if cbd.const_expr(self.mm1_tiles_per_block > 1 or (self.mm1_tiles_per_block == 0
+                                      and (not self.single_m or self.mm1_n_tile_offsets[-1] > self.block_num))):
                         is_first_tile_on_core = tile_idx == self.mm1_first_tile
                         if not is_first_tile_on_core:
                             ng_idx, row, col = self._mm1_get_tile_position(bn_idx, tile_idx)
                     gm_row = ng_idx * self.m_align16 + row
                     gm_row_end = gm_row + min(self.mm1_bm, self.t - row)
                     l0c = self.mm_l0c[bn_idx].next_write()
-                    self._mm_run_tile(
-                        gm_aq[gm_row:gm_row_end, None], woa, gm_asc[gm_row:gm_row_end, None], descale_woa,
-                        l0c, bn_idx, ng_idx, col, is_first_tile_on_core,
-                    )
-                    self._quant_y_run_tile(
-                        l0c, gm_yq, gm_ysc, quant_y_rows, bn, row,
-                        ng_idx * MM1_OUTPUT_DIM + col, min(bn, MM1_OUTPUT_DIM - col),
-                    )
+                    self._mm_run_tile(gm_aq[gm_row:gm_row_end, None], woa, gm_asc[gm_row:gm_row_end, None], descale_woa,
+                                      l0c, bn_idx, ng_idx, col, is_first_tile_on_core)
+                    self._quant_y_run_tile(l0c, gm_yq, gm_ysc, quant_y_rows, bn, row, ng_idx * MM1_OUTPUT_DIM + col,
+                                           min(bn, MM1_OUTPUT_DIM - col))
 
     @cbd.jit
     def _quant_y_run_tile(self, l0c, gm_yq, gm_ysc, quant_y_rows, bn, row, col, valid_cols):
         ub_y = self.quant_y_ub_fp32.next_write()
         if cbd.const_expr(ub_y.shape[0] != self.quant_y_recv_rows):
-            ub_y = ub_y[:self.quant_y_recv_rows, None]
+            ub_y = ub_y[: self.quant_y_recv_rows, None]
         cbd.mem_copy(ub_y, l0c.partition(dim=0), options=cbd.copy_options(unit_flag=3))
         ub_y = self.quant_y_ub_fp32.next_read()
         row += cbd.get_subblock_id() * self.quant_y_recv_rows
@@ -352,15 +320,13 @@ class AttnEpilogueKernel:
             self._quant_y_compute_store_rows(ub_y, gm_yq, gm_ysc, quant_y_rows, bn, 0, row, valid_rows, col, valid_cols)
         else:
             for row_offset in cbd.range(0, max(valid_rows, 1), quant_y_rows):
-                self._quant_y_compute_store_rows(
-                    ub_y, gm_yq, gm_ysc, quant_y_rows, bn, row_offset * bn, row + row_offset,
-                    max(0, min(quant_y_rows, valid_rows - row_offset)), col, valid_cols,
-                )
+                self._quant_y_compute_store_rows(ub_y, gm_yq, gm_ysc, quant_y_rows, bn, row_offset * bn,
+                                                 row + row_offset, max(0, min(quant_y_rows, valid_rows - row_offset)),
+                                                 col, valid_cols)
 
     @cbd.jit
     def _quant_y_compute_store_rows(
-        self, ub_y, gm_yq, gm_ysc, quant_y_rows, bn, y_offset, row, valid_rows, col, valid_cols,
-    ):
+        self, ub_y, gm_yq, gm_ysc, quant_y_rows, bn, y_offset, row, valid_rows, col, valid_cols):
         """舍入并量化一个行块，把有效列及对应 scale 一起写回。"""
         count = cbd.ceil_div(max(valid_rows, 1) * bn, QUANT_CHUNK_ELEMENTS) * QUANT_CHUNK_ELEMENTS
         with cbd.vf(mode="simd"):
@@ -369,11 +335,10 @@ class AttnEpilogueKernel:
                 value = reg.vload(ub_y, y_offset + i)
                 if cbd.const_expr(self.mm1_fp4):
                     value = reg.vmuls(value, FP4_ACC_SCALE, mask=mask)
-                rounded = reg.vcast(value, cbd.dtypes.bfloat16, mask=mask, rounding=RoundingMode.RN)
+                rounded = reg.vcast(value, cbd.dtypes.bfloat16, mask=mask, rounding=reg.cast.RoundingMode.RN)
                 reg.vstore_pack(self.quant_y_ub_bf16, i, rounded, mask, pack_mode=reg.PackMode.B32_TO_B16)
         self._mx_quantize_bf16_to_fp8(
-            self.quant_y_ub_bf16, self.quant_y_ub_fp8, self.quant_y_ub_scale, self.quant_y_ub_reciprocal, count,
-        )
+            self.quant_y_ub_bf16, self.quant_y_ub_fp8, self.quant_y_ub_scale, self.quant_y_ub_reciprocal, count)
         scale_cols = bn // MX_SCALE_GROUP_SIZE
         with cbd.vf(mode="simd"):
             mask, _ = reg.update_mask(scale_cols, elem_bits=8)
@@ -384,13 +349,10 @@ class AttnEpilogueKernel:
                 reg.vstore(self.quant_y_ub_scale_padded, ub_row * UB_ALIGNMENT, scale, mask)
         if valid_rows > 0:
             row_end, col_end = row + valid_rows, col + valid_cols
-            cbd.mem_copy(
-                gm_yq[row:row_end, col:col_end], self.quant_y_ub_fp8.view(quant_y_rows, bn)[:valid_rows, :valid_cols],
-            )
-            cbd.mem_copy(
-                gm_ysc[row:row_end, col // MX_SCALE_GROUP_SIZE:col_end // MX_SCALE_GROUP_SIZE],
-                self.quant_y_ub_scale_padded[:valid_rows, :valid_cols // MX_SCALE_GROUP_SIZE],
-            )
+            cbd.mem_copy(gm_yq[row:row_end, col:col_end],
+                         self.quant_y_ub_fp8.view(quant_y_rows, bn)[:valid_rows, :valid_cols])
+            cbd.mem_copy(gm_ysc[row:row_end, col // MX_SCALE_GROUP_SIZE:col_end // MX_SCALE_GROUP_SIZE],
+                         self.quant_y_ub_scale_padded[:valid_rows, : valid_cols // MX_SCALE_GROUP_SIZE])
 
     @cbd.jit
     def _mm2_prefetch_weights(self, wob, descale_wob):
@@ -423,10 +385,8 @@ class AttnEpilogueKernel:
             col_end = min(col + self.mm2_bn, OUTPUT_DIM)
             out_tile = gm_out[row:row_end, col:col_end]
             l0c = cbd.from_tensor(self.mm_l0c[0].next_write(), layout=cbd.make_layout(out_tile.shape))
-            self._mm_run_tile(
-                gm_yq[row:row_end, None], wob, gm_ysc[row:row_end, None], descale_wob,
-                l0c, 0, 0, col, is_first_tile_on_core,
-            )
+            self._mm_run_tile(gm_yq[row:row_end, None], wob, gm_ysc[row:row_end, None], descale_wob, l0c, 0, 0, col,
+                              is_first_tile_on_core)
             cbd.mem_copy(out_tile, l0c, options=cbd.copy_options(unit_flag=3))
 
     @cbd.jit
@@ -445,10 +405,8 @@ class AttnEpilogueKernel:
                     cbd.cube_sync_block_wait(cbd.PIPE.MTE2, QUANT_A_CUBE_FLAG + rope_k_tile_idx)
                 self._mm_load_a_scale_to_l1(gm_a_scale, rope_k_tile_idx * self.rope_cols)
                 rope_a_scale = self.mm_l1_a_scales.next_read().permute(1, 0)
-                self._mm_run_l1_k_tile(
-                    gm_a, gm_b, gm_a_scale, gm_b_scale, l0c, bn_idx, ng_idx, col, rope_a_scale, l1_b_scale,
-                    is_first_tile_on_core, rope_k_tile_idx, l1_k_tiles_per_rope_tile,
-                )
+                self._mm_run_l1_k_tile(gm_a, gm_b, gm_a_scale, gm_b_scale, l0c, bn_idx, ng_idx, col, rope_a_scale,
+                                       l1_b_scale, is_first_tile_on_core, rope_k_tile_idx, l1_k_tiles_per_rope_tile)
             return
 
         l1_a_scale = None
@@ -463,16 +421,12 @@ class AttnEpilogueKernel:
 
         self._mm_load_a_l1_tile(gm_a, gm_a_scale, 0)
         self._mm_prepare_b_l1_tile(gm_b, gm_b_scale, bn_idx, ng_idx, col, 0, first_b_l1_tile_prefetched)
-        self._mm_run_l1_k_tile(
-            gm_a, gm_b, gm_a_scale, gm_b_scale, l0c, bn_idx, ng_idx, col, l1_a_scale, l1_b_scale,
-            first_b_l1_tile_prefetched, 0, self.mm_k // self.mm_l1_k,
-        )
+        self._mm_run_l1_k_tile(gm_a, gm_b, gm_a_scale, gm_b_scale, l0c, bn_idx, ng_idx, col, l1_a_scale, l1_b_scale,
+                               first_b_l1_tile_prefetched, 0, self.mm_k // self.mm_l1_k)
 
     @cbd.jit
-    def _mm_run_l1_k_tile(
-        self, gm_a, gm_b, gm_a_scale, gm_b_scale, l0c, bn_idx, ng_idx, col, l1_a_scale, l1_b_scale,
-        first_b_l1_tile_prefetched, rope_k_tile_idx, l1_k_tile_count,
-    ):
+    def _mm_run_l1_k_tile(self, gm_a, gm_b, gm_a_scale, gm_b_scale, l0c, bn_idx, ng_idx, col, l1_a_scale, l1_b_scale,
+                          first_b_l1_tile_prefetched, rope_k_tile_idx, l1_k_tile_count):
         """消费一个连续的 K 分段，保留各路径的原有搬运顺序。"""
         stream_rope = not self.is_mm2 and self.rope_cols < self.mm_k
         for local_l1_k_tile_idx in cbd.range(l1_k_tile_count):
@@ -481,15 +435,13 @@ class AttnEpilogueKernel:
             if cbd.const_expr(stream_rope):
                 self._mm_load_a_l1_tile(gm_a, gm_a_scale, l1_k_tile_idx * self.mm_l1_k)
                 self._mm_prepare_b_l1_tile(
-                    gm_b, gm_b_scale, bn_idx, ng_idx, col, l1_k_tile_idx, first_b_l1_tile_prefetched,
-                )
+                    gm_b, gm_b_scale, bn_idx, ng_idx, col, l1_k_tile_idx, first_b_l1_tile_prefetched)
             elif next_l1_k_tile_idx < l1_k_tile_count:
                 if cbd.const_expr(self.mm_l1_a_slots > 1 and not self.mm_scale_per_l1_k):
                     self._mm_load_a_l1_tile(gm_a, gm_a_scale, next_l1_k_tile_idx * self.mm_l1_k)
                 # B 使用双 buffer，可以在当前 K 块的 MMAD 前搬入下一块。
                 self._mm_prepare_b_l1_tile(
-                    gm_b, gm_b_scale, bn_idx, ng_idx, col, next_l1_k_tile_idx, first_b_l1_tile_prefetched,
-                )
+                    gm_b, gm_b_scale, bn_idx, ng_idx, col, next_l1_k_tile_idx, first_b_l1_tile_prefetched)
                 if cbd.const_expr(self.mm_l1_a_slots > 1 and self.mm_scale_per_l1_k):
                     self._mm_load_a_l1_tile(gm_a, gm_a_scale, next_l1_k_tile_idx * self.mm_l1_k)
             self._mm_compute_l1_k_tile(l0c, bn_idx, l1_a_scale, l1_b_scale, l1_k_tile_idx, local_l1_k_tile_idx)
@@ -538,16 +490,13 @@ class AttnEpilogueKernel:
             cbd.mem_copy(l0a, l1_a_tile, options=cbd.copy_options(mx_scale=l1_a_scale_tile))
             cbd.mem_copy(l0b, l1_b_tile, options=cbd.copy_options(mx_scale=l1_b_scale_tile))
             last = (l1_k_tile_idx + 1) * self.mm_l1_k == self.mm_k and l0_k_tile_idx + 1 == l0_k_tile_count
-            cbd.matmul(
-                l0c, l0a, l0b, init=l1_k_tile_idx == 0 and l0_k_tile_idx == 0,
-                unit_flag=3 if last else 2, mx_mode=True,
-            )
+            cbd.matmul(l0c, l0a, l0b, init=l1_k_tile_idx == 0 and l0_k_tile_idx == 0, unit_flag=3 if last else 2,
+                       mx_mode=True)
 
     @cbd.jit
     def _mm_load_a_l1_tile(self, gm_a, gm_a_scale, gm_k_offset):
         cbd.mem_copy(
-            self.mm_l1_a.next_write()[:gm_a.shape[0], None], gm_a[None, gm_k_offset:gm_k_offset + self.mm_l1_k],
-        )
+            self.mm_l1_a.next_write()[:gm_a.shape[0], None], gm_a[None, gm_k_offset:gm_k_offset + self.mm_l1_k])
         if cbd.const_expr(self.mm_scale_per_l1_k):
             self._mm_load_a_scale_to_l1(gm_a_scale, gm_k_offset)
 
@@ -568,10 +517,8 @@ class AttnEpilogueKernel:
     def _mm_load_a_scale_to_l1(self, gm_a_scale, gm_k_offset):
         gm_scale_k_offset = gm_k_offset // MX_SCALE_GROUP_SIZE
         l1_a_scale = self.mm_l1_a_scales.next_write().permute(1, 0)
-        cbd.mem_copy(
-            l1_a_scale[:gm_a_scale.shape[0], None],
-            gm_a_scale[None, gm_scale_k_offset:gm_scale_k_offset + l1_a_scale.shape[1]],
-        )
+        cbd.mem_copy(l1_a_scale[: gm_a_scale.shape[0], None],
+                     gm_a_scale[None, gm_scale_k_offset:gm_scale_k_offset + l1_a_scale.shape[1]])
 
     @cbd.jit
     def _mm_load_b_to_l1(self, gm_b, bn_idx, ng_idx, col, gm_k_offset):
@@ -600,21 +547,18 @@ class AttnEpilogueKernel:
         if cbd.const_expr(self.weight_nz and not self.mm_b_fp4):
             if cbd.const_expr(len(gm_b_scale.shape) == 4):
                 gm_b_scale = gm_b_scale[ng_idx:ng_idx + 1, None, None, None].view(
-                    self.mm_k // MX_SCALE_PAIR_SIZE, self.mm_n, 2,
-                )
+                                        self.mm_k // MX_SCALE_PAIR_SIZE, self.mm_n, 2)
             gm_scale_k_offset = gm_k_offset // MX_SCALE_PAIR_SIZE
             gm_b_scale_tile = (
                 gm_b_scale[gm_scale_k_offset:gm_scale_k_offset + scale_rows // 2, col:col + valid_cols, None]
-                .permute(0, 2, 1).reshape(scale_rows, valid_cols)
-            )
+                .permute(0, 2, 1) .reshape(scale_rows, valid_cols))
         else:
             row = ng_idx * self.mm_n + col
             gm_scale_k_offset = gm_k_offset // MX_SCALE_GROUP_SIZE
             b_scale_rows = self.mm_n * (gm_b_scale.shape[0] if len(gm_b_scale.shape) == 4 else 1)
             gm_b_scale = gm_b_scale.view(b_scale_rows, self.mm_k // MX_SCALE_GROUP_SIZE)
-            gm_b_scale_tile = gm_b_scale[
-                row:row + valid_cols, gm_scale_k_offset:gm_scale_k_offset + scale_rows,
-            ].permute(1, 0)
+            gm_b_scale_tile = gm_b_scale[row:row + valid_cols, gm_scale_k_offset:gm_scale_k_offset + scale_rows
+                                         ].permute(1, 0)
         cbd.mem_copy(self.mm_l1_b_scales[bn_idx].next_write()[None, :valid_cols], gm_b_scale_tile)
 
     @cbd.jit
@@ -636,28 +580,21 @@ class AttnEpilogueKernel:
                     reg.vmem_bar("vst_vld")
         if valid_n_fractals > 0:
             gm_b_group = gm_b[ng_idx:ng_idx + 1, None, None].view(gm_b.shape[1:])
-            ub_packed_nz = cbd.from_tensor(
-                ub_packed, cbd.dtypes.uint8, cbd.make_layout((k_fractals, n_fractals * FP4_TILE_BYTES)),
-                data_format="nd",
-            )
-            cbd.mem_copy(
-                ub_packed_nz[None, :valid_n_fractals * FP4_TILE_BYTES],
-                gm_b_group[k_fractal:k_fractal + k_fractals,
-                           n_fractal * FP4_TILE_BYTES:(n_fractal + valid_n_fractals) * FP4_TILE_BYTES],
-            )
+            ub_packed_nz = cbd.from_tensor(ub_packed, cbd.dtypes.uint8,
+                                           cbd.make_layout((k_fractals, n_fractals * FP4_TILE_BYTES)),
+                                           data_format="nd")
+            cbd.mem_copy(ub_packed_nz[None, : valid_n_fractals * FP4_TILE_BYTES], gm_b_group[
+                         k_fractal:k_fractal + k_fractals,
+                         n_fractal * FP4_TILE_BYTES:(n_fractal + valid_n_fractals) * FP4_TILE_BYTES,])
 
     @cbd.jit
     def _mm1_unpack_fp4_fractal(self, ub_packed, ub_expanded, packed_fractal, nz_fractal, mask, sign, magnitude):
         byte = reg.vload(ub_packed, packed_fractal * FP4_TILE_BYTES)
         # 重排两个 E2M1 半字节，保留投影结束时的 64 倍补偿。
-        lo_bits = reg.vbitwise_or(
-            reg.vbitwise_and(reg.vshl(byte, 4, mask=mask), sign, mask=mask),
-            reg.vbitwise_and(reg.vshl(byte, 2, mask=mask), magnitude, mask=mask), mask=mask,
-        )
-        hi_bits = reg.vbitwise_or(
-            reg.vbitwise_and(byte, sign, mask=mask),
-            reg.vbitwise_and(reg.vshr(byte, 2, mask=mask), magnitude, mask=mask), mask=mask,
-        )
+        lo_bits = reg.vbitwise_or(reg.vbitwise_and(reg.vshl(byte, 4, mask=mask), sign, mask=mask),
+                                  reg.vbitwise_and(reg.vshl(byte, 2, mask=mask), magnitude, mask=mask), mask=mask)
+        hi_bits = reg.vbitwise_or(reg.vbitwise_and(byte, sign, mask=mask),
+                                  reg.vbitwise_and(reg.vshr(byte, 2, mask=mask), magnitude, mask=mask), mask=mask)
         lo = reg.vreinterpret(lo_bits, cbd.dtypes.float8_e4m3fn)
         hi = reg.vreinterpret(hi_bits, cbd.dtypes.float8_e4m3fn)
         reg.vstore_interleave(ub_expanded, nz_fractal * 2 * FP4_TILE_BYTES, lo, hi)
@@ -680,18 +617,15 @@ class AttnEpilogueKernel:
                 # 窄条带源和目标的 N 步长不同，按 K、N 两级循环避免逐分形求余。
                 for k_fractal in cbd.range(k_fractals):
                     for n_fractal in cbd.range(n_fractals):
-                        self._mm1_unpack_fp4_fractal(
-                            ub_packed, ub_expanded, k_fractal * n_fractals + n_fractal,
-                            k_fractal * max_n_fractals + n_fractal, mask, sign, magnitude,
-                        )
+                        self._mm1_unpack_fp4_fractal(ub_packed, ub_expanded, k_fractal * n_fractals + n_fractal,
+                                                     k_fractal * max_n_fractals + n_fractal, mask, sign, magnitude)
             else:
                 for fractal in cbd.range(n_fractals * k_fractals):
                     self._mm1_unpack_fp4_fractal(ub_packed, ub_expanded, fractal, fractal, mask, sign, magnitude)
             reg.vmem_bar(mode="vst_vld")
         ub_expanded = self.mm1_fp4_expanded_ub.next_read()
-        l1_b = self.mm_l1_b[bn_idx].next_write()[:bn, None].partition(
-            dim=0, part_id=cbd.get_subblock_id(), alignment=FP4_TILE_N,
-        )
+        l1_b = (self.mm_l1_b[bn_idx] .next_write()[:bn, None]
+                .partition(dim=0, part_id=cbd.get_subblock_id(), alignment=FP4_TILE_N))
         cbd.mem_copy(l1_b, ub_expanded[:aiv_bn, None])
 
     @cbd.jit
@@ -717,29 +651,21 @@ class AttnEpilogueKernel:
         self.mm_l1_b_offset = self.mm_l1_a_slots * self.mm1_bm * l1_k
         self.mm_l1_a_scale_offset = self.mm_l1_b_offset + self.mm_l1_b_slots * max_bn * l1_k
         l1_b_scale_offset = self.mm_l1_a_scale_offset + (
-            self.mm_l1_a_scale_slots * self.mm_l1_a_scale_shape[0] * self.mm_l1_a_scale_shape[1]
-        )
+            self.mm_l1_a_scale_slots * self.mm_l1_a_scale_shape[0] * self.mm_l1_a_scale_shape[1])
 
         if cbd.const_expr(not weight_fp4):
             l1_b = []
             for bn, _ in bn_bk_map:
                 l1_b_layout = cbd.make_layout((l1_k, bn) if self.weight_nz else (bn, l1_k))
                 l1_b_dtype = cbd.dtypes.uint8 if self.weight_nz else cbd.dtypes.float8_e4m3fn
-                l1_b.append(cbd.make_ring_buffer([
-                    cbd.from_tensor(
-                        self.l1_tensor, l1_b_dtype, l1_b_layout,
-                        offset=self.mm_l1_b_offset + slot * bn * l1_k, data_format="nz",
-                    )
-                    for slot in range(self.mm_l1_b_slots)
-                ]))
+                l1_b.append(cbd.make_ring_buffer([cbd.from_tensor(self.l1_tensor, l1_b_dtype, l1_b_layout,
+                            offset=self.mm_l1_b_offset + slot * bn * l1_k, data_format="nz")
+                            for slot in range(self.mm_l1_b_slots)]))
             self.mm_l1_b = tuple(l1_b)
-        self.mm_l1_b_scales = tuple(cbd.make_ring_buffer([
-            cbd.from_tensor(
-                self.l1_tensor, cbd.dtypes.float8_e8m0, cbd.make_layout((l1_b_scale_rows, bn)),
-                offset=l1_b_scale_offset + slot * l1_b_scale_rows * bn, data_format="nz",
-            )
-            for slot in range(l1_b_scale_slots)
-        ]) for bn, _ in bn_bk_map)
+        self.mm_l1_b_scales = tuple(cbd.make_ring_buffer([cbd.from_tensor(self.l1_tensor, cbd.dtypes.float8_e8m0,
+                                    cbd.make_layout((l1_b_scale_rows, bn)),
+                                    offset=l1_b_scale_offset + slot * l1_b_scale_rows * bn, data_format="nz")
+                                    for slot in range(l1_b_scale_slots)]) for bn, _ in bn_bk_map)
 
     @cbd.jit
     def _mm_make_compute_buffers(self, l0c_num):
@@ -749,61 +675,39 @@ class AttnEpilogueKernel:
                 self._mm1_make_fp4_packed_buffer()
             max_bn = max(self.mm_bn_bk_map)[0]
             half_n = max_bn // MIX_VECTOR_PARTS
-            self.mm1_fp4_expanded_ub = cbd.make_ring_buffer([
-                cbd.from_tensor(
-                    self.ub_tensor, cbd.dtypes.float8_e4m3fn, cbd.make_layout((half_n, self.mm_l1_k)),
-                    offset=self.mm1_fp4_packed_ub.depth * half_n * self.mm_l1_k // FP4_VALUES_PER_BYTE,
-                    data_format="nz",
-                ),
-            ])
-            self.mm_l1_b = (cbd.make_ring_buffer([
-                cbd.from_tensor(
-                    self.l1_tensor, cbd.dtypes.float8_e4m3fn, cbd.make_layout((max_bn, self.mm_l1_k)),
-                    offset=self.mm_l1_b_offset + slot * max_bn * self.mm_l1_k, data_format="nz",
-                )
-                for slot in range(self.mm_l1_b_slots)
-            ]),) * len(self.mm_bn_bk_map)
+            self.mm1_fp4_expanded_ub = cbd.make_ring_buffer([cbd.from_tensor(self.ub_tensor, cbd.dtypes.float8_e4m3fn,
+                cbd.make_layout((half_n, self.mm_l1_k)),
+                offset=self.mm1_fp4_packed_ub.depth * half_n * self.mm_l1_k // FP4_VALUES_PER_BYTE, data_format="nz")])
+            self.mm_l1_b = (cbd.make_ring_buffer([cbd.from_tensor(self.l1_tensor, cbd.dtypes.float8_e4m3fn,
+                            cbd.make_layout((max_bn, self.mm_l1_k)),
+                            offset=self.mm_l1_b_offset + slot * max_bn * self.mm_l1_k, data_format="nz")
+                            for slot in range(self.mm_l1_b_slots)]),) * len(self.mm_bn_bk_map)
 
-        self.mm_l1_a = cbd.make_ring_buffer([
-            cbd.from_tensor(
-                self.l1_tensor, cbd.dtypes.float8_e4m3fn, cbd.make_layout((self.mm1_bm, self.mm_l1_k)),
-                offset=slot * self.mm1_bm * self.mm_l1_k, data_format="nz",
-            )
-            for slot in range(self.mm_l1_a_slots)
-        ])
+        self.mm_l1_a = cbd.make_ring_buffer([cbd.from_tensor(self.l1_tensor, cbd.dtypes.float8_e4m3fn,
+                                            cbd.make_layout((self.mm1_bm, self.mm_l1_k)),
+                                            offset=slot * self.mm1_bm * self.mm_l1_k, data_format="nz")
+                                            for slot in range(self.mm_l1_a_slots)])
         l1_a_scale_slot_bytes = self.mm_l1_a_scale_shape[0] * self.mm_l1_a_scale_shape[1]
-        self.mm_l1_a_scales = cbd.make_ring_buffer([
-            cbd.from_tensor(
-                self.l1_tensor, cbd.dtypes.float8_e8m0, cbd.make_layout(self.mm_l1_a_scale_shape),
-                offset=self.mm_l1_a_scale_offset + slot * l1_a_scale_slot_bytes, data_format="nz",
-            )
-            for slot in range(self.mm_l1_a_scale_slots)
-        ])
-        self.mm_l0a = tuple(cbd.make_ring_buffer([
-            cbd.from_tensor(
-                self.l0a_tensor, cbd.dtypes.float8_e4m3fn, cbd.make_layout((self.mm1_bm, bk)),
-                offset=slot * self.mm1_bm * bk, data_format="nz",
-            )
-            for slot in range(2)
-        ]) for _, bk in self.mm_bn_bk_map)
-        self.mm_l0b = tuple(cbd.make_ring_buffer([
-            cbd.from_tensor(self.l0b_tensor, cbd.dtypes.float8_e4m3fn, cbd.make_layout((bn, bk)),
-                            offset=slot * bn * bk, data_format="nz")
-            for slot in range(2)
-        ]) for bn, bk in self.mm_bn_bk_map)
-        self.mm_l0c = tuple(cbd.make_ring_buffer([
-            cbd.from_tensor(
-                self.l0c_tensor, cbd.dtypes.float32, cbd.make_layout((self.mm1_bm, bn)),
-                offset=slot * self.mm1_bm * bn * FP32_BYTES, data_format="nz",
-            )
-            for slot in range(count)
-        ]) for (bn, _), count in zip(self.mm_bn_bk_map, l0c_num))
+        self.mm_l1_a_scales = cbd.make_ring_buffer([cbd.from_tensor(self.l1_tensor, cbd.dtypes.float8_e8m0,
+                                                   cbd.make_layout(self.mm_l1_a_scale_shape),
+                                                   offset=self.mm_l1_a_scale_offset + slot * l1_a_scale_slot_bytes,
+                                                   data_format="nz") for slot in range(self.mm_l1_a_scale_slots)])
+        self.mm_l0a = tuple(cbd.make_ring_buffer([cbd.from_tensor(self.l0a_tensor, cbd.dtypes.float8_e4m3fn,
+                            cbd.make_layout((self.mm1_bm, bk)), offset=slot * self.mm1_bm * bk, data_format="nz")
+                            for slot in range(2)]) for _, bk in self.mm_bn_bk_map)
+        self.mm_l0b = tuple(cbd.make_ring_buffer([cbd.from_tensor(self.l0b_tensor, cbd.dtypes.float8_e4m3fn,
+                            cbd.make_layout((bn, bk)), offset=slot * bn * bk, data_format="nz") for slot in range(2)])
+                            for bn, bk in self.mm_bn_bk_map)
+        self.mm_l0c = tuple(cbd.make_ring_buffer([cbd.from_tensor(self.l0c_tensor, cbd.dtypes.float32,
+                            cbd.make_layout((self.mm1_bm, bn)), offset=slot * self.mm1_bm * bn * FP32_BYTES,
+                            data_format="nz") for slot in range(count)])
+                            for (bn, _), count in zip(self.mm_bn_bk_map, l0c_num))
 
     @cbd.jit
     def _mm1_make_fp4_packed_buffer(self):
         """创建 FP4 权重搬入使用的 UB buffer。"""
         shape = (max(self.mm_bn_bk_map)[0] // (MIX_VECTOR_PARTS * FP4_TILE_N),
-                 self.mm_l1_k * FP4_TILE_N // FP4_VALUES_PER_BYTE)
+                 self.mm_l1_k * FP4_TILE_N // FP4_VALUES_PER_BYTE,)
         slot_bytes = shape[0] * shape[1]
         self.mm1_fp4_packed_ub = cbd.make_ring_buffer([self.ub_tensor[:slot_bytes,].view(shape)])
 
@@ -813,10 +717,8 @@ class AttnEpilogueKernel:
         for shape, dtype, depth in specs:
             offset = _align_up(offset, UB_ALIGNMENT)
             slot_bytes = dtype.bytes_for(shape[0] * shape[1])
-            slots = [
-                self.ub_tensor[offset + slot * slot_bytes:offset + (slot + 1) * slot_bytes,].view(dtype).view(shape)
-                for slot in range(depth or 1)
-            ]
+            slots = [self.ub_tensor[offset + slot * slot_bytes:offset + (slot + 1) * slot_bytes,] .view(dtype)
+                     .view(shape) for slot in range(depth or 1)]
             buffers.append(cbd.make_ring_buffer(slots) if depth else cbd.make_buffer(slots[0]))
             offset += len(slots) * slot_bytes
         return tuple(buffers)
@@ -848,18 +750,14 @@ class AttnEpilogueKernel:
                 exponent = reg.vmax(even_exponent, odd_exponent, mask=mask_b16)
                 exponent = reg.vreduce_max_datablock(exponent, mask=mask_b16)
                 exponent = reg.vmaxs(reg.vshr(exponent, 7, mask=mask_b16), 8, mask=mask_b16)
-                scale_bytes = reg.vcast(
-                    reg.vsub(exponent, min_exponent, mask=mask_b16), cbd.dtypes.uint8,
-                    mask=mask_b16, reg_layout=cbd.RegLayout.ZERO,
-                )
+                scale_bytes = reg.vcast(reg.vsub(exponent, min_exponent, mask=mask_b16), cbd.dtypes.uint8,
+                                        mask=mask_b16, reg_layout=cbd.RegLayout.ZERO)
                 # B8 scatter 读取偶数 byte lane，正好对应 ZERO 布局中的 8 个 MX scale。
                 scale_indices = reg.varange(chunk * (QUANT_CHUNK_ELEMENTS // MX_SCALE_GROUP_SIZE), cbd.dtypes.uint16)
                 reg.vscatter(scales, scale_bytes, scale_indices, mask=scale_mask)
                 reciprocal_bits = reg.vshl(reg.vsub(reciprocal_bias, exponent, mask=mask_b16), 7, mask=mask_b16)
-                reciprocal_bits = reg.vselect(
-                    reg.vdups(0, cbd.dtypes.uint16, mask=mask_b16), reciprocal_bits,
-                    cond_mask=reg.veqs(exponent, 8, mask=mask_b16),
-                )
+                reciprocal_bits = reg.vselect(reg.vdups(0, cbd.dtypes.uint16, mask=mask_b16), reciprocal_bits,
+                                              cond_mask=reg.veqs(exponent, 8, mask=mask_b16))
                 reciprocal_pair, _ = reg.vinterleave(reciprocal_bits, reciprocal_bits)
                 reg.vstore(reciprocal, chunk * 16, reciprocal_pair, reciprocal_mask)
             reg.vmem_bar(mode="vst_vld")
@@ -874,11 +772,9 @@ class AttnEpilogueKernel:
                     odd = reg.vcast(scaled, cbd.dtypes.float32, mask=mask_b16, reg_layout=cbd.RegLayout.ONE)
                     v0, v1 = reg.vinterleave(even, odd)
                     fp8_lo = reg.vcast(
-                        v0, cbd.dtypes.float8_e4m3fn, mask=mask_b32, reg_layout=cbd.RegLayout.ZERO, saturate=True,
-                    )
+                        v0, cbd.dtypes.float8_e4m3fn, mask=mask_b32, reg_layout=cbd.RegLayout.ZERO, saturate=True)
                     fp8_hi = reg.vcast(
-                        v1, cbd.dtypes.float8_e4m3fn, mask=mask_b32, reg_layout=cbd.RegLayout.ZERO, saturate=True,
-                    )
+                        v1, cbd.dtypes.float8_e4m3fn, mask=mask_b32, reg_layout=cbd.RegLayout.ZERO, saturate=True)
                     reg.vstore_pack(output, elem_offset, fp8_lo, mask_b32, pack_mode=reg.PackMode.B32_TO_B8)
                     reg.vstore_pack(output, elem_offset + 64, fp8_hi, mask_b32, pack_mode=reg.PackMode.B32_TO_B8)
             reg.vmem_bar(mode="vst_vld")

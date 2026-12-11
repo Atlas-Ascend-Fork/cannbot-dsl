@@ -6,6 +6,9 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
+
+# fmt: off
+
 """Call tracing for indexer_prologue_qw. Not used by the kernel launch path.
 
 Enable with IPQW_LOG=1 (every call) or IPQW_LOG=once (one line per shape).
@@ -29,11 +32,8 @@ _LOGGED_ONCE: set = set()
 def _describe(record) -> str:
     t, n_tiles, partial_rows, workspace_rows, hblk, grid, plan_t = record
     template = "split-T" if hblk == 1 else "split-K"
-    return (
-        f"T={t} {template} tiles={n_tiles} hblk={hblk} grid={grid} "
-        f"workspace={workspace_rows}({partial_rows}+{grid} marker) "
-        f"plan_built_at_T={plan_t}"
-    )
+    return (f"T={t} {template} tiles={n_tiles} hblk={hblk} grid={grid} "
+            f"workspace={workspace_rows}({partial_rows}+{grid} marker) " f"plan_built_at_T={plan_t}")
 
 
 def recent_calls() -> str:
@@ -48,19 +48,14 @@ def recent_calls() -> str:
 def trace_call(op, t, n_tiles, partial_rows, workspace_rows) -> None:
     """Record one host launch and optionally print it. Does not launch the kernel."""
     plan = op.p
-    record = (
-        t, n_tiles, partial_rows, workspace_rows,
-        plan.n_head_blocks, plan.used_cores, plan.t,
-    )
+    record = (t, n_tiles, partial_rows, workspace_rows, plan.n_head_blocks, plan.used_cores, plan.t)
     _CALL_LOG.append(record)
 
     if plan.w_workspace:
         need = plan.n_head_blocks * ceil_div(t, plan.base_m) * plan.base_m
         if partial_rows < need:
-            raise RuntimeError(
-                f"Workspace too small for T={t}: {partial_rows} partial rows "
-                f"allocated, {need} needed.\n" + recent_calls()
-            )
+            raise RuntimeError(f"Workspace too small for T={t}: {partial_rows} partial rows "
+                               f"allocated, {need} needed.\n" + recent_calls())
 
     mode = os.environ.get("IPQW_LOG", "")
     if mode == "once":

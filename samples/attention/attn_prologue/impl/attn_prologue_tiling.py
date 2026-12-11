@@ -6,11 +6,12 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
+
+# fmt: off
+
 """AttnPrologue 的公共运行计划、主机调度规划和数据布局契约。"""
 
 from __future__ import annotations
-
-# fmt: off
 
 import dataclasses
 import math
@@ -210,18 +211,15 @@ def _twin_ub_extra(candidate):
 def _check_nz_grid(candidate):
     for name, reduction, window, block in (
         ("A1", candidate["hidden_size"] // candidate["split_k"], candidate["k_l1_a1"], candidate["bk_a1"]),
-        ("B", candidate["rank_size"], candidate["k_l1_b"], candidate["bk_b"]),
-    ):
+        ("B", candidate["rank_size"], candidate["k_l1_b"], candidate["bk_b"]),):
         if reduction % window or window % block:
             raise ValueError(f"Invalid {name} tiling: K={reduction}, L1={window}, L0={block} must divide exactly")
-    for name, extent, align in (
-        ("bn_a1 (QA/KV NZ output rows)", candidate["bn_a1"], NZ_M_FRAC),
-        ("k_l1_a1 (QA/KV NZ reduction columns)", candidate["k_l1_a1"], NZ_C0_1B),
-        ("bn_b (QB NZ output rows)", candidate["bn_b"], NZ_M_FRAC),
-        ("k_l1_b (QB NZ reduction columns)", candidate["k_l1_b"], NZ_C0_1B),
-        ("rank_size (QA output width)", candidate["rank_size"], NZ_M_FRAC),
-        ("head_size (KV output width)", candidate["head_size"], NZ_M_FRAC),
-    ):
+    for name, extent, align in (("bn_a1 (QA/KV NZ output rows)", candidate["bn_a1"], NZ_M_FRAC),
+                                ("k_l1_a1 (QA/KV NZ reduction columns)", candidate["k_l1_a1"], NZ_C0_1B),
+                                ("bn_b (QB NZ output rows)", candidate["bn_b"], NZ_M_FRAC),
+                                ("k_l1_b (QB NZ reduction columns)", candidate["k_l1_b"], NZ_C0_1B),
+                                ("rank_size (QA output width)", candidate["rank_size"], NZ_M_FRAC),
+                                ("head_size (KV output width)", candidate["head_size"], NZ_M_FRAC),):
         if extent % align:
             raise NotImplementedError(f"NZ weights require {name} divisible by {align}, got {extent}")
 
@@ -235,8 +233,8 @@ def _check_capacity(candidate, l1_cap, ub_cap, l0c_budget, l0b_cap):
         ub_a2 = ((candidate["split_k"] + 1) * (rank_width + head_width) * FP32_BYTES
                  + (rank_width + head_width) * FP32_BYTES + 2 * VL * FP32_BYTES + 2 * rank_width
                  + 2 * max(_exp_stride(candidate), VL) * FP32_BYTES + 2 * _scale_stride(candidate)
-                 + 2 * kv_row_bytes(head_width) + 2 * VL * FP32_BYTES
-                 + A2_BUF_DEPTH_DECODE * rank_width * BF16_BYTES + VL * FP32_BYTES)
+                 + 2 * kv_row_bytes(head_width) + 2 * VL * FP32_BYTES + A2_BUF_DEPTH_DECODE * rank_width * BF16_BYTES
+                 + VL * FP32_BYTES)
         ub_b = (2 * (token_tile_rows // FIXPIPE_DUAL_DST) * (head_width // FIXPIPE_DUAL_DST) * 6
                 + 2 * (token_tile_rows // FIXPIPE_DUAL_DST) * VL * FP32_BYTES + VL * FP32_BYTES)
         twin_blocks = 2 if _owners_b(candidate) == 2 else 1
@@ -252,58 +250,49 @@ def _check_capacity(candidate, l1_cap, ub_cap, l0c_budget, l0b_cap):
                    + RESIDENT_K_WINDOWS * (reduction_tile_cols // MX_GROUP) * head_width
                    + prefetch_windows * (PANEL_OUTPUT_TILES * output_tile_cols) * reduction_tile_cols
                    + L1_ALIGN_RESERVE_BYTES)
-        checks = [
-            ("shared L1", l1_used, l1_cap),
-            ("shared L0A", L0_DEPTH * token_tile_rows * reduction_tile_cols, cbd.get_mem_size("l0a")),
-            ("shared L0B", L0_DEPTH * output_tile_cols * reduction_tile_cols, l0b_cap * L0_DEPTH),
-            ("L0C", (twin_blocks * token_tile_rows * (PANEL_OUTPUT_TILES * output_tile_cols)
-                     + twin_blocks * token_tile_rows * output_tile_cols
-                     if twin_blocks == 2 else token_tile_rows * (output_tile_cols + head_width)) * FP32_BYTES,
-             l0c_budget),
-            ("UB", ub_a2 + ub_b + _twin_ub_extra(candidate), ub_cap),
-            ("Cube channel IDs",
-             resident_slots + twin_blocks * _resident_scale_tiles(candidate) + 2 * W_BUF + 2 * L0_DEPTH + 4 + 8, 32),
-        ]
+        checks = [("shared L1", l1_used, l1_cap),
+                  ("shared L0A", L0_DEPTH * token_tile_rows * reduction_tile_cols, cbd.get_mem_size("l0a")),
+                  ("shared L0B", L0_DEPTH * output_tile_cols * reduction_tile_cols, l0b_cap * L0_DEPTH), ("L0C", (
+                  twin_blocks * token_tile_rows * (PANEL_OUTPUT_TILES * output_tile_cols)
+                  + twin_blocks * token_tile_rows * output_tile_cols if twin_blocks == 2
+                  else token_tile_rows * (output_tile_cols + head_width)) * FP32_BYTES, l0c_budget,),
+                  ("UB", ub_a2 + ub_b + _twin_ub_extra(candidate), ub_cap), ("Cube channel IDs",
+                  resident_slots + twin_blocks * _resident_scale_tiles(candidate) + 2 * W_BUF + 2 * L0_DEPTH + 4 + 8,
+                  32,)]
         for name, used, cap in checks:
             if used > cap:
                 raise ValueError(f"Buffer {name}: {used} exceeds {cap}")
         return
 
     def l1_buffer_bytes(token_tile_rows, output_tile_cols, k_a, k_l1, weight_buffers=W_BUF):
-        return (L0_DEPTH * (token_tile_rows * k_a + token_tile_rows * (k_a // MX_GROUP))
-                + weight_buffers * (output_tile_cols * k_l1 + (k_l1 // MX_GROUP) * output_tile_cols))
+        return L0_DEPTH * (token_tile_rows * k_a + token_tile_rows * (k_a // MX_GROUP)) + weight_buffers * (
+                           output_tile_cols * k_l1 + (k_l1 // MX_GROUP) * output_tile_cols)
 
     k_l1_x_a1 = candidate["k_l1_a1"] if candidate["a1_window"] else candidate["bk_a1"]
-    checks = [
-        ("L1 (stage A1 + B)",
-         l1_buffer_bytes(candidate["bm_a1"], candidate["bn_a1"], k_l1_x_a1, candidate["k_l1_a1"])
-         + (candidate["bm_b"] * (rank_width + rank_width // MX_GROUP)
-            + 2 * (candidate["bn_b"] * candidate["k_l1_b"]
-                   + (candidate["k_l1_b"] // MX_GROUP) * candidate["bn_b"]) if candidate["b_resident"]
-            else l1_buffer_bytes(candidate["bm_b"], candidate["bn_b"], candidate["bk_b"], candidate["k_l1_b"])),
-         l1_cap),
-        ("L0B (stage A1 + B)", candidate["bn_a1"] * candidate["bk_a1"] * L0_DEPTH
-         + candidate["bn_b"] * candidate["bk_b"] * (1 if candidate["bn_b"] == BN_B_FULL_HEAD else L0_DEPTH),
-         l0b_cap * L0_DEPTH),
-        ("L0A (stage A1 + B)",
-         (candidate["bm_a1"] * candidate["bk_a1"] + candidate["bm_b"] * candidate["bk_b"]) * L0_DEPTH,
-         l0b_cap * L0_DEPTH),
-        ("L0C (stage A1 + B)", candidate["bm_a1"] * candidate["bn_a1"] * FP32_BYTES
-         + candidate["bm_b"] * (candidate["bn_b"] if candidate["b_resident"] else head_width) * FP32_BYTES,
-         l0c_budget),
-    ]
+    checks = [("L1 (stage A1 + B)",
+              l1_buffer_bytes(candidate["bm_a1"], candidate["bn_a1"], k_l1_x_a1, candidate["k_l1_a1"]) + (
+              candidate["bm_b"] * (rank_width + rank_width // MX_GROUP) + 2
+              * (candidate["bn_b"] * candidate["k_l1_b"] + (candidate["k_l1_b"] // MX_GROUP) * candidate["bn_b"])
+              if candidate["b_resident"]
+              else l1_buffer_bytes(candidate["bm_b"], candidate["bn_b"], candidate["bk_b"], candidate["k_l1_b"])),
+              l1_cap,), ("L0B (stage A1 + B)", candidate["bn_a1"] * candidate["bk_a1"] * L0_DEPTH
+              + candidate["bn_b"] * candidate["bk_b"] * (1 if candidate["bn_b"] == BN_B_FULL_HEAD else L0_DEPTH),
+              l0b_cap * L0_DEPTH,), ("L0A (stage A1 + B)",
+              (candidate["bm_a1"] * candidate["bk_a1"] + candidate["bm_b"] * candidate["bk_b"]) * L0_DEPTH,
+              l0b_cap * L0_DEPTH,), ("L0C (stage A1 + B)", candidate["bm_a1"] * candidate["bn_a1"] * FP32_BYTES
+              + candidate["bm_b"] * (candidate["bn_b"] if candidate["b_resident"] else head_width) * FP32_BYTES,
+              l0c_budget,)]
     m2 = candidate["bm_a2"]
     a2_depth = A2_BUF_DEPTH_PREFILL if candidate["template"] == "split_t" else A2_BUF_DEPTH_DECODE
-    ub_a2 = (a2_depth * m2 * rank_width * FP32_BYTES + a2_depth * m2 * head_width * FP32_BYTES
-             + rank_width * FP32_BYTES + head_width * FP32_BYTES + 2 * (m2 * VL) * FP32_BYTES
-             + a2_depth * m2 * rank_width + (m2 + 1) * max(_exp_stride(candidate), VL) * FP32_BYTES
-             + a2_depth * m2 * _scale_stride(candidate) + 2 * kv_row_bytes(head_width) + 2 * VL * FP32_BYTES
-             + a2_depth * m2 * rank_width * BF16_BYTES + VL * FP32_BYTES)
+    ub_a2 = (a2_depth * m2 * rank_width * FP32_BYTES + a2_depth * m2 * head_width * FP32_BYTES + rank_width * FP32_BYTES
+             + head_width * FP32_BYTES + 2 * (m2 * VL) * FP32_BYTES + a2_depth * m2 * rank_width
+             + (m2 + 1) * max(_exp_stride(candidate), VL) * FP32_BYTES + a2_depth * m2 * _scale_stride(candidate)
+             + 2 * kv_row_bytes(head_width) + 2 * VL * FP32_BYTES + a2_depth * m2 * rank_width * BF16_BYTES
+             + VL * FP32_BYTES)
     if candidate["split_k"] > 1:
         ub_a2 += m2 * (2 * rank_width + head_width) * FP32_BYTES
-    ub_b = (candidate["bm_b"] * _b_cols(candidate) * FP32_BYTES
-            + candidate["bm_b"] * _b_cols(candidate) * 2 + 2 * candidate["bm_b"] * VL * FP32_BYTES
-            + VL * FP32_BYTES)
+    ub_b = (candidate["bm_b"] * _b_cols(candidate) * FP32_BYTES + candidate["bm_b"] * _b_cols(candidate) * 2
+            + 2 * candidate["bm_b"] * VL * FP32_BYTES + VL * FP32_BYTES)
     checks.append(("UB (stage A2 + B)", ub_a2 + ub_b, ub_cap))
     for name, used, cap in checks:
         if used > cap:
@@ -334,11 +323,11 @@ def _select_transfer_tiling(candidate, l1_cap, ub_cap, l0c_budget, l0b_cap):
                         bm_a2=BM_A2_PREFILL)
     if (candidate["head_size"] % (HEAD_SLICES * VL) == 0
         and candidate["head_size"] // HEAD_SLICES >= candidate["rope_width"]):
-        k_window = _largest_divisor(candidate["rank_size"], min(K_WINDOW_RESIDENT, candidate["rank_size"]),
-                                    MX_PAIR_WIDTH)
+        k_window = _largest_divisor(
+            candidate["rank_size"], min(K_WINDOW_RESIDENT, candidate["rank_size"]), MX_PAIR_WIDTH)
         tried = set()
-        for bm_limit in range(min(128, _align(candidate["token_count"], TOKEN_TILE_ALIGN)),
-                              TOKEN_TILE_ALIGN - 1, -TOKEN_TILE_ALIGN):
+        for bm_limit in range(
+            min(128, _align(candidate["token_count"], TOKEN_TILE_ALIGN)), TOKEN_TILE_ALIGN - 1, -TOKEN_TILE_ALIGN):
             owners = ceil_div(candidate["token_count"], bm_limit)
             token_tile_rows = _align(ceil_div(candidate["token_count"], owners), TOKEN_TILE_ALIGN)
             if token_tile_rows in tried:
@@ -346,8 +335,8 @@ def _select_transfer_tiling(candidate, l1_cap, ub_cap, l0c_budget, l0b_cap):
             tried.add(token_tile_rows)
             for a_window in (True, False):
                 value = _replace(base, b_resident=True, a1_window=a_window,
-                                 bn_b=candidate["head_size"] // FIXPIPE_DUAL_DST, bk_b=MX_PAIR_WIDTH,
-                                 k_l1_b=k_window, bm_b=token_tile_rows)
+                                 bn_b=candidate["head_size"] // FIXPIPE_DUAL_DST, bk_b=MX_PAIR_WIDTH, k_l1_b=k_window,
+                                 bm_b=token_tile_rows)
                 if fits(value):
                     return value
     value = _replace(base, a1_window=True)
@@ -356,20 +345,18 @@ def _select_transfer_tiling(candidate, l1_cap, ub_cap, l0c_budget, l0b_cap):
     return base if fits(base) else candidate
 
 
-def _plan_candidate(token_count, hidden_size, rank_size, head_count, head_size, rope_width,
-                    l1_reuse_eligible=False):
+def _plan_candidate(token_count, hidden_size, rank_size, head_count, head_size, rope_width, l1_reuse_eligible=False):
     """搜索满足设备容量和布局约束的内部候选。"""
     if l1_reuse_eligible:
         for limit in range(min(96, _align(token_count, TOKEN_TILE_ALIGN)), TOKEN_TILE_ALIGN - 1, -TOKEN_TILE_ALIGN):
             owners = ceil_div(token_count, limit)
             token_tile_rows = _align(ceil_div(token_count, owners), TOKEN_TILE_ALIGN)
             candidate = dict(token_count=token_count, hidden_size=hidden_size, rank_size=rank_size,
-                             head_count=head_count, head_size=head_size, rope_width=rope_width,
-                             split_k=4, bm_a1=token_tile_rows, bm_b=token_tile_rows, l1_reuse=True,
-                             l1_reuse_eligible=l1_reuse_eligible, template="split_k",
-                             bn_a1=RESIDENT_BN, bk_a1=K_WINDOW_RESIDENT, k_l1_a1=K_WINDOW_RESIDENT, bm_a2=1,
-                             bn_b=RESIDENT_BN, bk_b=K_WINDOW_RESIDENT, k_l1_b=K_WINDOW_RESIDENT,
-                             a1_window=False, b_resident=False)
+                             head_count=head_count, head_size=head_size, rope_width=rope_width, split_k=4,
+                             bm_a1=token_tile_rows, bm_b=token_tile_rows, l1_reuse=True,
+                             l1_reuse_eligible=l1_reuse_eligible, template="split_k", bn_a1=RESIDENT_BN,
+                             bk_a1=K_WINDOW_RESIDENT, k_l1_a1=K_WINDOW_RESIDENT, bm_a2=1, bn_b=RESIDENT_BN,
+                             bk_b=K_WINDOW_RESIDENT, k_l1_b=K_WINDOW_RESIDENT, a1_window=False, b_resident=False)
             try:
                 _check_capacity(candidate, cbd.get_mem_size("l1"), cbd.get_mem_size("ub"),
                                 cbd.get_mem_size("l0c") - L0C_RESERVED_BYTES, cbd.get_mem_size("l0b") // L0_DEPTH)
@@ -386,8 +373,7 @@ def _plan_candidate(token_count, hidden_size, rank_size, head_count, head_size, 
 
     def pick_k(reduction, output_tile_cols):
         k_l1 = _largest_divisor(reduction, min(K_L1_MAX, reduction), MX_PAIR_WIDTH)
-        reduction_tile_cols = _largest_divisor(
-            k_l1, min(BK_MAX, k_l1, l0b_cap // 2 // output_tile_cols), MX_PAIR_WIDTH)
+        reduction_tile_cols = _largest_divisor(k_l1, min(BK_MAX, k_l1, l0b_cap // 2 // output_tile_cols), MX_PAIR_WIDTH)
         return k_l1, reduction_tile_cols
 
     template = "split_k" if token_count <= DECODE_TOKEN_LIMIT else "split_t"
@@ -417,11 +403,11 @@ def _plan_candidate(token_count, hidden_size, rank_size, head_count, head_size, 
     bm_a1 = min(BM_SPLIT_T_MAX if template == "split_t" else BM_A1_MAX, rounded_tokens)
     bm_b = min(BM_SPLIT_T_MAX if template == "split_t" else BM_A1_MAX, rounded_tokens)
     while True:
-        candidate = dict(token_count=token_count, hidden_size=hidden_size, rank_size=rank_size,
-                         head_count=head_count, head_size=head_size, rope_width=rope_width, template=template,
-                         split_k=split_k, l1_reuse=False, l1_reuse_eligible=l1_reuse_eligible,
-                         bm_a1=bm_a1, bn_a1=bn_a1, bk_a1=bk_a1, k_l1_a1=k_l1_a1, bm_a2=bm_a2,
-                         bm_b=bm_b, bn_b=bn_b, bk_b=bk_b, k_l1_b=k_l1_b, a1_window=False, b_resident=False)
+        candidate = dict(token_count=token_count, hidden_size=hidden_size, rank_size=rank_size, head_count=head_count,
+                         head_size=head_size, rope_width=rope_width, template=template, split_k=split_k, l1_reuse=False,
+                         l1_reuse_eligible=l1_reuse_eligible, bm_a1=bm_a1, bn_a1=bn_a1, bk_a1=bk_a1, k_l1_a1=k_l1_a1,
+                         bm_a2=bm_a2, bm_b=bm_b, bn_b=bn_b, bk_b=bk_b, k_l1_b=k_l1_b, a1_window=False,
+                         b_resident=False)
         try:
             _check_capacity(candidate, l1_cap, ub_cap, l0c_budget, l0b_cap)
         except ValueError:
@@ -449,8 +435,7 @@ def _plan_candidate(token_count, hidden_size, rank_size, head_count, head_size, 
             break
 
     if template == "split_k" and token_count > DECODE_SPLIT_K_TOKENS:
-        candidate_k_l1 = _largest_divisor(hidden_size // split_k, min(K_L1_MAX, hidden_size // split_k),
-                                          MX_PAIR_WIDTH)
+        candidate_k_l1 = _largest_divisor(hidden_size // split_k, min(K_L1_MAX, hidden_size // split_k), MX_PAIR_WIDTH)
         candidate = _replace(candidate, bm_a1=112, bn_a1=256, bk_a1=MX_PAIR_WIDTH, k_l1_a1=candidate_k_l1)
         _check_capacity(candidate, l1_cap, ub_cap, l0c_budget, l0b_cap)
         _check_nz_grid(candidate)
@@ -466,20 +451,17 @@ def is_l1_reuse_geometry(token_count, hidden_size, rank_size, head_count, head_s
             and (hidden_size, rank_size, head_count * head_size, head_size, rope_width) in RESIDENT_GEOMETRIES)
 
 
-
-def _make_tiling(token_count, hidden_size, rank_size, head_count, head_size, rope_width,
-                 l1_reuse_eligible, dynamic_tokens):
-    candidate = _plan_candidate(token_count, hidden_size, rank_size, head_count, head_size, rope_width,
-                                l1_reuse_eligible=l1_reuse_eligible)
+def _make_tiling(
+    token_count, hidden_size, rank_size, head_count, head_size, rope_width, l1_reuse_eligible, dynamic_tokens):
+    candidate = _plan_candidate(
+        token_count, hidden_size, rank_size, head_count, head_size, rope_width, l1_reuse_eligible=l1_reuse_eligible)
     work_rows = _m_tiles_a1(candidate) * candidate["bm_a1"]
-    return AttnPrologueKernelTiling(
-        **candidate, work_rows=work_rows, pad_rows=_owners_b(candidate) * candidate["bm_b"],
-        workspace_rows=work_rows * candidate["split_k"], dynamic_tokens=dynamic_tokens,
-    )
+    return AttnPrologueKernelTiling(**candidate, work_rows=work_rows, pad_rows=_owners_b(candidate) * candidate["bm_b"],
+                                    workspace_rows=work_rows * candidate["split_k"], dynamic_tokens=dynamic_tokens)
 
 
-def make_tiling(token_count, hidden_size, rank_size, head_count, head_size, rope_width,
-                *, whole_qb_storage, token_upper):
+def make_tiling(
+    token_count, hidden_size, rank_size, head_count, head_size, rope_width, *, whole_qb_storage, token_upper):
     """按运行时几何选择分块，动态模板失败时用实际 T 规划通用路径。"""
     geometry = (hidden_size, rank_size, head_count, head_size, rope_width)
     eligible = whole_qb_storage and is_l1_reuse_geometry(token_count, *geometry)
@@ -602,13 +584,13 @@ class AttnPrologueKernelTiling:
     @property
     def a_group_ranges(self):
         k = self.hidden_size // self.split_k
-        return _resident_group_ranges(self.m_tiles_a1 * self.split_k, self.n_tiles_qa + self.n_tiles_kv,
-                                      self.bn_a1 * k, self.bm_a1 * k)
+        return _resident_group_ranges(
+            self.m_tiles_a1 * self.split_k, self.n_tiles_qa + self.n_tiles_kv, self.bn_a1 * k, self.bm_a1 * k)
 
     @property
     def b_group_ranges(self):
-        return _resident_group_ranges(self.owners_b, self.head_count, self.head_size * self.rank_size,
-                                      self.bm_b * self.rank_size)
+        return _resident_group_ranges(
+            self.owners_b, self.head_count, self.head_size * self.rank_size, self.bm_b * self.rank_size)
 
     @property
     def qr_groups(self) -> int:
@@ -620,6 +602,5 @@ class AttnPrologueKernelTiling:
         return self.workspace_rows * (self.rank_size + self.head_size) * FP32_BYTES
 
     def diagnostic_plan(self):
-        return AttnProloguePlan(**{
-            field.name: getattr(self, field.name) for field in dataclasses.fields(AttnProloguePlan)
-        })
+        return AttnProloguePlan(
+            **{field.name: getattr(self, field.name) for field in dataclasses.fields(AttnProloguePlan)})

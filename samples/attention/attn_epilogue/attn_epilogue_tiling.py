@@ -6,9 +6,10 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
-"""attn_epilogue 的 kernel 选择、切分与片上容量计算。"""
 
 # fmt: off
+
+"""attn_epilogue 的 kernel 选择、切分与片上容量计算。"""
 
 from bisect import bisect_right
 from math import gcd
@@ -18,17 +19,15 @@ import torch
 import torch_npu
 
 if __package__:
-    from .attn_epilogue_kernel import (
-        AttnEpilogueKernel, FP32_BYTES, FP4_TILE_BYTES, FP4_TILE_N, FP4_VALUES_PER_BYTE, GROUP_INPUT_DIM,
-        HEADS_PER_GROUP, MIX_VECTOR_PARTS, MM1_OUTPUT_DIM, MX_SCALE_GROUP_SIZE, OUTPUT_DIM, QUANT_CHUNK_ELEMENTS,
-        QUANT_RECIPROCAL_ELEMS_PER_BYTE, ROPE_DIM, UB_ALIGNMENT, _align_up, _ceil_div,
-    )
+    from .attn_epilogue_kernel import (AttnEpilogueKernel, FP32_BYTES, FP4_TILE_BYTES, FP4_TILE_N, FP4_VALUES_PER_BYTE,
+                                       GROUP_INPUT_DIM, HEADS_PER_GROUP, MIX_VECTOR_PARTS, MM1_OUTPUT_DIM,
+                                       MX_SCALE_GROUP_SIZE, OUTPUT_DIM, QUANT_CHUNK_ELEMENTS,
+                                       QUANT_RECIPROCAL_ELEMS_PER_BYTE, ROPE_DIM, UB_ALIGNMENT, _align_up, _ceil_div)
 else:
-    from attn_epilogue_kernel import (
-        AttnEpilogueKernel, FP32_BYTES, FP4_TILE_BYTES, FP4_TILE_N, FP4_VALUES_PER_BYTE, GROUP_INPUT_DIM,
-        HEADS_PER_GROUP, MIX_VECTOR_PARTS, MM1_OUTPUT_DIM, MX_SCALE_GROUP_SIZE, OUTPUT_DIM, QUANT_CHUNK_ELEMENTS,
-        QUANT_RECIPROCAL_ELEMS_PER_BYTE, ROPE_DIM, UB_ALIGNMENT, _align_up, _ceil_div,
-    )
+    from attn_epilogue_kernel import (AttnEpilogueKernel, FP32_BYTES, FP4_TILE_BYTES, FP4_TILE_N, FP4_VALUES_PER_BYTE,
+                                      GROUP_INPUT_DIM, HEADS_PER_GROUP, MIX_VECTOR_PARTS, MM1_OUTPUT_DIM,
+                                      MX_SCALE_GROUP_SIZE, OUTPUT_DIM, QUANT_CHUNK_ELEMENTS,
+                                      QUANT_RECIPROCAL_ELEMS_PER_BYTE, ROPE_DIM, UB_ALIGNMENT, _align_up, _ceil_div)
 
 BASE_K = 128
 BF16_BYTES = cbd.dtypes.bfloat16.bytes_for(1)
@@ -75,20 +74,16 @@ class Tiling:
         if (formats[1] != nd) != weight_nz:
             raise ValueError("WOA and WOB must both use ND or both use NZ")
 
-        shape = dict(
-            t=t, ng=ng, block_num=block_num, m_align16=_align_up(t, GM_ROW_ALIGNMENT),
-            mm1_fp4=mm1_fp4, weight_nz=weight_nz,
-        )
+        shape = dict(t=t, ng=ng, block_num=block_num, m_align16=_align_up(t, GM_ROW_ALIGNMENT), mm1_fp4=mm1_fp4,
+                     weight_nz=weight_nz)
         # 一个 UB buffer 存打包权重，展开后的 FP8 权重占两倍空间。
         weight_slots = 1 + FP4_VALUES_PER_BYTE if mm1_fp4 else 0
         plan = Tiling._n_split_tiling(shape, weight_slots) if t <= Tiling._MAX_TUNED_T else None
         if plan is None:
             n, k = Tiling._DEFAULT_N, Tiling._DEFAULT_K
-            plan = dict(
-                mm1_bm=min(shape["m_align16"], Tiling._DEFAULT_M), mm1_bns=(n,) * ng,
-                mm1_l1_k=k, mm2_bn=n, mm2_l1_k=k, mm1_tiles_per_block=0,
-                rope_rows=Tiling._DEFAULT_ROPE_ROWS, rope_cols=GROUP_INPUT_DIM, rope_offset=0,
-            )
+            plan = dict(mm1_bm=min(shape["m_align16"], Tiling._DEFAULT_M), mm1_bns=(n,) * ng, mm1_l1_k=k, mm2_bn=n,
+                        mm2_l1_k=k, mm1_tiles_per_block=0, rope_rows=Tiling._DEFAULT_ROPE_ROWS,
+                        rope_cols=GROUP_INPUT_DIM, rope_offset=0)
 
         bm, mm1_bns = plan["mm1_bm"], plan.pop("mm1_bns")
         m_tiles = _ceil_div(t, bm)
@@ -104,10 +99,8 @@ class Tiling:
             block_edges = [mm1_tile_offsets[i] // mm1_tiles_per_block for i in (*first_groups, ng)]
         else:
             block_edges = [0, min(block_num, mm1_tile_offsets[-1])]
-        mm1_block_ranges = tuple(
-            (group, start, end, _ceil_div(MM1_OUTPUT_DIM, bn))
-            for group, start, end, bn in zip(first_groups, block_edges, block_edges[1:], widths)
-        )
+        mm1_block_ranges = tuple((group, start, end, _ceil_div(MM1_OUTPUT_DIM, bn))
+                                 for group, start, end, bn in zip(first_groups, block_edges, block_edges[1:], widths))
 
         bk_by_bn = {}
         for bn in (*widths, mm2_bn):
@@ -120,16 +113,13 @@ class Tiling:
         quant_y_offset = max_bn * mm1_l1_k * weight_slots // (MIX_VECTOR_PARTS * FP4_VALUES_PER_BYTE)
         quant_y_recv_rows = bm // MIX_VECTOR_PARTS
         return AttnEpilogueKernel, dict(
-            **shape, **plan, m_tiles=m_tiles,
-            mm1_tile_offsets=tuple(mm1_tile_offsets), mm1_block_ranges=mm1_block_ranges,
-            mm1_bn_bk_map=tuple((bn, bk_by_bn[bn]) for bn in widths),
+            **shape, **plan, m_tiles=m_tiles, mm1_tile_offsets=tuple(mm1_tile_offsets),
+            mm1_block_ranges=mm1_block_ranges, mm1_bn_bk_map=tuple((bn, bk_by_bn[bn]) for bn in widths),
             mm1_l0c_num=tuple(min(c_depth, cbd.get_mem_size("l0c") // (bm * bn * FP32_BYTES)) for bn in widths),
-            mm1_l1_slots=(2, 2),
-            quant_y_offset=quant_y_offset, quant_y_recv_rows=quant_y_recv_rows,
+            mm1_l1_slots=(2, 2), quant_y_offset=quant_y_offset, quant_y_recv_rows=quant_y_recv_rows,
             quant_y_rows_map=tuple(Tiling._quant_y_rows(quant_y_recv_rows, bn, quant_y_offset) for bn in widths),
             mm2_bk=bk_by_bn[mm2_bn], mm2_n_tiles=_ceil_div(OUTPUT_DIM, mm2_bn),
-            mm2_l1_slots=Tiling._l1_slots(bm, mm2_bn, mm2_l1_k, window_scales=shape["weight_nz"]),
-        )
+            mm2_l1_slots=Tiling._l1_slots(bm, mm2_bn, mm2_l1_k, window_scales=shape["weight_nz"]))
 
     @staticmethod
     def _n_split_tiling(shape, weight_slots):
@@ -142,7 +132,7 @@ class Tiling:
 
         max_n = min(cbd.get_mem_size("l0c") // (m * FP32_BYTES), cbd.get_mem_size("l0b") // (2 * MX_SCALE_GROUP_SIZE))
         candidates = []
-        for waves in ((1, 2, 4) if blocks % ng else (1, 2, 3, 4)):
+        for waves in (1, 2, 4) if blocks % ng else (1, 2, 3, 4):
             tiles, narrow_groups = divmod(waves * blocks, ng)
             wide_n = Tiling._MM1_STRIPE_N.get(tiles, 0)
             narrow_n = Tiling._MM1_STRIPE_N.get(tiles + bool(narrow_groups), 0)
@@ -153,8 +143,7 @@ class Tiling:
                     candidates.append((score, wide_n, narrow_n, narrow_groups, waves, l1_k))
 
         _, wide_n, narrow_n, narrow_groups, waves, mm1_l1_k = min(
-            candidates, key=lambda item: item[0], default=(0, 0, 0, 0, 0, 0),
-        )
+            candidates, key=lambda item: item[0], default=(0, 0, 0, 0, 0, 0))
         mm2_bn = _align_up(_ceil_div(OUTPUT_DIM, blocks), MX_SCALE_GROUP_SIZE)
         if not waves or mm2_bn > max_n:
             base_n1, base_n2 = Tiling._base_widths(shape)
@@ -173,18 +162,16 @@ class Tiling:
         activation_bytes = 12928  # 单行 BF16/FP8 激活、scale 和倒数
         rope_table_bytes = 2 * ROPE_DIM * FP32_BYTES
         rope_cols = GROUP_INPUT_DIM
-        if not mm1_fp4 and waves and rows_per_lane >= cbd.get_mem_size("ub") // (activation_bytes + rope_table_bytes):
+        if (not mm1_fp4 and waves and rows_per_lane >= cbd.get_mem_size("ub") // (activation_bytes + rope_table_bytes)):
             rope_cols //= 2
             activation_bytes //= 2
         per_row = activation_bytes + rope_table_bytes
         rope_rows = _ceil_div(rows_per_lane, _ceil_div(rows_per_lane, cbd.get_mem_size("ub") // per_row))
         packed_bytes = wide_n * mm1_l1_k // (MIX_VECTOR_PARTS * FP4_VALUES_PER_BYTE)
-        rope_offset = packed_bytes if mm1_fp4 and packed_bytes + rope_rows * per_row <= cbd.get_mem_size("ub") else 0
-        return dict(
-            mm1_bm=m, mm1_bns=(narrow_n,) * narrow_groups + (wide_n,) * (ng - narrow_groups),
-            mm1_l1_k=mm1_l1_k, mm1_tiles_per_block=waves, mm2_bn=mm2_bn, mm2_l1_k=mm2_l1_k,
-            rope_rows=rope_rows, rope_cols=rope_cols, rope_offset=rope_offset,
-        )
+        rope_offset = (packed_bytes if mm1_fp4 and packed_bytes + rope_rows * per_row <= cbd.get_mem_size("ub") else 0)
+        return dict(mm1_bm=m, mm1_bns=(narrow_n,) * narrow_groups + (wide_n,) * (ng - narrow_groups), mm1_l1_k=mm1_l1_k,
+                    mm1_tiles_per_block=waves, mm2_bn=mm2_bn, mm2_l1_k=mm2_l1_k, rope_rows=rope_rows,
+                    rope_cols=rope_cols, rope_offset=rope_offset)
 
     @staticmethod
     def _l1_slots(bm, bn, l1_k, *, window_scales):
@@ -219,19 +206,15 @@ class Tiling:
         candidates = []
         for m in range(GM_ROW_ALIGNMENT, max_m + 1, GM_ROW_ALIGNMENT):
             m_tiles = _ceil_div(t, m)
-            max_n = min(
-                cbd.get_mem_size("l0b") // (2 * BASE_K), cbd.get_mem_size("l0c") // (m * FP32_BYTES),
-                cbd.get_mem_size("l1") // (4 * BASE_K + max_k // MX_SCALE_GROUP_SIZE) - m,
-            )
+            max_n = min(cbd.get_mem_size("l0b") // (2 * BASE_K), cbd.get_mem_size("l0c") // (m * FP32_BYTES),
+                        cbd.get_mem_size("l1") // (4 * BASE_K + max_k // MX_SCALE_GROUP_SIZE) - m)
             if max_n < Tiling._BASE_N1[0]:
                 break
             stages = []
-            for groups, width, k, widths, fp4 in (
-                (ng, MM1_OUTPUT_DIM, GROUP_INPUT_DIM, Tiling._BASE_N1, mm1_fp4),
-                (1, OUTPUT_DIM, k2, Tiling._BASE_N2, False),
-            ):
+            for groups, width, k, widths, fp4 in ((ng, MM1_OUTPUT_DIM, GROUP_INPUT_DIM, Tiling._BASE_N1, mm1_fp4),
+                                                  (1, OUTPUT_DIM, k2, Tiling._BASE_N2, False),):
                 scores = []
-                for n in widths[:bisect_right(widths, max_n)]:
+                for n in widths[: bisect_right(widths, max_n)]:
                     waves = _ceil_div(groups * m_tiles * (width // n), blocks)
                     scores.append((Tiling._tile_cost(m, n, k, waves, fp4), 0 if mm1_fp4 else waves, n))
                 stages.append(min(scores))

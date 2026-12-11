@@ -6,6 +6,9 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
+
+# fmt: off
+
 """Non-quantized projection tiling and kernel phases for the fused indexer.
 
 Structure:
@@ -17,14 +20,8 @@ Formula:  C[M,N] = A[M,K] @ B[N,K]^T   (fp16/bf16 inputs, fp32 accumulator)
 
 import math
 
+import cannbotdsl as cbd
 import torch
-from cannbotdsl import MemLoc, Tensor, dtypes, get_mem_size, get_platform_info
-from cannbotdsl.lang.host import host
-from cannbotdsl.lang.kernel import kernel
-from cannbotdsl.ops.arch import get_block_idx, get_block_num
-from cannbotdsl.ops.matmul import matmul as dsl_matmul
-from cannbotdsl.ops.memcpy import copy_options, mem_copy
-from cannbotdsl.tensor import tile_slice
 
 from .reindex_runtime import RingBuffer
 
@@ -77,11 +74,11 @@ class MatmulTiling:
     """
 
     # ---- hardware properties ----
-    L1_SIZE = get_mem_size("l1")
-    L0A_SIZE = get_mem_size("l0a")
-    L0C_SIZE = get_mem_size("l0c")
+    L1_SIZE = cbd.get_mem_size("l1")
+    L0A_SIZE = cbd.get_mem_size("l0a")
+    L0C_SIZE = cbd.get_mem_size("l0c")
     L2_SIZE = 128 * 1024 * 1024
-    AIC_NUM = get_platform_info().cube_core_num
+    AIC_NUM = cbd.get_platform_info().cube_core_num
 
     # ---- tiling constants ----
     BASIC_BLOCK_16 = 16
@@ -105,30 +102,14 @@ class MatmulTiling:
     DEFAULT_DDR_RATE = 31
     DEFAULT_L2_RATE = 100
     ALIGN_128 = 128
-    _TORCH_DTYPE_TO_DSL = {
-        torch.float32: (dtypes.float32, 4),
-        torch.float16: (dtypes.float16, 2),
-        torch.bfloat16: (dtypes.bfloat16, 2),
-    }
-    _DSL_DTYPE_TO_SIZE = {
-        dtypes.float32: (dtypes.float32, 4),
-        dtypes.float16: (dtypes.float16, 2),
-        dtypes.bfloat16: (dtypes.bfloat16, 2),
-    }
+    _TORCH_DTYPE_TO_DSL = {torch.float32: (cbd.dtypes.float32, 4), torch.float16: (cbd.dtypes.float16, 2),
+                           torch.bfloat16: (cbd.dtypes.bfloat16, 2)}
+    _DSL_DTYPE_TO_SIZE = {cbd.dtypes.float32: (cbd.dtypes.float32, 4), cbd.dtypes.float16: (cbd.dtypes.float16, 2),
+                          cbd.dtypes.bfloat16: (cbd.dtypes.bfloat16, 2)}
 
-    def __init__(
-        self,
-        m: int,
-        n: int,
-        k: int,
-        a_dtype=dtypes.float16,
-        b_dtype=dtypes.float16,
-        c_dtype=dtypes.float16,
-        transpose_a: bool = False,
-        transpose_b: bool = True,
-        *,
-        has_bias: bool = False,
-    ):
+    def __init__(self, m: int, n: int, k: int, a_dtype=cbd.dtypes.float16, b_dtype=cbd.dtypes.float16,
+                 c_dtype=cbd.dtypes.float16, transpose_a: bool = False, transpose_b: bool = True, *,
+                 has_bias: bool = False):
         """Store shape/type metadata and immediately derive all tiling fields.
 
         Args:
@@ -209,17 +190,10 @@ class MatmulTiling:
         hbm_bw = self._get_hbm_bw()
         l2_bw = self._get_l2_bw()
 
-        base_m_align_unit, base_n_align_unit, max_base_m, max_base_n = (
-            self._cal_cube_bound_edge(hbm_bw, l2_bw, base_mn_buffer_limit)
-        )
+        base_m_align_unit, base_n_align_unit, max_base_m, max_base_n = self._cal_cube_bound_edge(
+            hbm_bw, l2_bw, base_mn_buffer_limit)
 
-        self._search_optimal_base_mn(
-            base_mn_buffer_limit,
-            base_m_align_unit,
-            base_n_align_unit,
-            max_base_m,
-            max_base_n,
-        )
+        self._search_optimal_base_mn(base_mn_buffer_limit, base_m_align_unit, base_n_align_unit, max_base_m, max_base_n)
 
         self.base_m = min(ceil_align(self.m, self.BASIC_BLOCK_16), self.base_m)
         self.base_n = min(ceil_align(self.n, self.BASIC_BLOCK_16), self.base_n)
@@ -234,87 +208,39 @@ class MatmulTiling:
         single_core_compute_power = self.DEFAULT_CORE_FREQ * self.MMAD_UNITS_PER_CORE
         compute_power = single_core_compute_power * self.AIC_NUM
 
-        l2_cache_usage = max(
-            (self.m + self.n) * self.k * self.a_dtype_size / self.L2_SIZE,
-            1.0,
-        )
+        l2_cache_usage = max((self.m + self.n) * self.k * self.a_dtype_size / self.L2_SIZE, 1.0)
         cmr = (self.m + self.n) / (self.m * self.n)
         self.cube_bound_edge = (
-            (l2_bw / compute_power)
-            + l2_cache_usage * (1 - l2_bw / hbm_bw) * cmr
-            - (1 + l2_bw / hbm_bw) / self.k
-        )
+            (l2_bw / compute_power) + l2_cache_usage * (1 - l2_bw / hbm_bw) * cmr - (1 + l2_bw / hbm_bw) / self.k)
 
         base_m_best = min(ceil_align(self.m, self.BASIC_BLOCK_16), self.BASIC_BLOCK_256)
         base_n_best = max(
-            self.BASIC_BLOCK_16,
-            min(
-                ceil_align(self.n, self.BASIC_BLOCK_16),
-                floor_align(
-                    base_mn_buffer_limit // self.DATA_SIZE_FP32 // base_m_best,
-                    self.BASIC_BLOCK_16,
-                ),
-            ),
-        )
+            self.BASIC_BLOCK_16, min(ceil_align(self.n, self.BASIC_BLOCK_16),
+            floor_align(base_mn_buffer_limit // self.DATA_SIZE_FP32 // base_m_best, self.BASIC_BLOCK_16)))
         cube_bound_param_best = (1.0 / base_m_best) + (1.0 / base_n_best)
         is_memory_bound = cube_bound_param_best > self.cube_bound_edge
-        inner_align_unit = (
-            self.BASIC_BLOCK_128 if is_memory_bound else self.BASIC_BLOCK_64
-        )
+        inner_align_unit = self.BASIC_BLOCK_128 if is_memory_bound else self.BASIC_BLOCK_64
 
         fixp_bound_edge = (self.m * self.n * hbm_bw) / ((self.m + self.n) * l2_bw)
-        base_m_align_unit = (
-            inner_align_unit // self.a_dtype_size
-            if self.transpose_a
-            else self.BASIC_BLOCK_16
-        )
-        base_n_align_unit = (
-            self.BASIC_BLOCK_K_256B // self.b_dtype_size
-            if self.k < fixp_bound_edge
-            else (
-                self.BASIC_BLOCK_16
-                if self.transpose_b
-                else inner_align_unit // self.b_dtype_size
-            )
-        )
+        base_m_align_unit = inner_align_unit // self.a_dtype_size if self.transpose_a else self.BASIC_BLOCK_16
+        base_n_align_unit = (self.BASIC_BLOCK_K_256B // self.b_dtype_size if self.k < fixp_bound_edge
+                             else (self.BASIC_BLOCK_16 if self.transpose_b else inner_align_unit // self.b_dtype_size))
 
         max_base_m = self._get_max_base_with_limit(
-            base_mn_buffer_limit,
-            base_m_align_unit,
-            is_right_matrix=False,
-            is_memory_bound=is_memory_bound,
-        )
+            base_mn_buffer_limit, base_m_align_unit, is_right_matrix=False, is_memory_bound=is_memory_bound)
         max_base_n = self._get_max_base_with_limit(
-            base_mn_buffer_limit,
-            base_n_align_unit,
-            is_right_matrix=True,
-            is_memory_bound=is_memory_bound,
-        )
+            base_mn_buffer_limit, base_n_align_unit, is_right_matrix=True, is_memory_bound=is_memory_bound)
 
         self.base_m = max(self.BASIC_BLOCK_16, min(max_base_m, self.BASIC_BLOCK_256))
-        self.base_n = max(
-            self.BASIC_BLOCK_16,
-            min(
-                max_base_n,
-                floor_align(
-                    base_mn_buffer_limit // self.DATA_SIZE_FP32 // self.base_m,
-                    base_n_align_unit,
-                ),
-            ),
-        )
+        self.base_n = max(self.BASIC_BLOCK_16, min(max_base_n,
+                          floor_align(base_mn_buffer_limit // self.DATA_SIZE_FP32 // self.base_m, base_n_align_unit)))
         self.cube_bound_param = (1.0 / self.base_m) + (1.0 / self.base_n)
         self.cube_bound_edge *= self.CUBE_BOUND_RATIO
 
         return base_m_align_unit, base_n_align_unit, max_base_m, max_base_n
 
     def _search_optimal_base_mn(
-        self,
-        base_mn_buffer_limit,
-        base_m_align_unit,
-        base_n_align_unit,
-        max_base_m,
-        max_base_n,
-    ):
+        self, base_mn_buffer_limit, base_m_align_unit, base_n_align_unit, max_base_m, max_base_n):
         """Exhaustive search over base_m × base_n candidates.
 
         Picks the (base_m, base_n) pair that best balances cube-bound and
@@ -326,39 +252,19 @@ class MatmulTiling:
         cur_base_m = max_base_m
         while cur_base_m >= 1:
             cur_max_base_n = min(
-                max_base_n,
-                floor_align(
-                    base_mn_buffer_limit // self.DATA_SIZE_FP32 // cur_base_m,
-                    base_n_align_unit,
-                ),
-            )
+                max_base_n, floor_align(base_mn_buffer_limit // self.DATA_SIZE_FP32 // cur_base_m, base_n_align_unit))
             cur_base_n = cur_max_base_n
             while cur_base_n >= 1:
                 cur_cube_bound_param = (1.0 / cur_base_m) + (1.0 / cur_base_n)
-                cur_balance_rate = self._get_balance_rate_with_tail(
-                    cur_base_m, cur_base_n
-                )
-                skip_cond = (
-                    balance_rate >= self.BALANCE_RATE_EDGE
-                    and cur_cube_bound_param > self.cube_bound_param
-                    and cur_cube_bound_param > self.cube_bound_edge
-                    and self.cube_bound_edge > 0
-                )
+                cur_balance_rate = self._get_balance_rate_with_tail(cur_base_m, cur_base_n)
+                skip_cond = (balance_rate >= self.BALANCE_RATE_EDGE and cur_cube_bound_param > self.cube_bound_param
+                             and cur_cube_bound_param > self.cube_bound_edge and self.cube_bound_edge > 0)
                 if not skip_cond:
-                    cube_bound_cond = (
-                        cur_cube_bound_param <= self.cube_bound_edge
-                        and cur_balance_rate > balance_rate
-                    )
-                    balance_cond = (cur_cube_bound_param / cur_balance_rate) < (
-                        self.cube_bound_param / balance_rate
-                    ) or (
-                        abs(
-                            cur_cube_bound_param / cur_balance_rate
-                            - self.cube_bound_param / balance_rate
-                        )
-                        < self.EPSILON
-                        and cur_balance_rate > balance_rate
-                    )
+                    cube_bound_cond = (cur_cube_bound_param <= self.cube_bound_edge and cur_balance_rate > balance_rate)
+                    balance_cond = (cur_cube_bound_param / cur_balance_rate) < (self.cube_bound_param / balance_rate
+                                    ) or (
+                                    abs(cur_cube_bound_param / cur_balance_rate - self.cube_bound_param / balance_rate)
+                                    < self.EPSILON and cur_balance_rate > balance_rate)
                     if cube_bound_cond or balance_cond:
                         if cube_bound_cond:
                             self.cube_bound_edge = cur_cube_bound_param
@@ -372,12 +278,7 @@ class MatmulTiling:
     def _get_base_k(self):
         """base_k constrained by L0A size."""
         k_align = ceil_align(self.k, self.BASIC_BLOCK_16)
-        max_base_k = (
-            self.L0A_SIZE
-            // self.DB_SIZE
-            // self.a_dtype_size
-            // max(self.base_m, self.base_n)
-        )
+        max_base_k = self.L0A_SIZE // self.DB_SIZE // self.a_dtype_size // max(self.base_m, self.base_n)
         if k_align <= max_base_k:
             self.base_k = k_align
         elif self.transpose_a and not self.transpose_b:
@@ -393,18 +294,13 @@ class MatmulTiling:
 
     def _cal_l1_tiling(self):
         """Compute step_ka/step_kb from L1 budget."""
-        bias_l1 = (
-            self.base_n * self.DB_SIZE * self.DATA_SIZE_FP32 if self.has_bias else 0
-        )
+        bias_l1 = self.base_n * self.DB_SIZE * self.DATA_SIZE_FP32 if self.has_bias else 0
         total_l1 = self.L1_SIZE - bias_l1
         max_step_k = min(ceil_div(self.k, self.base_k), self.MAX_STEP_K)
 
         k_256_elems = self.BASIC_BLOCK_K_256B // self.a_dtype_size
-        k_align_unit = (
-            self.BASIC_BLOCK_K_512B // self.a_dtype_size
-            if (not self.transpose_a or self.transpose_b)
-            else self.BASIC_BLOCK_16
-        )
+        k_align_unit = (self.BASIC_BLOCK_K_512B // self.a_dtype_size if (not self.transpose_a or self.transpose_b)
+                        else self.BASIC_BLOCK_16)
         res_kl1 = 0
         single_mte_size = 0
         for step_k in range(1, max_step_k + 1):
@@ -418,17 +314,9 @@ class MatmulTiling:
             cond_no_res = res_kl1 == 0
             cond_k_align_256b = cur_kl1 % k_256_elems == 0
             cond_k_align = res_kl1 % k_align_unit != 0 and (
-                cond_k_align_256b
-                or (
-                    not cond_k_align_256b
-                    and single_mte_size < self.L1_SINGLE_SIZE_LIMIT
-                )
-            )
-            cond_mte_size = (
-                res_kl1 % k_align_unit == 0
-                and cur_kl1 % k_align_unit == 0
-                and single_mte_size < self.L1_SINGLE_SIZE_LIMIT
-            )
+                cond_k_align_256b or (not cond_k_align_256b and single_mte_size < self.L1_SINGLE_SIZE_LIMIT))
+            cond_mte_size = (res_kl1 % k_align_unit == 0 and cur_kl1 % k_align_unit == 0
+                             and single_mte_size < self.L1_SINGLE_SIZE_LIMIT)
             if cond_no_res or cond_k_align or cond_mte_size:
                 res_kl1 = cur_kl1
                 single_mte_size = max(a_l1, b_l1)
@@ -449,18 +337,11 @@ class MatmulTiling:
         """
         inner_a = self.m if self.transpose_a else self.k
         inner_b = self.k if self.transpose_b else self.n
-        flag_a = (
-            m_l1 if self.transpose_a else ka_l1
-        ) * self.a_dtype_size % self.ALIGN_128 == 0
-        flag_b = (
-            kb_l1 if self.transpose_b else n_l1
-        ) * self.b_dtype_size % self.ALIGN_128 == 0
+        flag_a = (m_l1 if self.transpose_a else ka_l1) * self.a_dtype_size % self.ALIGN_128 == 0
+        flag_b = (kb_l1 if self.transpose_b else n_l1) * self.b_dtype_size % self.ALIGN_128 == 0
 
-        total_size = (
-            self.m * self.n * self.c_dtype_size
-            + self.m * self.k * self.a_dtype_size
-            + self.k * self.n * self.b_dtype_size
-        )
+        total_size = (self.m * self.n * self.c_dtype_size + self.m * self.k * self.a_dtype_size
+                      + self.k * self.n * self.b_dtype_size)
         if total_size < self.L2_SIZE:
             return L2_CACHE_DEFAULT
 
@@ -468,17 +349,9 @@ class MatmulTiling:
         n_cnt = ceil_div(self.n, self.base_n)
 
         left_not_l2_cache = (
-            self.base_n >= self.n
-            and n_cnt <= 1
-            and inner_a * self.a_dtype_size % self.ALIGN_128 == 0
-            and flag_a
-        )
+            self.base_n >= self.n and n_cnt <= 1 and inner_a * self.a_dtype_size % self.ALIGN_128 == 0 and flag_a)
         right_not_l2_cache = (
-            self.base_m >= self.m
-            and m_cnt <= 1
-            and inner_b * self.b_dtype_size % self.ALIGN_128 == 0
-            and flag_b
-        )
+            self.base_m >= self.m and m_cnt <= 1 and inner_b * self.b_dtype_size % self.ALIGN_128 == 0 and flag_b)
 
         if left_not_l2_cache and right_not_l2_cache:
             return ALL_L2_CACHE_DISABLE
@@ -499,37 +372,18 @@ class MatmulTiling:
         n_core = ceil_div(self.n, self.base_n)
         self.used_core_num = min(m_core * n_core, self.AIC_NUM)
 
-        a_l1_4buf = (
-            self.k_l1 * self.base_m * self.a_dtype_size * self.BASIC_L1_BUFFER_NUM
-        )
-        b_l1_4buf = (
-            self.k_l1 * self.base_n * self.b_dtype_size * self.BASIC_L1_BUFFER_NUM
-        )
-        bias_4buf = (
-            self.base_n * self.DATA_SIZE_FP32 * self.BASIC_L1_BUFFER_NUM
-            if self.has_bias
-            else 0
-        )
+        a_l1_4buf = self.k_l1 * self.base_m * self.a_dtype_size * self.BASIC_L1_BUFFER_NUM
+        b_l1_4buf = self.k_l1 * self.base_n * self.b_dtype_size * self.BASIC_L1_BUFFER_NUM
+        bias_4buf = self.base_n * self.DATA_SIZE_FP32 * self.BASIC_L1_BUFFER_NUM if self.has_bias else 0
         self.l1_buffer_num = (
-            self.DB_SIZE
-            if (a_l1_4buf + b_l1_4buf + bias_4buf) > self.L1_SIZE
-            else self.BASIC_L1_BUFFER_NUM
-        )
+            self.DB_SIZE if (a_l1_4buf + b_l1_4buf + bias_4buf) > self.L1_SIZE else self.BASIC_L1_BUFFER_NUM)
 
         self.l0c_db = (
-            self.DB_SIZE
-            if self.base_m * self.base_n * self.DATA_SIZE_FP32 * self.DB_SIZE
-            <= self.L0C_SIZE
-            else 1
-        )
+            self.DB_SIZE if self.base_m * self.base_n * self.DATA_SIZE_FP32 * self.DB_SIZE <= self.L0C_SIZE else 1)
 
-        self.l2_cache_disable = self._set_disable_l2cache(
-            self.m_l1, self.k_l1, self.k_l1, self.n_l1
-        )
+        self.l2_cache_disable = self._set_disable_l2cache(self.m_l1, self.k_l1, self.k_l1, self.n_l1)
 
-    def _get_max_base_with_limit(
-        self, base_mn_buffer_limit, base_align_unit, is_right_matrix, is_memory_bound
-    ):
+    def _get_max_base_with_limit(self, base_mn_buffer_limit, base_align_unit, is_right_matrix, is_memory_bound):
         """Compute the largest legal base_m/base_n candidate under buffer limits.
 
         This helper is shared by M and N tile selection. It combines L0A/L0C
@@ -539,39 +393,20 @@ class MatmulTiling:
         """
         shape_value = self.n if is_right_matrix else self.m
         k_align_value = ceil_align(self.k, self.BASIC_BLOCK_16)
-        k_limit_value = (
-            self.BASIC_BLOCK_16
-            if is_memory_bound
-            else self.BASIC_BLOCK_K_128B // self.a_dtype_size
-        )
+        k_limit_value = self.BASIC_BLOCK_16 if is_memory_bound else self.BASIC_BLOCK_K_128B // self.a_dtype_size
         min_kl0 = min(k_limit_value, k_align_value) * self.a_dtype_size
 
-        max_base_mn_with_buffer = (
-            base_mn_buffer_limit // self.DATA_SIZE_FP32 // self.BASIC_BLOCK_16
-        )
-        max_base_block = min(
-            self.L0A_SIZE // self.DB_SIZE // min_kl0,
-            max_base_mn_with_buffer,
-        )
+        max_base_mn_with_buffer = base_mn_buffer_limit // self.DATA_SIZE_FP32 // self.BASIC_BLOCK_16
+        max_base_block = min(self.L0A_SIZE // self.DB_SIZE // min_kl0, max_base_mn_with_buffer)
 
-        k_align_unit = (
-            (self.BASIC_BLOCK_K_256B if is_memory_bound else self.BASIC_BLOCK_K_512B)
-            // self.a_dtype_size
-            if (not self.transpose_a or self.transpose_b)
-            else self.BASIC_BLOCK_16
-        )
+        k_align_unit = ((self.BASIC_BLOCK_K_256B if is_memory_bound else self.BASIC_BLOCK_K_512B) // self.a_dtype_size
+                        if (not self.transpose_a or self.transpose_b) else self.BASIC_BLOCK_16)
         max_base_mn_with_k_inner = self.L1_SIZE // (
-            2 * self.DB_SIZE * self.a_dtype_size * min(k_align_unit, k_align_value)
-        )
+            2 * self.DB_SIZE * self.a_dtype_size * min(k_align_unit, k_align_value))
         max_base_block = min(max_base_block, max_base_mn_with_k_inner)
-        max_base_block = min(
-            ceil_align(shape_value, base_align_unit),
-            floor_align(max_base_block, base_align_unit),
-        )
+        max_base_block = min(ceil_align(shape_value, base_align_unit), floor_align(max_base_block, base_align_unit))
         if shape_value < base_align_unit:
-            max_base_block = min(
-                max_base_block, ceil_align(shape_value, self.BASIC_BLOCK_16)
-            )
+            max_base_block = min(max_base_block, ceil_align(shape_value, self.BASIC_BLOCK_16))
         return max_base_block
 
     def _get_balance_rate_with_tail(self, base_m, base_n):
@@ -583,22 +418,13 @@ class MatmulTiling:
 
         eff_base_m = self.m if self.m <= self.BASIC_BLOCK_16 else base_m
         eff_base_n = self.n if self.n <= self.BASIC_BLOCK_16 else base_n
-        if (
-            main_round == 0
-            or (eff_base_m * eff_base_n) // total_tail_split < self.MIN_TAIL_BLOCK_SIZE
-        ):
-            return (self.m * self.n / self.AIC_NUM) / (
-                (main_round + 1) * eff_base_m * eff_base_n
-            )
+        if main_round == 0 or (eff_base_m * eff_base_n) // total_tail_split < self.MIN_TAIL_BLOCK_SIZE:
+            return (self.m * self.n / self.AIC_NUM) / ((main_round + 1) * eff_base_m * eff_base_n)
 
         tail_split_sqrt = int(math.sqrt(total_tail_split))
-        offset = (
-            total_tail_split - tail_split_sqrt * tail_split_sqrt
-        ) // tail_split_sqrt + 1
+        offset = (total_tail_split - tail_split_sqrt * tail_split_sqrt) // tail_split_sqrt + 1
         tail_round = 1.0 / (tail_split_sqrt * (tail_split_sqrt + offset - 1))
-        return (self.m * self.n / self.AIC_NUM) / (
-            (main_round + tail_round) * eff_base_m * eff_base_n
-        )
+        return (self.m * self.n / self.AIC_NUM) / ((main_round + tail_round) * eff_base_m * eff_base_n)
 
     def _get_hbm_bw(self):
         """Estimate per-chip HBM bandwidth in the tiling cost model."""
@@ -638,38 +464,22 @@ class MatmulKernel:
         self.main_row = self.m_tiles // self.main_window - 1
         self.tail_window = self.m_tiles - self.main_row * self.main_window
         self.total_tiles = self.m_tiles * self.n_tiles
-        disable_a = tiling.l2_cache_disable in (
-            A_L2_CACHE_DISABLE,
-            ALL_L2_CACHE_DISABLE,
-        )
-        disable_b = tiling.l2_cache_disable in (
-            B_L2_CACHE_DISABLE,
-            ALL_L2_CACHE_DISABLE,
-        )
+        disable_a = tiling.l2_cache_disable in (A_L2_CACHE_DISABLE, ALL_L2_CACHE_DISABLE)
+        disable_b = tiling.l2_cache_disable in (B_L2_CACHE_DISABLE, ALL_L2_CACHE_DISABLE)
         self.l2_cache_ctl_a = 0 if disable_a else 1
         self.l2_cache_ctl_b = 0 if disable_b else 1
 
     # Device kernel entry. It maps output tiles to AIC cores, stages A/B from
     # GM to L1 and then L0A/L0B, performs K-sliced MMAD accumulation in L0C,
     # and writes the completed C tile back to GM.
-    @kernel
-    def matmul_kernel(self, gm_a: Tensor, gm_b: Tensor, gm_c: Tensor):
+    @cbd.kernel
+    def matmul_kernel(self, gm_a: cbd.Tensor, gm_b: cbd.Tensor, gm_c: cbd.Tensor):
         t = self.t
-        l1_a = RingBuffer(
-            MemLoc.L1, shape=(t.base_m, t.k_l1), dtype=t.a_dtype, depth=t.l1_buffer_num
-        )
-        l1_b = RingBuffer(
-            MemLoc.L1, shape=(t.base_n, t.k_l1), dtype=t.b_dtype, depth=t.l1_buffer_num
-        )
-        l0a = RingBuffer(
-            MemLoc.L0A, shape=(t.base_m, t.base_k), dtype=t.a_dtype, depth=2
-        )
-        l0b = RingBuffer(
-            MemLoc.L0B, shape=(t.base_n, t.base_k), dtype=t.b_dtype, depth=2
-        )
-        l0c = RingBuffer(
-            MemLoc.L0C, shape=(t.base_m, t.base_n), dtype=dtypes.float32, depth=t.l0c_db
-        )
+        l1_a = RingBuffer(cbd.MemLoc.L1, shape=(t.base_m, t.k_l1), dtype=t.a_dtype, depth=t.l1_buffer_num)
+        l1_b = RingBuffer(cbd.MemLoc.L1, shape=(t.base_n, t.k_l1), dtype=t.b_dtype, depth=t.l1_buffer_num)
+        l0a = RingBuffer(cbd.MemLoc.L0A, shape=(t.base_m, t.base_k), dtype=t.a_dtype, depth=2)
+        l0b = RingBuffer(cbd.MemLoc.L0B, shape=(t.base_n, t.base_k), dtype=t.b_dtype, depth=2)
+        l0c = RingBuffer(cbd.MemLoc.L0C, shape=(t.base_m, t.base_n), dtype=cbd.dtypes.float32, depth=t.l0c_db)
 
         n_tiles = self.n_tiles
         main_window = self.main_window
@@ -679,8 +489,8 @@ class MatmulKernel:
         k_l1_tiles = self.k_l1_tiles
         k_l0_per_l1 = self.k_l0_per_l1
 
-        block_idx = get_block_idx()
-        block_num = get_block_num()
+        block_idx = cbd.get_block_idx()
+        block_num = cbd.get_block_num()
 
         for tile_idx in range(block_idx, total_tiles, block_num):
             m_idx = 0
@@ -699,43 +509,31 @@ class MatmulKernel:
 
             l0c_acc = l0c.next_write()
             for k_l1_idx in range(k_l1_tiles):
-                gm_a_tile = tile_slice(gm_a, (t.base_m, t.k_l1), (m_idx, k_l1_idx))
-                gm_b_tile = tile_slice(gm_b, (t.base_n, t.k_l1), (n_idx, k_l1_idx))
-                mem_copy(
-                    l1_a.next_write(),
-                    gm_a_tile,
-                    options=copy_options(l2_cache_ctl=self.l2_cache_ctl_a),
-                )
+                gm_a_tile = cbd.tile_slice(gm_a, (t.base_m, t.k_l1), (m_idx, k_l1_idx))
+                gm_b_tile = cbd.tile_slice(gm_b, (t.base_n, t.k_l1), (n_idx, k_l1_idx))
+                cbd.mem_copy(l1_a.next_write(), gm_a_tile, options=cbd.copy_options(l2_cache_ctl=self.l2_cache_ctl_a))
                 l1_a_tensor = l1_a.next_read()
-                mem_copy(
-                    l1_b.next_write(),
-                    gm_b_tile,
-                    options=copy_options(l2_cache_ctl=self.l2_cache_ctl_b),
-                )
+                cbd.mem_copy(l1_b.next_write(), gm_b_tile, options=cbd.copy_options(l2_cache_ctl=self.l2_cache_ctl_b))
                 l1_b_tensor = l1_b.next_read()
 
                 for k_l0_idx in range(k_l0_per_l1):
-                    l1_a_slice = tile_slice(
-                        l1_a_tensor, (t.base_m, t.base_k), (0, k_l0_idx)
-                    )
-                    l1_b_slice = tile_slice(
-                        l1_b_tensor, (t.base_n, t.base_k), (0, k_l0_idx)
-                    )
-                    mem_copy(l0a.next_write(), l1_a_slice)
+                    l1_a_slice = cbd.tile_slice(l1_a_tensor, (t.base_m, t.base_k), (0, k_l0_idx))
+                    l1_b_slice = cbd.tile_slice(l1_b_tensor, (t.base_n, t.base_k), (0, k_l0_idx))
+                    cbd.mem_copy(l0a.next_write(), l1_a_slice)
                     l0a_tensor = l0a.next_read()
-                    mem_copy(l0b.next_write(), l1_b_slice)
+                    cbd.mem_copy(l0b.next_write(), l1_b_slice)
                     l0b_tensor = l0b.next_read()
                     global_k = k_l1_idx * k_l0_per_l1 + k_l0_idx
-                    dsl_matmul(l0c_acc, l0a_tensor, l0b_tensor, init=(global_k == 0))
+                    cbd.matmul(l0c_acc, l0a_tensor, l0b_tensor, init=(global_k == 0))
             l0c_tensor = l0c_acc
 
-            gm_c_tile = tile_slice(gm_c, (t.base_m, t.base_n), (m_idx, n_idx))
-            mem_copy(gm_c_tile, l0c_tensor)
+            gm_c_tile = cbd.tile_slice(gm_c, (t.base_m, t.base_n), (m_idx, n_idx))
+            cbd.mem_copy(gm_c_tile, l0c_tensor)
 
     # JIT wrapper used by the Python interface. The bracket syntax launches the
     # kernel with the number of AIC cores selected by host-side tiling.
-    @host
-    def run(self, gm_a: Tensor, gm_b: Tensor, gm_c: Tensor):
+    @cbd.host
+    def run(self, gm_a: cbd.Tensor, gm_b: cbd.Tensor, gm_c: cbd.Tensor):
         self.matmul_kernel[self.t.used_core_num](gm_a, gm_b, gm_c)
 
 
