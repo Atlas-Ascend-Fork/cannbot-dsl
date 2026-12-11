@@ -321,6 +321,8 @@ _TYPICAL_CASES = [
         1000,
         dtype=torch.float32,
     ),
+    _Case("typical-single-m-tile-m-tail-fp16-b2-1x128x128", 2, 1, 128, 128),
+    _Case("typical-single-m-tile-mn-tail-fp16-b2-17x16x8", 2, 17, 16, 8),
 ]
 
 _PERF_CASES = [

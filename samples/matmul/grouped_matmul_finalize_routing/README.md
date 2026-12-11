@@ -22,10 +22,10 @@ GroupedMatmul 与 MoeFinalizeRouting 的融合算子（MXFP8 量化），支持 
 
 ## 接口
 
-```python
-from grouped_matmul_finalize_routing import grouped_matmul_finalize_routing
+函数原型（`*` 之后的参数只能按关键字传递）：
 
-y = grouped_matmul_finalize_routing(
+```python
+def grouped_matmul_finalize_routing(
     x1,               # (m, k)  FP8 E4M3FN / E5M2
     x2,               # (e, k, n) FP8 E4M3FN / E5M2（非转置，k-major）
     scale,            # (e, ceil(k/64), n, 2) E8M0（uint8 / float8_e8m0fnu 存储）
@@ -41,6 +41,18 @@ y = grouped_matmul_finalize_routing(
     group_list_type=1,        # 0: cumsum，1: count
     out=None,                 # (batch, n) FP32，可传入复用（会被清零重写）
     batch_size=None,          # out/batch_size 缺省时由 row_index.max()+1 推断
+    validate=True,            # False 时跳过 row_index 范围检查，此时须给出 out 或 batch_size
+): ...
+```
+
+调用示例：
+
+```python
+from grouped_matmul_finalize_routing import grouped_matmul_finalize_routing
+
+y = grouped_matmul_finalize_routing(
+    x1, x2, scale, pertoken_scale, group_list, logit, row_index,
+    group_list_type=1,
 )
 ```
 

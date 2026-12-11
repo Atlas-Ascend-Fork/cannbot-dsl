@@ -800,7 +800,7 @@ class TransposeBatchMatMulKernel:
                         (0, 0),
                     )
                     mem_copy(dst, src, options=self.opt_c)
-            else:
+            elif const_expr(self.m_tiles > 1):
                 if n_idx == self.n_tiles - 1:
                     src = tile_slice(
                         self.l0c.next_read(),
