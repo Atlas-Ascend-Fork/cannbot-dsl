@@ -53,16 +53,17 @@ _TRANSPOSE_B = True
 
 
 _TEST_SHAPES = [
-    pytest.param(4096, 3840, 384, id="M4096-K3840-N384"),
-    pytest.param(2047, 6145, 895, id="M2047-K6145-N895"),
-    pytest.param(8192, 1793, 1280, id="M8192-K1793-N1280"),
-    pytest.param(5120, 2049, 2048, id="M5120-K2049-N2048"),
-    pytest.param(7168, 1025, 4096, id="M7168-K1025-N4096"),
-    pytest.param(16384, 769, 2304, id="M16384-K769-N2304"),
-    pytest.param(6145, 4097, 833, id="M6145-K4097-N833"),
-    pytest.param(6144, 2048, 640, id="M6144-K2048-N640"),
-    pytest.param(6144, 8193, 640, id="M6144-K8193-N640"),
-    pytest.param(7168, 2048, 1535, id="M7168-K2048-N1535"),
+    # Normal: aligned M/K/N on the basic-block grid.
+    pytest.param(1024, 1024, 1024, id="normal-M1024-K1024-N1024"),
+    # Network shapes: LLM prefill linear layers (K/N are network dims, the
+    # token count M is not aligned).
+    pytest.param(3000, 4096, 4096, id="network-M3000-K4096-N4096-attn"),
+    pytest.param(2049, 14336, 4096, id="network-M2049-K14336-N4096-mlp-down"),
+    # Typical shapes: non-aligned M/K/N tails.
+    pytest.param(2047, 6145, 895, id="typical-M2047-K6145-N895-mnk-tail"),
+    pytest.param(8192, 1793, 1280, id="typical-M8192-K1793-N1280-k-tail"),
+    # Performance shape.
+    pytest.param(8192, 8192, 8192, id="perf-M8192-K8192-N8192"),
 ]
 
 

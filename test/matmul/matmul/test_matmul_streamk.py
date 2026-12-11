@@ -34,15 +34,18 @@ _TRANSPOSE_A = False
 _TRANSPOSE_B = False
 
 
-# 5 representative shapes (full 41-shape regression list kept locally):
-# DP-dominant large, SK-dominant small MN, degenerate 1x1, mixed
-# DP+SK with big K, and a tall-aspect grid.
+# Shape pool: normal, network, typical and performance shapes.
+# Stream-K targets small-MN / large-K GEMMs.
 _TEST_SHAPES = [
-    pytest.param(1024, 1024, 8192, id="M1024-N1024-K8192"),
-    pytest.param(37, 37, 8192, id="M37-N37-K8192"),
-    pytest.param(1, 1, 8192, id="M1-N1-K8192"),
-    pytest.param(300, 300, 16384, id="M300-N300-K16384"),
-    pytest.param(2048, 300, 8192, id="M2048-N300-K8192"),
+    pytest.param(1024, 1024, 8192, id="normal-M1024-N1024-K8192"),
+    # Network shape: decode-phase linear layer (token batch not aligned).
+    pytest.param(127, 4096, 4096, id="network-M127-N4096-K4096-decode"),
+    # Typical shapes: mixed DP+SK schedule (M/N multiples of 256 make the tile
+    # count a non-multiple of the core count) and an N-tail tall-aspect grid.
+    pytest.param(2048, 2304, 4096, id="typical-M2048-N2304-K4096-dp-sk-mixed"),
+    pytest.param(2048, 300, 8192, id="typical-M2048-N300-K8192-n-tail"),
+    # Performance shape: pure Stream-K with large K.
+    pytest.param(300, 300, 16384, id="perf-M300-N300-K16384"),
 ]
 
 

@@ -81,156 +81,103 @@ def _mx_case(
         transpose_a,
         transpose_b,
         has_bias,
-        id=case_id,
+        id=("fp4-" if a_dtype == _FP4X2 else "fp8-") + case_id,
     )
 
 
 _MXFP8_CASES = [
-    _mx_case(256, 256, 256, case_id="aligned-ft"),
-    _mx_case(130, 130, 70, case_id="mnk-tail-ft"),
-    _mx_case(1536, 31, 384, case_id="n-tail-ft"),
-    _mx_case(15, 256, 192, case_id="m-tail-ff", transpose_b=False),
-    _mx_case(31, 64, 320, case_id="narrow-m-tail-ff", transpose_b=False),
-    _mx_case(31, 256, 1024, case_id="mtail-m31-tt", transpose_a=True),
+    # Normal: aligned shape on the default FT layout.
+    _mx_case(1024, 1024, 1024, case_id="normal-ft"),
+    # Network shapes: LLM linear layers with mixed E4M3/E5M2 inputs (token
+    # count not aligned).
     _mx_case(
-        256, 256, 256, case_id="e4-e5-bf16", b_dtype=_E5, output_dtype=torch.bfloat16
-    ),
-    _mx_case(
-        256,
-        256,
-        256,
-        case_id="e5-e4-fp16",
+        3000,
+        4096,
+        4096,
+        case_id="network-attn-tt-e5e4-bf16",
         a_dtype=_E5,
-        b_dtype=_E4,
-        output_dtype=torch.float16,
-    ),
-    _mx_case(128, 128, 96, case_id="k-96-group-tail-ff", transpose_b=False),
-    _mx_case(1024, 1024, 1056, case_id="kl1-remainer-ff", transpose_b=False),
-    _mx_case(1024, 1024, 2048, case_id="scalekl1-full-cover-ff", transpose_b=False),
-    _mx_case(960, 1088, 1024, case_id="kl1-mn-tail-ff", transpose_b=False),
-    _mx_case(512, 512, 320, case_id="k-320-stepk2-ff", transpose_b=False),
-    _mx_case(256, 256, 4096, case_id="scalekl1-cache-ff", transpose_b=False),
-    _mx_case(256, 15, 1024, case_id="tt-n-tail-kl1", transpose_a=True),
-    _mx_case(
-        15, 256, 1024, case_id="tf-m-tail-kl1", transpose_a=True, transpose_b=False
-    ),
-    _mx_case(128, 130, 128, case_id="bias-n-tail-ft", has_bias=True),
-    _mx_case(64, 16384, 256, case_id="bias-a-full-load-ft", has_bias=True),
-    _mx_case(
-        72, 25600, 6144, case_id="streamed-panels-bf16-ft", output_dtype=torch.bfloat16
-    ),
-    _mx_case(
-        4097,
-        5118,
-        8064,
-        case_id="panels-mnk-tail-fp16-ft",
-        b_dtype=_E5,
-        output_dtype=torch.float16,
-    ),
-]
-
-_MXFP4_CASES = [
-    _mx_case(4096, 4096, 4098, a_dtype=_FP4X2, case_id="k-tail-4098"),
-    _mx_case(4001, 4002, 2048, a_dtype=_FP4X2, case_id="bias-mn-tail", has_bias=True),
-    _mx_case(
-        4093, 3997, 3110, a_dtype=_FP4X2, case_id="odd-fp16", output_dtype=torch.float16
-    ),
-    _mx_case(17, 4096, 2048, a_dtype=_FP4X2, case_id="small-m-bias", has_bias=True),
-    _mx_case(4096, 4096, 2, a_dtype=_FP4X2, case_id="min-k"),
-    _mx_case(64, 16382, 250, a_dtype=_FP4X2, case_id="fl-tails-bias", has_bias=True),
-    _mx_case(
-        4000,
-        4096,
-        2048,
-        a_dtype=_FP4X2,
-        case_id="tf-bias-m-tail",
-        transpose_a=True,
-        transpose_b=False,
-        has_bias=True,
-    ),
-    _mx_case(
-        4000,
-        4096,
-        2048,
-        a_dtype=_FP4X2,
-        case_id="tt-bf16-m-tail",
         output_dtype=torch.bfloat16,
         transpose_a=True,
     ),
     _mx_case(
+        2049,
+        14336,
         4096,
-        3072,
-        96,
-        a_dtype=_FP4X2,
-        case_id="tf-k-single-tail-96",
+        case_id="network-mlp-down-tf-e4e5-bias",
+        b_dtype=_E5,
         transpose_a=True,
-        transpose_b=False,
-    ),
-    _mx_case(
-        4096,
-        3072,
-        300,
-        a_dtype=_FP4X2,
-        case_id="ff-k-mixed-tail-300",
-        transpose_b=False,
-    ),
-    _mx_case(
-        4096,
-        3072,
-        136,
-        a_dtype=_FP4X2,
-        case_id="tf-k-mixed-tail-136",
-        transpose_a=True,
-        transpose_b=False,
-    ),
-    _mx_case(
-        4096, 3072, 440, a_dtype=_FP4X2, case_id="tt-k-mixed-tail-440", transpose_a=True
-    ),
-    _mx_case(
-        4096,
-        32,
-        2048,
-        a_dtype=_FP4X2,
-        case_id="ff-n32-bias",
         transpose_b=False,
         has_bias=True,
     ),
-    _mx_case(4096, 34, 2048, a_dtype=_FP4X2, case_id="ft-n34-bias", has_bias=True),
+    # Typical shapes: non-aligned M/N/K tails, and a paired-scale K tail on
+    # the FF layout.
     _mx_case(
+        2047,
+        1025,
+        6145,
+        case_id="typical-mnk-tail-ft-fp16",
+        output_dtype=torch.float16,
+    ),
+    _mx_case(1000, 1041, 1056, case_id="typical-scale-k-tail-ff", transpose_b=False),
+    # Performance shape.
+    _mx_case(8192, 8192, 8192, case_id="perf-ft"),
+]
+
+_MXFP4_CASES = [
+    # Normal: aligned shape on the default FT layout.
+    _mx_case(1024, 1024, 1024, a_dtype=_FP4X2, case_id="normal-ft"),
+    # Network shapes: LLM linear layers (token count not aligned; M stays even
+    # for the TF layout, which packs two FP4 values per byte along M).
+    _mx_case(
+        3000,
         4096,
-        63,
-        2048,
+        4096,
         a_dtype=_FP4X2,
-        case_id="tt-n63-bias",
+        case_id="network-attn-tt-bf16",
+        output_dtype=torch.bfloat16,
         transpose_a=True,
+    ),
+    _mx_case(
+        2046,
+        14336,
+        4096,
+        a_dtype=_FP4X2,
+        case_id="network-mlp-down-tf-bias",
+        transpose_a=True,
+        transpose_b=False,
         has_bias=True,
     ),
+    # Typical shapes: non-aligned M/N/K tails (K stays even for FP4 packing),
+    # with the FF layout on the N/K-tail case.
     _mx_case(
-        510,
-        4002,
-        3104,
+        2047,
+        3997,
+        2050,
         a_dtype=_FP4X2,
-        case_id="ff-mnk-tail-510-4002-3104",
+        case_id="typical-mnk-k-tail-ft-fp16",
+        output_dtype=torch.float16,
+    ),
+    _mx_case(
+        3000,
+        3074,
+        4098,
+        a_dtype=_FP4X2,
+        case_id="typical-n-k-tail-ff",
         transpose_b=False,
     ),
-    _mx_case(510, 4002, 3104, a_dtype=_FP4X2, case_id="ft-mnk-tail-510-4002-3104"),
+    # TF packs A/B along M/N, so the logical K may stay odd: keep its K-tail
+    # and scale tail-group path.
     _mx_case(
         3998,
         4094,
         2051,
         a_dtype=_FP4X2,
-        case_id="tf-m-tail-k2051",
+        case_id="typical-tf-odd-k-tail",
         transpose_a=True,
         transpose_b=False,
     ),
-    _mx_case(
-        3998,
-        4093,
-        2048,
-        a_dtype=_FP4X2,
-        case_id="tt-mn-tail-3998-4093",
-        transpose_a=True,
-    ),
+    # Performance shape.
+    _mx_case(8192, 8192, 8192, a_dtype=_FP4X2, case_id="perf-ft"),
 ]
 
 

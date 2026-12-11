@@ -72,7 +72,10 @@ c32 = fused_matmul(a, b, activation="relu", out_dtype=torch.float32)
 pytest test/matmul/fused_matmul/test_fused_matmul.py -v
 ```
 
-覆盖编译、Host Tiling、融合功能、FP16/BF16/FP32 输出、非对齐尾块及输入校验。
+11 项 NPU 精度用例按 1 项正常场景（对齐）、2 项网络 shape（token 数非对齐）、6 项典型 shape
+（大矩阵 M/N/K 尾块、Add/Mul 与输入 dtype 混用，以及小 M、短 N、单 tile 尾块等小尺寸边界）
+和 2 项性能 shape 设计，覆盖融合功能、FP16/BF16/FP32 输出和非对齐尾块；另有 15 项 host 侧用例
+（Tiling 预算、精度断言、输入校验）。
 Golden 使用独立的 Torch FP64 实现，精度标准为
 `max(abs(actual - golden)) < 1e-2 * max(max(abs(golden)), 1.0)`。
 

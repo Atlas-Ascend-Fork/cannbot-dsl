@@ -83,7 +83,9 @@ E2M1 FP4，Kernel 按 FP4 类型解释这些字节。ND 权重须在调用前转
 pytest test/matmul/dual_level_quant_matmul/test_dual_level_quant_matmul.py -v
 ```
 
-用例覆盖 NZ 权重、FP16/BF16 输出、Bias、M/N/K 尾块及大 Shape。
+包含 12 个精度用例（6 组 shape × FP16 输出 / BF16 输出 + Bias）：1 组正常场景（对齐）、
+2 项网络 shape（token 数非对齐）、2 项典型 shape（N 尾块、Scale K 尾块）和 1 项性能 shape，
+均使用 NZ 权重。
 
 ## 性能数据
 

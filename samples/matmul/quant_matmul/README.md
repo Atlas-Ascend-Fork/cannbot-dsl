@@ -87,6 +87,10 @@ c = npu_quant_matmul(
 pytest test/matmul/quant_matmul/test_quant_batch_matmul_mx.py -v
 ```
 
+包含 13 个用例（MXFP8 6 个、MXFP4 7 个），每组含 1 项正常场景（对齐）、2 项网络 shape
+（token 数非对齐）、2 项典型 shape 和 1 项性能 shape，MXFP4 另有 1 项 TF 布局奇数 K 尾块
+用例，覆盖 FT/FF/TT/TF 四种布局、E4M3/E5M2 混用、Bias 及 float32/bfloat16/float16 输出。
+
 ## 性能数据
 
 本 Sample 与 built-in `npu_quant_matmul`（MX group 量化路径）在部分用例上的
@@ -196,6 +200,10 @@ c = npu_quant_matmul(
 pytest test/matmul/quant_matmul/test_quant_batch_matmul_hif8_tt.py -v
 ```
 
+包含 9 个用例：1 项正常场景（对齐）、4 项网络 shape（token 数非对齐）、3 项典型 shape
+和 1 项性能 shape，覆盖 INT8 / FP8 / HiFloat8 输入、FF/FT/TF/TT 布局及
+float16/bfloat16/float32 输出。
+
 ## 性能数据
 
 本 Sample 与 built-in `npu_quant_matmul` 在部分用例上的性能对比结果如下。
@@ -279,8 +287,10 @@ c = matmul_mix_quant(a, b, scale_a, scale_b)                 # (M, N) float16
 
 ## 精度测试
 
-测试代码位于 `test/matmul/quant_matmul/test_quant_batch_matmul_mxa8w4.py`，
-11 个用例（5 组代表性形状 × 含 bias + 输入校验，覆盖尾块/部分尾窗/深环/退化形状），pytest 驱动：
+测试代码位于 `test/matmul/quant_matmul/test_quant_batch_matmul_mxa8w4.py`。
+包含 14 个精度用例（7 组 shape × 是否含 Bias）和 1 项输入校验用例。精度用例按
+1 组正常场景（对齐）、3 组网络 shape（LLM 线性层 Prefill / Decode，token 数非对齐）、
+2 组典型 shape（M/N 尾块、部分尾窗）和 1 组性能 shape 设计，pytest 驱动：
 
 ```bash
 pytest test/matmul/quant_matmul/test_quant_batch_matmul_mxa8w4.py -v

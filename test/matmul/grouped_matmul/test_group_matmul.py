@@ -110,32 +110,83 @@ _FP16 = torch.float16
 _BF16 = torch.bfloat16
 
 _TEST_CASES = [
-    # S1: multi-x multi-w multi-y (per-group m/k/n may differ).
-    _case("S1", [128, 128], [1024, 1024], [512, 512], dtype=_FP16),
-    _case("S1", [100, 17, 233], [33, 64, 512], [300, 128, 64], tw=False, dtype=_BF16),
-    # S2: single-x, single 3-D weight.
-    _case("S2", [128, 128], 1024, 512, dtype=_FP16),
-    _case("S2", [128, 100], 1024, 512, tw=False, dtype=_BF16),
-    _case("S2", [64, 0, 128, 64], 256, 128, dtype=_FP16),
-    _case("S2", [100, 200, 150], 512, 33, dtype=_BF16),
-    _case("S2", [300, 500], 2048, 1000, dtype=_BF16),
-    # S3: single-x, multi 2-D weight.
-    _case("S3", [128, 128], 1024, 512, dtype=_FP16),
-    _case("S3", [100, 200, 150], 512, 256, tw=False, group_list_type=1, dtype=_BF16),
-    # S4: multi-x, multi 2-D weight (group_list optional).
-    _case("S4", [128, 128], 1024, 512, tw=False, dtype=_FP16),
-    _case("S4", [128, 100], 1024, 512, gl_none=True, dtype=_BF16),
-    _case("S4", [64, 0, 128, 64], 256, 128, dtype=_FP16),
-    _case("S4", [33, 67, 17, 53, 47], 256, 128, dtype=_BF16),
-    # S5: K-split, transposed x, single weight, 3-D y.
-    _case("S5", [128], [192, 320, 64], 384, dtype=_FP16),
-    _case("S5", [128], [100, 200, 150], 256, dtype=_BF16),
-    _case("S5", [128], [192, 320, 64], 384, group_list_type=1, dtype=_FP16),
-    _case("S5", [64], [33, 67, 17, 53, 47], 128, dtype=_BF16),
-    # S6: K-split, transposed x, multi weight, multi y.
-    _case("S6", [128], [256, 512], 256, dtype=_FP16),
-    _case("S6", [128], [256, 512], 256, gl_none=True, dtype=_BF16),
-    _case("S6", [64], [33, 67, 17], 128, dtype=_FP16),
+    # Normal: aligned two-group cases for the scenarios without a network case.
+    _case("S3", [1024, 1024], 4096, 4096, case_id="normal-S3"),
+    _case("S5", [1024], [2048, 2048], 4096, case_id="normal-S5"),
+    _case("S6", [1024], [2048, 2048], 4096, case_id="normal-S6"),
+    # Network shapes: MoE expert GEMMs (hidden 4096, expert FFN 14336); the
+    # per-expert token counts are not aligned.
+    _case(
+        "S1",
+        [3000, 513, 4095, 1027],
+        [4096] * 4,
+        [14336] * 4,
+        dtype=_BF16,
+        case_id="network-S1-moe-ragged-tokens",
+    ),
+    _case("S2", [1000] * 8, 4096, 14336, dtype=_BF16, case_id="network-S2-moe"),
+    _case(
+        "S4",
+        [1000] * 8,
+        4096,
+        14336,
+        tw=False,
+        gl_none=True,
+        dtype=_BF16,
+        case_id="network-S4-moe-gl-none",
+    ),
+    # Typical shapes: ragged groups, count-style group_list, zero-size group.
+    _case(
+        "S1",
+        [1000, 2047, 513],
+        [1024, 4096, 2048],
+        [512, 2048, 1024],
+        case_id="typical-S1-mixed-dims",
+    ),
+    _case(
+        "S2",
+        [1000, 0, 2000, 1500],
+        4096,
+        4096,
+        dtype=_BF16,
+        case_id="typical-S2-zero-group",
+    ),
+    _case(
+        "S3",
+        [1000, 2000, 1500],
+        4096,
+        4096,
+        tw=False,
+        group_list_type=1,
+        dtype=_BF16,
+        case_id="typical-S3-count-ntw",
+    ),
+    _case(
+        "S4",
+        [1023, 2047, 511, 1537],
+        4096,
+        4096,
+        case_id="typical-S4-m-tail",
+    ),
+    _case(
+        "S5",
+        [1024],
+        [1000, 3072, 513, 2048],
+        4096,
+        group_list_type=1,
+        case_id="typical-S5-ragged-k",
+    ),
+    _case(
+        "S6",
+        [3000],
+        [1024, 3072, 2048, 4096],
+        4096,
+        gl_none=True,
+        dtype=_BF16,
+        case_id="typical-S6-gl-none",
+    ),
+    # Performance shape: large MoE experts (hidden 7168, expert FFN 2048).
+    _case("S2", [4096] * 8, 7168, 4096, case_id="perf-S2-moe"),
 ]
 
 
@@ -159,6 +210,12 @@ def make_inputs(scenario, m_list, k, n, tw, dtype, group_list_type, gl_none, see
     transposed weights are transpose(-1,-2) views).
     """
     gen = torch.Generator(device="cpu").manual_seed(seed)
+
+    def randn(*shape):
+        # Drawing fp32 and casting is several times faster than drawing
+        # fp16/bf16 directly.
+        return torch.randn(shape, generator=gen, dtype=torch.float32).to(dtype)
+
     group_cnt = (
         len(k)
         if isinstance(k, list) and scenario in ("S5", "S6")
@@ -177,54 +234,40 @@ def make_inputs(scenario, m_list, k, n, tw, dtype, group_list_type, gl_none, see
 
     if scenario == "S1":
         ks, ns = k, n
-        x = [
-            torch.randn(m, kk, generator=gen, dtype=dtype) for m, kk in zip(m_list, ks)
-        ]
-        w = [
-            torch.randn(nn, kk, generator=gen, dtype=dtype).transpose(-1, -2)
-            for kk, nn in zip(ks, ns)
-        ]
+        x = [randn(m, kk) for m, kk in zip(m_list, ks)]
+        w = [randn(nn, kk).transpose(-1, -2) for kk, nn in zip(ks, ns)]
         return x, w, None
     if scenario in ("S2", "S3"):
         k_val, n_val = k, n
         m_val = sum(m_list)
         group_cnt = len(m_list)
-        x = [torch.randn(m_val, k_val, generator=gen, dtype=dtype)]
+        x = [randn(m_val, k_val)]
         if scenario == "S2":
-            base = torch.randn(group_cnt, n_val, k_val, generator=gen, dtype=dtype)
+            base = randn(group_cnt, n_val, k_val)
             w = [base.transpose(-1, -2)]
         else:
-            w = [
-                torch.randn(n_val, k_val, generator=gen, dtype=dtype).transpose(-1, -2)
-                for _ in range(group_cnt)
-            ]
+            w = [randn(n_val, k_val).transpose(-1, -2) for _ in range(group_cnt)]
         return x, w, group_list_of(m_list)
     if scenario == "S4":
         k_val, n_val = k, n
         group_cnt = len(m_list)
-        x = [torch.randn(m, k_val, generator=gen, dtype=dtype) for m in m_list]
+        x = [randn(m, k_val) for m in m_list]
         if tw:
-            w = [
-                torch.randn(n_val, k_val, generator=gen, dtype=dtype).transpose(-1, -2)
-                for _ in range(group_cnt)
-            ]
+            w = [randn(n_val, k_val).transpose(-1, -2) for _ in range(group_cnt)]
         else:
-            w = [
-                torch.randn(k_val, n_val, generator=gen, dtype=dtype)
-                for _ in range(group_cnt)
-            ]
+            w = [randn(k_val, n_val) for _ in range(group_cnt)]
         return x, w, (None if gl_none else group_list_of(m_list))
     # S5 / S6: x is a [M, k_total] transposed view; weight carries the K split.
     m_val = m_list[0]
     k_list = k
     k_total = sum(k_list)
     n_val = n
-    x_base = torch.randn(k_total, m_val, generator=gen, dtype=dtype)
+    x_base = randn(k_total, m_val)
     x = [x_base.transpose(-1, -2)]
     if scenario == "S5":
-        w = [torch.randn(k_total, n_val, generator=gen, dtype=dtype)]
+        w = [randn(k_total, n_val)]
     else:
-        w = [torch.randn(kk, n_val, generator=gen, dtype=dtype) for kk in k_list]
+        w = [randn(kk, n_val) for kk in k_list]
     return x, w, (None if gl_none else group_list_of(k_list))
 
 

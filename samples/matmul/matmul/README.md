@@ -60,6 +60,9 @@ c = matmul(a, b, transpose_a=False, transpose_b=True)
 pytest test/matmul/matmul/test_matmul.py -v
 ```
 
+包含 6 组 shape × 2 dtype = 12 个用例，比对 CPU golden（fp32 累加）：1 组正常场景（对齐）、
+2 组网络 shape（LLM 线性层，token 数非对齐）、2 组典型 shape（M/K/N 尾块）和 1 组性能 shape。
+
 ## 性能数据
 
 基于 CANNBot-DSL 实现的 matmul 算子与 CANN 包内置 matmul 算子基础模板在部分用例上的性能对比结果如下：
@@ -121,7 +124,9 @@ c = matmul_streamk(a, b, transpose_a=False, transpose_b=False)
 pytest test/matmul/matmul/test_matmul_streamk.py -v
 ```
 
-包含 5 组代表性 shape × 2 dtype = 10 个用例，比对 CPU golden（fp32 累加），覆盖 DP、SK、DP+SK 混合调度、大 K 与极端形状。精度容差为相对误差 `< 1e-2 * max(|ref_max|, 1.0)`。
+包含 5 组 shape × 2 dtype = 10 个用例，比对 CPU golden（fp32 累加）：1 组正常场景（对齐）、
+1 组网络 shape（Decode 阶段线性层）、2 组典型 shape（DP+SK 混合调度、N 尾块瘦长网格）
+和 1 组性能 shape（大 K 纯 Stream-K）。精度容差为相对误差 `< 1e-2 * max(|ref_max|, 1.0)`。
 
 ### 性能数据
 

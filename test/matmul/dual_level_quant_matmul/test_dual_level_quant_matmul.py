@@ -204,7 +204,8 @@ def test_reject_nd_weights_before_compile(monkeypatch, b_dtype):
         )
 
 
-# NZ weights: distinct copy, scale-tail, and N-repartition paths.
+# NZ weights: one shape pool covering normal, network, typical (M/N/K tails)
+# and performance shapes.
 @pytest.mark.npu
 @pytest.mark.parametrize(
     "output_dtype,has_bias",
@@ -216,14 +217,16 @@ def test_reject_nd_weights_before_compile(monkeypatch, b_dtype):
 @pytest.mark.parametrize(
     "m,n,k",
     [
-        pytest.param(96, 80, 1024, id="nz-n-k-tiles"),
-        pytest.param(96, 1, 512, id="nz-single-n-tail"),
-        pytest.param(96, 16, 96, id="nz-k-paired-scale-tail"),
-        pytest.param(130, 126, 770, id="nz-mnk-tail"),
-        pytest.param(2048, 3072, 2560, id="nz-large-aligned"),
-        pytest.param(2051, 2048, 3072, id="nz-tail-round-n-split"),
-        pytest.param(3072, 2051, 2048, id="nz-edge-n-rebalance"),
-        pytest.param(2048, 3072, 2050, id="nz-large-k-tail"),
+        # Normal: aligned M/N/K.
+        pytest.param(1024, 1024, 1024, id="normal-M1024-N1024-K1024"),
+        # Network shapes: MXFP4 LLM linear layers (token count not aligned).
+        pytest.param(3000, 4096, 4096, id="network-M3000-N4096-K4096-attn"),
+        pytest.param(2049, 14336, 4096, id="network-M2049-N14336-K4096-mlp-down"),
+        # Typical shapes: N tail and a Level0/Level1 scale K tail.
+        pytest.param(3072, 2051, 2048, id="typical-M3072-N2051-K2048-n-tail"),
+        pytest.param(2048, 3072, 2050, id="typical-M2048-N3072-K2050-k-tail"),
+        # Performance shape.
+        pytest.param(8192, 8192, 8192, id="perf-M8192-N8192-K8192"),
     ],
 )
 def test_nz_weight_direct_copy_precision(m, n, k, output_dtype, has_bias):

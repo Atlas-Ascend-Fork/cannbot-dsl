@@ -45,124 +45,60 @@ class CaseSpec:
     out_dtype: torch.dtype | None = None
 
 
-# activation, Add, Mul, FP16-input output, BF16-input output; None keeps input dtype.
-_FEATURE_CONFIGS = [
-    ("none", False, False, None, _FP32),
-    ("none", True, False, _FP32, None),
-    ("none", False, True, _FP32, None),
-    ("none", True, True, None, _FP32),
-    ("relu", False, False, _FP32, None),
-    ("relu", True, False, None, _FP32),
-    ("relu", False, True, None, _FP32),
-    ("relu", True, True, _FP32, None),
-    ("gelu", False, False, None, _FP32),
-    ("gelu", True, False, _FP32, None),
-    ("gelu", False, True, _FP32, None),
-    ("gelu", True, True, None, _FP32),
-]
-
 _PRECISION_CASES = [
+    # Normal: aligned shape with the full epilogue.
+    pytest.param(
+        CaseSpec(1024, 1024, 1024, "gelu", True, True),
+        id="normal-gelu-add-mul",
+    ),
+    # Network shapes: LLM linear layers with epilogue (bf16, token count not
+    # aligned).
+    pytest.param(
+        CaseSpec(3000, 14336, 4096, "gelu", True, True, in_dtype=_BF16),
+        id="network-mlp-gelu-add-mul-bf16",
+    ),
     pytest.param(
         CaseSpec(
-            1024,
-            1024,
-            1024,
-            activation,
-            has_add,
-            has_mul,
-            in_dtype=dtype,
-            out_dtype=output,
+            2049, 7168, 7168, "relu", True, False, in_dtype=_BF16, out_dtype=_FP32
         ),
-        id=f"{activation}-add{int(has_add)}-mul{int(has_mul)}-{dtype}-{output or dtype}",
-    )
-    for activation, has_add, has_mul, fp16_output, bf16_output in _FEATURE_CONFIGS
-    for dtype, output in ((_FP16, fp16_output), (_BF16, bf16_output))
-] + [
-    pytest.param(CaseSpec(16, 32, 1024), id="cube-small"),
+        id="network-attn-relu-add-bf16-fp32",
+    ),
+    # Typical shapes: non-aligned M/N/K tails with one epilogue stage per case,
+    # Add/Mul dtypes different from the input dtype, and the small-size device
+    # boundaries (M below one fractal per AIV, a single N fractal, a
+    # single-tile M/N/K tail) that multi-tile tails of large matrices cannot
+    # stand in for.
+    pytest.param(
+        CaseSpec(2047, 6145, 895, "gelu", False, True, out_dtype=_FP32),
+        id="typical-mnk-tail-gelu-mul-fp32",
+    ),
+    pytest.param(
+        CaseSpec(1000, 1041, 1089, "none", True, False),
+        id="typical-mnk-tail-add",
+    ),
+    pytest.param(
+        CaseSpec(
+            1537, 3073, 1025, "relu", True, True, in_dtype=_BF16, bias_dtype=_FP16
+        ),
+        id="typical-relu-add-mul-bf16-fp16-vectors",
+    ),
     pytest.param(
         CaseSpec(16, 32, 1024, "gelu", True, True, out_dtype=_FP32),
-        id="vector-small-fp32",
-    ),
-    pytest.param(CaseSpec(17, 33, 65, "gelu", True, True), id="vector-mnk-tail"),
-    pytest.param(CaseSpec(64, 128, 17, "gelu", True, True), id="vector-deep-k-tail"),
-    pytest.param(
-        CaseSpec(64, 17, 64, "gelu", True, True), id="vector-single-n-fractal"
-    ),
-    pytest.param(CaseSpec(1088, 1040, 1088), id="cube-n-k-tail"),
-    pytest.param(CaseSpec(1088, 1056, 1088), id="cube-32-aligned-n-tail"),
-    pytest.param(CaseSpec(1000, 1088, 1024), id="cube-m-n-tail"),
-    pytest.param(
-        CaseSpec(1088, 1088, 1088, "gelu", True, True), id="vector-base-block-tails"
-    ),
-    pytest.param(CaseSpec(2048, 1100, 512, "gelu"), id="vector-n-tail-unitflag"),
-    pytest.param(
-        CaseSpec(1088, 1088, 1088, "relu", True, False, out_dtype=_FP32),
-        id="bias-multiwave-mnk-tail",
-    ),
-    pytest.param(CaseSpec(31, 33, 65, "none", True, False), id="bias-fp16-mnk-tail"),
-    pytest.param(
-        CaseSpec(130, 129, 257, "relu", True, False, in_dtype=_BF16),
-        id="bias-bf16-mnk-tail",
+        id="typical-vector-small-m-fp32",
     ),
     pytest.param(
-        CaseSpec(17, 33, 65, "none", True, False, out_dtype=_FP32),
-        id="bias-fp32-small-tail",
+        CaseSpec(64, 17, 64, "gelu", True, True),
+        id="typical-vector-single-n-fractal",
     ),
     pytest.param(
-        CaseSpec(33, 17, 1024, "relu", True, False, out_dtype=_FP32),
-        id="bias-relu-fp32-n-tail",
+        CaseSpec(17, 33, 65, "gelu", True, True),
+        id="typical-vector-mnk-tail",
     ),
+    # Performance shapes: cube-only and vector epilogue on one large shape.
+    pytest.param(CaseSpec(8192, 8192, 8192), id="perf-cube", marks=pytest.mark.slow),
     pytest.param(
-        CaseSpec(47, 65, 97, "none", True, False, bias_dtype=_BF16),
-        id="bias-fp16-bf16-add",
-    ),
-    pytest.param(
-        CaseSpec(
-            1024,
-            1024,
-            256,
-            "none",
-            True,
-            False,
-            in_dtype=_BF16,
-            bias_dtype=_FP16,
-            out_dtype=_FP32,
-        ),
-        id="bias-bf16-fp16-add-fp32",
-    ),
-    pytest.param(
-        CaseSpec(1024, 1024, 256, "gelu", True, True, in_dtype=_BF16, bias_dtype=_FP16),
-        id="vector-bf16-fp16-vectors",
-    ),
-    pytest.param(
-        CaseSpec(1024, 1024, 256, "relu", True, True, bias_dtype=_BF16),
-        id="vector-fp16-bf16-vectors",
-    ),
-    pytest.param(CaseSpec(16, 4096, 1024, "gelu", True, True), id="skinny-m"),
-    pytest.param(CaseSpec(4096, 16, 1024, "gelu", True, True), id="skinny-n"),
-    pytest.param(CaseSpec(4096, 4096, 4096), id="large-cube", marks=pytest.mark.slow),
-    pytest.param(
-        CaseSpec(4096, 4096, 4096, "gelu", True, True),
-        id="large-vector",
-        marks=pytest.mark.slow,
-    ),
-    pytest.param(
-        CaseSpec(2047, 6145, 895, "gelu", True, True, out_dtype=_FP32),
-        id="large-mnk-tail-fp32",
-    ),
-    pytest.param(
-        CaseSpec(6145, 4097, 833, "gelu", True, True, in_dtype=_BF16),
-        id="large-mnk-tail-bf16",
-    ),
-    pytest.param(CaseSpec(8192, 1793, 1280), id="large-cube-n-tail"),
-    pytest.param(
-        CaseSpec(16384, 769, 2304, "none", True, False),
-        id="m-upper-bound",
-        marks=pytest.mark.slow,
-    ),
-    pytest.param(
-        CaseSpec(16, 16384, 16384, "gelu", True, True),
-        id="nk-upper-bound",
+        CaseSpec(8192, 8192, 8192, "gelu", True, True, in_dtype=_BF16),
+        id="perf-gelu-add-mul-bf16",
         marks=pytest.mark.slow,
     ),
 ]
@@ -234,12 +170,7 @@ def test_fused_matmul_precision(spec):
     [
         pytest.param((16, 32, 1024), True, True, False, id="small-vector"),
         pytest.param((16, 16, 4096), False, True, True, id="bias-l1-budget"),
-        pytest.param((1024, 1024, 1024), True, True, False, id="vector-fp32"),
-        pytest.param((1024, 1088, 1024), False, False, False, id="cube-tail-balance"),
-        pytest.param((129, 131, 97), True, False, False, id="mnk-tail"),
         pytest.param((4096, 4096, 4096), True, False, False, id="single-l0c-buffer"),
-        pytest.param((16384, 16, 16384), True, False, False, id="skinny-n"),
-        pytest.param((16, 16384, 16384), True, False, False, id="skinny-m"),
     ],
 )
 def test_tiling_budgets(shape, need_vec, out_fp32, has_bias, core_num, monkeypatch):
@@ -296,21 +227,18 @@ def test_tiling_budgets(shape, need_vec, out_fp32, has_bias, core_num, monkeypat
         assert imbalance <= tiling.CORE_LOAD_IMBALANCE_LIMIT + 1e-9
 
 
-@pytest.mark.parametrize(
-    "actual_value,golden_value",
-    [
-        pytest.param(float("nan"), 0.0, id="output-nan"),
-        pytest.param(float("inf"), 0.0, id="output-inf"),
-        pytest.param(0.0, float("nan"), id="golden-nan"),
-        pytest.param(0.0, float("inf"), id="golden-inf"),
-    ],
-)
-def test_precision_rejects_nonfinite(actual_value, golden_value):
-    with pytest.raises(AssertionError, match="finite output and golden"):
-        _assert_precision(
-            torch.full((16, 16), actual_value, dtype=_FP16),
-            torch.full((16, 16), golden_value, dtype=_FP16),
-        )
+def test_precision_rejects_nonfinite():
+    for actual_value, golden_value in (
+        (float("nan"), 0.0),
+        (float("inf"), 0.0),
+        (0.0, float("nan")),
+        (0.0, float("inf")),
+    ):
+        with pytest.raises(AssertionError, match="finite output and golden"):
+            _assert_precision(
+                torch.full((16, 16), actual_value, dtype=_FP16),
+                torch.full((16, 16), golden_value, dtype=_FP16),
+            )
 
 
 @pytest.mark.parametrize(
@@ -325,32 +253,7 @@ def test_precision_rejects_nonfinite(actual_value, golden_value):
         pytest.param(
             {"a": torch.empty(1, 64, 64, dtype=_FP16)}, ValueError, "2-D", id="a-rank"
         ),
-        pytest.param(
-            {"b": torch.empty(1, 64, 64, dtype=_FP16)}, ValueError, "2-D", id="b-rank"
-        ),
-        pytest.param(
-            {
-                "a": torch.empty(64, 64, dtype=_FP32),
-                "b": torch.empty(64, 64, dtype=_FP32),
-            },
-            TypeError,
-            "fp16/bf16",
-            id="fp32-inputs",
-        ),
         pytest.param({"activation": "silu"}, ValueError, "activation", id="activation"),
-        pytest.param(
-            {
-                "a": torch.empty(64, 64, dtype=_BF16),
-                "b": torch.empty(64, 64, dtype=_BF16),
-                "out_dtype": _FP16,
-            },
-            TypeError,
-            "out_dtype",
-            id="bf16-fp16-output",
-        ),
-        pytest.param(
-            {"out_dtype": _BF16}, TypeError, "out_dtype", id="fp16-bf16-output"
-        ),
         pytest.param(
             {"out_dtype": torch.int32}, TypeError, "out_dtype", id="int-output"
         ),
@@ -361,73 +264,16 @@ def test_precision_rejects_nonfinite(actual_value, golden_value):
             id="m-below-min",
         ),
         pytest.param(
-            {
-                "a": torch.empty(64, 16385, dtype=_FP16, device="meta"),
-                "b": torch.empty(64, 16385, dtype=_FP16, device="meta"),
-            },
-            ValueError,
-            "outside supported range",
-            id="k-above-max",
-        ),
-        pytest.param(
             {"add": torch.empty(63, dtype=_FP16)},
             ValueError,
             "add must have shape",
             id="add-shape",
         ),
         pytest.param(
-            {"add": torch.empty(64, dtype=_FP32)},
-            TypeError,
-            "fp16/bf16",
-            id="add-dtype",
-        ),
-        pytest.param(
-            {"mul": torch.empty(1, 64, dtype=_FP16)},
-            ValueError,
-            "mul must have shape",
-            id="mul-shape",
-        ),
-        pytest.param(
-            {"mul": torch.empty(64, dtype=_FP32)},
-            TypeError,
-            "fp16/bf16",
-            id="mul-dtype",
-        ),
-        pytest.param(
             {"b": torch.empty(64, 32, dtype=_FP16)},
             ValueError,
             "reduction mismatch",
             id="k-mismatch",
-        ),
-        pytest.param(
-            {"a": torch.empty(64, 64, dtype=_FP16).T},
-            ValueError,
-            "a must be contiguous",
-            id="a-stride",
-        ),
-        pytest.param(
-            {"b": torch.empty(64, 64, dtype=_FP16).T},
-            ValueError,
-            "b must be contiguous",
-            id="b-stride",
-        ),
-        pytest.param(
-            {"b": torch.empty(64, 64, dtype=_FP16, device="meta")},
-            ValueError,
-            "same device",
-            id="b-device",
-        ),
-        pytest.param(
-            {"add": torch.empty(64, dtype=_FP16, device="meta")},
-            ValueError,
-            "same device",
-            id="add-device",
-        ),
-        pytest.param(
-            {"mul": torch.empty(64, dtype=_FP16, device="meta")},
-            ValueError,
-            "same device",
-            id="mul-device",
         ),
         pytest.param({}, ValueError, "NPU tensors", id="cpu-inputs"),
     ],

@@ -115,6 +115,10 @@ y = group_matmul(x, weight, group_type=0, split_item=2)
 pytest test/matmul/grouped_matmul/test_group_matmul.py -v
 ```
 
+包含 13 个用例：3 项正常场景（S3/S5/S6，对齐）、3 项网络 shape（MoE 专家矩阵乘，各专家
+token 数非对齐）、6 项典型 shape（各组 K/N 不同、不均匀分组、count 型 group_list、
+零大小组）和 1 项性能 shape。
+
 ## 性能数据
 
 基于 CANNBot-DSL 实现的 group_matmul 算子与 9.1.0 CANN 包内置 GroupedMatmul
