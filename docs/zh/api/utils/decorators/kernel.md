@@ -16,7 +16,6 @@ kernel(
     *,
     profile: ProfileSpec | None = None,
     schedmode: int | None = None,
-    debug_options: dict[str, str] | None = None,
 ) -> Callable
 ```
 
@@ -27,11 +26,10 @@ kernel(
 | `fn` | 输入 | 被装饰的函数或类。默认值为`None`，可写为`@kernel`或`@kernel(...)`。 |
 | `profile` | 输入 | 性能上报配置，类型为[ProfileSpec](../diagnostics/profiling.md)。可指定任务名称、逻辑类型和要上报的Tensor形参。默认值为`None`，使用入口名并按读写行为推导Tensor角色。 |
 | `schedmode` | 输入 | 调度模式。整数`0`表示普通调度，`1`表示批调度（batch）。默认值为`None`，由编译器推断：通常使用普通调度，遇到模式为`0`的全核同步操作时使用批调度。 |
-| `debug_options` | 输入 | 编译期硬件流水消融配置。`disablepipes`屏蔽选定流水的数据指令，`enablepipes`仅保留选定流水的数据指令。字典只能指定其中一个键，值为用逗号分隔的非空流水名称字符串。默认值`None`或空字典`{}`表示未在此处指定策略。 |
 
 ### 配置流水消融
 
-例如，`@cbd.kernel(debug_options={"disablepipes": "mte2,mte3"})`屏蔽MTE2和MTE3的数据指令。类的入口方法默认继承类上的配置，方法上显式设置的非空配置会替换类配置。入口调用的设备端`@jit`函数也沿用该策略。可选流水和对比方法见[硬件流水消融](../../../guide/programming/debugging/pipe-ablation.md#配置方法)。
+在`@cbd.kernel`上方添加`@cbd.debug(...)`可配置编译期硬件流水消融。例如，`@cbd.debug("disablepipes='mte2,mte3'")`屏蔽MTE2和MTE3的数据指令，`@cbd.debug("enablepipes='mte2'")`仅保留MTE2的数据指令。两种策略不能同时设置，多个流水名称用逗号分隔。类的入口方法默认继承类上的配置，方法上的显式配置会替换类配置。未单独配置的设备端`@jit`函数沿用调用方的策略。
 
 ## 返回值说明
 

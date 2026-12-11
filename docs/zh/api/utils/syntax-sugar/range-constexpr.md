@@ -28,7 +28,7 @@ range_constexpr(*args: int) -> range
 
 ## 约束说明
 
-- 循环中的`break`、`continue`遵守编译期执行的Python循环语义。
+- 循环中的`break`、`continue`须在编译期确定，不能从运行时条件分支中退出或继续该编译期循环。
 
 ## 调用示例
 

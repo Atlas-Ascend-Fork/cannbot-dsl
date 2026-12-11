@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-`Dim`用于在 [TensorSpec](./tensor_spec.md) 和 [TensorListSpec](./tensor_list_spec.md) 中表示运行时才能确定的长度，并设置该长度的取值范围和整除要求。支持通过 `+`、`-`、`*` 和 `//` 表达维度之间的关系，例如用`M * 2`表示某一维的长度是`M`的两倍。
+`Dim`用于在 [TensorSpec](./tensor_spec.md) 和 [TensorListSpec](./tensor_list_spec.md) 中表示运行时才能确定的长度，并设置该长度的取值范围和整除要求。支持通过 `+`、`-`、`*` 和 `//` 表达维度之间的关系，例如用`M * 2`表示某一维的长度是`M`的两倍。使用`//`时，除数须为正整数。
 
 ## 函数原型
 
@@ -35,6 +35,7 @@ Dim(
 ## 约束说明
 
 - 多个普通Tensor参数使用同名`Dim`时，须设置相同的上下限和整除要求，运行时对应长度也须相同。需要表示不同长度时，请使用不同名称。
+- 每个`Dim`须至少直接用作`TensorSpec`的一个`shape`或`stride`项，或用作`TensorListSpec`的`length`。用于Tensor列表元素规格的`Dim`须在该元素规格的`shape`或`stride`中直接使用。
 
 ## 调用示例
 

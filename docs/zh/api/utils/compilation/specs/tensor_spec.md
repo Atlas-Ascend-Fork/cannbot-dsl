@@ -33,8 +33,8 @@ TensorSpec(
 
 | 存储格式 | 支持的数据类型 |
 | --- | --- |
-| `"nd"` | 浮点类型：`dtypes.float16`、`dtypes.float32`、`dtypes.float64`、`dtypes.bfloat16`、`dtypes.float8_e4m3fn`、`dtypes.float8_e5m2`、`dtypes.float8_e8m0`、`dtypes.hifloat8`、`dtypes.fp4x2_e2m1`<br>有符号整数：`dtypes.int8`、`dtypes.int16`、`dtypes.int32`、`dtypes.int64`<br>无符号整数：`dtypes.uint8`、`dtypes.uint16`、`dtypes.uint32`、`dtypes.uint64`<br>布尔类型：`dtypes.bool` |
-| `"nz"` | 浮点类型：`dtypes.float16`、`dtypes.bfloat16`、`dtypes.float32`、`dtypes.float8_e4m3fn`、`dtypes.float8_e5m2`、`dtypes.fp4x2_e2m1`<br>有符号整数：`dtypes.int8`<br>无符号整数：`dtypes.uint8` |
+| `"nd"` | 浮点类型：`dtypes.float16`、`dtypes.float32`、`dtypes.float64`、`dtypes.bfloat16`、`dtypes.float8_e4m3fn`、`dtypes.float8_e5m2`、`dtypes.float8_e8m0`、`dtypes.hifloat8`、`dtypes.float8_e6m2`、`dtypes.fp4x2_e2m1`、`dtypes.fp4x2_e1m2`、`dtypes.hif4x2`、`dtypes.hif4_scale`<br>有符号整数：`dtypes.int4x2`、`dtypes.int8`、`dtypes.int16`、`dtypes.int32`、`dtypes.int64`<br>无符号整数：`dtypes.uint8`、`dtypes.uint16`、`dtypes.uint32`、`dtypes.uint64`<br>布尔类型：`dtypes.bool` |
+| `"nz"` | 浮点类型：`dtypes.float16`、`dtypes.bfloat16`、`dtypes.float32`、`dtypes.float8_e4m3fn`、`dtypes.float8_e5m2`、`dtypes.fp4x2_e2m1`、`dtypes.hif4x2`<br>有符号整数：`dtypes.int8`<br>无符号整数：`dtypes.uint8` |
 
 ## 返回值说明
 
@@ -48,7 +48,7 @@ TensorSpec(
 | --- | --- |
 | 形状 | 维数必须为2或3；静态长度必须大于0，直接使用的`Dim`必须满足$\mathrm{min}\ge 1$。 |
 | 步长 | 必须为根据`shape`推导出的紧凑行主序步长；显式指定时也须与推导结果一致。 |
-| FP4类型 | 当`dtype`为`dtypes.fp4x2_e2m1`时，所有维度必须是静态整数，且最后一维必须为偶数。 |
+| 打包4位浮点类型 | 当`dtype`为`dtypes.fp4x2_e2m1`或`dtypes.hif4x2`时，所有维度必须是静态整数，且最后一维必须为偶数。 |
 
 ## 调用示例
 

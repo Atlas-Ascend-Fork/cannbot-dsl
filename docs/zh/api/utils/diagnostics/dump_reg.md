@@ -33,12 +33,13 @@ dump_reg(
 
 | 显示类型（`cannbotdsl.dtypes`） | 一个寄存器最多打印的元素数 |
 | --- | ---: |
+| `fp4x2_e2m1`、`fp4x2_e1m2` | 512 |
 | `int8`、`uint8`、`bool`、`float8_e4m3fn`、`float8_e5m2`、`float8_e8m0`、`hifloat8` | 256 |
 | `int16`、`uint16`、`float16`、`bfloat16` | 128 |
 | `int32`、`uint32`、`float32` | 64 |
 | `int64`、`uint64` | 32 |
 
-FP4数据须先转换为上述可显示的数值类型。
+FP4按逻辑元素计数，每字节包含2个元素。`dump_size`按寄存器容量截断后须为偶数。
 
 ## 返回值说明
 

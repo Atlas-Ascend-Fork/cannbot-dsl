@@ -19,7 +19,7 @@ aot.compile(func: Callable, /, *args, **kwargs) -> ProviderCallable
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `func` | 输入 | [@host](../../decorators/host.md) 函数或绑定的 `@host`方法。 |
-| `args` | 输入 | 用于描述编译时参数规格的位置参数，例如 [TensorSpec](../specs/tensor_spec.md) 或 [Dim](../specs/dim.md)。 |
+| `args` | 输入 | 用于描述编译时参数规格的位置参数，例如 [TensorSpec](../specs/tensor_spec.md)。使用 [Dim](../specs/dim.md) 表示动态维度时，须将其放在相应的参数规格中。 |
 | `kwargs` | 输入 | 用于描述编译时参数规格的关键字参数。 |
 
 ## 返回值说明

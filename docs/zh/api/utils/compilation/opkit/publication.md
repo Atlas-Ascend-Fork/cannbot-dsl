@@ -11,7 +11,7 @@
 ## 函数原型
 
 ```python
-aot.build(*, collectors: str | PathLike[str], target: str, output: str | PathLike[str], operators: Iterable[str] | None = None, pattern: str = "*.py") -> Path
+aot.build(*, collectors: str | PathLike[str], target: str, output: str | PathLike[str], operators: Iterable[str] | None = None, pattern: str = "*.py", jobs: int = 1) -> Path
 ```
 
 ## 参数说明
@@ -23,6 +23,7 @@ aot.build(*, collectors: str | PathLike[str], target: str, output: str | PathLik
 | `output` | 输入 | 预编译二进制产物的输出目录。 |
 | `operators` | 输入 | 要构建的发布入口名称列表。默认值为`None`，构建扫描到的全部入口。 |
 | `pattern` | 输入 | Python文件名匹配模式，默认值为 `"*.py"`。 |
+| `jobs` | 输入 | 并行编译任务数，取正整数，默认值为`1`。 |
 
 ## 返回值说明
 

@@ -37,7 +37,7 @@ info(fmt: str, *args: str | int | float | cbd.ScalarValue, tag: str = "") -> Non
 
 ## 约束说明
 
-- 默认日志等级为ERROR，查看INFO日志时须将`ASCEND_GLOBAL_LOG_LEVEL`设为`1`。
+- 默认日志等级为ERROR，查看INFO日志时可将`ASCEND_GLOBAL_LOG_LEVEL`设为`0`或`1`。
 
 ## 调用示例
 
