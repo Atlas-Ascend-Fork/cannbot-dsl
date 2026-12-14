@@ -8,6 +8,8 @@
 
 在DSL的`for`循环中，Python内建的`range`和`cannbotdsl.range`都可用来指定循环的起点、终点和步长。需要展开设备端循环时，可使用`cannbotdsl.range`的`unroll`或`unroll_full`参数，分别请求按指定因子展开或完全展开。
 
+计数循环、编译期展开和条件分支的使用方法见[控制流](../../../guide/programming/compilation/staging.md)。
+
 ## 函数原型
 
 **Python内建range**

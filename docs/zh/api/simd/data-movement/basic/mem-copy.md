@@ -26,7 +26,7 @@ mem_copy(
 | `src` | 输入 | 源`Tensor`，或非空`Tensor` tuple/list。 调用前须声明源视图的布局及读取范围。 |
 | `options` | 输入 | 可选，已创建的`CopyOptions`对象，默认值为`None`。`CopyOptions`各选项的含义、取值及适用方向见[copy_options](./copy-options.md)。 |
 
-<span id="随路功能"></span>在支持相应功能的搬运通路上，可通过下列Tensor方法指定处理方式，并将返回的Tensor作为`src`传给`mem_copy`。
+在支持相应功能的搬运通路上，可通过下列Tensor方法指定处理方式，并将返回的Tensor作为`src`传给`mem_copy`。
 
 | 功能 | 调用形式 | 说明 |
 | --- | --- | --- |

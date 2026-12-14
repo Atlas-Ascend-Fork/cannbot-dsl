@@ -41,13 +41,12 @@ import torch
 import torch_npu
 
 import cannbotdsl as cbd
-import cannbotdsl.ops as ops
 
 @cbd.kernel
 def _get_saturation_strategy_kernel(output):
     if cbd.get_subblock_id() == 0:
-        output[0] = ops.get_saturation_strategy()
-        output[1] = ops.get_saturation_strategy()
+        output[0] = cbd.ops.get_saturation_strategy()
+        output[1] = cbd.ops.get_saturation_strategy()
 
 @cbd.host
 def run(output):

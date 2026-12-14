@@ -36,11 +36,11 @@ Host Memory与Device Memory具有独立的内存空间，数据通过运行时�
 ![Host分配设备内存并搬入输入数据，启动NPU核函数，等待任务完成后搬出计算结果。](../figures/host-device-workflow.svg)
 
 > [!NOTE]说明
-> Host与Device异步执行，Host读取设备结果前需要确保相关任务已完成。具体等待方式由所用运行时接口决定。连续设备任务的中间结果可以保留在Device Memory中；同一[执行流](../programming/compilation/torch-interop.md#执行流与结果读取)内按任务顺序使用结果，跨流协作需要建立执行依赖。
+> 连续的设备任务可以将中间结果保留在Device Memory中。同一[执行流](../programming/compilation/torch-interop.md#执行流与结果读取)上的后续任务可以直接使用这些结果。跨流使用时，需要建立执行依赖。
 
 ## AI Core：NPU的核心计算单元
 
-AI Core是昇腾NPU的计算核心。NPU可通过多个计算核并行处理不同的数据块。AI Core使用的主要计算与存储资源包括：
+AI Core是昇腾NPU的计算核心。NPU可通过多个计算核并行处理不同的数据块。在 Ascend 950PR&950DT系列产品上，矩阵计算核（Cube Core）简称 AIC，矢量计算核（Vector Core）简称 AIV。AI Core使用的主要计算与存储资源包括：
 
 - **标量处理单元**：执行地址计算、分支与循环控制。
 - **矢量处理单元**：执行逐元素运算、归约等矢量计算，支持SIMD和SIMT编程方式。
@@ -96,7 +96,7 @@ SIMD适合高密度的矢量与矩阵计算；SIMT为离散数据访问和复杂
 | --- | --- | --- | --- |
 | **SIMD** | 矢量、矩阵与融合计算 | 规整、高密度任务，例如矩阵乘法、归约与逐元素变换 | Ascend 950PR&950DT系列产品 |
 | **SIMT** | 矢量计算 | 离散数据访问、复杂分支与稀疏计算 | Ascend 950PR&950DT系列产品 |
-| **SIMD+SIMT混合** | 矢量、矩阵与融合计算 | 用SIMT处理索引或分支逻辑，用SIMD处理批量计算 | Ascend 950PR&950DT系列产品 |
+| **SIMD与SIMT混合编程** | 矢量、矩阵与融合计算 | 用SIMT处理索引或分支逻辑，用SIMD处理批量计算 | Ascend 950PR&950DT系列产品 |
 
 > [!NOTE]说明
 > **快速选型建议：**

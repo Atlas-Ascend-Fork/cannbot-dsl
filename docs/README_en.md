@@ -4,14 +4,14 @@ This directory contains the Chinese and English documentation and the documentat
 
 ```text
 docs/
-├── zh/                 # Chinese API, development guide, and source-build documentation
+├── zh/                 # Chinese API reference, development guide, and sample instructions
 │   ├── README.md       # Chinese documentation entry point
 │   ├── api/            # API reference and shared API figures
 │   │   ├── README.md   # API reference contents
 │   │   └── figures/
 │   ├── guide/          # Development guide and programming model
 │   │   └── README.md   # Development guide contents
-│   └── install/        # Source-build documentation
+│   └── install/        # Running and testing samples
 ├── en/                 # English documentation
 ├── project/            # Site build project and homepage sources
 └── README.md           # Directory description and build instructions

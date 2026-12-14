@@ -34,8 +34,8 @@ get_platform_info(
 | `short_soc_version` | `str` | 芯片型号简称。 |
 | `npu_arch` | `str` | NPU编译目标架构。 |
 | `core_num` | `int` | 可用AI Core数量。 |
-| `cube_core_num` | `int` | 可用Cube Core数量。 |
-| `vector_core_num` | `int` | 可用Vector Core数量。 |
+| `cube_core_num` | `int` | 可用的矩阵计算核（AIC）数量。 |
+| `vector_core_num` | `int` | 可用的矢量计算核（AIV）数量。 |
 | `ai_cpu_num` | `int` | AI CPU数量。 |
 | `available` | `bool` | 是否成功获取平台信息。 |
 
@@ -86,5 +86,5 @@ available: True
 soc_version: <芯片架构版本>
 short_soc_version: <芯片型号简称>
 npu_arch: <编译架构名>
-core counts: total=<AI Core数量>, cube=<Cube Core数量>, vector=<Vector Core数量>, ai_cpu=<AI CPU数量>
+core counts: total=<AI Core数量>, cube=<AIC 数量>, vector=<AIV 数量>, ai_cpu=<AI CPU数量>
 ```

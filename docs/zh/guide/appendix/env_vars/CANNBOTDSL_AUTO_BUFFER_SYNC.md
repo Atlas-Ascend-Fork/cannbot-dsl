@@ -1,4 +1,4 @@
-# CANNBOTDSL_AUTO_BUFFER_SYNC（待废弃）
+# CANNBOTDSL_AUTO_BUFFER_SYNC
 
 ## 功能描述
 
@@ -28,7 +28,7 @@ export CANNBOTDSL_AUTO_BUFFER_SYNC=0
 
 - 使用 `next_write` 或 `next_read` 显式选择 Buffer 槽位时不能关闭自动同步，否则编译报错。
 - 本变量控制默认编译流水线；使用自定义 `CANNBOTDSL_CANNBOTIR_PIPELINE` 时需自行配置对应 Pass。
-- 本变量待废弃。
+- 该环境变量在后续版本中可能变更，暂不支持在生产环境中使用。建议保持默认的[缓冲区自动同步](../../programming/model/memory-model.md)。
 
 ## 产品支持情况
 

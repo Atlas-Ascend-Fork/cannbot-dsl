@@ -6,7 +6,7 @@
 
 ## 在Host侧计算Tiling参数
 
-下面的`make_tiling`接收输入长度和可用Vector核数，先检查UB缓冲区的容量，再根据数据块数量确定启动Block数：
+下面的`make_tiling`接收输入长度和可用的 AIV 数量，先检查UB缓冲区的容量，再根据数据块数量确定启动Block数：
 
 ```python
 import cannbotdsl as cbd
@@ -68,7 +68,7 @@ class CopyKernel:
 
 ## 编译并调用算子
 
-调用前，已准备好位于当前NPU上的连续`float32` Tensor `x`和`out`，两者形状相同且非空。下面根据输入长度及当前可用Vector核数计算Tiling，再构造并编译算子：
+调用前，已准备好位于当前NPU上的连续`float32` Tensor `x`和`out`，两者形状相同且非空。下面根据输入长度及当前可用的 AIV 数量计算Tiling，再构造并编译算子：
 
 ```python
 import torch

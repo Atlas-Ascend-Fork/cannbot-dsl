@@ -21,7 +21,7 @@ SIMD矢量计算用一条指令对多个元素执行相同的运算。CANNBot-DS
 
 ### 存储与执行单元
 
-Vector Core（矢量计算核，简称Vector核）内的UB用于保存数据块，SIMD Register File用于保存矢量操作数和中间结果。Reg矢量执行单元从寄存器读取操作数，执行运算后将结果写入寄存器；Reg搬运单元在UB与寄存器之间加载和存储数据。
+矢量计算核（AIV）内的 UB 用于保存数据块，SIMD Register File用于保存矢量操作数和中间结果。Reg矢量执行单元从寄存器读取操作数，执行运算后将结果写入寄存器；Reg搬运单元在UB与寄存器之间加载和存储数据。
 
 ![UB、SIMD Register File、Reg矢量执行单元与Aux Scalar之间的执行关系。](../../../figures/vector-reg-execution.svg)
 
@@ -82,7 +82,7 @@ Vector Core（矢量计算核，简称Vector核）内的UB用于保存数据块�
 
 ![核函数外层组织缓冲区和GM搬运，VF区域完成加载、寄存器运算和结果存储。](../../../figures/vector-vf-program-structure.svg)
 
-### 数据加载、计算与写回
+### 矢量加法示例
 
 下面将两个长度为64、元素类型为`float32`的GM Tensor逐元素相加。输入`src0`、`src1`和输出`dst`均为连续的一维Tensor，使用一个Block处理全部元素。
 

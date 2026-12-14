@@ -10,24 +10,47 @@
 
 ## 定义
 
-```python
-Constexpr[T]
-```
+`cbd.Constexpr[T]`
 
 `T`表示参数的实际Python类型，例如`int`或`float`。`Constexpr`只用于注解，不能直接调用或实例化。
 
-## 使用示例
+## 调用示例
 
-下面的示例将`tile`声明为编译时常量，并在调用时传入普通整数：
+将 `tile` 声明为编译期常量。调用 `run(x, out, 64)` 时，框架在编译时按 64 个元素确定 UB 缓冲区的大小。
 
 ```python
+import torch
+import torch_npu
 import cannbotdsl as cbd
 
 
+@cbd.kernel
+def copy_kernel(x: cbd.Tensor, out: cbd.Tensor, tile: cbd.Constexpr[int]):
+    buf = cbd.Buffer(cbd.MemLoc.UB, x.dtype, cbd.make_layout((tile,)))
+    cbd.mem_copy(buf, x)
+    cbd.mem_copy(out, buf)
+
+
 @cbd.host
-def run(x: cbd.Tensor, tile: cbd.Constexpr[int]):
-    ...
+def run(x: cbd.Tensor, out: cbd.Tensor, tile: cbd.Constexpr[int]):
+    copy_kernel[1](x, out, tile)
 
 
-run(x, 64)
+def main():
+    x = torch.arange(64, dtype=torch.float32, device="npu")
+    out = torch.empty_like(x)
+    run(x, out, 64)
+    torch.npu.synchronize()
+    torch.testing.assert_close(out.cpu(), x.cpu())
+    print("Constexpr example passed")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+**预期结果**
+
+```text
+Constexpr example passed
 ```

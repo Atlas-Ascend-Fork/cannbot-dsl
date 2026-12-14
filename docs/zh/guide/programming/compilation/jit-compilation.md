@@ -54,9 +54,11 @@ out = copy_tensor(x)
 torch.testing.assert_close(out.cpu(), x.cpu())
 ```
 
-## 按输入规格获取并调用程序
+## 显式编译与程序复用
 
-**获取程序。** 本例要多次复制长度为64的连续一维`float32` Tensor。`cbd.compile(run, spec, spec)`中，第一个`spec`描述输入`x`，第二个描述输出`out`。`cbd.compile`返回可调用的程序对象`program`。
+除了直接调用 Host 入口，还可以在应用运行时用 `cbd.compile` 显式指定输入和输出的规格，取得可重复调用的程序对象 `program`。框架优先复用已有的编译产物，必要时才进行在线编译。
+
+本例的输入 `x` 和输出 `out` 都是长度为 64 的连续一维 `float32` Tensor。下面两个 `spec` 分别对应 `run` 的参数 `x` 和 `out`。
 
 ```python
 spec = cbd.TensorSpec((64,), cbd.dtypes.float32)
@@ -64,9 +66,11 @@ program = cbd.compile(run, spec, spec)
 ```
 
 > [!NOTE]什么时候会触发在线编译？
-> 应用执行到`cbd.compile`时，默认先查找匹配的预编译二进制产物，再查找编译缓存。两处都未命中，才为这个规格编译程序。
+> 默认情况下，框架每次执行 `cbd.compile` 都会先查找匹配的预编译产物。找不到时，再查找编译缓存。两处都未命中时，才会在线编译。
+>
+> 本例只调用一次 `cbd.compile`。随后两次调用 `program` 都直接执行同一个程序，无需再次查找产物或编译。
 
-**调用程序。** 把实际的输入和输出传给`program`，即可执行复制。下面用同一个程序处理两组长度相同、数值不同的输入。
+下面分别复制两组长度相同、数值不同的输入。
 
 ```python
 x = torch.arange(64, dtype=torch.float32, device="npu")
@@ -81,10 +85,4 @@ torch.testing.assert_close(out.cpu(), x.cpu())
 torch.testing.assert_close(out2.cpu(), x2.cpu())
 ```
 
-> [!NOTE]说明
-> **使用相同规格的输入再次运行时，哪一步会匹配编译产物？**
->
-> - **直接调用Host入口。** 每次调用`run(x, out)`，框架都会根据本次参数匹配产物。命中已有产物后直接执行。
-> - **先取得程序，再调用。** 执行`program = cbd.compile(run, spec, spec)`时，框架按给定规格匹配产物。保留返回的`program`后，每次调用`program(x, out)`都直接执行这个程序。如果每次运行前都重新调用`cbd.compile(...)`，即使规格相同，也会再次匹配产物。命中时无需重新编译。
-
-需要用一个程序处理多种输入长度时，可以[用`Dim`声明动态维度](./jit-arguments.md#同一核函数如何处理静态和动态形状)。如果要为多组固定规格分别保留程序，可以[按配置复用程序对象](./compilation-cache.md#按配置复用程序对象)。
+本例把长度固定为 64。传入长度为 128 的 Tensor 时，`program` 会报错。要支持不同长度，可以[用 `Dim` 声明动态维度](./jit-arguments.md#同一核函数如何处理静态和动态形状)，也可以[为不同长度分别保存程序对象](./compilation-cache.md#按配置复用程序对象)。

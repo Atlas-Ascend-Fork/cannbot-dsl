@@ -1,4 +1,4 @@
-# wait
+# GroupSync.wait
 
 ## 产品支持情况
 
@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-获取消费者凭据，等待指定轮次的生产者全部完成。成功获取后完成消费，再调用`release(ticket)`。
+读取方在读取第 `q` 轮的数据前调用 `wait(q)`。本轮的 [commit](./commit.md) 次数达到 `producers` 后，数据才可读。
 
 ## 函数原型
 
@@ -18,27 +18,29 @@ wait(q: int | ScalarValue, *, blocking: bool = True) -> GroupSyncTicket | tuple[
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `q` | 输入 | 轮次编号。 |
-| `blocking` | 输入 | 可选，是否阻塞等待，默认值为`True`；为`False`时只检查一次。 |
+| `q` | 输入 | 从 0 开始的轮次编号，支持整数常量和设备端整数。第 `q` 轮使用编号为 `q % depth` 的缓冲区。 |
+| `blocking` | 输入 | 可选的编译期布尔值。默认为 `True`，等待缓冲区可以读取。设为 `False` 时只检查一次，立即返回。 |
 
 ## 返回值说明
 
-阻塞形式返回消费者凭据；非阻塞形式返回`(ready, ticket)`。
+| 调用方式 | 返回值说明 |
+| --- | --- |
+| `ticket = sync.wait(q)` | 等到可以读取时返回 `ticket`。 |
+| `ready, ticket = sync.wait(q, blocking=False)` | 立即返回 `(ready, ticket)`。`ready` 为真时可以读取。若为假，暂时不能读取数据，请忽略本次返回的 `ticket`，稍后重试。 |
 
-原型中的`GroupSyncTicket`表示不透明的消费者凭据。
+`ticket` 是 `GroupSyncTicket` 对象。`ticket.slot` 表示本轮读取的缓冲区编号，`ticket.round` 表示轮次 `q`。读取完成后，将这个对象传给 [release](./release.md)。
 
 ## 约束说明
 
-- `q`为非负的轮次编号。使用同一槽位的各参与者须按一致的轮次推进，并保证计数不溢出。
-- 凭据只能由对应的`GroupSync`对象按生产者或消费者角色使用一次，不能作为循环状态或独立函数的ABI参数传递。
-- 使用非阻塞形式时，仅在`ready`为真时使用凭据；失败后可再次调用检查。
-- 接口不会自动完成有效数据的内存屏障或缓存维护；调用方须根据数据访问方式保证可见性和执行顺序。
-
-其他使用要求见[GroupSync](./group-sync.md)。
+- 在核函数的 VF 区域外调用。各参与核应按相同的轮次顺序使用同一块缓冲区。
+- 使用同一个 [GroupSync](./group-sync.md#约束说明) 对象调用 `wait` 和 `release`。每个 `ticket` 只能用于一次 `release`。
+- 不能将 `ticket` 写入内存或作为参数传给单独编译的函数。在循环中使用时，不能将它传到下一次迭代。
 
 ## 调用示例
 
-以下示例使用非阻塞形式完成一轮生产和消费，并在Host侧检查两次操作均已就绪。
+本例每轮只需一次 `commit`。读取方在写入方调用 `commit` 前后各执行一次 `wait(0, blocking=False)`，检查第 0 轮的数据是否可读。
+
+为演示两次检查的区别，本例在一个核上依次执行双方的同步操作。`workspace` 是保存同步计数器的 GM 工作空间。`result` 记录两次检查的结果，预期为 `[0, 1]`，表示第一次还不能读取第 0 轮的数据，第二次可以。
 
 ```python
 import torch
@@ -47,42 +49,45 @@ import cannbotdsl as cbd
 
 
 @cbd.kernel
-def kernel(workspace, result):
+def check_slot(workspace, result):
     sync = cbd.GroupSync(workspace, depth=1, producers=1, consumers=1)
-    ready, ticket = sync.acquire(0, blocking=False)
-    cbd.scalar.vec_store_bypass(result.ptr(0), cbd.dtypes.int32(ready))
-    if ready:
+    write_ticket = sync.acquire(0)
+
+    # 写入方还未调用 commit，第一次检查返回 False。
+    before, _ = sync.wait(0, blocking=False)
+    cbd.scalar.vec_store_bypass(result.ptr(0), cbd.dtypes.int32(before))
+    cbd.data_barrier(scope="gm")
+
+    # 写入方调用 commit 后，第二次检查返回 True。
+    sync.commit(write_ticket)
+    cbd.data_barrier(scope="gm")
+    after, read_ticket = sync.wait(0, blocking=False)
+    cbd.scalar.vec_store_bypass(result.ptr(1), cbd.dtypes.int32(after))
+    if after:
         cbd.data_barrier(scope="gm")
-        sync.commit(ticket)
-        cbd.data_barrier(scope="gm")
-    ready, ticket = sync.wait(0, blocking=False)
-    cbd.scalar.vec_store_bypass(result.ptr(1), cbd.dtypes.int32(ready))
-    if ready:
-        cbd.data_barrier(scope="gm")
-        sync.release(ticket)
-        cbd.data_barrier(scope="gm")
+        sync.release(read_ticket)
 
 
 @cbd.host
 def run(workspace, result):
-    kernel[1](workspace, result)
+    check_slot[1](workspace, result)
 
 
 def main():
-    workspace = torch.zeros((16,), dtype=torch.int64, device="npu")
+    workspace = torch.zeros(16, dtype=torch.int64, device="npu")
     result = torch.full((2,), -1, dtype=torch.int32, device="npu")
     run(workspace, result)
     torch.npu.synchronize()
-    assert result.cpu().tolist() == [1, 1]
-    print("wait example passed")
+    assert result.cpu().tolist() == [0, 1]
+    print("GroupSync.wait example passed")
 
 
 if __name__ == "__main__":
     main()
 ```
 
-预期结果：
+**预期结果**
 
 ```text
-wait example passed
+GroupSync.wait example passed
 ```

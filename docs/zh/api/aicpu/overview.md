@@ -6,7 +6,10 @@ AI CPU位于Device侧，可读写全局内存（GM），执行标量运算和条
 
 [`@aicpu_kernel`](../utils/decorators/aicpu-kernel.md)修饰的核函数接收一个参数，使用普通Python类作为类型注解。参数类用字段注解声明GM输入、GM输出和按值传入的标量。
 
+下面定义一个复制整数的核函数，在 Host 上用 [run_host](./run-host.md) 校验结果。
+
 ```python
+import numpy as np
 import cannbotdsl as cbd
 import cannbotdsl.aicpu
 
@@ -15,13 +18,42 @@ class CopyArgs:
     source: cbd.aicpu.gm_in(cbd.aicpu.I64)
     output: cbd.aicpu.gm_out(cbd.aicpu.I64)
     count: cbd.aicpu.I64
+
+
+@cbd.aicpu.aicpu_kernel
+def copy_values(args: CopyArgs):
+    for i in range(args.count):
+        args.output[i] = args.source[i]
+    return 0
+
+
+def main():
+    host_source = np.array([2, 5, 9], dtype=np.int64)
+    golden = np.zeros_like(host_source)
+    assert copy_values.run_host(
+        source=host_source,
+        output=golden,
+        count=host_source.size,
+    ) == 0
+    np.testing.assert_array_equal(golden, host_source)
+    print("AI CPU example passed")
+
+
+if __name__ == "__main__":
+    main()
 ```
 
-Host验证及`interface`模式的设备启动均按字段名传参。字段声明顺序决定设备参数布局，调整顺序后须重新编译。完整示例见[编译与调用](../../guide/programming/model/aicpu-runtime.md)。
+**预期结果**
+
+```text
+AI CPU example passed
+```
+
+Host验证及`interface`模式的设备启动均按字段名传参。字段声明顺序决定设备参数布局，调整顺序后须重新编译。在设备上运行的示例见[编译与调用](../../guide/programming/model/aicpu-runtime.md)。
 
 ## GM输入与输出
 
-```python
+```text
 gm_in(elem: DType | CScalarType) -> GmFieldType
 gm_out(elem: DType | CScalarType) -> GmFieldType
 ```

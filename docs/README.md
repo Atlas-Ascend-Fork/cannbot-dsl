@@ -5,14 +5,14 @@
 
 ```text
 docs/
-├── zh/                 # 中文 API、开发指南和源码构建文档
+├── zh/                 # 中文 API、开发指南和样例运行说明
 │   ├── README.md       # 中文文档入口
 │   ├── api/            # API 参考及 API 公共图片
 │   │   ├── README.md   # API 手册目录
 │   │   └── figures/
 │   ├── guide/          # 开发指南与编程模型
 │   │   └── README.md   # 开发指南目录
-│   └── install/        # 源码构建文档
+│   └── install/        # 样例运行与测试
 ├── en/                 # 英文文档
 ├── project/            # 文档站构建工程、网站首页源文件
 └── README.md            # 本目录说明和文档构建方法

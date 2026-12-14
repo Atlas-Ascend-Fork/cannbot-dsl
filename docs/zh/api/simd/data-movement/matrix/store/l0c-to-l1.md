@@ -6,11 +6,7 @@
 
 ## 功能说明
 
-<span id="搬运说明"></span>
-
 将L0C Buffer累加结果写入L1 Buffer，供后续矩阵计算或搬运使用。支持按NZ分形保存，也可写入满足对齐条件的ND或DN目标。
-
-<span id="store-feature-combinations"></span>
 
 下图展示L0C Buffer结果写入L1 Buffer时，随路处理与目标布局的组合。
 
@@ -31,7 +27,7 @@ mem_copy(
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `dst` | 输出 | L1 Buffer目标Tensor，元素类型和物理布局须与预期输出一致。使用稠密行连续目标时显式声明`data_format="nd"`，列连续输出可使用交换轴的目标视图。NZ分形宽度须与输出类型和通道配置匹配，见[NZ2NZ](../store-features/feature-nz2nz.md)。 |
-| `src` | 输入 | L0C Buffer源Tensor。使用`src.convert(dtype)`指定目的元素类型，使用`src.relu()`启用ReLU。转换时可指定缩放系数`scale`，默认值为1。量化与ReLU的组合见[场景组合表](../store-features/feature-quantization-relu.md#quantization-relu-combinations)。 |
+| `src` | 输入 | L0C Buffer源Tensor。使用`src.convert(dtype)`指定目的元素类型，使用`src.relu()`启用ReLU。转换时可指定缩放系数`scale`，默认值为1。量化与ReLU的组合见[场景组合表](../store-features/feature-quantization-relu.md#特性说明)。 |
 | `options` | 输入 | 可选，默认值为`None`。FP32原值写入NZ L1 Buffer时，可用[channel_split](../store-features/feature-fp32-channel-split.md)选择匹配的分形宽度；`unit_flag`用于与矩阵乘配合，详见[UnitFlag特性说明](../../../compute/matrix/mmad-features/key-features-unit-flag.md)。片上目标不使用GM原子写入或非零缓存策略。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
 
 ### 支持的数据类型

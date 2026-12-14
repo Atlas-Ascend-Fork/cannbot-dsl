@@ -1,9 +1,7 @@
 # AI CPU API
 
-| 名称 | 说明 |
-| --- | --- |
-| [概述](./overview.md) | AI CPU核函数的参数类、GM字段和标量类型 |
-| [compile_aicpu_kernel](./compile.md) | 将AI CPU核函数编译为可在NPU上启动的算子 |
-| [Kernel.run_host](./run-host.md) | 在Host侧运行核函数并验证结果 |
-| [current_raw_stream](./current-raw-stream.md) | 获取当前NPU stream的整数句柄 |
-| [CompiledAicpuKernel.launch](./launch.md) | 在指定NPU stream上启动已编译的AI CPU核函数 |
+- [概述](./overview.md)
+- [compile_aicpu_kernel](./compile.md)
+- [Kernel.run_host](./run-host.md)
+- [current_raw_stream](./current-raw-stream.md)
+- [CompiledAicpuKernel.launch](./launch.md)

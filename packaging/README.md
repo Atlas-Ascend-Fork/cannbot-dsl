@@ -1,19 +1,18 @@
-# Native 编译与打包
+# 构建预编译算子包
 
 ## 构建
 
 ### 环境准备
 
-按[源码构建](../docs/zh/install/source-build.md)准备并激活 Python 环境。按实际安装路径加载 CANN，再安装生成 wheel 所需的打包工具。
+按[环境准备](../docs/zh/guide/getting-started/environment.md)安装依赖并加载 CANN 环境变量，再安装构建 wheel 所需的工具。
 
 ```bash
-source /usr/local/Ascend/ascend-toolkit/set_env.sh
 python3 -m pip install 'setuptools>=70.1' wheel
 ```
 
 ### 编译命令
 
-在仓库根目录运行下面的命令，编译全部已登记的 Native 算子。
+在仓库根目录运行下面的命令，编译全部已登记的算子。
 
 ```bash
 python3 packaging/native/build.py
@@ -54,8 +53,8 @@ packaging/native/
 └── .build/
     ├── cache/                 # 可跨构建复用的编译缓存
     └── staging/build-*/       # 本次构建的暂存目录
-        ├── aicore-*/artifacts/ # 按算子暂存的 Native 产物（如有）
-        ├── wheel-project/     # 汇总源码和 Native 资源后的 wheel 工程
+        ├── aicore-*/artifacts/ # 按算子暂存的预编译产物（如有）
+        ├── wheel-project/     # 包含源码和预编译产物的 wheel 工程
         └── wheel-output/      # 待发布的 wheel
 ```
 
@@ -77,10 +76,10 @@ packaging/native/
 python3 -m pip install --force-reinstall --no-deps packaging/native/output/cannbot_dsl_ops_xxx-0.3.0-cp312-cp312-linux_x86_64.whl
 ```
 
-各 Native 分发都提供 `ops`。切换完整包、组包或从旧版迁移时，先卸载已安装的 Native 分发。
+各预编译算子包都提供 `ops` 模块。切换完整包、组包或从旧版迁移时，先卸载已安装的算子包。
 
 ## 源码与导出
 
-`native/operators.json` 登记导出名、相对于 `samples/` 的源码路径和 AICPU kernel 映射，[网络清单](net/network.json)定义组成员。支持覆盖编译规格的算子可通过 `CANNBOTDSL_DS41_PROFILES` 指定 JSON 文件，配置示例见 [AOT 与 Native 算子包](../docs/zh/guide/programming/compilation/aot-packaging.md)。
+`native/operators.json` 登记导出名、相对于 `samples/` 的源码路径和 AICPU kernel 映射，[网络清单](net/network.json)定义组成员。支持覆盖编译规格的算子可通过 `CANNBOTDSL_DS41_PROFILES` 指定 JSON 文件，配置示例见 [`attn_epilogue` 的打包说明](../samples/attention/attn_epilogue/README.md#native-安装包)。
 
-多文件算子在 `sources` 中列出公共根目录和子包的 `__init__.py`，根目录名须与导出名相同。Native 收集和 wheel 均保留该包的目录结构，例如 `ops/attn_prologue/impl/`。其余算子沿用平铺布局。
+多文件算子在 `sources` 中列出公共根目录和子包的 `__init__.py`，根目录名须与导出名相同。构建工具会在 wheel 中保留该包的目录结构，例如 `ops/attn_prologue/impl/`。其余算子沿用平铺布局。

@@ -26,8 +26,12 @@ def add(x, y):
     return out
 ```
 
-> [!NOTE]在线编译与预编译产物
-> `superkernel.enabled=True`让编译产物包含SuperKernel入口。本例同时设置`compile={"force_jit": True}`，跳过预编译二进制产物的查找，优先复用与当前配置匹配的编译缓存，未命中时再在线编译。部署时若要使用已安装的SuperKernel预编译产物，将`force_jit`设为默认值`False`。
+> [!NOTE]SuperKernel 入口适配
+> 开启 SuperKernel 后，CANNBot-DSL 在编译时自动生成 SuperKernel 入口并将其与原核函数绑定，开发者无需手动编写入口函数。
+>
+> 框架会自动适配核号和核数的获取方式。核函数中仍可使用 `cbd.get_block_idx()` 获取核号，使用 `cbd.get_block_num()` 获取核数。
+
+本例设置 `compile={"force_jit": True}`，跳过预编译二进制产物的查找，优先复用与当前配置匹配的编译缓存，未命中时再在线编译。部署时若要使用已安装的 SuperKernel 预编译产物，将 `force_jit` 设为默认值 `False`。
 
 在模型中连续调用两次已注册的加法。第一个节点计算`x + y`，第二个节点用这个中间结果再加一次`y`。用融合范围标出两个节点，并在图编译时开启融合。
 
@@ -64,50 +68,68 @@ torch.testing.assert_close(result.cpu(), (x + 2 * y).cpu())
 
 ## EarlyStart
 
-后续任务B通常需要等待前序任务A。若B的部分入口准备工作不依赖A的结果，可以提前执行，再在需要等待的位置建立依赖，从而利用任务之间的重叠空间。
+在上例中，任务 A 计算 `x + y`，任务 B 读取 A 的结果 `intermediate`，再加上 `y`。开启 EarlyStart 后，B 可以在 A 执行期间先完成不依赖 `intermediate` 的准备工作。B 仍须等 A 写完 `intermediate` 后才能读取它。
 
-下图标出了两种执行方式的准备阶段和等待位置，各阶段长度仅作示意。
+下图对比了开启 EarlyStart 前后任务 B 的启动时间和等待位置。
 
-![不开启EarlyStart时B等待A结束再准备；EarlyStart允许B的独立准备与A重叠，在受保护操作前等待。](../../figures/superkernel-early-start.svg)
+![未开启 EarlyStart 时，B 等待 A 完成后再开始准备。开启后，B 可以提前准备，读取 A 的结果前仍需等待。](../../figures/superkernel-early-start.svg)
 
-如果B使用独立的Host入口`launch`，可以只在B上请求EarlyStart。上例两次加法共用一个入口，对该入口的配置会用于两次调用。
+> [!NOTE]说明
+> CANNBot-DSL 自动确定任务 B 的等待位置并生成同步指令，开发者无需为 EarlyStart 手动插入通知和等待指令。
+>
+> 当核间同步与 EarlyStart 可能发生资源冲突时，框架会跳过该核函数的 EarlyStart 优化。该核函数仍可参与 SuperKernel 融合。
+
+使用 EarlyStart 需要先开启 SuperKernel，并使用支持 EarlyStart 的图后端和运行时。以下配置适用于 Ascend 950PR&950DT系列产品。
+
+**配置加法算子**
+
+在 `add` 函数中调用 `run.setOpConfig`，将 `superkernel` 中的 `early_start` 设为 `True`。
 
 ```python
-launch.setOpConfig(
-    superkernel={"enabled": True, "early_start": True},
-    compile={"force_jit": True},
+def add(x, y):
+    out = torch.empty_like(x)
+    run.setOpConfig(
+        superkernel={"enabled": True, "early_start": True},
+        compile={"force_jit": True},
+    )
+    run(x, y, out)
+    return out
+```
+
+**配置图编译选项**
+
+使用 `torch.compile` 编译模型时，将 `super_kernel_optimize_options` 中的 `early_start` 设为 `1`。
+
+```python
+compiled_model = torch.compile(
+    model,
+    backend="npugraph_ex",
+    fullgraph=True,
+    options={
+        "static_kernel_compile": True,
+        "super_kernel_optimize": True,
+        "super_kernel_optimize_options": {"early_start": 1},
+    },
 )
+result = compiled_model(x, y)
+torch.testing.assert_close(result.cpu(), (x + 2 * y).cpu())
 ```
-
-图侧使用支持EarlyStart的配套运行时，并在编译选项中开启：
-
-```python
-options = {
-    "static_kernel_compile": True,
-    "super_kernel_optimize": True,
-    "super_kernel_optimize_options": {"early_start": 1},
-}
-```
-
-将该`options`用于重新构建上面的图。EarlyStart依赖SuperKernel，当前框架的这条实现面向`dav-3510`。
-
-> [!NOTE]框架处理
-> CANNBot-DSL分析核函数中的设备操作和同步资源，为能够证明安全的入口选择等待位置并生成对应代码。开发者配置EarlyStart，不需要手工调用设备侧的EarlyStart通知、等待接口。无法确认安全时，框架保留SuperKernel入口，回退该入口的EarlyStart能力，并报告诊断信息。
-
-这项能力允许提前进行独立准备，不表示后续任务可以提前读取前序尚未完成的结果。图后端根据实际任务依赖决定是否使用EarlyStart能力。
 
 ## 验证方法与使用要求
 
-| 检查 | 方法 |
+| 检查项 | 验证方法 |
 | --- | --- |
-| 结果正确 | 比较普通执行、融合执行及开启EarlyStart后的结果 |
-| 实际融合 | 在图或Profiling任务中确认SuperKernel，核对参与的算子 |
-| EarlyStart生效 | 检查框架诊断、生成的EarlyStart等待及图后端实际配置 |
-| 性能收益 | 在相同输入和环境下比较稳定执行及端到端时间 |
+| 计算结果 | 将不同配置下的计算结果与 `x + 2 * y` 进行比较 |
+| SuperKernel 融合 | 在图后端生成的任务或性能分析记录中，确认两次加法是否融合为一个 SuperKernel 任务 |
+| EarlyStart 编译结果 | 编译前设置 [`CANNBOTDSL_DUMP_ASCENDC=1`](../../appendix/env_vars/CANNBOTDSL_DUMP_ASCENDC.md)，重新编译算子并查看导出的 Ascend C 源码 |
+| 性能收益 | 使用相同的输入和运行环境，比较开启 EarlyStart 前后模型的执行耗时 |
 
-除上述检查项外，使用全核同步、显式核间事件或标量共享GM时，仍需满足SuperKernel场景下的参与核与缓存一致性要求。框架声明的支持范围以当前配置校验为准。
+> [!NOTE]查看 EarlyStart 编译结果
+> 本例生成的源码默认保存在 `.dump/run.asc`。如果文件中出现 `CANNBOTDSL_EARLY_START_SKIPPED`，表示编译器跳过了该标记后所列核函数的 EarlyStart 优化。
 
-普通调用、SuperKernel产物及带EarlyStart的产物按相应编译策略匹配。提前发布时，在导出回调中先设置策略，再提交编译请求；不能仅凭输入形状相同将不同策略的产物互换。
+SuperKernel 对同步与缓存一致性的要求，详见《Ascend C算子开发》中的[算子适配说明](https://gitcode.com/cann/asc-devkit/blob/master/docs/zh/guide/programming_guide/advanced_programming/super_kernel/operator_adaptation.md)。
+
+发布预编译算子包时，在导出函数中调用 `setOpConfig` 设置 SuperKernel 和 EarlyStart 选项，再调用 `cbd.compile`。调用算子时使用与构建时一致的 SuperKernel 和 EarlyStart 配置。
 
 > [!CAUTION]注意
-> 配套图后端需要同时支持SuperKernel及所用EarlyStart选项。代码生成成功只确认产物已具备相应入口，实际融合、EarlyStart与性能收益仍需在目标环境验证。AI CPU任务不参与这里的AI Core二进制融合。
+> AI CPU 任务不参与 SuperKernel 的 AI Core 二进制融合。

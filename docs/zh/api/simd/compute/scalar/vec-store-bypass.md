@@ -12,7 +12,7 @@
 
 ![多核数据随机覆盖问题示意图](../../../figures/write_gm_bypass_dcache.svg)
 
-本接口在Mix模式下由Vector Core（AIV）执行，两个Vector子核都会执行本接口，仅用于指定执行侧，不建立任何顺序、可见性、栅栏或Mix级同步协议。
+在 Mix 算子中，本接口由 AIV 执行。
 
 ## 函数原型
 
@@ -40,12 +40,12 @@ vec_store_bypass(ptr: Pointer, value: int | ScalarValue, *, atomic_add: bool = F
 ## 约束说明
 
 - **执行流水**：本接口运行在标量流水（[`PIPE.S`](../../data-structures/pipeline.md)）上。同一标量流水内的标量数据依赖由指令执行顺序保证。
-- **执行侧**：本接口在Mix模式下由Vector Core（AIV）执行。执行侧的指定不建立执行顺序、数据可见性、栅栏或Mix级同步协议。
+- **核间同步**：指定执行核不会自动插入内存栅栏或核间同步。其他核读取写入结果前，需保证写入已完成且数据对读取方可见。
 - **地址要求**：`ptr`须落在GM可访问地址空间内，起始地址须按所指元素的字节数对齐。
 - **访存同步**：后续指令若依赖本次写入结果，须通过同步指令建立访存依赖顺序。同一标量流水的顺序执行不保证后续访存指令能观察到写入结果。
 - **缓存一致性**：本接口写入GM时绕过DCache，不维护缓存一致性。若其他核或其他通路通过缓存访问同一GM地址，调用方需使用[`dcci_single`](../../execution/cache/dcci-single.md) / [`dci`](../../execution/cache/dci.md)清理或失效对应Cache Line，并保证相关访存操作的执行顺序和数据可见性。
-- **子核选择**：两个Vector子核都会执行本接口。若只需其中一个子核写入，可通过[`get_subblock_id()`](../../execution/system-variables/get-subblock-id.md)判断，仅在返回值为0的子核上调用本接口。
-- **原子累加**：在Mix模式下启用原子累加时，未限制子核会对同一目标累加两次；原子性不会消除重复调用。
+- **子核选择**：在 Mix 算子中，同一 Block 的两个 AIV 默认都会执行本接口。若只需其中一个子核写入，可通过[`get_subblock_id()`](../../execution/system-variables/get-subblock-id.md)判断，仅在返回值为0的子核上调用本接口。
+- **原子累加**：如果两个 AIV 对同一地址执行原子累加，目标值会累加两次。
 
 ## 调用示例
 

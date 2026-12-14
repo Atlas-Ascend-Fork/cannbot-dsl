@@ -48,8 +48,8 @@ vstore_first(tensor: Tensor, offset: int | ScalarValue, value: RawVReg, *, post_
 
 - 本接口需在VF作用域内调用。
 - 源操作数为矢量数据寄存器，目的操作数为UB地址，UB地址空间外的地址不可作为`tensor`传入。
-- UB容量上限：UB总容量256KB，用户可用容量随编译选项与编程场景变化（默认预留6KB SIMD VF栈+2KB框架预留，可用248KB；SIMD+SIMT混编时再划分32KB~128KB作Data Cache，可用容量进一步减少）。`tensor`偏移后不可超过实际可用容量。
-- 如果本指令与其他指令存在UB地址重叠，需要插入同步指令[`vmem_bar`](../synchronization/vmem-bar.md)，保证多个指令串行化，防止出现异常数据。
+- UB容量上限：UB总容量256KB，用户可用容量随编译选项与编程场景变化（默认预留6KB SIMD VF栈+2KB框架预留，可用248KB；SIMD与SIMT混合编程时再划分32KB~128KB作Data Cache，可用容量进一步减少）。`tensor`偏移后不可超过实际可用容量。
+- 同一 VF 内，若两条指令访问的 UB 区域重叠且存在读写依赖，寄存器依赖又无法保证执行顺序，应使用 [vmem_bar](../synchronization/vmem-bar.md) 进行同步。
 
 ### 指令约束
 
@@ -57,7 +57,9 @@ vstore_first(tensor: Tensor, offset: int | ScalarValue, value: RawVReg, *, post_
 
 ## 调用示例
 
-以下示例演示`vstore_first`的调用，并在Host侧校验结果。
+### 将首个元素搬出到 GM
+
+下面将输入的首个元素写入 UB，再搬出到 GM，并在 Host 侧校验结果。
 
 ```python
 import torch
@@ -103,4 +105,49 @@ if __name__ == "__main__":
 ```text
 vstore_first example passed
 value=1.0000
+```
+
+### Scalar 读取 UB 中的元素
+
+矢量函数（VF）将数值 7 写入 `ub[0]`，随后 Scalar 读取 `ub[0]` 并写入 `out[0]`。两次访问使用同一个 `Buffer`，框架自动插入同步。输出 `out` 是包含一个 `uint32` 元素的 GM Tensor。
+
+```python
+import torch
+import torch_npu
+import cannbotdsl as cbd
+
+
+@cbd.kernel
+def read_ub_value(out: cbd.Tensor):
+    ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.uint32, cbd.make_layout((64,)))
+    with cbd.vf(mode="simd"):
+        values = cbd.reg.vdups(7, cbd.dtypes.uint32)
+        # Vector 将结果写入 UB。
+        cbd.reg.vstore_first(ub, 0, values)
+
+    # Scalar 读取同一个 UB Tensor，框架自动插入等待。
+    out[0] = ub[0]
+
+
+@cbd.host
+def run(out):
+    read_ub_value[1](out)
+
+
+def main():
+    out = torch.empty((1,), dtype=torch.uint32, device="npu")
+    run(out)
+    torch.npu.synchronize()
+    assert out.cpu().item() == 7
+    print("read_ub_value example passed")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+**预期结果**
+
+```text
+read_ub_value example passed
 ```

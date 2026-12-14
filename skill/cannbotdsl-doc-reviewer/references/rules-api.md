@@ -51,7 +51,7 @@
 | API-08 | 强调"做什么"而非"怎么做"：描述接口提供的能力与效果，不写编译流程和内部调用关系（特殊情况除外，如确需说明机制才能正确使用的接口） | HIGH |
 | API-09 | 数学接口应使用公式明确说明覆盖、累加、广播或转置等行为（公式用 `$$...$$` 块，变量下标用 LaTeX 语法）；公式中的变量名须与函数原型中的变量名一致 | HIGH |
 | API-10 | 与其他 API 配合使用时，须描述配合关系；与其他 API 功能类似时，须描述两者区别（功能差异、适用场景差异），帮助用户选型 | MEDIUM |
-| API-11 | 昇腾领域术语写法参考[昇腾术语表](https://www.hiascend.com/document/detail/zh/Glossary/gls/gls_0001.html)；引入领域新概念时须给出必要解释，并登记 CANNBot-DSL 术语表（`docs/zh/guide/glossary.md`） | MEDIUM |
+| API-11 | 昇腾领域术语写法参考[昇腾术语表](https://gitcode.com/cann/docs/blob/master/docs/zh/common-ref/glossary.md)；引入领域新概念时须给出必要解释，并登记 CANNBot-DSL 术语表（`docs/zh/guide/appendix/glossary.md`） | MEDIUM |
 
 ### 函数原型（API-12~14）
 
@@ -98,7 +98,7 @@
 
 | 编号 | 规则 | 严重级别 |
 |------|------|---------|
-| API-28 | API 文档在 `docs/zh/api/` 下维护，目录索引文档为 `docs/zh/api/README.md`；该目录下任何层级的 `.md` 文件新增/删除/移动/重命名时，须同步更新 `README.md` 索引，条目为带相对路径的 `.md` 文件。漏登记或漏同步会导致文档无法从索引到达或产生死链 | CRITICAL |
+| API-28 | 新增、删除、移动或重命名 API 文档时，同步更新 `docs/zh/api/README.md` 和对应的父级目录页。每份目录中，同一 Markdown 文件只能登记一次。各分组使用独立的目录页，不能用同一文件的不同锚点充当多个分组 | CRITICAL |
 
 ### 类/数据结构文档（DS-01~04）
 
@@ -172,24 +172,47 @@ grep -rn "def <接口名>" "$pkg_dir" | head
 
 ### README 索引登记检查（API-28）
 
+在仓库根目录执行以下检查。逐份核对 API 和 Guide 的目录，按相对路径解析链接后再查重。总目录和父级目录页可分别列出同一文件。正文中的交叉引用不计入目录。
+
 ```bash
-cd docs/zh/api
-# 目录下实际 .md 文件（排除索引自身）
-find . -name '*.md' ! -path './README.md' | sed 's|^\./||;s/\.md$//' | sort > /tmp/files.txt
-# 索引中登记的条目（条目须为带相对路径的 .md 链接）
-grep -oE '\]\([^)]+\.md\)' README.md | sed 's/^\](//;s/)$//;s|^\./||;s/\.md$//' | sort -u > /tmp/index.txt
-comm -23 /tmp/files.txt /tmp/index.txt   # 输出即漏登记文件
-comm -13 /tmp/files.txt /tmp/index.txt   # 反向：索引中不存在对应文件的条目（死链）
-# 非相对路径条目（绝对链接等，不符合条目格式要求）
-grep -nE '\]\([a-zA-Z][a-zA-Z0-9+.-]*://' README.md
+python3 - <<'PY'
+import re
+from collections import defaultdict
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+for section, excluded in [('api', {'index.md', 'api-template.md'}), ('guide', {'pre-commit.md'})]:
+    root = Path('docs/zh', section).resolve()
+    toc = root / 'README.md'
+    pages = set(root.rglob('*.md'))
+    for index in sorted(p for p in pages if p.name in ('index.md', 'README.md')):
+        rows = defaultdict(list)
+        for n, line in enumerate(index.read_text(encoding='utf-8').splitlines(), 1):
+            for href in re.findall(r'\]\(([^)]+)\)', line):
+                url = urlsplit(href)
+                path = unquote(url.path)
+                if url.scheme or url.netloc or path.startswith('/') or not path.endswith('.md'):
+                    print(index, n, '应使用相对路径指向 Markdown 文件', href)
+                    continue
+                target = (index.parent / path).resolve()
+                rows[target].append(n)
+                if target not in pages:
+                    print(index, n, '目录目标不存在或超出当前章节', href)
+        for target, lines in rows.items():
+            if len(lines) > 1:
+                print(index, '重复登记', target, '行号', lines)
+        if index == toc:
+            for missing in sorted(pages - rows.keys() - {toc} - {root / name for name in excluded}):
+                print(toc, '漏登记', missing)
+PY
 ```
 
-注意：条目路径相对 `docs/zh/api/README.md` 所在目录，须与文件相对路径完全一致（含子目录层级）。
+总目录自身、API 网站根目录页、API 写作模板和 Guide 的开发者提交检查说明不作为子章节登记。
 
 ### 文档站构建校验（收尾，可选）
 
 ```bash
-cd docs && npm install && npm run build
+npm ci --prefix docs/project && npm run build --prefix docs/project
 ```
 
 构建失败（死链、索引缺失等）按 CRITICAL 处理；构建告警按对应规则定级。

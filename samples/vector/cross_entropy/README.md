@@ -58,7 +58,7 @@ cross_entropy_backward(
 
 ## 测试
 
-先按仓库根 README 安装 CANN、CANNBot-DSL、PyTorch 和 TorchNPU。在仓库根目录运行
+先按[环境准备](../../../docs/zh/guide/getting-started/environment.md)安装 CANN、CANNBot-DSL、PyTorch 和 TorchNPU。在仓库根目录运行
 
 ```bash
 python3 -m pytest test/vector/cross_entropy/test_cross_entropy.py -x -q

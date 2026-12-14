@@ -2,9 +2,12 @@
 
 **特性说明：**
 
-Gemv的核心功能体现为：当矩阵A的维度M取值为1时，接口会自动启用Gemv功能，该操作退化为1×K维度的行向量与K×N维度矩阵之间的乘法运算。
+当 M=1 时，左矩阵是长度为 K 的行向量。调用 [matmul](../mmad/matmul.md) 时，可通过 `disable_gemv` 选择是否启用 GEMV。
 
-`disable_gemv`参数的默认值为`True`，即默认关闭Gemv功能；如需开启该功能，需要显式设置`disable_gemv=False`。
+| `disable_gemv` | M=1 时的计算方式 |
+| --- | --- |
+| `False` | 启用 GEMV，左操作数按 ND 格式读取。 |
+| `True`（默认值） | 关闭 GEMV，按普通矩阵乘法计算。 |
 
 **特性约束：**
 
@@ -44,16 +47,4 @@ A矩阵为1\*4096的向量，通过[`mem_copy`](../../../data-movement/basic/mem
 
 ![mmad gemv demo示意图](../../../../figures/mmad_gemv_demo.svg)
 
-```python
-# m = 1，开启GEMV能力
-matmul(c, a, b, disable_gemv=False)
-```
-
-关闭GEMV模式时保持`disable_gemv`的默认值`True`即可，无需显式配置：
-
-```python
-# m = 1，关闭GEMV能力
-matmul(c, a, b)
-```
-
-完整可运行示例请参见[`matmul`](../mmad/matmul.md)的调用示例。
+普通矩阵乘法的完整示例见 [matmul](../mmad/matmul.md#调用示例)。

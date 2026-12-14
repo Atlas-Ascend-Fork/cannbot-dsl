@@ -25,7 +25,7 @@ AI Core中的计算单元主要包括Scalar、Vector和Cube。
 | Vector（矢量单元） | 执行矢量运算 | 在`vf(mode="simd")`区域内调用`vadd`等寄存器矢量接口 |
 | Cube（矩阵单元） | 执行矩阵乘加 | 调用`matmul`完成矩阵乘法及累加 |
 
-Ascend 950PR&950DT系列产品采用Cube与Vector分离的结构。Cube Core（矩阵计算核，简称Cube核）对应AIC；Vector Core（矢量计算核，简称Vector核）对应AIV。每个核均包含独立的Scalar单元，分别调度核内的计算和搬运。
+Ascend 950PR&950DT系列产品采用 AI Core 分离架构。矩阵计算核（Cube Core，简称 AIC）包含 Cube 计算单元，矢量计算核（Vector Core，简称 AIV）包含 Vector 计算单元。AIC 和 AIV 各有独立的 Scalar 单元，负责调度核内的计算和搬运。
 
 SIMD矢量计算使用寄存器保存操作数和中间结果，矩阵计算使用矩阵操作数和累加结果。
 
@@ -93,4 +93,4 @@ CANNBot-DSL根据Tensor的访问关系，为受自动同步管理的缓冲区建
 
 两条计算路径还可通过L1到UB、UB到L1及L0C到UB等搬运传递数据。
 
-矩阵路径还可以向UB交接结果，供Vector侧继续处理，见[Cube与Vector混合计算](./cube-and-mix.md)。
+Fixpipe 还可以将矩阵计算结果从 L0C 搬入 UB，供 AIV 继续处理，见[Cube与Vector混合计算](./cube-and-mix.md)。

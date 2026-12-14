@@ -65,42 +65,52 @@
   line-height: 1.65;
 }
 
-.vp-doc .learning-path section > ul {
-  display: grid;
-  gap: 8px;
+/* The same three tables remain readable in plain Markdown viewers. */
+.vp-doc .learning-path section > table {
+  width: 100%;
   margin: 0;
-  padding: 0;
-  list-style: none;
+  border: 0;
 }
 
-.vp-doc .learning-path section > ul > li {
-  margin: 0;
+.vp-doc .learning-path thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.vp-doc .learning-path tbody {
+  display: grid;
+  gap: 8px;
+}
+
+.vp-doc .learning-path section tbody tr {
+  display: block;
   padding: 10px 12px;
   border-inline-start: 3px solid var(--stage-ink);
   border-radius: 5px;
   background: var(--vp-c-bg);
 }
 
-.vp-doc .learning-path li > ul {
-  margin: 5px 0 0;
-  padding-inline-start: 1.1em;
-  list-style-type: disc;
+.vp-doc .learning-path tbody td {
+  display: block;
+  padding: 0;
+  border: 0;
+  font-size: 15px;
+  line-height: 1.65;
 }
 
-.vp-doc .learning-path li > ul > li {
-  margin: 2px 0;
-  line-height: 1.55;
+.vp-doc .learning-path tbody td:first-child {
+  margin-bottom: 4px;
+  font-size: 16px;
 }
 
-.vp-doc .learning-path li::marker {
-  color: var(--vp-c-text-3);
-}
-
-.vp-doc .learning-path li a {
+.vp-doc .learning-path a {
   text-decoration: none;
 }
 
-.vp-doc .learning-path li a:is(:hover, :focus-visible) {
+.vp-doc .learning-path a:is(:hover, :focus-visible) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-获取当前配置中一个逻辑AI Core上Cube Core（AIC）或Vector Core（AIV）的数量。
+获取当前 Block 内与当前核类型相同的计算核数量。
 
 ## 函数原型
 
@@ -20,7 +20,7 @@ get_subblock_dim() -> Int64
 
 ## 返回值说明
 
-Cube、Vector和Mix 1:1模式返回`1`，返回类型为`Int64`。Mix 1:2模式下，Cube侧返回`1`，Vector侧返回`2`。
+返回类型为 `Int64`。Cube 算子和 Vector 算子均返回 `1`。Mix 算子的每个 Block 包含一个 AIC 和两个 AIV，因此在 AIC 上返回 `1`，在 AIV 上返回 `2`。
 
 ## 约束说明
 

@@ -61,16 +61,21 @@ def run(x, w, y):
     clipped_matmul[1](x, w, y)
 
 
-if __name__ == "__main__":
+def main():
     x = torch.zeros((16, 32), dtype=torch.float16)
     x[:, 0] = torch.arange(16)
     w = torch.zeros((32, 32), dtype=torch.float16)
     w[:, 0] = 1
     y = torch.empty((16, 32), dtype=torch.float16, device="npu")
     run(x.npu(), w.npu(), y)
+    torch.npu.synchronize()
     expected = ((x.float() @ w.float().T) * 0.5).clamp(max=6).half()
     torch.testing.assert_close(y.cpu(), expected, rtol=0, atol=0)
     print("storage_bits example passed")
+
+
+if __name__ == "__main__":
+    main()
 ```
 <!-- end-example -->
 

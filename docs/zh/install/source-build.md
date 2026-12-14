@@ -1,4 +1,4 @@
-# 源码构建
+# 运行与测试算子样例
 
 ## 环境准备
 
@@ -59,6 +59,4 @@ python -m pytest test/vector/add/test_add.py -v
 
 其他算子的源码、参数和测试方法见[样例导航](../../../samples/README.md)。
 
-## 构建 Native 算子包
-
-已登记的算子可以提前编译并打包为 wheel。构建前请激活安装了 CANNBot-DSL 的 Python 环境，并加载 CANN 环境变量。构建命令及产物位置见[Native 打包说明](https://gitcode.com/cann/cannbot-dsl/blob/master/packaging/README.md)。
+如需将算子打包为 wheel，参见[构建预编译算子包](../../../packaging/README.md)。

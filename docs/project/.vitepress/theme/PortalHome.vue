@@ -22,22 +22,19 @@ const workflowCommand = 'npx @cannbot-plugin/cannbot@latest install ops-direct-i
 const zh = {
   subtitle: 'Agent 友好的 Ascend NPU 算子开发 DSL',
   heroCopy: '用 Python 描述数据搬运、片上存储和算子计算，配套编程模型、工程样例与 API 文档。',
-  start: '开始使用',
+  start: '环境准备',
   repo: '源码仓库',
-  startHref: '/zh/install/source-build',
+  startHref: '/zh/guide/environment.html',
   features: [
-    { key: 'start', icon: '🔧', title: '开始使用', desc: '完成环境准备，运行已有样例，开始编写第一个算子。', href: '/zh/install/source-build' },
-    { key: 'guide', icon: '🚀', title: '入门教程', desc: '从语言机制、数据与硬件到算子实践和工程化，系统理解 DSL。', href: '/zh/guide/' },
-    { key: 'samples', icon: '🧩', title: '样例导航', desc: '按类别查看算子源码、运行说明和测试方法。', href: 'https://gitcode.com/cann/cannbot-dsl/tree/master/samples', external: true },
-    { key: 'api', icon: '⚙️', title: 'API 文档', desc: '查阅 Host、Kernel 和 AI CPU 接口与数据结构。', href: '/zh/api/' },
+    { key: 'guide', icon: '🚀', title: '编程模型', desc: '了解算子如何组织计算任务、搬运数据和管理片上存储。', href: '/zh/guide/programming/model/' },
+    { key: 'samples', icon: '🧩', title: '样例', desc: '按类别查看算子源码、运行说明和测试方法。', href: 'https://gitcode.com/cann/cannbot-dsl/blob/master/samples/README.md', external: true },
+    { key: 'api', icon: '⚙️', title: 'API', desc: '查阅 Host、Kernel 和 AI CPU 接口与数据结构。', href: '/zh/api/' },
   ],
   quickstart: '快速接入',
   pip: {
     title: '安装 CANNBot-DSL',
-    copy: '安装 Python 包后即可运行 DSL 样例，开始描述数据搬运、片上存储与算子计算。',
-    start: '开始安装',
-    quick: '查看快速上手 →',
-    href: '/zh/install/source-build',
+    copy: 'CANN Toolkit 未随附 CANNBot-DSL 时，可通过 pip 安装。运行样例前，请按「环境准备」安装依赖并验证环境。',
+    quick: '快速入门 →',
   },
   workflow: {
     title: '安装官方工作流',
@@ -56,7 +53,7 @@ const zh = {
   noteCopy: 'RingBuffer 管理片上存储，mem_copy 负责搬运，dsl_matmul 负责计算；Host 侧用 block 数启动 kernel。',
   notePoints: ['GM → L1 → L0A/L0C', '搬运与计算形成流水', '单个入口支持多核调度'],
   fullExample: 'Cube 矩阵计算编程',
-  tutorial: '入门教程',
+  tutorial: '学习路径',
   updates: '最近更新',
   releaseTitle: '框架 Release Notes',
   viewAll: '查看全部 →',
@@ -69,22 +66,19 @@ const zh = {
 const en = {
   subtitle: 'An agent-friendly DSL for Ascend NPU operator development',
   heroCopy: 'Describe data movement, on-chip storage and operator computation in Python, with a programming model, samples and API reference.',
-  start: 'Get started',
+  start: 'Environment setup',
   repo: 'Source repository',
-  startHref: '/en/install/',
+  startHref: '/zh/guide/environment.html',
   features: [
-    { key: 'start', icon: '🔧', title: 'Get started', desc: 'Set up the environment, run an existing sample and write your first operator.', href: '/en/install/' },
-    { key: 'guide', icon: '🚀', title: 'Tutorials', desc: 'Learn the language, data and hardware model, then build and engineer operators.', href: '/zh/guide/' },
-    { key: 'samples', icon: '🧩', title: 'Samples', desc: 'Browse operator source, run instructions and tests by scenario.', href: 'https://gitcode.com/cann/cannbot-dsl/tree/master/samples', external: true },
-    { key: 'api', icon: '⚙️', title: 'API reference', desc: 'Host, Kernel and AI CPU interfaces and data structures.', href: '/zh/api/' },
+    { key: 'guide', icon: '🚀', title: 'Programming model', desc: 'Learn how to organize computation, move data and manage on-chip memory.', href: '/zh/guide/programming/model/' },
+    { key: 'samples', icon: '🧩', title: 'Samples', desc: 'Browse operator source, run instructions and tests by scenario.', href: 'https://gitcode.com/cann/cannbot-dsl/blob/master/samples/README.md', external: true },
+    { key: 'api', icon: '⚙️', title: 'API', desc: 'Host, Kernel and AI CPU interfaces and data structures.', href: '/zh/api/' },
   ],
   quickstart: 'Quick start',
   pip: {
     title: 'Install CANNBot-DSL',
-    copy: 'Install the Python package to run the DSL samples and start describing data movement, on-chip storage and computation.',
-    start: 'Install',
+    copy: 'If your CANN Toolkit does not include CANNBot-DSL, install it with pip. Follow the setup instructions to install dependencies and verify your environment before running the samples.',
     quick: 'Quick start →',
-    href: '/en/install/',
   },
   workflow: {
     title: 'Install official workflow',
@@ -103,7 +97,7 @@ const en = {
   noteCopy: 'RingBuffer manages on-chip storage, mem_copy moves data and dsl_matmul computes; the host launches the kernel with a block count.',
   notePoints: ['GM → L1 → L0A/L0C', 'Copy and compute form a pipeline', 'One entry point schedules multiple cores'],
   fullExample: 'Cube matrix programming',
-  tutorial: 'Tutorials',
+  tutorial: 'Learning path',
   updates: 'Recent updates',
   releaseTitle: 'Framework release notes',
   viewAll: 'View all →',
@@ -144,7 +138,7 @@ async function copyCommand(id: string, command: string) {
         </h1>
         <p class="portal-hero-copy">{{ c.heroCopy }}</p>
         <div class="portal-actions">
-          <a class="portal-button primary" :href="c.startHref">{{ c.start }}</a>
+          <a class="portal-button primary" :href="withBase(c.startHref)">{{ c.start }}</a>
           <a class="portal-button" href="https://gitcode.com/cann/cannbot-dsl" target="_blank" rel="noopener">{{ c.repo }}</a>
         </div>
       </section>
@@ -154,7 +148,7 @@ async function copyCommand(id: string, command: string) {
           v-for="f in c.features"
           :key="f.key"
           class="portal-feature"
-          :href="f.href"
+          :href="withBase(f.href)"
           :target="f.external ? '_blank' : undefined"
           :rel="f.external ? 'noopener' : undefined"
         >
@@ -187,8 +181,8 @@ async function copyCommand(id: string, command: string) {
               </button>
             </div>
             <div class="portal-card-actions">
-              <a class="portal-button primary small" :href="c.pip.href">{{ c.pip.start }}</a>
-              <a class="portal-inline-link" :href="c.pip.href">{{ c.pip.quick }}</a>
+              <a class="portal-button primary small" :href="withBase(c.startHref)">{{ c.start }}</a>
+              <a class="portal-inline-link" :href="withBase('/zh/guide/getting-started/quick-start/')">{{ c.pip.quick }}</a>
             </div>
           </article>
 
@@ -242,7 +236,7 @@ async function copyCommand(id: string, command: string) {
               </ul>
               <div class="portal-card-actions">
                 <a class="portal-button primary small" :href="withBase('/zh/guide/matrix-compute.html')">{{ c.fullExample }}</a>
-                <a class="portal-button small" href="/zh/guide/">{{ c.tutorial }}</a>
+                <a class="portal-button small" :href="withBase('/zh/guide/')">{{ c.tutorial }}</a>
               </div>
             </div>
             <div class="portal-code-wrap">

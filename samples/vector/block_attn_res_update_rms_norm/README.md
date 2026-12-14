@@ -90,7 +90,7 @@ def block_attn_res_update_rms_norm(
 
 ## 调用示例
 
-先按照[仓库 README](../../../README.md)安装依赖并加载 CANN 环境。当前主线使用 OpKit 导出接口，还需安装与 CANNBot-DSL 配套的 OpKit。在仓库根目录启动 Python 后执行以下代码，调用样例源码中的接口：
+先按照[环境准备](../../../docs/zh/guide/getting-started/environment.md)安装依赖并加载 CANN 环境。当前主线使用 OpKit 导出接口，还需安装与 CANNBot-DSL 配套的 OpKit。在仓库根目录启动 Python 后执行以下代码，调用样例源码中的接口：
 
 ```python
 import torch

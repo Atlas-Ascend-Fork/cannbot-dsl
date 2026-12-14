@@ -38,7 +38,7 @@ import cannbotdsl as cbd
 
 @cbd.kernel
 def _get_ctrl_kernel(output):
-    # 仅由子核0记录，避免多个Vector子核写入相同的输出位置。
+    # 仅由 AIV0 记录，避免两个 AIV 写入相同的输出位置。
     if cbd.get_subblock_id() == 0:
         first = cbd.get_ctrl()
         second = cbd.get_ctrl()

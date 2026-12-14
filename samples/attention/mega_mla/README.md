@@ -180,7 +180,7 @@ PyTorch 必须同时提供 float8_e4m3fn 和 float8_e8m0fnu；E8M0 用于三路�
 权重须为 FRACTAL_NZ 格式、零 storage_offset、稠密逻辑布局并覆盖完整存储；同形状的完整存储别名可复用。
 资源使用 `Buffer/RingBuffer(mem_loc, dtype, make_layout(shape), ...)` 声明。
 发行包从 [PyPI 公开发行页](https://pypi.org/project/cannbot-dsl/) 获取，安装步骤见
-[仓库说明中的安装章节](../../../README.md#2-安装-cannbot-dsl)。
+[环境准备](../../../docs/zh/guide/getting-started/environment.md)。
 从仓库根目录加载环境并设置模块路径。升级旧环境时，请将已有的 `samples/attention/mega_mla` 条目替换为其父目录 `samples/attention`，原有的 `from mega_mla import mega_mla` 可继续使用。
 
 ```bash

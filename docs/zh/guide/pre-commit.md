@@ -143,4 +143,4 @@ sudo apt install clang-format
 
 - [pre-commit官方文档](https://pre-commit.com/)
 - [clang-format配置](https://clang.llvm.org/docs/ClangFormatStyleOptions.html)
-- [OAT工具](https://gitcode.com/openharmony-sig/tools_oat)
+- [OAT工具](https://gitcode.com/openharmony-sig/tools_oat/blob/master/README_zh.md)

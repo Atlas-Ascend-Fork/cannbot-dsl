@@ -10,9 +10,6 @@
 
 `@add_npu.register_fake`给同一个算子注册构图时的输出推导函数`add_fake`。加法输出与`x`的shape、类型和设备相同，构图时用`torch.empty_like(x)`就能描述输出，无需计算元素之和。
 
-> [!NOTE]输出规格
-> FakeTensor实现应描述设备实现实际返回的结果。例如，Attention输出投影将每个Token投影到5120维，输出类型为BF16，因此使用`x.new_empty((x.shape[0], 5120), dtype=torch.bfloat16)`描述输出。[Attention输出投影中的图模式调用](../../practice/attention-output-projection.md#注册算子与图模式调用)
-
 ## 编译并执行模型
 
 模型通过`torch.ops.guide_ops.add(x, y)`调用已注册的算子。下面的文件包含核函数、Host入口、PyTorch注册和模型调用。在已配置CANNBot-DSL、PyTorch、torch_npu和TorchAir的NPU环境中，将下方代码保存为`graph_add.py`后运行：
@@ -27,6 +24,8 @@ python3 graph_add.py
 import torch
 import torch_npu  # noqa: F401  # 向 PyTorch 注册 Ascend NPU 后端
 import torchair  # noqa: F401  # 注册 npugraph_ex 图编译后端
+
+import cannbotdsl as cbd
 
 
 @cbd.kernel

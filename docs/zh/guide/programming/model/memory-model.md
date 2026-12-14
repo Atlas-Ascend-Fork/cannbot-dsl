@@ -1,97 +1,115 @@
 # 缓冲区自动同步
 
-前面的分块搬运示例反复使用同一块UB缓冲区：先写入一块输入，再将其中的数据写回GM。读取前需要等写入完成，下一次覆盖前也需要等上一次读取完成。本节从这些读写关系出发，说明CANNBot-DSL如何生成同步，以及加入计算、使用RingBuffer后如何复用缓冲区。
+分块复制数据时，每块数据先从 GM 搬入 UB，再从 UB 写回 GM。搬入和搬出由不同的搬运单元执行。搬出当前数据块时，搬入单元可能已经开始处理下一块数据。
+
+## 自动同步原理
+
+如果两个数据块共用同一块 UB 缓冲区，下一次搬入必须等当前数据块读完，避免覆盖仍在使用的数据。若下一次搬入使用另一块空闲的缓冲区，两次搬运就可以并行。
+
+对于 `Buffer` 或 `RingBuffer` 管理的片上缓冲区，CANNBot-DSL 默认根据搬运与计算的读写关系自动插入同步，保证以下两种访问顺序。
+
+- **写完后再读**。写入方完成本次写入后，读取方才能使用这批数据。
+- **读完后再覆盖**。所有读取方都读完这批数据后，写入方才能复用这块缓冲区。
 
 ## 复制示例中的读写顺序
 
-以下为单Block复制核函数的片段。`x`和`out`是GM中的输入、输出Tensor，均包含1000个`float32`元素。核函数为每个数据块重复使用同一块UB缓冲区：
+用一个 Block 将输入 `x` 复制到输出 `out`。两者都是包含 1000 个 `float32` 元素的 GM Tensor。每次最多搬运 128 个元素，所有数据块共用一块 UB 缓冲区。
 
 ```python
 import cannbotdsl as cbd
 
-buffer = cbd.Buffer(cbd.MemLoc.UB, x.dtype, cbd.make_layout((128,)))
-for t in range(cbd.ceil_div(x.shape[0], 128)):
-    src = cbd.tile_slice(x, (128,), (t,))
-    dst = cbd.tile_slice(out, (128,), (t,))
-    active = buffer[:src.shape[0],]
-    cbd.mem_copy(active, src)
-    cbd.mem_copy(dst, active)
+
+@cbd.kernel
+def copy_blocks(x, out):
+    buf = cbd.Buffer(cbd.MemLoc.UB, x.dtype, cbd.make_layout((128,)))
+    for t in range(cbd.ceil_div(x.shape[0], 128)):
+        src = cbd.tile_slice(x, (128,), (t,))
+        dst = cbd.tile_slice(out, (128,), (t,))
+        active = buf[:src.shape[0],]
+
+        # 先将本块数据搬入 UB，再从同一区域搬出。
+        cbd.mem_copy(active, src)
+        cbd.mem_copy(dst, active)
 ```
 
-两次`mem_copy`访问同一块UB内存，但方向不同：第一次写入`active`，第二次读取`active`。循环进入下一轮时，又会向这块存储写入新数据。因此需要保证：
+`active` 是本轮使用的 UB 区域。最后一轮只有 104 个元素，`active` 也只取前 104 个位置。框架为这块缓冲区处理两处依赖。
 
-| 依赖 | 需要保证的顺序 |
+| 需要等待的操作 | 等待条件 |
 | --- | --- |
-| 本轮搬入 → 本轮搬出 | 输入已写入UB，才能从UB读取并写回输出 |
-| 本轮搬出 → 下一轮搬入 | 旧数据已从UB读完，才能向同一区域写入下一块数据 |
+| 本轮搬出 | 本轮搬入已将数据写入 `active` |
+| 下一轮搬入 | 本轮搬出已读完 `active` |
 
-CANNBot-DSL根据`active`对应的缓冲区及实际读写生成这些同步。因此开发者只需要通过Tensor指定每次访问的区域，并在程序中安排数据块的处理顺序即可。
+> [!NOTE]说明
+> `x` 和 `out` 位于 GM。两次 `mem_copy` 通过 UB 中的 `active` 传递数据，框架自动处理它们之间的同步。
 
 ## 搬运与计算的依赖
 
-加入计算后，同样需要根据输入和结果所在的缓冲区建立依赖。以SIMD矢量加法为例，两个输入先搬入UB，矢量函数读取输入并将结果写入输出缓冲区，最后再将结果搬回GM。
+在搬入和搬出之间加入矢量计算后，输入和结果可以分别存放在不同的 UB 缓冲区。以矢量加法为例，矢量函数（VF）从输入缓冲区读取两个加数，将计算结果写入输出缓冲区。
 
-![输入搬入、矢量计算、结果搬出之间依次建立数据依赖；输入缓冲区在计算读完后可复用，输出缓冲区在搬出读完后可复用。](./figures/buffer-dependencies.svg)
+![矢量加法中输入搬入、计算和结果搬出对 UB 缓冲区的读写依赖](./figures/buffer-dependencies.svg)
 
-| 缓冲区 | 读取前等待什么 | 再次写入前等待什么 |
+| 缓冲区 | 何时可以读取 | 何时可以复用 |
 | --- | --- | --- |
-| 输入缓冲区 | 本块输入已搬入 | 本块计算已读完输入 |
-| 输出缓冲区 | 本块计算已写入结果 | 本块结果已搬出 |
+| 输入缓冲区 | 输入搬入完成后，VF 可以读取 | VF 读完输入后，可以搬入下一块输入 |
+| 输出缓冲区 | VF 写完结果后，可以搬出 | 结果搬出完成后，VF 可以写入下一块结果 |
 
-程序按搬入、计算、搬出的顺序访问Tensor，DSL框架据此生成缓冲区依赖所需的同步。
-
-> [!NOTE]自动同步的范围
-> 本节说明搬运、计算阶段和缓冲区复用之间的依赖。同一个矢量函数（VF）内部，对重叠UB区域的读写还需要遵循寄存器访存的顺序要求，具体见[数据依赖与同步](./vector/compute.md#数据依赖与同步)。
+框架分别处理这两块缓冲区的依赖。搬入下一块输入只需等 VF 读完当前输入，无需等结果搬出。
 
 ## RingBuffer轮转时的同步
 
-下面的单Block核函数片段将384个`float32`元素从GM输入`x`复制到同样形状和类型的输出`out`，每次处理128个元素。RingBuffer包含两块UB缓冲区：
+将复制示例中的单块 UB 缓冲区换成包含两块缓冲区的 [RingBuffer](./data-organization/ring-buffer.md)。每轮仍然先搬入、再搬出。下表对比前三轮搬入时需要等待的搬出操作。
 
-```python
-inputs = cbd.RingBuffer(
-    cbd.MemLoc.UB, x.dtype, cbd.make_layout((128,)), depth=2
-)
-for t in range(3):
-    src = cbd.tile_slice(x, (128,), (t,))
-    dst = cbd.tile_slice(out, (128,), (t,))
-    write = inputs.next_write()
-    cbd.mem_copy(write, src)
-    read = inputs.next_read()
-    cbd.mem_copy(dst, read)
-```
-
-每轮各调用一次`next_write()`和`next_read()`，两者按相同顺序取得当前缓冲区。实际数据读写由两次`mem_copy`完成，框架为这些访问生成同步：
-
-| 循环序号`t` | 本轮使用的缓冲区 | 自动同步保证的顺序 |
+| 循环序号 `t` | 使用一块缓冲区 | 使用两块缓冲区 |
 | --- | --- | --- |
-| 0 | 缓冲区0 | 第0块输入搬入完成后，才能从UB读取并搬出 |
-| 1 | 缓冲区1 | 第1块输入搬入完成后，才能从UB读取并搬出 |
-| 2 | 缓冲区0 | 第0块数据已从UB读完，才能写入第2块输入；搬入完成后，才能读取并搬出 |
+| 0 | 首次写入缓冲区 0 | 首次写入缓冲区 0 |
+| 1 | 等第 0 轮搬出读完缓冲区 0 | 写入缓冲区 1，无需等第 0 轮搬出 |
+| 2 | 等第 1 轮搬出读完缓冲区 0 | 等第 0 轮搬出读完缓冲区 0 |
 
-> [!NOTE]本例的自动同步
->
-> - **读取前**：等待本轮写入完成。
-> - **覆盖前**：等待上一轮读取完成。
->
-> RingBuffer提供多块可轮转的缓冲区，DSL框架根据各块缓冲区的实际读写建立这些依赖。
+第 1 轮搬入和第 0 轮搬出访问不同的缓冲区，可以并行执行。每一轮内，搬出仍须等本轮搬入完成。
 
 ### 同一缓冲区的多次读取与复用
 
-如果同一个输入块需要复制到两个输出，可以保存本轮取得的Tensor，并将它用于两次搬运。保留上例的搬入代码，将读取和写回部分改为下面的片段。`out_a`和`out_b`是两个独立的GM输出，形状和类型均与`x`相同：
+将同一块输入复制到两个输出时，每轮只调用一次 `next_read()`，两次搬出共用本轮的 `current`。如果第二次搬出前再次调用 `next_read()`，就会选中另一块缓冲区。
+
+下面的核函数仍由一个 Block 执行，`out_a` 和 `out_b` 是两个独立的 GM Tensor，形状和类型均与 `x` 相同。
 
 ```python
-current = inputs.next_read()
-cbd.mem_copy(cbd.tile_slice(out_a, (128,), (t,)), current)
-cbd.mem_copy(cbd.tile_slice(out_b, (128,), (t,)), current)
+import cannbotdsl as cbd
+
+
+@cbd.kernel
+def copy_to_two_outputs(x, out_a, out_b):
+    inputs = cbd.RingBuffer(
+        cbd.MemLoc.UB, x.dtype, cbd.make_layout((128,)), depth=2
+    )
+    for t in range(cbd.ceil_div(x.shape[0], 128)):
+        src = cbd.tile_slice(x, (128,), (t,))
+        count = src.shape[0]
+        write = inputs.next_write()[:count,]
+        cbd.mem_copy(write, src)
+
+        # 只调用一次 next_read，两次搬出读取同一个 Tensor。
+        current = inputs.next_read()[:count,]
+        cbd.mem_copy(cbd.tile_slice(out_a, (128,), (t,)), current)
+        cbd.mem_copy(cbd.tile_slice(out_b, (128,), (t,)), current)
 ```
 
-两次`mem_copy`读取同一个`current`，将这块UB数据分别写入两个输出。框架据此建立同步关系：搬入完成后才允许读取，两个搬出操作都读完UB后，才允许下一块输入覆盖这块缓冲区。
+![两次搬出都读完 current 后，下一次搬入才能覆盖这块缓冲区](./figures/buffer-multiple-readers.svg)
 
-下图中的连线表示同一缓冲区的读写依赖。
+以缓冲区 0 为例，第 0 轮的两次搬出都读完 `current` 后，第 2 轮的搬入才能覆盖这块缓冲区。框架会自动保证这个顺序。
 
-![本块数据搬入current后，两次搬运分别读取current并写入out_a和out_b；两个读取都完成后，这块缓冲区才能写入新数据。](./figures/buffer-multiple-readers.svg)
+## 自动同步的适用范围
 
-保存`current`使两个操作访问同一次选取的缓冲区，框架根据这两次实际读取确定复用前需要等待哪些访问完成。
+对于搬运与计算之间的读写依赖，可以根据中间结果存放的位置判断是否需要手动同步。
 
-> [!CAUTION]自动同步的范围
-> 本章介绍同一核函数内、由框架管理的缓冲区读写依赖。不同Block通过GM交换数据时，需建立相应的核间同步，具体用法见[核间同步与数据共享](../advanced/synchronization.md)。
+- **通过框架管理的片上缓冲区传递数据**。同一核内的搬运与计算遵循上述自动同步规则。同一 Block 内配对的 AIC 与 AIV 通过[框架管理的 UB 或 L1](./cube-and-mix.md#在计算阶段之间传递数据)传递数据时，框架也会自动同步。
+- **通过 GM 传递中间结果**。例如，搬出操作写入 `out` 后，另一条流水或另一个核还要从 `out` 读回数据。这时需要手动同步。同一核内使用[多流水同步](../advanced/onchip-memory.md#多流水同步)，不同核之间使用[核间同步](../advanced/synchronization.md#通过gm工作空间传递数据)。
+
+以下操作还需要按各自的访问要求控制执行顺序。
+
+| 同步需求 | 处理方式 |
+| --- | --- |
+| 在同一个 VF 内，矢量访存指令访问重叠的 UB 区域，寄存器依赖无法保证所需的读写顺序 | 按[矢量访存的同步要求](./vector/compute.md#数据依赖与同步)使用 `vmem_bar` |
+| Scalar 需要读取 VF 更新的特殊寄存器 | 读取前按接口要求等待 Vector 完成更新，见 [Scalar 读取 VF 的结果](../../../api/simd/execution/synchronization/intra-core/overview.md#scalar-读取-vf-的结果) |
+| 同一搬运流水连续向重叠区域写入数据，要求保留后一次写入的结果 | 在两次写入之间使用[单流水同步](../advanced/onchip-memory.md#单流水同步) |
+| 手动将不同缓冲区分配到同一段片上地址 | 覆盖前确保原缓冲区的访问已完成，见[跨阶段复用存储](../advanced/onchip-memory.md#跨阶段复用存储) |

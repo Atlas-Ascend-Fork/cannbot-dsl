@@ -8,7 +8,7 @@
 
 将`src`中被`mask`选择的有效元素作为返回值返回。有效元素在计算结果中从低到高连续排列，剩余位置元素置为0。
 
-本接口不会将有效数据大小保存至AR寄存器。如果需要筛选有效元素并将其连续搬出至Unified Buffer（UB），请参考[`vsqueeze_and_storeunalign`](./vsqueeze-and-storeunalign.md)。
+`vsqueeze` 只返回筛选结果。需要将选中的元素连续写入 Unified Buffer（UB）并累计有效字节数时，使用 [vsqueeze_and_storeunalign](./vsqueeze-and-storeunalign.md)。
 
 ## 函数原型
 

@@ -42,7 +42,7 @@ simt.vcast(value: ShortVector, *, dtype: DType, rounding: RoundingMode | str = R
 | `hifloat8x2` | `float32x2`、`float16x2` | 不生效。 | 不生效。 |
 
 - 不支持表外类型组合，包括`float16x2`与`bfloat16x2`直接互转。
-- 涉及`fp8x2_e4m3fn`、`fp8x2_e5m2`或`hifloat8x2`的转换，仅用于SIMD与SIMT混合执行场景。
+- 涉及`fp8x2_e4m3fn`、`fp8x2_e5m2`或`hifloat8x2`的转换，仅用于SIMD与SIMT混合编程场景。
 - 表中标明支持`saturate=True`的转换受`CTRL[60]`控制：须在进入SIMT函数前，在SIMD侧将`CTRL[60]`置为`0`。纯SIMT Kernel中不能通过该参数启用这些转换的饱和模式。寄存器设置接口见[set_ctrl](../../simd/execution/special-registers/set-ctrl.md)。
 
 ## 调用示例

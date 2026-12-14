@@ -18,8 +18,8 @@ make_tiler(tiler: Tiler, *, alignment: int | tuple[int, ...] | list[int] | None 
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| <span id="tiler-参数可选值"></span>`tiler` | 输入 | 必填。可嵌套的切块大小。 |
-| <span id="alignment-参数可选值"></span>`alignment` | 输入 | 可选，指定块长的对齐要求。默认值为`None`。 |
+| `tiler` | 输入 | 必填。可嵌套的切块大小。 |
+| `alignment` | 输入 | 可选，指定块长的对齐要求。默认值为`None`。 |
 
 **`tiler`** 可以是以下类型：
 

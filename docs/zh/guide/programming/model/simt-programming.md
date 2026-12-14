@@ -1,6 +1,6 @@
 # 线程架构与核函数
 
-SIMT采用Grid、Thread Block、Thread三级线程组织。纯SIMT核函数描述一个线程执行的操作，Host配置Grid及各Block的线程布局；混合核函数则在SIMT区域中指定线程数。程序通过线程编号将数据任务分配给各线程。
+SIMT 采用网格（Grid）、线程块（Thread Block）和线程（Thread）三级结构。纯 SIMT 编程时，Host 配置网格和线程块。SIMD 与 SIMT 混合编程时，核函数在 SIMT 区域入口指定线程数。两种方式都通过线程编号分配任务。
 
 ## 线程、线程块与网格
 
@@ -14,7 +14,7 @@ SIMT采用Grid、Thread Block、Thread三级线程组织。纯SIMT核函数描�
 
 同一个Grid中的线程块采用相同的线程布局。三维配置下，总线程数为Grid各维块数与Block各维线程数的乘积。
 
-线程块是程序中的逻辑工作单位，Vector核是执行它的硬件资源。Block编号用于划分任务，不表示一个永久绑定的物理核编号；也不能据此确定其他Block已经执行完成。
+线程块是程序中的逻辑工作单位，AIV 是执行它的硬件资源。Block编号用于划分任务，不表示一个永久绑定的物理核编号；也不能据此确定其他Block已经执行完成。
 
 > [!NOTE]说明
 > 线程块中的线程通过UB共享数据。不同Block的共享缓冲区不能直接当作同一块内存使用；跨Block交换数据需通过GM及相应同步协议组织。
@@ -112,9 +112,9 @@ def run_matrix(src: cbd.Tensor, dst: cbd.Tensor):
 
 当前纯SIMT启动要求每块线程总数为1～1024。可选的第三项`dyn_ub_buf`指定动态共享内存字节数，须为非负整数，省略时为0。
 
-## 混合核函数中的线程配置
+## 在 SIMT 区域中指定线程数
 
-混合方式由Host使用整数Block数启动外层核函数，在SIMT区域中指定线程数：
+SIMD 与 SIMT 混合编程时，Host 指定启动的 Block 数量。下例通过 `thread=128` 指定每个 Block 中有 128 个线程执行 SIMT 区域的代码。
 
 ```python
 with cbd.vf(mode="simt", thread=128):
@@ -126,11 +126,11 @@ with cbd.vf(mode="simt", thread=128):
 
 | 方式 | Host启动 | SIMT区域 |
 | --- | --- | --- |
-| 纯SIMT | `kernel[dim3(grid), dim3(block)](...)` | `vf(mode="simt")` |
-| 混合方式 | `kernel[block_count](...)` | `vf(mode="simt", thread=N)` |
+| 纯 SIMT 编程 | `kernel[dim3(grid), dim3(block)](...)` | `vf(mode="simt")` |
+| SIMD 与 SIMT 混合编程 | `kernel[block_count](...)` | `vf(mode="simt", thread=N)` |
 
 > [!NOTE]说明
-> Host的Grid/Block配置与SIMT区域中的`thread=N`用于两种不同的启动形式，不应在纯SIMT入口同时填写。框架将区域编译为相应设备代码；混合核函数中外层的标量逻辑不会因此按N个线程重复执行。
+> 纯 SIMT 核函数的线程数由 Host 指定，调用 `vf` 时省略 `thread`。SIMD 与 SIMT 混合编程时，`thread=N` 仅作用于当前 SIMT 区域，区域外的标量代码仍由标量计算单元执行。
 
 `vf`标记计算区域，循环使用常规控制流和`cbd.range`；循环展开由`cbd.range(..., unroll=N)`配置。
 

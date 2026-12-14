@@ -6,7 +6,9 @@
 
 ## 功能说明
 
-开启一组连续搬出操作，对AR特殊寄存器进行清零操作，并返回非对齐寄存器`ureg`。AR寄存器用于配合[`vsqueeze_and_storeunalign`](./vsqueeze-and-storeunalign.md)及[`vsqueeze_and_storeunalign_finalize`](./vsqueeze-and-storeunalign-finalize.md)使用：当调用`vsqueeze_and_storeunalign`后，有效元素的总字节数会被存入AR寄存器用于接口内自动地址偏移。在首次调用`vsqueeze_and_storeunalign`之前，需调用本接口将AR寄存器清零。
+初始化一组连续搬出操作，返回非对齐寄存器 `ureg`。
+
+硬件用一个特殊的地址寄存器（AR）记录已选中元素的累计字节数。本接口默认将 AR 清零。随后每次调用 [vsqueeze_and_storeunalign](./vsqueeze-and-storeunalign.md) 时，硬件根据 AR 中的字节数确定写入位置，并更新累计值。最后调用 [vsqueeze_and_storeunalign_finalize](./vsqueeze-and-storeunalign-finalize.md)，将 `ureg` 中暂存的数据写入 UB。
 
 ## 函数原型
 
@@ -19,7 +21,7 @@ vsqueeze_and_storeunalign_init(tensor: Tensor, *, no_clear_ar: bool = False) -> 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `tensor` | 输出 | 位于Unified Buffer（UB）中的目的张量，后续搬出操作将结果写入该张量。 |
-| `no_clear_ar` | 输入 | 可选，是否跳过AR寄存器清零：取值为`False`时本接口将AR寄存器清零；取值为`True`时不执行清零，本次搬出操作在上一组操作剩余的AR偏移基础上继续累加，默认值为`False`。 |
+| `no_clear_ar` | 输入 | 可选。默认值为 `False`，将 AR 清零。设为 `True` 时保留 AR 中的累计字节数，从上一组数据的末尾继续写入。 |
 
 ## 返回值说明
 
@@ -27,7 +29,7 @@ vsqueeze_and_storeunalign_init(tensor: Tensor, *, no_clear_ar: bool = False) -> 
 
 ## 约束说明
 
-- 每组连续搬出操作开始前，需调用一次本接口，再调用`vsqueeze_and_storeunalign`。如果在一组连续搬出过程中再次调用本接口，AR寄存器记录的字节偏移会被重置，后续数据可能覆盖已经写入的结果。
+- 每组连续搬出操作开始前调用一次本接口。组内再次按默认参数调用会将 AR 清零，后续写入可能覆盖已有数据。
 - 开始新一组操作前，需先调用`vsqueeze_and_storeunalign_finalize`完成上一组操作，避免上一组暂存在非对齐寄存器中的尾块数据丢失。
 - 本接口执行后，首次调用`vsqueeze_and_storeunalign`时使用的非对齐寄存器无需预先初始化。
 - 本接口需在VF作用域内调用。

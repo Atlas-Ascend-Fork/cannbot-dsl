@@ -16,4 +16,4 @@ L0C矩阵结果搬出时，可使用`src.convert(dtype, scale=...)`指定目的�
 
 ## 使用示例
 
-[INT8标量量化示例](../../../data-structures/tensor-types/tensor/convert.md#调用示例)使用同一缩放系数和偏移量，将FP32矩阵乘结果量化为INT8并写入GM。量化与普通ReLU的组合写法见[场景组合表](./feature-quantization-relu.md#quantization-relu-combinations)。
+[INT8标量量化示例](../../../data-structures/tensor-types/tensor/convert.md#调用示例)使用同一缩放系数和偏移量，将FP32矩阵乘结果量化为INT8并写入GM。量化与普通ReLU的组合写法见[场景组合表](./feature-quantization-relu.md#特性说明)。

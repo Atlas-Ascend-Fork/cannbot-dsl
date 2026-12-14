@@ -1,6 +1,6 @@
 # AIC/AIV异常诊断与Python源码定位
 
-默认监测AIC（矩阵核）和AIV（向量核）的执行异常，并在异常发生时生成诊断报告。报告可用于识别出错的核函数、查看调用参数和寄存器状态，并在有源码映射时定位异常指令对应的Ascend C代码行或Python DSL语句。
+默认监测矩阵计算核（AIC）和矢量计算核（AIV）的执行异常，并在异常发生时生成诊断报告。报告可用于识别出错的核函数、查看调用参数和寄存器状态，并在有源码映射时定位异常指令对应的Ascend C代码行或Python DSL语句。
 
 ## 开启源码定位
 
@@ -28,7 +28,7 @@ find "${CANNBOTDSL_AIC_ERROR_DEBUG_DIR:-.dump/aic_error}" -type f -name 'error-*
 
 ### 识别核函数执行超时
 
-当CANN通过异常回调上报核函数执行超时时，可在`error-*.log`首行查看错误码。`device error (error 507014)`表示AI Core执行超时，`device error (error 507034)`表示向量核执行超时。
+当CANN通过异常回调上报核函数执行超时时，可在`error-*.log`首行查看错误码。`device error (error 507014)`表示AI Core执行超时，`device error (error 507034)`表示 AIV 执行超时。
 
 先看`Task binding`。值为`matched`时，可查看`Kernel`和提交时记录的参数。若报告给出`Source`，该行对应超时现场记录的指令位置，超时原因仍需结合核函数的执行流程判断。
 

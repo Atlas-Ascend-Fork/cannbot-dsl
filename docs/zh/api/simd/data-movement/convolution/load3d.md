@@ -188,7 +188,7 @@ def run(x, weight, y):
     conv3d[1](x, weight, y)
 
 
-if __name__ == "__main__":
+def main():
     # x: (1, 16, 4, 2, 9)，依次为批次、输入通道、深度、高、宽
     x = ((torch.arange(1152).reshape(1, 16, 4, 2, 9) % 13 - 6) / 8).half()
     # w: (32, 16, 2, 3, 2)，依次为输出通道、输入通道、核深度、核高、核宽
@@ -204,6 +204,10 @@ if __name__ == "__main__":
     expected = torch.nn.functional.conv3d(x.float(), w.float(), padding=(0, 1, 0))
     torch.testing.assert_close(y, expected, rtol=0, atol=0)
     print("conv3d example passed")
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 预期输出形状为 `(1, 32, 3, 2, 8)`。逐元素校验通过后打印`conv3d example passed`。

@@ -106,7 +106,7 @@ cbd.mem_copy(dst_tile, ub_tile)
 
 ## 完整示例
 
-核函数使用一个Vector Core依次复制所有数据块。[ceil_div](../../../../api/simd/data-structures/tensor-types/tensor-compute/ceil_div.md)将输入长度除以块大小并向上取整：1000个元素按每块128个元素处理，循环共执行8次。
+核函数使用一个 AIV 依次复制所有数据块。[ceil_div](../../../../api/simd/data-structures/tensor-types/tensor-compute/ceil_div.md)将输入长度除以块大小并向上取整：1000个元素按每块128个元素处理，循环共执行8次。
 
 ```python
 import cannbotdsl as cbd

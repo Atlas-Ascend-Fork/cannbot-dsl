@@ -51,7 +51,7 @@ simt.cast(value: ScalarValue | int | float, *, dtype: DType, rounding: RoundingM
 
 - `float32`转换为`int32`、`uint32`、`int64`、`uint64`时，省略`rounding`使用`RN`。需要向零截断时，可指定`RZ`。
 - 不支持表外类型组合。`int8`、`uint8`转换为`float16`或`bfloat16`时，须先转换为`int32`。
-- `float32`转换为`float16`或`bfloat16`、`bfloat16`转换为`float16`时，饱和行为受`CTRL[60]`控制：SIMD与SIMT混合执行时，须在进入SIMT函数前，在SIMD侧将`CTRL[60]`置为`0`；纯SIMT Kernel中不能通过该参数启用这些转换的饱和模式。寄存器设置接口见[set_ctrl](../../simd/execution/special-registers/set-ctrl.md)。
+- `float32`转换为`float16`或`bfloat16`、`bfloat16`转换为`float16`时，饱和行为受`CTRL[60]`控制：SIMD与SIMT混合编程时，须在进入SIMT函数前，在SIMD侧将`CTRL[60]`置为`0`；纯SIMT Kernel中不能通过该参数启用这些转换的饱和模式。寄存器设置接口见[set_ctrl](../../simd/execution/special-registers/set-ctrl.md)。
 - 此处的饱和转换将超范围结果限制为目标类型的有限值，不是将结果限制到`[0, 1]`。
 
 **特殊值处理**

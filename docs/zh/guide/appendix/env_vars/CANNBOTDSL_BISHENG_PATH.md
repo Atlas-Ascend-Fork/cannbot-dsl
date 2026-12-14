@@ -1,4 +1,4 @@
-# CANNBOTDSL_BISHENG_PATH（待废弃）
+# CANNBOTDSL_BISHENG_PATH
 
 ## 功能描述
 
@@ -25,7 +25,7 @@ export CANNBOTDSL_BISHENG_PATH=/usr/local/Ascend/ascend-toolkit/latest/bin/bishe
 ## 使用约束
 
 - 同时设置两个覆盖变量时，本变量优先；本变量路径无效时不会重新尝试 `CANNBOTDSL_BISHENG`。
-- 本变量待废弃。
+- 该环境变量在后续版本中可能变更，暂不支持在生产环境中使用。建议通过 `ASCEND_HOME_PATH` 选择 CANN 安装环境，见[工具链与目标架构](../../programming/compilation/compiler-options.md#工具链与目标架构)。
 
 ## 产品支持情况
 

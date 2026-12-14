@@ -1,29 +1,27 @@
 # 特殊数学函数
 
-| 名称 | 说明 |
-| --- | --- |
-| [simt.hypot](./hypot.md) | 计算两个输入分量的欧氏范数 |
-| [simt.rhypot](./rhypot.md) | 计算两个输入分量的欧氏范数的倒数 |
-| [simt.norm](./norm.md) | 读取`ptr`起始的`n`个元素，计算这些元素的欧氏范数 |
-| [simt.rnorm](./rnorm.md) | 读取`ptr`起始的`n`个元素，计算这些元素的欧氏范数的倒数 |
-| [simt.norm3](./norm3.md) | 计算三个输入分量的欧氏范数 |
-| [simt.rnorm3](./rnorm3.md) | 计算三个输入分量的欧氏范数的倒数 |
-| [simt.norm4](./norm4.md) | 计算四个输入分量的欧氏范数 |
-| [simt.rnorm4](./rnorm4.md) | 计算四个输入分量的欧氏范数的倒数 |
-| [simt.erf](./erf.md) | 返回误差函数值 |
-| [simt.erfc](./erfc.md) | 返回互补误差函数值 |
-| [simt.erfinv](./erfinv.md) | 返回误差函数的反函数值，结果满足 |
-| [simt.erfcinv](./erfcinv.md) | 返回互补误差函数的反函数值，结果满足 |
-| [simt.erfcx](./erfcx.md) | 返回缩放互补误差函数值 |
-| [simt.tgamma](./tgamma.md) | 返回伽马函数值 |
-| [simt.lgamma](./lgamma.md) | 返回伽马函数绝对值的自然对数，不返回伽马函数的符号 |
-| [simt.normcdf](./normcdf.md) | 返回标准正态分布的累积分布函数值 |
-| [simt.normcdfinv](./normcdfinv.md) | 返回标准正态分布累积分布函数的反函数值 |
-| [simt.cyl_bessel_i0](./cyl-bessel-i0.md) | 返回零阶第一类修正圆柱贝塞尔函数值 |
-| [simt.cyl_bessel_i1](./cyl-bessel-i1.md) | 返回一阶第一类修正圆柱贝塞尔函数值 |
-| [simt.j0](./j0.md) | 返回0阶第一类贝塞尔函数值，即贝塞尔方程在原点正则的解 |
-| [simt.j1](./j1.md) | 返回1阶第一类贝塞尔函数值，即贝塞尔方程在原点正则的解 |
-| [simt.jn](./jn.md) | 计算`n`阶第一类贝塞尔函数 |
-| [simt.y0](./y0.md) | 返回0阶第二类贝塞尔函数值，即贝塞尔方程的第二个独立解 |
-| [simt.y1](./y1.md) | 返回1阶第二类贝塞尔函数值，即贝塞尔方程的第二个独立解 |
-| [simt.yn](./yn.md) | 计算`n`阶第二类贝塞尔函数 |
+- [simt.hypot](./hypot.md)
+- [simt.rhypot](./rhypot.md)
+- [simt.norm](./norm.md)
+- [simt.rnorm](./rnorm.md)
+- [simt.norm3](./norm3.md)
+- [simt.rnorm3](./rnorm3.md)
+- [simt.norm4](./norm4.md)
+- [simt.rnorm4](./rnorm4.md)
+- [simt.erf](./erf.md)
+- [simt.erfc](./erfc.md)
+- [simt.erfinv](./erfinv.md)
+- [simt.erfcinv](./erfcinv.md)
+- [simt.erfcx](./erfcx.md)
+- [simt.tgamma](./tgamma.md)
+- [simt.lgamma](./lgamma.md)
+- [simt.normcdf](./normcdf.md)
+- [simt.normcdfinv](./normcdfinv.md)
+- [simt.cyl_bessel_i0](./cyl-bessel-i0.md)
+- [simt.cyl_bessel_i1](./cyl-bessel-i1.md)
+- [simt.j0](./j0.md)
+- [simt.j1](./j1.md)
+- [simt.jn](./jn.md)
+- [simt.y0](./y0.md)
+- [simt.y1](./y1.md)
+- [simt.yn](./yn.md)

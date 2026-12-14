@@ -43,7 +43,6 @@ import opkit
 import torch
 import torch_npu
 import cannbotdsl as cbd
-from cannbotdsl import aot
 
 
 @cbd.kernel
@@ -59,10 +58,10 @@ class Copy:
         copy_tile[1](x, out)
 
 
-@aot.export("CopyTile")
+@cbd.aot.export("CopyTile")
 def export_copy():
     spec = cbd.TensorSpec((32, 32), cbd.dtypes.float32)
-    program = aot.compile(Copy().run, spec, spec)
+    program = cbd.aot.compile(Copy().run, spec, spec)
     program.close()
 
 

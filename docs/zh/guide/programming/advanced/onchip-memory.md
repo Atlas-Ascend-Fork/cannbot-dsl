@@ -9,7 +9,7 @@
 缓冲区深度与分块大小一起决定内存占用。两个输入和一个输出各保留两块128元素的`float32`缓冲区时，数据共占`3 × 2 × 128 × 4 = 3072`字节。还需计入计算期间同时使用的中间数据、缩放因子、对齐和补齐。
 
 > [!NOTE]UB容量
-> 在Ascend 950PR&950DT系列产品上，每个Vector核的UB物理容量为256KiB，`get_mem_size("ub")`返回253952字节（248KiB），可作为分块预算的参考。规划实际使用量时，需要计入用户缓冲区、启用诊断功能所需的预留空间，以及SIMD与SIMT混合使用时的数据缓存等占用。
+> 在Ascend 950PR&950DT系列产品上，每个 AIV 的UB物理容量为256KiB，`get_mem_size("ub")`返回253952字节（248KiB），可作为分块预算的参考。规划实际使用量时，需要计入用户缓冲区、启用诊断功能所需的预留空间，以及SIMD与SIMT混合使用时的数据缓存等占用。
 
 容量查询及矩阵在L1、L0中的分块方法见[核内分块与存储容量](../model/tiling-capacity.md)。
 
@@ -49,7 +49,7 @@ self.l1_buffer_num = (
     else self.BASIC_L1_BUFFER_NUM     # 4
 )
 ...
-l1_a = RingBuffer(
+l1_a = cbd.RingBuffer(
     cbd.MemLoc.L1,
     t.a_dtype,
     cbd.make_layout((t.base_m, t.k_l1)),
@@ -58,7 +58,7 @@ l1_a = RingBuffer(
 ```
 
 > [!NOTE]缓冲区深度与执行顺序
-> 缓冲区深度需覆盖仍在使用的数据块。预取、主循环和收尾处理决定复用顺序，`depth`本身不调整指令顺序。Cube与Vector之间的数据传递见[Cube与Vector混合计算](../model/cube-and-mix.md)。
+> 缓冲区深度需覆盖仍在使用的数据块。预取、主循环和收尾处理决定复用顺序，`depth`本身不调整指令顺序。AIC 与 AIV 之间的数据传递见[Cube与Vector混合计算](../model/cube-and-mix.md)。
 
 ### 尾块的计算与写回
 
@@ -112,10 +112,10 @@ temp = cbd.make_buffer(temporary)
 | 阶段A | 搬出操作读取中间结果 | 结果计算已完成 |
 | 阶段B | 搬入操作写入新的输入 | 阶段A的搬出操作已读完UB |
 
-同一Buffer或RingBuffer的持续读写由框架依据缓冲区依赖处理。若两个阶段分别为同一地址建立不同的缓冲区，应明确建立阶段间的依赖，再启用后一个缓冲区。使用流水事件通知与等待建立顺序的方法，见[流水事件的通知与等待](#流水事件的通知与等待)。
+如果两个阶段读写的是同一个 `Buffer` 或 `RingBuffer` 中的同一块缓冲区，框架会等待阶段 A 读完，再允许阶段 B 写入。
 
-> [!CAUTION]存储复用
-> 完成计算不代表该区域已结束使用。例如，结果仍在搬出时，搬出单元还会读取UB；后续阶段须等这次读取完成，才能覆盖相同地址。
+> [!CAUTION]注意
+> 如果两个阶段分别声明了不同的缓冲区，即使手动指定了相同的存储地址，也不能依赖框架自动同步。上例中，需在阶段 A 的搬出和阶段 B 的搬入之间使用[多流水同步](#多流水同步)，使搬入单元等待搬出单元读完 UB。
 
 ### onchip_rewind：声明资源分配边界
 
@@ -161,7 +161,7 @@ cbd.ops.sync.onchip_rewind(reset_sync_id=False)
 分形数据可以通过`physical_layout`调整相邻分形的存储间距。下面以L1中的NZ缓冲区为例，说明如何在N1方向增加间距；是否改善访问性能需针对对应存储和搬运路径验证：
 
 ```python
-padded = RingBuffer(
+padded = cbd.RingBuffer(
     cbd.MemLoc.L1,
     cbd.dtypes.float16,
     cbd.make_layout((64, 128)),
@@ -179,22 +179,42 @@ padded = RingBuffer(
 
 ## 核内流水的显式同步
 
-使用同一Buffer或RingBuffer搬运和计算时，框架根据实际读写处理缓冲区依赖。手动安排两条流水先后访问同一地址时，可以用事件指定等待位置。例如，将L0C中的结果搬出到GM后，再从同一地址搬入L1。
+搬运与计算通过同一片上缓冲区传递数据时，框架可以[自动保证读写顺序](../model/memory-model.md#搬运与计算的依赖)。需要显式控制指令的执行顺序时，可根据等待范围选择同步方式。
 
-### 流水事件的通知与等待
+| 同步方式 | 等待范围 |
+| --- | --- |
+| [单流水同步](#单流水同步) | 同一流水的后续指令等待该流水的前序指令完成 |
+| [多流水同步](#多流水同步) | 源流水完成前序操作后发出通知，目的流水等待该通知 |
+| [全流水同步](../../../api/simd/execution/synchronization/vec-pipe-barrier.md#全流水同步) | 本核所有流水都要等前序指令全部完成，才能继续执行。调用 [vec_pipe_barrier](../../../api/simd/execution/synchronization/vec-pipe-barrier.md) 或 [cube_pipe_barrier](../../../api/simd/execution/synchronization/cube-pipe-barrier.md) 时指定 `cbd.PIPE.ALL` |
+
+### 多流水同步
+
+同一核内，两条流水通过 GM 工作区传递中间结果时，需要显式同步。例如，AIC 的 FIXPIPE 将 L0C 中的结果写入 GM，MTE2 再从同一区域读入 L1。在两次搬运之间插入下列调用，使 MTE2 等待 FIXPIPE 写完。
 
 ```python
 import cannbotdsl as cbd
 
-# 在 FIXPIPE 写完 GM 后通知 MTE2
+# FIXPIPE 写完 GM 后设置标志位，MTE2 等待写入完成后再读回。
 cbd.ops.sync.cube_sync_notify(cbd.PIPE.FIXPIPE, cbd.PIPE.MTE2, event_id=0)
-# MTE2 等待同一事件，再从 GM 搬入 L1
 cbd.ops.sync.cube_sync_wait(cbd.PIPE.FIXPIPE, cbd.PIPE.MTE2, event_id=0)
 ```
 
-通知与等待都按生产流水、消费流水、事件编号的顺序传参。事件编号应与同时使用的其他同步资源错开。仅需等待指定流水上的前序操作完成时，可使用相应核型的`cube_sync_pipe`或`vec_sync_pipe`。
+两次调用指定相同的源流水、目的流水和同步事件 ID。AIV 使用 [vec_sync_notify](../../../api/simd/execution/synchronization/vec-sync-notify.md) 和 [vec_sync_wait](../../../api/simd/execution/synchronization/vec-sync-wait.md)。例如，MTE3 写入 GM 后，MTE2 要从同一地址读回数据，两次调用均传入 `(cbd.PIPE.MTE3, cbd.PIPE.MTE2, 0)`。
 
-> [!CAUTION]同一缓冲区的连续写入
-> 同一缓冲区上的两次MTE2写入需要按特定顺序覆盖时，应按核型使用`cube_sync_pipe(PIPE.MTE2)`或`vec_sync_pipe(PIPE.MTE2)`确认前一次写入已完成。
+### 单流水同步
 
-多个核通过GM工作空间交换部分和时，按[核间同步与数据共享](./synchronization.md#通过gm工作空间交接数据)组织写入、等待与归约。
+同一流水中的指令按顺序发射、异步执行。插入单流水同步后，该流水的前序指令完成全部读写，后续指令才能开始执行。
+
+以 MTE2 连续两次从 GM 搬入数据为例。
+
+- **写入区域互不重叠**。无需在两次搬运之间插入同步。
+- **写入区域重叠**。如果重叠区域应保留第二次写入的数据，需手动插入单流水同步。框架不会自动保证这两次写入的完成顺序。
+
+例如，先将整个 UB 缓冲区清零，再向其中一部分写入有效数据。如果第二次搬运开始时清零尚未完成，有效数据就可能被零覆盖。在两次搬运之间调用 `cbd.vec_pipe_barrier(cbd.PIPE.MTE2)`，保证清零完成后再写入有效数据。
+
+完整示例见 [AIV 向 UB 搬入数据](../../../api/simd/execution/synchronization/vec-pipe-barrier.md#单流水同步)和 [AIC 向 L1 搬入数据](../../../api/simd/execution/synchronization/cube-pipe-barrier.md#调用示例)。
+
+> [!NOTE]内存访问屏障
+> 需要等待当前核先前发出的标量内存访问完成时，使用 [data_barrier](../../../api/simd/execution/synchronization/data-barrier.md) 指定等待范围。
+
+多个核通过 GM 工作空间交换数据时，见[核间同步与数据共享](./synchronization.md#通过gm工作空间传递数据)。

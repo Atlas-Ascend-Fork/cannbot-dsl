@@ -1,5 +1,3 @@
 # 索引操作
 
-| 名称 | 说明 |
-| --- | --- |
-| [varange](./varange.md) | 从指定起点生成递增或递减的矢量索引 |
+- [varange](./varange.md)

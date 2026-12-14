@@ -10,6 +10,7 @@
 Attention、MLA、KDA，以及专属索引、前后处理和 KV Cache 算子。
 
 - [attn_epilogue](attention/attn_epilogue/README.md)
+- [attn_prologue](attention/attn_prologue/README.md)
 - [commit_recurrent_kda_replayssm](attention/commit_recurrent_kda_replayssm/README.md)
 - [flash_attn](attention/flash_attn/README.md)
 - [flash_attn_fp8_fullquant](attention/flash_attn_fp8_fullquant/README.md)
@@ -80,12 +81,13 @@ Attention、MLA、KDA，以及专属索引、前后处理和 KV Cache 算子。
 
 ## 运行样例
 
-以 FlashKDA 为例，在仓库根目录执行：
+先按[环境准备](../docs/zh/guide/getting-started/environment.md)安装软件并验证环境。首次运行样例时，可参考[运行与测试算子样例](../docs/zh/install/source-build.md)中的矢量加法示例。
+
+以 FlashKDA 为例，在仓库根目录执行以下命令进行精度测试。
 
 ```bash
 export PYTHONPATH="$PWD/samples/attention${PYTHONPATH:+:$PYTHONPATH}"
 python3 -m pytest test/attention/flash_kda/test_flash_kda.py -v
 ```
 
-源码与测试路径见 [算子清单](../catalog/README.md)，Native 编译与 wheel 打包见
-[Native 打包](../packaging/README.md)。
+各算子对应的源码与测试路径见[算子清单](../catalog/README.md)。如需将算子打包为 wheel，参见[构建预编译算子包](../packaging/README.md)。

@@ -6,7 +6,9 @@
 
 ## 功能说明
 
-获取squeeze存储操作产生的有效数据长度。
+查询筛选出的有效元素累计占用的字节数。
+
+执行 [vsqueeze_and_storeunalign](../../compute/vector/permute-select/vsqueeze-and-storeunalign.md) 时，硬件将本次选中元素的字节数累加到一个特殊的地址寄存器（AR）中。连续写入时，硬件根据这个累计值确定下一次写入的位置。`get_squeeze_status()` 读取 AR 中的累计值。
 
 ## 函数原型
 
@@ -20,15 +22,16 @@ get_squeeze_status() -> Int64
 
 ## 返回值说明
 
-返回squeeze存储操作产生的有效数据字节数，类型为`Int64`。
+返回有效元素的累计字节数，类型为 `Int64`。
 
 ## 约束说明
 
-- 调用本接口前，需先调用 [`vsqueeze_and_storeunalign_init`](../../compute/vector/permute-select/vsqueeze-and-storeunalign-init.md) 清空AR特殊寄存器，再调用 [`vsqueeze_and_storeunalign`](../../compute/vector/permute-select/vsqueeze-and-storeunalign.md) 完成数据筛选；否则返回值没有确定含义。
+- 统计一组数据的字节数时，先调用 [vsqueeze_and_storeunalign_init](../../compute/vector/permute-select/vsqueeze-and-storeunalign-init.md) 将 AR 清零，再调用一次或多次 [vsqueeze_and_storeunalign](../../compute/vector/permute-select/vsqueeze-and-storeunalign.md) 筛选并存储元素。
+- Scalar 读取 AR 前，需使用 [vec_sync_notify](../synchronization/vec-sync-notify.md) 和 [vec_sync_wait](../synchronization/vec-sync-wait.md) 等待 Vector 更新 AR。框架无法根据 UB 的读写判断 AR 何时更新完成。
 
 ## 调用示例
 
-以下示例在统一缓冲区（Unified Buffer，UB）中压缩存储4个`uint32`元素，再读取并打印有效数据长度。
+矢量函数（VF）筛选出 4 个 `uint32` 元素并写入 UB。每个元素占 4 字节，因此 `get_squeeze_status()` 返回 16。
 
 ```python
 import torch
@@ -50,6 +53,9 @@ def compact_store(ub_output):
 def _kernel(status):
     ub_output = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.uint32, cbd.make_layout((64,)))
     compact_store(ub_output)
+    # Scalar 读取 AR 前，先等待 Vector 完成更新。
+    cbd.ops.sync.vec_sync_notify(cbd.PIPE.V, cbd.PIPE.S, event_id=0)
+    cbd.ops.sync.vec_sync_wait(cbd.PIPE.V, cbd.PIPE.S, event_id=0)
     status[0] = cbd.get_squeeze_status()
 
 @cbd.host

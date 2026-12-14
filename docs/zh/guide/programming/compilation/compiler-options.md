@@ -51,7 +51,6 @@ python operator.py
 | CANNBOTDSL_CACHE_MEM_MAX | 进程内缓存容量，默认128；在模块导入时读取 |
 | CANNBOTDSL_CACHE_MEM_DISABLE | 临时禁用进程内缓存 |
 | CANNBOTDSL_CACHE_DISK_DISABLE | 默认不禁用；设置为 `1` 后禁用磁盘缓存 |
-| CANNBOTDSL_CACHE_FORMAT_TAG | 区分缓存格式标记，变更后不再匹配旧标记 |
 
 程序的复用条件及清理方式见[编译结果复用](./compilation-cache.md)。算子自己维护的Python缓存需另外管理。
 
@@ -60,7 +59,6 @@ python operator.py
 | 配置 | 作用 |
 | --- | --- |
 | ASCEND_HOME_PATH | 指定使用的CANN安装环境 |
-| CANNBOTDSL_BISHENG_PATH | 显式指定毕昇编译器路径 |
 | CANNBOTDSL_NPU_ARCH | 显式指定编译目标，例如dav-3510 |
 | CANNBOTDSL_BISHENG_OPT | 设备编译优化等级，接受0、1、2、3，默认3 |
 
@@ -92,7 +90,7 @@ python operator.py
 复用文件需满足当前编译请求的ABI和入口要求。此设置与[`CANNBOTDSL_DUMP_ASCENDC=1`](../../appendix/env_vars/CANNBOTDSL_DUMP_ASCENDC.md)互斥；缺失或不匹配的文件会报错。开启EarlyStart时还有相应的源码一致性校验，不能任意修改等待位置后继续复用。
 
 > [!NOTE]说明
-> 普通算子开发保持框架默认的缓冲区自动同步。调整内部转换流程或关闭同步不属于常规调优步骤；手动安排核内流水时，可按实际依赖使用[流水事件的通知与等待](../advanced/onchip-memory.md#流水事件的通知与等待)。
+> 普通算子开发保持框架默认的缓冲区自动同步。调整内部转换流程或关闭同步不属于常规调优步骤。需要手动指定不同流水之间的执行顺序时，见[多流水同步](../advanced/onchip-memory.md#多流水同步)。
 
 ## 配置生效时机
 

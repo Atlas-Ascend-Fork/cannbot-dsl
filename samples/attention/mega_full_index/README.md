@@ -261,7 +261,7 @@ data 偏移为 `r*64`，scale 偏移为 `512+r*4`。
 ## 快速开始
 
 依赖 CANNBotDSL 0.8.3、配套 PyTorch/torch_npu 和 CANN，环境配置见
-[仓库 README](../../../README.md)。加载 CANN 环境后，从仓库根目录执行：
+[环境准备](../../../docs/zh/guide/getting-started/environment.md)。加载 CANN 环境后，从仓库根目录执行：
 
 ```bash
 export PYTHONPATH="$PWD:$PWD/test:$PYTHONPATH"

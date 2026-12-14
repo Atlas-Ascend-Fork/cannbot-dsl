@@ -1,9 +1,7 @@
 # 计算
 
-| 名称 | 说明 |
-| --- | --- |
-| [饱和模式](./saturation-mode.md) | 饱和模式用于控制计算或类型转换的结果超出目标类型表示范围时的处理行为 |
-| [标量计算](./scalar/index.md) | 标量位运算、类型转换和旁路访存 |
-| [Reg矢量计算](./vector/index.md) | 矢量寄存器的计算、搬运、掩码和同步 |
-| [矩阵计算](./matrix/index.md) | Cube矩阵乘加、分形排布和计算配置 |
-| [原子计算](./atomic/index.md) | 对共享地址执行原子读改写 |
+- [饱和模式](./saturation-mode.md)
+- [标量计算](./scalar/index.md)
+- [Reg矢量计算](./vector/index.md)
+- [矩阵计算](./matrix/index.md)
+- [原子计算](./atomic/index.md)

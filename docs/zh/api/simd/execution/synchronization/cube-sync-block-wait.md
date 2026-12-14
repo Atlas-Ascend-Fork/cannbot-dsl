@@ -6,12 +6,12 @@
 
 ## 功能说明
 
-本接口等待核间同步通知，在对应`flag_id`的计数器非0后解除指定`pipe`后续指令的阻塞，并消费一次通知。各模式的计数与阻塞过程见[关键特性说明](./key-features.md)。
+AIC 等待同步模式指定的发送核发出通知。通知到达后，对应计数器减 1，指定流水的后续指令可以继续执行。各核的执行时序见[关键特性说明](./key-features.md)。
 
 ## 函数原型
 
 ```python
-cube_sync_block_wait(
+cbd.cube_sync_block_wait(
     pipe: PIPE,
     flag_id: int | ScalarValue,
     mode: int = 2,
@@ -22,9 +22,9 @@ cube_sync_block_wait(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `pipe` | 输入 | `[PIPE](../../data-structures/pipeline.md)`类型。标识阻塞哪条流水上后续指令，直到对应`flag_id`的计数器非0。AIC支持的取值为`PIPE.S`、`PIPE.M`、`PIPE.MTE1`、`PIPE.MTE2`、`PIPE.FIXPIPE`。 |
-| `flag_id` | 输入 | 可传入整型常量或运行时整型标量表达式。核间同步的标记，用于标识同一组同步信号。每个`flag_id`各自拥有独立的4位计数器，取值范围为[0, 15]，且须与配对发送接口的`flag_id`相同。 |
-| `mode` | 输入 | 可选，默认值为`2`。指定本次同步的参与者范围：`0`为模式0（组间同步），`2`为模式2（单个AI Core内AIC与全部AIV之间的同步）；模式1的两个参与者都是AIV，AIC侧不适用。须与配对发送接口的`mode`相同。纯Cube算子支持模式0。模式2要求核函数同时包含Cube计算与Vector计算（Mix算子）。 |
+| `pipe` | 输入 | 等待通知的[流水](../../data-structures/pipeline.md)。支持 `cbd.PIPE.S`、`cbd.PIPE.M`、`cbd.PIPE.MTE1`、`cbd.PIPE.MTE2`、`cbd.PIPE.FIXPIPE`。 |
+| `flag_id` | 输入 | 可传入整数常量或运行时整数标量。取值范围为 0～15，收发双方使用相同编号。每个编号对应一个 4 位计数器。 |
+| `mode` | 输入 | 收发双方使用相同模式，默认值为 `2`。`0` 表示 AIC 全核同步，`2` 表示同一 Block 内 AIC 与全部 AIV 之间的同步。模式 2 用于 Mix 算子。 |
 
 ## 返回值说明
 
@@ -32,14 +32,20 @@ cube_sync_block_wait(
 
 ## 约束说明
 
-- 模式0下，每个AIC的本接口调用须与一次`cube_sync_block_arrive`配对，全部参与AIC均须发送对应通知。
-- 模式2下，AIC的一次本接口调用须对应同一group内各AIV的一次`vec_sync_block_arrive`，不能只由部分AIV发送通知。
+> [!CAUTION]注意
+> 此接口在当前版本中仍可使用。新代码建议使用 [BlockSync](./block-sync.md#选择同步场景)。
+>
+> - 模式 0 使用 `all_cube_to_cube`。
+> - 模式 2 使用 `block_vec_to_cube`。
+>
+> 例如，模式 0 下先定义 `sync = cbd.BlockSync("all_cube_to_cube", flag_id=0)`，再将 `cbd.cube_sync_block_wait(cbd.PIPE.MTE2, 0, mode=0)` 改为 `sync.wait(cbd.PIPE.MTE2)`。通知端使用相同的场景和 `flag_id`。
+
+- 模式 0 下，每个 AIC的本接口调用须与一次`cube_sync_block_arrive`配对，全部参与AIC均须发送对应通知。
+- 模式 2 下，AIC的一次本接口调用须对应同一 Block 内各 AIV的一次`vec_sync_block_arrive`，不能只由部分AIV发送通知。
 
 ## 调用示例
 
-以下示例按满足目标设备单波驻留条件的block数启动，每个AIC把自己负责的一对16×16的A/B分片搬入L1 Buffer、L0A Buffer/L0B Buffer并算出
-C分片，随后由`cube_sync_block_arrive`/`cube_sync_block_wait`完成一次全部AIC的全核同步，
-最后把C分片写回GM。最后在Host侧校验各分片输出与`A @ B^T`在指定误差范围内一致。
+两个 AIC 各自计算一个 16×16 的矩阵乘积 `A @ B.T`。本例要求两个 AIC 的矩阵乘加都完成后才能开始写回，因此用模式 0 同步。通知方选择执行乘加的 `cbd.PIPE.M`，等待方选择搬出结果的 `cbd.PIPE.FIXPIPE`。
 
 ```python
 import torch
@@ -48,7 +54,7 @@ import torch_npu
 import cannbotdsl as cbd
 
 # 模式 0 的参与者是本次启动的全部 AIC，所有参与 block 需要同时驻留执行。
-_BLOCKS = 28
+_BLOCKS = 2
 # 每个 block 负责一对 16×16 的 A/B 分片。
 _TILE = 16
 
@@ -68,12 +74,9 @@ def _grid_barrier_kernel(source_a, source_b, destination):
     cbd.mem_copy(l0b, l1_b)
     l0c_acc = cbd.matmul(l0c, l0a, l0b, init=True)
 
-    # arrive 只等待指定流水，先确保矩阵计算及其他前序流水操作全部完成。
-    cbd.cube_sync_all()
-
     # 全核同步：本次启动的全部 AIC 都完成阶段一之后，才允许任一个 AIC 进入阶段二。
-    cbd.cube_sync_block_arrive(cbd.PIPE.FIXPIPE, 0, mode=0)
-    cbd.cube_sync_block_wait(cbd.PIPE.S, 0, mode=0)
+    cbd.cube_sync_block_arrive(cbd.PIPE.M, 0, mode=0)
+    cbd.cube_sync_block_wait(cbd.PIPE.FIXPIPE, 0, mode=0)
 
     # 阶段二：把 C 分片写回 GM。
     cbd.mem_copy(cbd.tile_slice(destination, (_TILE, _TILE), (block, 0)), l0c_acc)

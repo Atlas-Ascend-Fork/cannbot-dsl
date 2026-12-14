@@ -7,7 +7,8 @@
 - 记录参数、分支和错误原因：使用[log日志打印](./log/index.md)。
 - 查看标量或字符串：使用[print](./print.md)。
 - 查看Tensor或矢量寄存器：分别使用[dump_tensor](./dump_tensor.md)和[dump_reg](./dump_reg.md)。
-- 观察设备打点或性能工具中的Kernel信息：使用[print_time_stamp](./print_time_stamp.md)和[ProfileSpec](./profiling.md)。
+- 比较同一核执行到两处代码时的周期计数：使用 [print_time_stamp](./print_time_stamp.md)。
+- 设置性能报告中的核函数名称、任务类型和参数信息：通过核函数装饰器的 `profile` 参数传入 [ProfileSpec](./profiling.md)。
 
 ## API索引
 

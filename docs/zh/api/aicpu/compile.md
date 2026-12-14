@@ -55,8 +55,7 @@ import torch
 import torch_npu
 
 import cannbotdsl as cbd
-import cannbotdsl.aicpu
-from cannbotdsl.aicpu.toolchain import compile_aicpu_kernel
+import cannbotdsl.aicpu.toolchain
 
 
 class CopyArgs:
@@ -78,7 +77,7 @@ def main():
     output = torch.empty_like(source)
 
     with tempfile.TemporaryDirectory() as workdir:
-        compiled = compile_aicpu_kernel(
+        compiled = cbd.aicpu.toolchain.compile_aicpu_kernel(
             copy_values,
             workdir=workdir,
             launch_mode="interface",

@@ -1,40 +1,52 @@
 # 概述
 
-本文档介绍程序的编译模型，说明在线编译（JIT）与离线编译的触发时机、调用Host入口与复用程序对象的两种写法，以及编译产物的匹配与复用规则，适用于从Python调用算子的开发者。
+调用算子时，可以直接把 Tensor 传给 Host 入口，也可以先取得一个可重复调用的程序。两种写法都能复用已有的编译结果。
 
 ## 从Python调用算子
 
-在[SIMD矢量加法](../../getting-started/add-simd.md#结果验证)中，调用`add(src0, src1)`即可取得两个输入逐元素相加的结果。`add`分配输出`dst`后，调用由`@host`定义的入口`run(src0, src1, dst)`。执行到这个入口时，框架根据这些Tensor的规格查找可执行程序。默认配置下，找到匹配的程序就提交执行，找不到才编译。
+在[矢量加法示例](../../getting-started/add-simd.md#定义host启动入口)中，`add(src0, src1)` 返回两个输入逐元素相加的结果。
+
+```python
+def add(src0, src1):
+    dst = torch.empty_like(src0)
+    run(src0, src1, dst)
+    return dst
+```
+
+`add` 先分配输出 Tensor `dst`，再调用 Host 入口 `run`。框架根据三个 Tensor 的规格查找可执行程序。默认情况下，找到匹配的程序就直接执行，找不到才编译。
 
 ![直接调用Host入口时，框架匹配程序，必要时编译，再向NPU提交任务。](../../figures/jit-and-offline-compilation.svg)
 
 ## 程序在什么时候编译
 
-| 编译方式 | 何时编译 | 如何运行 |
-| --- | --- | --- |
-| [在线编译（JIT）](./jit-compilation.md) | 在应用运行期间，为缺少匹配产物的输入规格编译程序 | 直接调用Host入口，或执行已取得的程序对象 |
-| [离线编译与部署](./aot-packaging.md) | 在构建阶段按预定的参数规格编译，保存产物供部署使用 | 用`cbd.load`加载并调用单个程序，或安装wheel后调用包提供的Python接口 |
+| 编译方式 | 编译时机 |
+| --- | --- |
+| [在线编译（JIT）](./jit-compilation.md) | 应用运行时，如果没有匹配的编译产物，框架就按本次调用的参数规格编译程序 |
+| [离线编译（AOT）](./aot-packaging.md) | 部署前，开发者按预定规格编译并保存程序。部署后，应用加载编译产物并执行 |
 
 ## 调用Host入口与复用程序对象
 
-算子接口可以直接调用Host入口，也可以先按输入、输出的规格取得程序对象。两种写法都可以用于上面的加法算子。
+如果要多次执行矢量加法，可以每次都调用 `run`，也可以先调用一次 `cbd.compile`，再反复执行它返回的程序。
 
 | 调用方式 | 何时匹配编译产物 | 怎样执行加法 |
 | --- | --- | --- |
-| 直接调用Host入口 | 每次调用`run`时，框架按实际参数匹配 | `run(src0, src1, dst)` |
-| 复用程序对象 | 先用`cbd.compile`按指定的参数规格取得`program` | 每次调用`program(src0, src1, dst)`，使用同一个程序处理本次输入 |
+| 直接调用 Host 入口 | 每次调用 `run` 时，框架根据实际参数匹配产物 | `run(src0, src1, dst)` |
+| 复用程序对象 | 调用 `cbd.compile` 时，框架根据指定的规格匹配产物，返回程序对象 `program` | 多次调用 `program(src0, src1, dst)`，无需再次匹配 |
 
-同一个`cbd.compile`可以用在两个阶段。应用运行期间，[按输入规格获取并调用程序](./jit-compilation.md#按输入规格获取并调用程序)，缺少匹配产物时触发在线编译。在发布算子前，也可以在构建脚本中按指定规格调用`cbd.compile`，将产物[离线编译与部署](./aot-packaging.md)。
+`cbd.compile` 也可用于[离线编译](./aot-packaging.md)。例如，在构建阶段调用 `cbd.compile` 并保存程序，部署后即可用 `cbd.load` 加载。
 
 **预编译二进制产物的选择策略**
 
-在默认的Host编译配置下，直接调用Host入口和显式调用`cbd.compile`都按环境变量[CANNBOTDSL_BINARY_MODE](../../appendix/env_vars/CANNBOTDSL_BINARY_MODE.md)设置的方式查找预编译产物。
+直接调用 Host 入口或调用 `cbd.compile` 时，[CANNBOTDSL_BINARY_MODE](../../appendix/env_vars/CANNBOTDSL_BINARY_MODE.md) 控制框架是否使用预编译产物。下表以提供核函数源码的算子为例。
 
-| 取值 | 处理方式 |
+| 取值 | 如何取得程序 |
 | --- | --- |
-| `prefer`（默认） | 先查找匹配的预编译二进制产物。没有匹配项时查找编译缓存，缓存也未命中才启动后端编译 |
-| `require` | 必须使用匹配的预编译二进制产物。没有匹配项时直接报错 |
-| `off` | 跳过预编译的二进制产物，直接查找编译缓存。缓存未命中时启动后端编译 |
+| `prefer`（默认） | 优先使用匹配的预编译产物。找不到时查找编译缓存，缓存也未命中时再编译 |
+| `require` | 只使用预编译产物，找不到匹配的产物时报错 |
+| `off` | 跳过预编译产物，直接查找编译缓存，缓存未命中时再编译 |
+
+> [!NOTE]说明
+> 如果安装的算子包[不含核函数源码](./aot-packaging.md#发布不含核函数源码的-wheel)，只能运行包中已编译的规格。使用 `prefer` 或 `require` 时，找不到对应规格就会报错。`off` 会禁用这些产物，因此无法运行这类算子。
 
 ## 编译结果的匹配与复用
 

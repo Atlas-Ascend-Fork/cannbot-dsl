@@ -1,68 +1,59 @@
 # Cube与Vector混合计算
 
-矩阵乘的结果需要继续做激活、归约或量化时，可以在同一Kernel中组合Cube计算和Vector计算。本节介绍两类计算核的任务编号、数据传递和执行依赖。阅读前应掌握[矩阵计算](./matrix/matrix-compute.md)与[矢量计算](./vector/compute.md)。
+矩阵乘的结果需要继续做激活、归约或量化时，可以在同一个核函数中组合矩阵计算和矢量计算。这类算子称为 Mix 算子。本节以[矩阵计算](./matrix/matrix-compute.md)和[矢量计算](./vector/compute.md)为基础，介绍两类计算核如何分配任务、传递数据和同步。
 
 ## Block与子核
 
-混合核按逻辑Block组织Cube与Vector的协作。组内计算核使用相同的Block编号，Vector核通过子核编号区分各自的工作。下面以一个Cube核配合两个Vector核的1∶2配置为例。
+在 Ascend 950PR&950DT系列产品上，Mix 算子的每个 Block 包含一个矩阵计算核（AIC）和两个矢量计算核（AIV）。三个核使用相同的 Block 编号，子核编号为 0 和 1 的两个 AIV 分别记为 AIV0 和 AIV1。
 
 | 执行资源 | 主要计算 | 任务编号 |
 | --- | --- | --- |
-| Cube核（AIC） | 矩阵乘加 | Block编号 |
-| Vector核（AIV0、AIV1） | 逐元素、归约、量化等矢量计算 | Block编号与子核编号 |
+| AIC | 矩阵乘加 | Block编号 |
+| AIV0、AIV1 | 逐元素、归约、量化等矢量计算 | Block编号与子核编号 |
 
-例如，以下表达式为各Vector核连续编号：
+例如，以下表达式为各 AIV 连续编号：
 
 ```python
 aiv_index = cbd.get_block_idx() * cbd.get_subblock_dim() + cbd.get_subblock_id()
 ```
 
-在1∶2配置下，Block 1的两个Vector核分别取得编号2和3。它们可以据此分别处理同一矩阵块的上半部分和下半部分。
+在1∶2配置下，Block 1的两个 AIV 分别取得编号2和3。它们可以据此分别处理同一矩阵块的上半部分和下半部分。
 
-纯Cube核函数和纯Vector核函数分别使用各自的计算核；混合核的资源比例及启动配置见[Kernel启动配置](../../../api/simd/execution/launch.md)。
+Host 在[启动核函数](../../../api/simd/execution/launch.md#调用形式)时指定 Block 数量。以 Mix 算子为例，启动 8 个 Block 时，共有 8 个 AIC 和 16 个 AIV 参与计算。
 
 ## 在计算阶段之间传递数据
 
-Cube将矩阵计算结果写入L0C。使用UnitFlag时，Fixpipe可以在Cube计算后续结果块的同时，将已完成的结果块从L0C搬出。
+同一 Block 内，AIC 和 AIV 可以通过片上缓冲区传递中间结果。如果后续计算需要其他 Block 的结果，可以将中间结果写入 GM 工作区。
 
-后续Vector计算从UB读取这些结果。Vector生成的数据也可以通过支持的路径搬入L1，供后续Cube计算使用。
-
-| 方式 | 用途 | 需要确定的内容 |
+| 中间结果的存储位置 | 数据传递示例 | 同步方式 |
 | --- | --- | --- |
-| 片上传递 | 将矩阵块交给后续矢量计算，或将矢量结果交给矩阵计算 | 数据块形状、分区方式、存储格式与缓冲区复用顺序 |
-| GM工作空间 | 保存多核产生的中间结果，或使前后阶段采用不同的任务分配 | 各核写入区域、后续读取范围与阶段间同步 |
-
-使用Buffer、RingBuffer管理片上数据时，框架根据受支持的实际Tensor访问关系推导依赖。多个Block通过普通GM工作空间协作时，需按算法建立核间同步。
-
-> [!NOTE]数据块与分区
-> 多个Vector核共同处理Cube结果时，需要明确各自的数据区域，并使搬运与后续计算使用一致的划分。例如，可以让不同Vector核处理结果矩阵的不同行块。
+| 同一 Block 内配对的 AIC 和 AIV 使用的片上缓冲区 | 矩阵结果从 L0C 搬入 UB 供 AIV 使用，或将矢量计算结果从 UB 搬入 L1 供 AIC 使用 | 使用 `Buffer` 或 `RingBuffer` 管理缓冲区时，框架自动同步 |
+| GM 工作区 | AIC 将矩阵结果写入 GM，AIV 再从 GM 搬入 UB，或由 AIV 写入 GM，AIC 再搬入 L1 | 由开发者显式进行核间同步，即使读写双方属于同一 Block |
 
 ## 使用RingBuffer组织片上数据
 
-RingBuffer保存连续处理的数据块，计算阶段使用`next_write()`与`next_read()`取得本次读写的Tensor。声明的形状、数据类型与物理布局需满足前后阶段的访问要求。
+使用 `RingBuffer` 连续处理多个数据块时，写入方调用 `next_write()` 取得本次写入的 Tensor，读取方调用 `next_read()` 取得对应的 Tensor。两端应按相同的数据块顺序访问缓冲区。
 
-Tensor的分区由[partition](../../../api/simd/data-structures/tensor-types/tensor/partition.md)描述，实际数据搬运由[mem_copy](../../../api/simd/data-movement/basic/mem-copy.md)完成。Cube生成矩阵结果后，Vector可以取得自己负责的区域，继续进行矢量计算。
-
-程序通过Tensor表达实际读写，框架据此处理支持的缓冲区依赖，详见[缓冲区自动同步](./memory-model.md)。
+例如，矩阵乘加完成后，AIC 通过 [mem_copy](../../../api/simd/data-movement/basic/mem-copy.md) 将结果从 L0C 搬入 UB，AIV 从 UB 读取数据进行计算。框架保证 AIV 在搬入完成后读取，并在 AIV 读完后才允许 AIC 再次写入同一块 UB。这与[核内复用缓冲区](./memory-model.md#ringbuffer轮转时的同步)遵循相同的读写规则。
 
 ## 使用GM工作空间连接阶段
 
-融合Kernel也可以将中间数据保存在GM中。例如，多个Vector核写入量化结果后，Cube核再按矩阵计算所需的分块读取这些数据。前后阶段不必采用完全相同的任务划分。
+前后两个计算阶段采用不同的任务划分时，可以将中间结果写入 GM 工作区。例如，多个 AIV 各自写入一部分数据，AIC 需要读取这些数据组成的完整矩阵块。
 
-各Vector核写入不同的数据区域。Cube核等相关写入完成后再读取结果。复用这块工作空间前，还需等待此前的读取完成。对应的核间通知与等待在[核间同步与数据共享](../advanced/synchronization.md)中介绍。
+AIC 读取前要等待所有负责该矩阵块的 AIV 写完。下一轮仍要使用同一块工作区时，AIV 还需等待 AIC 读完。参与同步的核由矩阵块的读写范围决定，具体用法见[使用 BlockSync 进行核间同步](../advanced/synchronization.md#使用-blocksync-进行核间同步)。
 
-## 组织阶段与数据交接
+## 将矩阵计算结果按行分配给两个 AIV
 
-下图以一个逻辑Block为例，展示Cube产出的行块如何交给两个Vector核。
+在同一 Block 内，使用 [partition](../../../api/simd/data-structures/tensor-types/tensor/partition.md) 沿行方向划分矩阵结果。Fixpipe 将两个行块从 L0C 分别搬入两个 AIV 各自的 UB。
 
-![Cube在L0C产生结果，两个Vector核分别接收各自的行块到UB并继续计算。](../../figures/cube-vector-stage-handoff.svg)
+![AIC 将 L0C 中的结果按行分给两个 AIV，两个 AIV 各自读取 UB 中的行块并继续计算。](../../figures/cube-vector-stage-handoff.svg)
 
-例如，一个结果块有32行，每个Vector核处理16行。声明与该分区匹配的UB缓冲区，并让后续计算继续使用实际接收数据的Tensor。例如，Vector可分别量化各自负责的16行。
+例如，一个结果块有 32 行，每个 AIV 接收 16 行。各 AIV 按接收的行数分配 UB 缓冲区，再对各自的 16 行数据进行量化。
 
 > [!NOTE]说明
-> 开发者确定两侧处理的区域及各阶段顺序；框架依据受管理缓冲区的实际访问，生成支持的数据依赖。分区本身不完成计算，也不代替多个Block通过普通GM交换数据时的同步。
+> 开发者决定每个 AIV 处理哪些行，并按分区后的形状分配 UB 缓冲区。框架根据这些缓冲区的读写自动同步，无需再调用 `BlockSync`。
 
-使用多块缓冲区安排预取时，进一步检查容量和读写轮转，具体方法见[片上存储复用与流水](../advanced/onchip-memory.md)。
+使用多块缓冲区安排预取时，容量和读写顺序的选择见[片上存储复用与流水](../advanced/onchip-memory.md)。矩阵乘加与结果搬出的并行执行见 [UnitFlag](../../../api/simd/compute/matrix/mmad-features/key-features-unit-flag.md)。
 
 ## 验证混合计算
 

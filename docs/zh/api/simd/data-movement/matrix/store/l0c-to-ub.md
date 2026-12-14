@@ -6,11 +6,7 @@
 
 ## 功能说明
 
-<span id="搬运说明"></span>
-
-将L0C Buffer矩阵结果送到UB，供矢量核继续处理。单目标模式写入一个AIV；双目标模式沿M轴或N轴拆分矩阵，由两个AIV分别接收。
-
-<span id="store-feature-combinations"></span>
+将L0C Buffer矩阵结果送到UB，供 AIV 继续处理。单目标模式写入一个 AIV；双目标模式沿M轴或N轴拆分矩阵，由两个 AIV 分别接收。
 
 下图展示L0C Buffer结果搬到UB时的随路功能组合。双目标模式仅支持同类型原值搬运，不能叠加量化或ReLU。
 
@@ -38,7 +34,7 @@ mem_copy(
 
 | 布局 | 单目标搬出 | 双目标搬出 |
 | --- | --- | --- |
-| ND | 支持类型转换、量化和ReLU，适用组合见[场景组合表](../store-features/feature-quantization-relu.md#quantization-relu-combinations)。 | 源类型为`float32`或`int32`，两个目标均与源同类型。 |
+| ND | 支持类型转换、量化和ReLU，适用组合见[场景组合表](../store-features/feature-quantization-relu.md#特性说明)。 | 源类型为`float32`或`int32`，两个目标均与源同类型。 |
 | DN | 使用转置视图。目标起点、M方向连续长度和步长按字节计算，均须为32的倍数。见[NZ2DN](../store-features/feature-nz2dn.md)。 | 不支持。 |
 | NZ | 支持转换或量化。例如，`float32`可量化为`int8`并写入C0=32的目标；4位输出使用`int4x2`，按[通道合并布局](../store-features/feature-low-bit-channel-merge.md)存放。 | 源和两个目标均须为`float32`。见[双目标模式](../store-features/feature-dual-destination.md)。 |
 

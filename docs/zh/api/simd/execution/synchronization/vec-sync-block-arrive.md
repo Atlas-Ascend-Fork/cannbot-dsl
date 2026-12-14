@@ -6,12 +6,12 @@
 
 ## 功能说明
 
-本接口在指定`pipe`的前序指令完成后发送核间同步通知，参与范围由`mode`指定。各模式的计数与阻塞过程见[关键特性说明](./key-features.md)。
+AIV 在指定流水的前序操作完成后，向同步模式指定的接收核发送通知。各核的执行时序见[关键特性说明](./key-features.md)。
 
 ## 函数原型
 
 ```python
-vec_sync_block_arrive(
+cbd.vec_sync_block_arrive(
     pipe: PIPE,
     flag_id: int | ScalarValue,
     mode: int = 2,
@@ -22,9 +22,9 @@ vec_sync_block_arrive(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `pipe` | 输入 | `[PIPE](../../data-structures/pipeline.md)`类型。标识在哪条流水的前序指令完成后才允许向调度模块发送通知。AIV支持的取值为`PIPE.MTE2`、`PIPE.MTE3`、`PIPE.V`。 |
-| `flag_id` | 输入 | 可传入整型常量或运行时整型标量表达式。核间同步的标记，用于标识同一组同步信号。每个`flag_id`各自拥有独立的4位计数器，取值范围为[0, 15]，且须与配对等待接口的`flag_id`相同。 |
-| `mode` | 输入 | 可选，默认值为`2`。指定本次同步的参与者范围：`0`为模式0（组间同步），`1`为模式1（同一AI Core内全部AIV），`2`为模式2（同一AI Core内AIC与全部AIV）。须与配对等待接口的`mode`相同。纯Vector算子支持模式0和模式1。模式2要求核函数同时包含Cube计算与Vector计算（Mix算子）。 |
+| `pipe` | 输入 | 发出通知的[流水](../../data-structures/pipeline.md)。支持 `cbd.PIPE.V`、`cbd.PIPE.MTE2`、`cbd.PIPE.MTE3`。 |
+| `flag_id` | 输入 | 可传入整数常量或运行时整数标量。取值范围为 0～15，收发双方使用相同编号。每个编号对应一个 4 位计数器。 |
+| `mode` | 输入 | 收发双方使用相同模式，默认值为 `2`。`0` 表示 AIV 全核同步，`1` 表示同一 Block 内两个 AIV 之间的同步，`2` 表示同一 Block 内 AIC 与全部 AIV 之间的同步。模式 2 用于 Mix 算子。 |
 
 ## 返回值说明
 
@@ -32,17 +32,23 @@ vec_sync_block_arrive(
 
 ## 约束说明
 
-- 模式0下，本次启动的全部AIV必须参与，每个AIV的本接口调用须与一次`vec_sync_block_wait`配对。
-- 模式1下，同一group内全部AIV必须参与，每个AIV的本接口调用须与一次`vec_sync_block_wait`配对。
-- 模式2下，同一group内各AIV均须调用本接口一次，与AIC上的一次`cube_sync_block_wait`配对。
-- 发送通知时，接收端对应`flag_id`计数器中尚未被配对wait消费的通知累计值不得超过15。
+> [!CAUTION]注意
+> 此接口在当前版本中仍可使用。新代码建议使用 [BlockSync](./block-sync.md#选择同步场景)。
+>
+> - 模式 0 使用 `all_vec_to_vec`。
+> - 模式 1 使用 `block_vec_to_vec`。
+> - 模式 2 使用 `block_vec_to_cube`。
+>
+> 例如，模式 0 下先定义 `sync = cbd.BlockSync("all_vec_to_vec", flag_id=0)`，再将 `cbd.vec_sync_block_arrive(cbd.PIPE.MTE3, 0, mode=0)` 改为 `sync.arrive(cbd.PIPE.MTE3)`。等待端使用相同的场景和 `flag_id`。
+
+- 模式 0 下，本次启动的全部 AIV必须参与，每个 AIV的本接口调用须与一次`vec_sync_block_wait`配对。
+- 模式 1 下，同一 Block 内全部 AIV必须参与，每个 AIV的本接口调用须与一次`vec_sync_block_wait`配对。
+- 模式 2 下，同一 Block 内各 AIV均须调用本接口一次，与AIC上的一次`cube_sync_block_wait`配对。
+- 发送通知时，接收端对应`flag_id`计数器中尚未通过 `wait` 接收的通知数不得超过 15。
 
 ## 调用示例
 
-以下示例按满足目标设备单波驻留条件的block数启动（每个block含2个AIV），每个AIV先把自己的输入分片写进GM workspace，
-再由`vec_sync_block_arrive`/`vec_sync_block_wait`以模式1完成一次同一AI Core内两个AIV之间的同步，
-最后读取另一个AIV写入的分片并写回自己的输出分片。本示例使用Mix核函数，AIC侧只做一次数据搬运，
-校验在Host侧完成：输出为输入在同一AI Core内两个AIV之间的交换结果。
+同一 Block 的两个 AIV 各写一行数据到 GM 工作区 `workspace`，然后读出对方写入的行。两个 AIV 都要写完才能开始读取，因此用模式 1 同步。另一个 Block 独立执行。
 
 ```python
 import torch
@@ -50,8 +56,8 @@ import torch_npu
 
 import cannbotdsl as cbd
 
-# 模式 1 的参与者是同一 AI Core 内的全部 AIV，每个 block 含 2 个 AIV。
-_BLOCKS = 28
+# 模式 1 的参与者是同一 Block 内的全部 AIV，每个 block 含 2 个 AIV。
+_BLOCKS = 2
 # 每个 AIV 处理的分片大小。
 _ELEMENTS = 8
 _SHAPE = (1, _ELEMENTS)
@@ -65,19 +71,19 @@ def _aiv_subblock_barrier_kernel(source, workspace, destination):
     # AIC 侧只做一次数据搬运，本示例的同步在 AIV 之间进行。
     cbd.mem_copy(l1, cbd.tile_slice(source, _SHAPE, (cbd.get_block_idx(), 0)))
 
-    # 每个 block 的 2 个 AIV 各有自己的槽位，读取对方槽位时按位次取反。
+    # 同一 Block 内两个 AIV 各写一行。own 是本核的行号，peer 是另一个 AIV 的行号。
     own = cbd.get_block_idx() * 2 + cbd.get_subblock_id()
     peer = cbd.get_block_idx() * 2 + (1 - cbd.get_subblock_id())
 
-    # 阶段一：本 AIV 把自己的输入分片写进 GM workspace 的槽位。
+    # 将本核负责的一行写入 GM 工作空间 workspace。
     cbd.mem_copy(ub, cbd.tile_slice(source, _SHAPE, (own, 0)))
     cbd.mem_copy(cbd.tile_slice(workspace, _SHAPE, (own, 0)), ub)
 
-    # 模式 1：同一 AI Core 内的两个 AIV 都写完自己的槽位之后，才允许读取对方的槽位。
+    # 使用模式 1 等待同一 Block 内的两个 AIV 都写完。
     cbd.vec_sync_block_arrive(cbd.PIPE.MTE3, 0, mode=1)
-    cbd.vec_sync_block_wait(cbd.PIPE.S, 0, mode=1)
+    cbd.vec_sync_block_wait(cbd.PIPE.MTE2, 0, mode=1)
 
-    # 阶段二：读对方槽位的数据，写进自己的输出分片。
+    # 读取另一个 AIV 写入的行，写入本核负责的输出行。
     cbd.mem_copy(ub, cbd.tile_slice(workspace, _SHAPE, (peer, 0)))
     cbd.mem_copy(cbd.tile_slice(destination, _SHAPE, (own, 0)), ub)
 

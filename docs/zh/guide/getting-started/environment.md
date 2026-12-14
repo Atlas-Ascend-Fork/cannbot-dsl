@@ -1,6 +1,17 @@
 # 环境准备
 
-请在配有昇腾 NPU 的 Linux 环境中安装 CANNBot-DSL，并按以下步骤验证快速入门环境。
+## 软硬件配套
+
+下表列出 CANNBot-DSL 的软硬件要求。
+
+| 项目 | 要求 |
+| --- | --- |
+| 昇腾产品 | Ascend 950PR&950DT系列产品（NPU ARCH 3510） |
+| CPU 架构 | `x86_64`、`aarch64` |
+| 操作系统 | CANN 支持的 Linux 发行版，见[硬件兼容性查询](https://www.hiascend.com/hardware/compatibility) |
+| CANN | 9.2.0 及以后版本 |
+| Python | CPython 3.9～3.14（启用全局解释器锁 GIL 的标准版本） |
+| PyTorch 和 TorchNPU | 快速入门样例依赖这两个软件包，版本须与 CANN 和 Python 配套 |
 
 ## 环境安装
 
@@ -10,7 +21,7 @@
 
 ### 安装 CANN 软件包
 
-在[CANN 快速安装](https://www.hiascend.com/cann/download)选择 Ascend 950PR&950DT 系列产品、所需的 CANN 版本和 CPU 架构，下载 Toolkit 和同版本的算子包。可用 `uname -m` 查询 CPU 架构。
+在[CANN 快速安装](https://www.hiascend.com/cann/download)页面选择产品型号、CANN 版本和 CPU 架构，下载 Toolkit 和同版本的算子包。可用 `uname -m` 查询 CPU 架构。
 
 | 软件包 | 用途 |
 | --- | --- |
@@ -28,18 +39,17 @@ bash "./${toolkit_run}" --install --install-path="${install_path}"
 bash "./${ops_run}" --install --install-path="${install_path}"
 ```
 
-### CANNBot-DSL 依赖
+### 安装 CANNBot-DSL
 
-- **使用 Toolkit 随附的版本。** 自 CANN 9.3.0 起，Toolkit 随附 CANNBot-DSL。
-- **从 PyPI 安装。** Toolkit 未随附 CANNBot-DSL，或需要更换版本时，可从 PyPI 安装。将命令中的 `<版本号>` 替换为所需版本。
+如果 CANN Toolkit 已包含 CANNBot-DSL，可直接使用。否则，执行以下命令从 PyPI 安装。
 
-  ```bash
-  python -m pip install "cannbot-dsl==<版本号>"
-  ```
+```bash
+python -m pip install cannbot-dsl
+```
 
-**快速入门样例的依赖**
+### 安装 PyTorch 和 TorchNPU
 
-装好 CANN Toolkit 后，在运行样例所用的 Python 环境中安装 PyTorch 和 TorchNPU。版本和安装命令见[TorchNPU 安装指南](https://www.hiascend.com/developer/software/ai-frameworks/pytorch/download)。
+安装 CANN Toolkit 后，在 [TorchNPU 安装指南](https://www.hiascend.com/developer/software/ai-frameworks/pytorch/download)中选择配套版本，按页面提供的命令安装 PyTorch 和 TorchNPU。
 
 ## 环境验证
 
@@ -51,10 +61,10 @@ bash "./${ops_run}" --install --install-path="${install_path}"
    python -c 'import cannbotdsl as cbd; print(cbd.__version__); print(cbd.__file__)'
    ```
 
-   例如，从 PyPI 安装到虚拟环境中的 0.8.5 可能输出如下内容。
+   在虚拟环境中通过 PyPI 安装 CANNBot-DSL 后，输出示例如下。
 
    ```text
-   0.8.5
+   <版本号>
    /opt/venvs/cannbot/lib/python3.11/site-packages/cannbotdsl/__init__.py
    ```
 

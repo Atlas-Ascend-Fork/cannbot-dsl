@@ -6,12 +6,12 @@
 
 ## 功能说明
 
-本接口在指定`pipe`的前序指令完成后，向同一group内指定AIV发送同步通知。同步过程见[关键特性说明](./key-features.md)。
+AIC 在指定流水的前序操作完成后，向同一 Block 内指定的 AIV发送通知。各核的执行时序见[关键特性说明](./key-features.md)。
 
 ## 函数原型
 
 ```python
-cube_sync_intra_arrive(
+cbd.cube_sync_intra_arrive(
     pipe: PIPE,
     sync_id: int | ScalarValue,
 ) -> None
@@ -21,8 +21,8 @@ cube_sync_intra_arrive(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `pipe` | 输入 | `[PIPE](../../data-structures/pipeline.md)`类型。标识在哪条流水的前序指令完成后才允许向调度模块发送通知。AIC支持的取值为`PIPE.S`、`PIPE.M`、`PIPE.MTE1`、`PIPE.MTE2`、`PIPE.FIXPIPE`。 |
-| `sync_id` | 输入 | 可传入整型常量或运行时整型标量表达式。核间同步的标记，用于标识同一组同步信号。每个`sync_id`各自拥有独立的4位计数器。一个AI Core由1个AIC与2个AIV构成，AIC侧拥有32个`sync_id`（0~31），每个AIV侧各拥有16个`sync_id`（0~15）。同步时`cube_sync_intra_arrive`与`vec_sync_intra_wait`的`sync_id`对应关系请参考[约束说明](#约束说明)。与框架自动生成的跨核同步混用时，编译期必须能够确定该参数的取值范围，否则编译报错；不要求该参数必须为常量。 |
+| `pipe` | 输入 | 发出通知的[流水](../../data-structures/pipeline.md)。支持 `cbd.PIPE.S`、`cbd.PIPE.M`、`cbd.PIPE.MTE1`、`cbd.PIPE.MTE2`、`cbd.PIPE.FIXPIPE`。 |
+| `sync_id` | 输入 | 可传入整数常量或运行时整数标量。AIC 侧的编号范围为 0～31，收发双方的对应关系见[约束说明](#约束说明)。与自动核间同步一起使用时，框架须能在编译时确定其取值范围。每个编号对应一个 4 位计数器。 |
 
 ## 返回值说明
 
@@ -30,12 +30,24 @@ cube_sync_intra_arrive(
 
 ## 约束说明
 
-- 本接口须与`vec_sync_intra_wait`配对使用。AIC向AIV发送通知时，AIV0的本地`sync_id` 0～15对应AIC的`sync_id` 0～15，AIV1的本地`sync_id` 0～15对应AIC的`sync_id` 16～31；每次发送须对应目标接收核的一次等待。
-- 发送通知时，目标AIV对应计数器中尚未被配对wait消费的通知累计值不得超过15。
+> [!CAUTION]注意
+> 此接口在当前版本中仍可使用。新代码建议使用 [BlockSync](./block-sync.md#选择同步场景)。
+>
+> - AIV0 参与时，使用 `block_cube_to_vec0`。
+> - AIV1 参与时，使用 `block_cube_to_vec1`。
+>
+> 两端都使用 AIV 侧的 `sync_id` 作为 `flag_id`。例如，AIC 侧编号为 19，AIV1 侧编号为 3，使用 `sync = cbd.BlockSync("block_cube_to_vec1", flag_id=3)`。本端的 `cbd.cube_sync_intra_arrive(cbd.PIPE.FIXPIPE, 19)` 改为 `sync.arrive(cbd.PIPE.FIXPIPE)`。
+
+- 与 `cbd.vec_sync_intra_wait` 配对，每次通知对应一次等待。AIV0 的编号 0～15 对应 AIC 的编号 0～15，AIV1 的编号 0～15 对应 AIC 的编号 16～31。
+- 发送通知时，目标AIV对应计数器中尚未接收的通知数不得超过 15。
 
 ## 调用示例
 
-以下示例在同一个Mix核函数中完成一次AIC与两个AIV之间的同步握手：两个AIV各自把输入分片写进GM workspace，再由`vec_sync_intra_arrive`在本地`sync_id` `0`上通知AIC（AIV0与AIV1的本地`sync_id` `0`分别对应AIC侧的`sync_id` `0`与`16`）；AIC用`cube_sync_intra_wait`在`sync_id` `0`与`16`上分别等待AIV0与AIV1，把AIV0的分片读入L1 Buffer后，再由`cube_sync_intra_arrive`分别通知两个AIV；两个AIV在`vec_sync_intra_wait`之后交叉读取对方写进workspace的分片并写回各自的输出分片。最后在Host侧校验输出交换了两个AIV对应的输入分片。
+本例中，同一 Block 的两个 AIV 各写一行数据到 GM 工作区 `workspace`，随后交换读取对方写入的行。AIC 分别与两个 AIV 同步。
+
+1. 两个 AIV 写完后，各用本地编号 0 通知 AIC。
+2. AIC 分别用编号 0 和 16 等待两个 AIV。第一行搬入 L1 后，AIC 分别发出通知。
+3. 两个 AIV 各自在编号 0 上等待，再读出对方写入的行。
 
 ```python
 import torch
@@ -61,14 +73,14 @@ def _intra_round_trip_kernel(source, workspace, destination):
     cbd.vec_sync_intra_arrive(cbd.PIPE.MTE3, 0)
 
     # AIC 用 sync_id 0 等 AIV0、用 sync_id 16 等 AIV1，然后读取 AIV0 的 workspace 分片。
-    cbd.cube_sync_intra_wait(cbd.PIPE.S, 0)
-    cbd.cube_sync_intra_wait(cbd.PIPE.S, 16)
+    cbd.cube_sync_intra_wait(cbd.PIPE.MTE2, 0)
+    cbd.cube_sync_intra_wait(cbd.PIPE.MTE2, 16)
     cbd.mem_copy(l1, cbd.tile_slice(workspace, _SHAPE, (0, 0)))
 
     # AIC 分别通知两个 AIV，AIV 在本地的 sync_id 0 上等待。
     cbd.cube_sync_intra_arrive(cbd.PIPE.MTE2, 0)
     cbd.cube_sync_intra_arrive(cbd.PIPE.MTE2, 16)
-    cbd.vec_sync_intra_wait(cbd.PIPE.S, 0)
+    cbd.vec_sync_intra_wait(cbd.PIPE.MTE2, 0)
 
     # 等待 AIC 回应后，读取另一个 AIV 的分片。
     cbd.mem_copy(ub, cbd.tile_slice(workspace, _SHAPE, (peer, 0)))

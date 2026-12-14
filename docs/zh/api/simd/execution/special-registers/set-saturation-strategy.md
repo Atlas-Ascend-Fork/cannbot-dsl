@@ -46,22 +46,21 @@ import torch
 import torch_npu
 
 import cannbotdsl as cbd
-import cannbotdsl.ops as ops
 
 @cbd.kernel
 def _set_saturation_strategy_kernel(output):
     if cbd.get_subblock_id() == 0:
-        saved = ops.get_saturation_strategy()
+        saved = cbd.ops.get_saturation_strategy()
         before = cbd.get_ctrl()
-        ops.set_saturation_strategy(ops.SaturationStrategy.USE_API)
+        cbd.ops.set_saturation_strategy(cbd.ops.SaturationStrategy.USE_API)
         api_ctrl = cbd.get_ctrl()
-        api_strategy = ops.get_saturation_strategy()
-        ops.set_saturation_strategy(ops.SaturationStrategy.USE_GLOBAL)
+        api_strategy = cbd.ops.get_saturation_strategy()
+        cbd.ops.set_saturation_strategy(cbd.ops.SaturationStrategy.USE_GLOBAL)
         global_ctrl = cbd.get_ctrl()
-        global_strategy = ops.get_saturation_strategy()
-        ops.set_saturation_strategy(saved)
+        global_strategy = cbd.ops.get_saturation_strategy()
+        cbd.ops.set_saturation_strategy(saved)
         restored_ctrl = cbd.get_ctrl()
-        restored_strategy = ops.get_saturation_strategy()
+        restored_strategy = cbd.ops.get_saturation_strategy()
         output[0] = before
         output[1] = api_ctrl
         output[2] = global_ctrl

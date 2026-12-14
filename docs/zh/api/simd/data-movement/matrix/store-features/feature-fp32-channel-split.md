@@ -1,7 +1,5 @@
 # FP32 Channel Split
 
-<span id="fp32通道拆分"></span>
-
 ## 特性说明
 
 对NZ结构的FP32源`Tensor`搬出，`channel_split`控制目标`Tensor`的**物理分块**：开启时，每个16×16的L0C Buffer源块沿 -1维度拆成两个16×8的目标块；关闭时，目标按16×16块存放。
@@ -36,7 +34,6 @@
 import cannbotdsl as cbd
 import torch
 import torch_npu
-from cannbotdsl.tensor import make_pointer
 
 
 @cbd.kernel
@@ -53,7 +50,7 @@ def channel_split_kernel(a, b, out_addr: cbd.dtypes.uint64):
     l0c = cbd.RingBuffer(cbd.MemLoc.L0C, cbd.dtypes.float32,
                         cbd.make_layout(shape), depth=1).next_write()
     gm_nz = cbd.make_tensor(
-        make_pointer(cbd.dtypes.float32, out_addr, cbd.MemLoc.GM),
+        cbd.tensor.make_pointer(cbd.dtypes.float32, out_addr, cbd.MemLoc.GM),
         cbd.make_layout(shape, stride=(128, 1)), data_format="nz"
     )
 

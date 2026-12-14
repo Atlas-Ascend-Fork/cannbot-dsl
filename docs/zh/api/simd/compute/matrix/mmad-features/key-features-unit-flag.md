@@ -39,17 +39,64 @@ unitFlag的核心功能体现为：`matmul`和L0C Buffer搬出接口引入了单
 - 当希望控制同一块L0C Buffer内存空间能持续只被多条`matmul`或多条搬出指令操作时，需将对应的前n-1条指令的`unit_flag`设置为`2`（ENABLE_KEEP），维持被操作内存空间的持续占用状态，最后一条指令设置为`3`（ENABLE_UPDATE），解除被占用状态。
 - 当启用unitFlag功能后，建议`matmul`的计算数据量与搬出的数据量保持一致。若`matmul`计算了大块数据（M × N = 128 × 128），但只搬出了其中一部分数据（M × N = 64 × 64），则可能会导致执行异常。
 
-**沿K轴迭代循环配置片段：**
+## 调用示例
+
+沿 K 轴把一次矩阵乘法拆成两次乘加。第一次乘加保留 L0C 中的部分和，第二次累加完成后再搬出结果。两个输入矩阵的元素均为 1，每个输出元素的值应为 32。
 
 ```python
-# 配置计算方向与UnitFlag
-cube.set_mmad_direction('n')
-# 前 k_round-1 次迭代：unit_flag=2（ENABLE_KEEP），保证 matmul 在K迭代循环中可以一直写入L0C Buffer
-c = matmul(c, a, b, init=True, unit_flag=2)
-# 最后一次迭代：unit_flag=3（ENABLE_UPDATE），保证L0C Buffer搬出接口可以读取L0C Buffer
-c = matmul(c, a, b, init=False, unit_flag=3)
-# L0C Buffer搬出接口同样设置为 unit_flag=3（ENABLE_UPDATE）
-mem_copy(c_gm, c, options=copy_options(unit_flag=3))
+import torch
+import torch_npu
+import cannbotdsl as cbd
+
+
+@cbd.kernel
+def accumulate(a, b, out):
+    shape = (16, 16)
+    layout = cbd.make_layout(shape)
+    a_l1 = cbd.Buffer(cbd.MemLoc.L1, a.dtype, layout)
+    b_l1 = cbd.Buffer(cbd.MemLoc.L1, b.dtype, layout)
+    a_l0 = cbd.Buffer(cbd.MemLoc.L0A, a.dtype, layout)
+    b_l0 = cbd.Buffer(cbd.MemLoc.L0B, b.dtype, layout)
+    acc = cbd.Buffer(cbd.MemLoc.L0C, cbd.dtypes.float32, layout)
+    cbd.cube.set_mmad_direction("n")
+
+    # 第一次乘加使用前 16 列和前 16 行，保留部分和。
+    cbd.mem_copy(a_l1, cbd.tile_slice(a, shape, (0, 0)))
+    cbd.mem_copy(b_l1, cbd.tile_slice(b, shape, (0, 0)))
+    cbd.mem_copy(a_l0, a_l1)
+    cbd.mem_copy(b_l0, b_l1.permute(1, 0))
+    acc = cbd.matmul(acc, a_l0, b_l0, init=True, unit_flag=2)
+
+    # 第二次乘加使用后 16 列和后 16 行，累加后更新单元标志位。
+    cbd.mem_copy(a_l1, cbd.tile_slice(a, shape, (0, 1)))
+    cbd.mem_copy(b_l1, cbd.tile_slice(b, shape, (1, 0)))
+    cbd.mem_copy(a_l0, a_l1)
+    cbd.mem_copy(b_l0, b_l1.permute(1, 0))
+    acc = cbd.matmul(acc, a_l0, b_l0, init=False, unit_flag=3)
+    cbd.mem_copy(out, acc, options=cbd.copy_options(unit_flag=3))
+
+
+@cbd.host
+def run(a, b, out):
+    accumulate[1](a, b, out)
+
+
+def main():
+    a = torch.ones((16, 32), dtype=torch.float16, device="npu")
+    b = torch.ones((32, 16), dtype=torch.float16, device="npu")
+    out = torch.empty((16, 16), dtype=torch.float32, device="npu")
+    run(a, b, out)
+    torch.npu.synchronize()
+    torch.testing.assert_close(out.cpu(), a.cpu().float() @ b.cpu().float())
+    print("UnitFlag example passed")
+
+
+if __name__ == "__main__":
+    main()
 ```
 
-完整可运行示例请参见[`matmul`](../mmad/matmul.md)的调用示例。
+**预期结果**
+
+```text
+UnitFlag example passed
+```

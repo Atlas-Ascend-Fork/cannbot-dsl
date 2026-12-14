@@ -60,7 +60,7 @@ import cannbotdsl as cbd
 
 ### 定义片上缓冲区
 
-UB是Vector Core（矢量计算核，简称Vector核）内用于暂存数据的片上存储。本例在UB中为两个输入和一个输出分别分配缓冲区，每块保存64个float32元素。
+UB 是矢量计算核（AIV）内用于暂存数据的片上存储。本例在UB中为两个输入和一个输出分别分配缓冲区，每块保存64个float32元素。
 
 使用`Buffer`分配缓冲区，返回用于访问该缓冲区的Tensor。
 

@@ -11,4 +11,4 @@ Host Memory与Device Memory具有独立的内存空间，两者之间的数据�
 ![CPU上的Host进程提交核函数任务，NPU上的任务调度器将任务分发给多个AI Core执行。](../../figures/kernel-task-dispatch.svg)
 
 > [!NOTE]说明
-> 执行流（Stream）用于组织设备任务的执行顺序。异步调用、结果等待及设备任务之间的数据依赖，见[算子调用与异步执行](../compilation/torch-interop.md#执行流与结果读取)。
+> 执行流（Stream）用于组织设备任务的执行顺序。同一执行流上的算子如何使用前一个算子的输出，见[执行流与结果读取](../compilation/torch-interop.md#执行流与结果读取)。

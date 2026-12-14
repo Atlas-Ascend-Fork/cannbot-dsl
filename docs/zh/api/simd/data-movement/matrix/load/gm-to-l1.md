@@ -6,8 +6,6 @@
 
 ## 功能说明
 
-<span id="搬运说明"></span>
-
 将GM中的矩阵或矩阵视图搬入L1 Buffer。源、目标布局决定是按原排布复制，还是在搬入时将行连续或列连续的矩阵转换为分形排布。
 
 ## 函数原型
@@ -114,7 +112,6 @@ ND→NZ和DN→NZ搬运时，L1目标须容纳按分形补齐后的全部数据�
 
 ```python
 import cannbotdsl as cbd
-from cannbotdsl.tensor import make_pointer
 import torch
 import torch_npu
 
@@ -122,7 +119,7 @@ M = K = 32
 
 @cbd.kernel
 def kernel(src_addr: cbd.dtypes.uint64, out):
-    src_nz = cbd.make_tensor(make_pointer(cbd.dtypes.float16, src_addr, cbd.MemLoc.GM),
+    src_nz = cbd.make_tensor(cbd.tensor.make_pointer(cbd.dtypes.float16, src_addr, cbd.MemLoc.GM),
                             cbd.make_layout((M, K)), data_format="nz")
     l1 = cbd.Buffer(cbd.MemLoc.L1, cbd.dtypes.float16,
                    cbd.make_layout((M, K)), data_format="nz")

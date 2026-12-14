@@ -10,13 +10,25 @@
 
 ## 函数原型
 
+### 直接构造
+
 ```python
-Load3DPadding(payload: int | float, storage_bits: bool) -> Load3DPadding
-Load3DPadding.value(value: int | float) -> Load3DPadding
-Load3DPadding.bits(bits: int) -> Load3DPadding
+cbd.Load3DPadding(payload: int | float, storage_bits: bool) -> Load3DPadding
 ```
 
-使用`Load3DPadding.value(0.75)`按数值指定填充值，或使用`Load3DPadding.bits(0x3a00)`按位编码指定同一个`float16`填充值。参数也可使用核函数中计算得到的对应数值或整数编码。
+### 按数值构造
+
+```python
+cbd.Load3DPadding.value(value: int | float) -> Load3DPadding
+```
+
+### 按位模式构造
+
+```python
+cbd.Load3DPadding.bits(bits: int) -> Load3DPadding
+```
+
+使用`cbd.Load3DPadding.value(0.75)`按数值指定填充值，或使用`cbd.Load3DPadding.bits(0x3a00)`按位编码指定同一个`float16`填充值。参数也可使用核函数中计算得到的对应数值或整数编码。
 
 ## 参数说明
 

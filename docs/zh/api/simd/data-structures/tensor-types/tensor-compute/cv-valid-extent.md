@@ -56,10 +56,17 @@ def run(out):
     kernel[1](out)
 
 
-out = torch.zeros((2,), dtype=torch.int64, device="npu")
-run(out)
-assert out.cpu().tolist() == [8, 8]
-print(out.cpu().tolist())
+
+def main():
+    out = torch.zeros((2,), dtype=torch.int64, device="npu")
+    run(out)
+    torch.npu.synchronize()
+    assert out.cpu().tolist() == [8, 8]
+    print(out.cpu().tolist())
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 预期结果：

@@ -8,6 +8,8 @@
 
 `cannbotdsl.compile`和`cannbotdsl.aot.compile`指向同一个函数，两种写法等价。该函数将 `@host`函数或绑定的 `@host`方法提前编译为可复用的调用对象。编译时传入参数规格，调用编译结果时再传入实际数据。
 
+各类输入的声明方法见[参数与数据描述](../specs/index.md)。需要复用同一规格的程序时，可使用 [@aot.compile_cache](../../decorators/cache.md)。
+
 ## 函数原型
 
 ```python

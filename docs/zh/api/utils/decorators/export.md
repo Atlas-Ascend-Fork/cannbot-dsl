@@ -41,7 +41,6 @@ from tempfile import TemporaryDirectory
 import torch
 import torch_npu
 import cannbotdsl as cbd
-from cannbotdsl import aot
 
 
 @cbd.kernel
@@ -55,16 +54,16 @@ def run(out):
     write_index[1](out)
 
 
-@aot.export("write_index")
+@cbd.aot.export("write_index")
 def publish():
-    program = aot.compile(run, cbd.TensorSpec((1,), cbd.dtypes.int64))
+    program = cbd.aot.compile(run, cbd.TensorSpec((1,), cbd.dtypes.int64))
     program.close()
 
 
 def main():
     source = Path(__file__).resolve()
     with TemporaryDirectory() as temp:
-        result = aot.build(
+        result = cbd.aot.build(
             collectors=source.parent, pattern=source.name, operators=["write_index"],
             target="dav-3510", output=Path(temp) / "output",
         )

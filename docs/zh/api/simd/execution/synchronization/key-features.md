@@ -1,226 +1,66 @@
 # 关键特性说明
 
-本章节配合时序图介绍四种核间同步控制模式各自实现的原理。
-
-下述同步特性均以如下场景配置为例：group配置为1：2（即每个block由1个AIC与2个AIV构成），
-kernel启动2个block，即共启动2个AIC和4个AIV。
-为便于描述，将2个AIC分别编号为AIC0、AIC1；block 0中的2个AIV分别编号为AIV0-0、AIV0-1，
-block 1中的2个AIV分别编号为AIV1-0、AIV1-1。
-**各核中与`flag_id`或`sync_id`对应的计数器初始值均为0。**
+[BlockSync](./block-sync.md) 的 `scenario` 参数指定哪些核发送通知、哪些核等待通知。下图以 Ascend 950PR&950DT系列产品上的 Mix 算子为例，展示四种硬件同步模式。本例启动两个 Block，每个 Block 包含一个 AIC 和两个 AIV。图中，Block 0 内的三个核分别标为 AIC0、AIV0-0 和 AIV0-1。
 
 ![同步控制模式示意图](../../../figures/3510_sync_control_mode_diagram.svg)
 
-## 多AI Core中AIC或者AIV全核同步（模式0）
+## 核间同步原理
 
-多AI Core中AIC或者AIV全核同步需要配套使用模式0的`cube_sync_block_arrive`/`cube_sync_block_wait`
-（AIC侧）或`vec_sync_block_arrive`/`vec_sync_block_wait`（AIV侧）接口，两侧的`mode`均取`0`。
-该场景可细分为两类：
+一次核间同步的参与核由 `scenario` 指定，收发双方使用相同的逻辑编号 `flag_id`。以下时序图中，接收核对应的计数器初值均为 0。
 
-- 2个AI Core中的2个AIC进行全核同步。
+1. 发送核调用 `arrive(pipe)`。指定流水的前序操作完成后，该核发出通知。
+2. 当前场景指定的发送核都发出本轮通知后，各接收核对应的计数器加 1。
+3. 接收核调用 `wait(pipe)`。计数器为 0 时，指定流水的后续指令被阻塞。计数器大于 0 时，计数器减 1，后续指令继续执行。
 
-    当2个AIC都执行完`cube_sync_block_arrive`时，每个AIC对应`flag_id`的计数器增加1。
-    若AIC该`flag_id`的计数器为非0，被`cube_sync_block_wait`所阻塞的指定流水中的指令才会执行下去，
-    该`flag_id`的计数器减去1。
+完整示例见 [BlockSync](./block-sync.md#调用示例)、[BlockSync.arrive](./block-sync-arrive.md#调用示例) 和 [BlockSync.wait](./block-sync-wait.md#调用示例)。
 
-    对于每个AIC，`cube_sync_block_arrive`和`cube_sync_block_wait`都必须配对使用。
+## AIC 或 AIV 全核同步（模式 0）
 
-- 2个AI Core中的4个AIV进行全核同步。
+当各 Block 需要读取其他 Block 的计算结果时，所有参与的同类核先完成各自的写入，再开始读取。
 
-    当4个AIV都执行完`vec_sync_block_arrive`时，每个AIV对应`flag_id`的计数器增加1。
-    若AIV该`flag_id`的计数器为非0，被`vec_sync_block_wait`所阻塞的指定流水中的指令才会执行下去，
-    该`flag_id`的计数器减去1。
+| 场景 | 本例中的发送核 | 本例中的接收核 |
+| --- | --- | --- |
+| `all_cube_to_cube` | 两个 AIC 各通知一次 | 两个 AIC 各等待一次 |
+| `all_vec_to_vec` | 四个 AIV 各通知一次 | 四个 AIV 各等待一次 |
 
-    对于每个AIV，`vec_sync_block_arrive`和`vec_sync_block_wait`都必须配对使用。
-
-以下示例演示2个AI Core中的2个AIC（AIC0、AIC1）进行全核同步，代码片段如下：
-
-```python
-import cannbotdsl as cbd
-
-
-@cbd.kernel
-def all_aic_sync_kernel(source: cbd.Tensor, destination: cbd.Tensor):
-    # 前序计算与写入……
-
-    # 待前置 PIPE.FIXPIPE 流水任务完成后，通知调度模块。
-    cbd.cube_sync_block_arrive(cbd.PIPE.FIXPIPE, 0, mode=0)
-    # 直到所有 AIC 都完成前置 PIPE.FIXPIPE 流水，调度模块更新 flag_id=0 的计数器后，
-    # 解除 PIPE.S 流水后续指令的阻塞。
-    cbd.cube_sync_block_wait(cbd.PIPE.S, 0, mode=0)
-
-    # 后续计算与写入……
-```
-
-AIC0中在执行`cube_sync_block_wait`后，此时AIC0 `flag_id=0`的计数器为0，
-后续`PIPE.S`流水中的指令被阻塞，需要等到2个AIC核均执行完`cube_sync_block_arrive`。
-
-AIC1的`cube_sync_block_arrive`执行完后，此时调度模块感知到2个AIC均已执行完
-`cube_sync_block_arrive`，因此所有AIC各自的`flag_id=0`的计数器值增加为1。
-AIC0和AIC1检测到各自对应的`flag_id=0`的计数器变为1，都解除`PIPE.S`流水后续指令的阻塞，
-继续执行后续指令，并且将计数器值减去1。
+图中使用 `all_cube_to_cube`。各 AIC 在 FIXPIPE 完成写回后发送通知，Scalar 等待所有 AIC 写完。AIC0 先到达等待位置。此时 AIC1 尚未完成写回，AIC0 的计数仍为 0。AIC1 也发出通知后，两个 AIC 的计数分别变为 1。各自执行一次等待后，计数回到 0。
 
 ![模式0：多AI Core中AIC全核同步](../../../figures/inter_core_aic_all_sync.svg)
 
-## 单个AI Core中AIV全核同步（模式1）
+## 同一 Block 内两个 AIV 同步（模式 1）
 
-该场景需要配套使用模式1的`vec_sync_block_arrive`和`vec_sync_block_wait`接口，
-两侧的`mode`均取`1`。
+使用 `block_vec_to_vec` 时，同一 Block 内的两个 AIV 各发送一次通知、各等待一次。两个 AIV 都发出通知后，各自指定的流水才能继续执行。
 
-1个AI Core中的2个AIV进行全核同步。当2个AIV全部都执行完`vec_sync_block_arrive`时，
-每个AIV对应`flag_id`的计数器增加1。若AIV该`flag_id`的计数器为非0，
-被`vec_sync_block_wait`所阻塞的指定流水中的指令才会执行下去，该`flag_id`的计数器减去1。
-对于每个AIV，`vec_sync_block_arrive`和`vec_sync_block_wait`都必须配对使用。
-
-> [!CAUTION]注意
-> 该模式中，不同AI Core的AIV核之间不会互相影响同步。
-
-以下示例演示block 0中的2个AIV（AIV0-0、AIV0-1）进行全核同步，代码片段如下：
-
-```python
-import cannbotdsl as cbd
-
-
-@cbd.kernel
-def aiv_subblock_sync_kernel(source: cbd.Tensor, destination: cbd.Tensor):
-    # 前序计算与写入……
-
-    # 待前置 PIPE.MTE2 流水任务完成后，通知调度模块。两个 AIV 都必须执行。
-    cbd.vec_sync_block_arrive(cbd.PIPE.MTE2, 0, mode=1)
-    # 直到该 AI Core 中的所有 AIV 都完成前置 PIPE.MTE2 流水，
-    # 调度模块更新 flag_id=0 的计数器后，解除 PIPE.S 流水后续指令的阻塞。
-    cbd.vec_sync_block_wait(cbd.PIPE.S, 0, mode=1)
-
-    # 后续计算与写入……
-```
-
-AIV0-0中在执行`vec_sync_block_wait`后，此时AIV0-0 `flag_id=0`的计数器为0，
-后续`PIPE.S`流水中的指令被阻塞，需要等到2个AIV均执行完`vec_sync_block_arrive`。
-
-AIV0-1的`vec_sync_block_arrive`执行完后，此时调度模块感知到2个AIV均已执行完
-`vec_sync_block_arrive`，因此将AIV0-0和AIV0-1各自的`flag_id=0`的计数器值增加为1。
-AIV0-0和AIV0-1检测到各自对应的`flag_id=0`的计数器变为1，都解除`PIPE.S`流水后续指令的阻塞，
-继续执行后续指令，并且将计数器值减去1。
+每个 AIV 在 MTE2 搬入完成后发送通知，Scalar 等待同组的两个 AIV 都完成搬入。AIV0-0 先完成搬入。AIV0-1 也发出通知后，两者的计数分别加 1，两个 AIV 就可以继续执行。Block 1 的进度不影响 Block 0。
 
 ![模式1：单个AI Core中AIV全核同步](../../../figures/single_core_aiv_all_sync.svg)
 
-## 单个AI Core中AIC与AIV全核同步（模式2）
+## 同一 Block 内 AIC 与全部 AIV 同步（模式 2）
 
-单个AI Core中AIC与AIV全核同步需要配套使用模式2的`cube_sync_block_arrive`/`cube_sync_block_wait`
-和`vec_sync_block_arrive`/`vec_sync_block_wait`接口，两侧的`mode`均取`2`。
-该场景可细分为两类：
+模式 2 支持两个通知方向。AIC 可以通知同一 Block 内的两个 AIV，也可以等待这两个 AIV 都发出通知。
 
-- 1个AI Core中的AIC执行`cube_sync_block_arrive`，对应的2个AIV都执行`vec_sync_block_wait`。
+| 场景 | 发送核 | 接收核 |
+| --- | --- | --- |
+| `block_cube_to_vec` | AIC 通知一次 | 两个 AIV 各等待一次 |
+| `block_vec_to_cube` | 两个 AIV 各通知一次 | AIC 等待一次 |
 
-    当AIC执行完`cube_sync_block_arrive`时，2个AIV对应`flag_id`的计数器增加1。
-    若AIV该`flag_id`的计数器为非0，则解除AIV由`pipe`参数指定的流水后续指令的阻塞，
-    后续指令继续发射，该`flag_id`的计数器减去1。
+图中使用 `block_vec_to_cube`。每个 AIV 在 MTE2 搬入完成后发送通知，同组 AIC 的 Scalar 等待两个 AIV。AIV0-1 已通知，AIV0-0 还在搬入数据，AIC0 的计数仍为 0。直到 AIV0-0 也发出通知，AIC0 的计数才变为 1，Scalar 可以继续执行。
 
-    总计AIC 1次调用`cube_sync_block_arrive`，对应2个AIV各1次`vec_sync_block_wait`才算配对使用。
+![模式2：单个AI Core中AIC与AIV全核同步（AIV进行arrive）](../../../figures/single_core_aic_aiv_sync_aiv_arrive.svg)
 
-- 1个AI Core中的2个AIV都执行`vec_sync_block_arrive`，对应的AIC执行`cube_sync_block_wait`。
+## 同一 Block 内 AIC 与单个 AIV 同步（模式 4）
 
-    当2个AIV全都执行完`vec_sync_block_arrive`时，AIC对应`flag_id`的计数器增加1。
-    若AIC该`flag_id`的计数器为非0，则解除AIC由`pipe`参数指定的流水后续指令的阻塞，
-    后续指令继续发射，该`flag_id`的计数器减去1。
+模式 4 的每次同步只涉及一个 AIC 和同一 Block 内的一个 AIV。使用 `vec0` 或 `vec1` 指定参与同步的 AIV。
 
-    总计2个AIV各1次`vec_sync_block_arrive`，对应AIC 1次调用`cube_sync_block_wait`才算配对使用。
+| 场景 | 发送核 | 接收核 |
+| --- | --- | --- |
+| `block_cube_to_vec0` | AIC 通知一次 | AIV0 等待一次 |
+| `block_cube_to_vec1` | AIC 通知一次 | AIV1 等待一次 |
+| `block_vec0_to_cube` | AIV0 通知一次 | AIC 等待一次 |
+| `block_vec1_to_cube` | AIV1 通知一次 | AIC 等待一次 |
 
-以下示例在一个Mix核函数中演示两个方向的同步（AIV发起`vec_sync_block_arrive`），代码片段如下：
+如果 AIC 需要分别等待 AIV0 和 AIV1，可创建两个 `BlockSync` 对象，分别指定 `block_vec0_to_cube` 和 `block_vec1_to_cube`。AIC 对每个对象调用一次 `wait`，共两次。
 
-```python
-import cannbotdsl as cbd
+图中使用 `block_vec1_to_cube`。只有 AIV1 在 MTE2 完成搬入后发送通知，同组 AIC 的 Scalar 只等待 AIV1。AIV0-1 发出通知后，AIC0 即可继续执行，无需等待 AIV0-0。双方使用同一个 `flag_id=0`。框架根据 `vec1` 自动将 AIC 侧的硬件编号映射为 16，AIV0-1 侧仍使用编号 0。
 
-
-@cbd.kernel
-def block_sync_kernel(source: cbd.Tensor, destination: cbd.Tensor):
-    # AIV 侧：前序计算与写入……
-
-    # 每个 AIV 都执行 arrive，AIC 等待。
-    cbd.vec_sync_block_arrive(cbd.PIPE.MTE2, 0, mode=2)
-    cbd.cube_sync_block_wait(cbd.PIPE.S, 0, mode=2)
-
-    # AIC 侧：前序计算与写入……
-
-    # AIC 执行 arrive，每个 AIV 都等待。
-    cbd.cube_sync_block_arrive(cbd.PIPE.MTE2, 1, mode=2)
-    cbd.vec_sync_block_wait(cbd.PIPE.S, 1, mode=2)
-
-    # 后续计算与写入……
-```
-
-以block 0中的AIC0与AIV0-0、AIV0-1为例（AIV发起`vec_sync_block_arrive`）：
-
-AIC0中在执行`cube_sync_block_wait`后，此时AIC0 `flag_id=0`的计数器为0，
-后续`PIPE.S`流水中的指令被阻塞，需要等到2个AIV均执行完`vec_sync_block_arrive`。
-
-当AIV0-1的`vec_sync_block_arrive`在Vector指令执行完后，前置`PIPE.MTE2`的指令全部完成，
-`vec_sync_block_arrive`执行完成，但是此时AIV0-0未执行`vec_sync_block_arrive`。
-因此AIC0 `flag_id=0`的计数器还是为0，AIC的`PIPE.S`流水中的指令依然被阻塞。
-
-当AIV0-0的前置指令全部执行完毕后，`vec_sync_block_arrive`生效。此时调度模块感知到2个AIV
-均已执行完`vec_sync_block_arrive`，因此将AIC0 `flag_id=0`的计数器值增加为1。
-AIC0检测到对应的`flag_id=0`的计数器变为1，则AIC0核解除`PIPE.S`流水后续指令的阻塞，
-继续执行后续指令，并且将计数器值减去1。
-
-![模式2：单个AI Core中AIC与AIV全核同步（AIV进行vec_sync_block_arrive）](../../../figures/single_core_aic_aiv_sync_aiv_arrive.svg)
-
-## 单个AI Core中AIC与单个AIV同步（模式4）
-
-单个AI Core中AIC与单个AIV同步需要配套使用模式4的`cube_sync_intra_arrive`/`cube_sync_intra_wait`
-和`vec_sync_intra_arrive`/`vec_sync_intra_wait`接口。该场景可细分为两类：
-
-- 1个AI Core中的AIC执行`cube_sync_intra_arrive`，对应的AIV执行`vec_sync_intra_wait`。
-
-    当AIC执行完`cube_sync_intra_arrive`时，AIV对应`sync_id`的计数器增加1。
-    若AIV该`sync_id`的计数器为非0，则解除AIV由`pipe`参数指定的流水的阻塞，
-    后续指令继续发射，该`sync_id`的计数器减去1。
-
-    总计AIC 1次调用`cube_sync_intra_arrive`，单个AIV完成一次`vec_sync_intra_wait`才算配对使用。
-
-- 1个AI Core中的1个AIV执行`vec_sync_intra_arrive`，对应的AIC执行`cube_sync_intra_wait`。
-
-    当AIV执行完`vec_sync_intra_arrive`时，AIC对应`sync_id`的计数器增加1。
-    若AIC该`sync_id`的计数器为非0，则解除AIC由`pipe`参数指定的流水的阻塞，
-    后续指令继续发射，该`sync_id`的计数器减去1。
-
-    总计单个AIV 1次`vec_sync_intra_arrive`，对应AIC 1次调用`cube_sync_intra_wait`才算配对使用。
-
-以下示例演示block 0中的AIV0-1与AIC0进行同步（AIV0-1发起`vec_sync_intra_arrive`），
-两个方向合在一起演示，代码片段如下：
-
-```python
-import cannbotdsl as cbd
-
-
-@cbd.kernel
-def intra_sync_kernel(source: cbd.Tensor, destination: cbd.Tensor):
-    # AIV 侧：前序计算与写入……
-
-    # AIV0-1 上的 sync_id 0~15 对应 AIC0 上的 sync_id 16~31。
-    cbd.vec_sync_intra_arrive(cbd.PIPE.MTE2, 0)
-    cbd.cube_sync_intra_wait(cbd.PIPE.S, 0)
-    cbd.cube_sync_intra_wait(cbd.PIPE.S, 16)
-
-    # AIC 侧：前序计算与写入……
-
-    # AIC 分两次发起，分别通知 AIV0 与 AIV1；两个 AIV 都在本地 sync_id 上等待。
-    cbd.cube_sync_intra_arrive(cbd.PIPE.MTE2, 0)
-    cbd.cube_sync_intra_arrive(cbd.PIPE.MTE2, 16)
-    cbd.vec_sync_intra_wait(cbd.PIPE.S, 0)
-
-    # 后续计算与写入……
-```
-
-以AIV0-1向AIC0发起`vec_sync_intra_arrive`为例：
-
-AIC0中在执行`cube_sync_intra_wait`后，此时AIC0 `sync_id=16`的计数器为0，
-后续由`pipe`参数指定的流水（此处为`PIPE.S`）的指令全部被阻塞，
-需要等到1个AIV执行完`vec_sync_intra_arrive`。
-
-- AIV0-0不需要执行`vec_sync_intra_arrive`，也不需要参与本次同步。
-- AIV0-1的前置`PIPE.MTE2`指令全部执行完毕后，`vec_sync_intra_arrive`生效。
-  此时调度模块感知1个AIV已执行完`vec_sync_intra_arrive`，因此将AIC0 `sync_id=16`
-  的计数器值增加为1。AIC0检测到对应的`sync_id=16`的计数器变为1，
-  则AIC0核解除由`pipe`参数指定的流水后续指令的阻塞，继续执行后续指令，并且将计数器值减去1。
-
-![模式4：单个AI Core中AIC与单个AIV同步（AIV进行vec_sync_intra_arrive）](../../../figures/single_ai_core_aic_single_aiv_sync.svg)
+![模式4：单个AI Core中AIC与单个AIV同步（AIV进行arrive）](../../../figures/single_ai_core_aic_single_aiv_sync.svg)

@@ -55,22 +55,21 @@ import torch
 import torch_npu
 
 import cannbotdsl as cbd
-import cannbotdsl.ops as ops
 
 @cbd.kernel
 def _set_saturation_flag_kernel(output):
     if cbd.get_subblock_id() == 0:
-        saved = ops.get_saturation_flag(ops.SaturationMode.INT)
+        saved = cbd.ops.get_saturation_flag(cbd.ops.SaturationMode.INT)
         before = cbd.get_ctrl()
-        ops.set_saturation_flag(ops.SaturationMode.INT, False)
+        cbd.ops.set_saturation_flag(cbd.ops.SaturationMode.INT, False)
         disabled = cbd.get_ctrl()
-        flag_disabled = ops.get_saturation_flag(ops.SaturationMode.INT)
-        ops.set_saturation_flag(ops.SaturationMode.INT, True)
+        flag_disabled = cbd.ops.get_saturation_flag(cbd.ops.SaturationMode.INT)
+        cbd.ops.set_saturation_flag(cbd.ops.SaturationMode.INT, True)
         enabled = cbd.get_ctrl()
-        flag_enabled = ops.get_saturation_flag(ops.SaturationMode.INT)
-        ops.set_saturation_flag(ops.SaturationMode.INT, saved)
+        flag_enabled = cbd.ops.get_saturation_flag(cbd.ops.SaturationMode.INT)
+        cbd.ops.set_saturation_flag(cbd.ops.SaturationMode.INT, saved)
         restored = cbd.get_ctrl()
-        flag_restored = ops.get_saturation_flag(ops.SaturationMode.INT)
+        flag_restored = cbd.ops.get_saturation_flag(cbd.ops.SaturationMode.INT)
         output[0] = before
         output[1] = disabled
         output[2] = enabled

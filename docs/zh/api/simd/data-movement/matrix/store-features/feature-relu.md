@@ -6,7 +6,7 @@ L0C矩阵结果搬出时，使用`mem_copy(dst, src.relu())`对每个元素执�
 
 ## 特性约束
 
-L0C搬出到UB的双目标模式不支持随路ReLU。普通ReLU的源视图用法见[relu](../../../data-structures/tensor-types/tensor/relu.md)，同时启用量化时见[场景组合表](./feature-quantization-relu.md#quantization-relu-combinations)。
+L0C搬出到UB的双目标模式不支持随路ReLU。普通ReLU的源视图用法见[relu](../../../data-structures/tensor-types/tensor/relu.md)，同时启用量化时见[场景组合表](./feature-quantization-relu.md#特性说明)。
 
 ## 使用示例
 

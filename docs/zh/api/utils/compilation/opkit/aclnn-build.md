@@ -46,7 +46,7 @@ opkit.build(
 - `native`为`None`或`False`时，`mode="all"` 和`mode="host"` 至少需要一个 [@opkit.aclnn](../../decorators/aclnn.md) 入口。仅构建设备产物的`mode="kernel"` 可以只使用 [@aot.export](../../decorators/export.md)。
 - `native=True`时，`"all"` 和 `"host"` 生成可重定位的Host静态库，使用 `@aot.export`提供编译任务。`"prepare"` 也要求`native=True`。`native`开关不影响 `"kernel"` 的设备产物。
 - `group`仅可用于 `"kernel"` 和 `"prepare"`，且须满足`0 <= index < count`。分组构建要求发布入口通过循环调用同一个编译工厂。
-- 最终库文件的名称、链接和安装由使用这些产物的工程决定。构建场景见[工程构建](../index.md#工程构建)。
+- 最终库文件的名称、链接和安装由使用这些产物的工程决定。构建场景见[工程构建](./index.md)。
 
 ## 调用示例
 
@@ -59,7 +59,6 @@ import opkit
 import torch
 import torch_npu
 import cannbotdsl as cbd
-from cannbotdsl import aot
 
 
 @cbd.kernel
@@ -73,9 +72,9 @@ def run(out):
     write_index[1](out)
 
 
-@aot.export("write_index")
+@cbd.aot.export("write_index")
 def publish():
-    program = aot.compile(run, cbd.TensorSpec((1,), cbd.dtypes.int64))
+    program = cbd.aot.compile(run, cbd.TensorSpec((1,), cbd.dtypes.int64))
     program.close()
 
 

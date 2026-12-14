@@ -22,7 +22,7 @@ get_block_idx() -> Int64
 
 返回当前逻辑核的索引，取值范围为 `[0, get_block_num())`，类型为`Int64`。逻辑核数见 [get_block_num](./get-block-num.md)。
 
-在Mix 1:2模式下，同一逻辑核组合中的两个Vector Core返回相同的block索引。如需区分这两个子核，可结合 [get_subblock_id](./get-subblock-id.md)；如需得到跨逻辑核组合的Vector Core逻辑索引，可使用以下表达式，其中子核数量由 [get_subblock_dim](./get-subblock-dim.md) 获取：
+在 Mix 算子中，同一 Block 内的 AIC 和两个 AIV 返回相同的 Block 编号。[get_subblock_id](./get-subblock-id.md) 返回当前核的子核编号，可用于区分这两个 AIV。结合 [get_subblock_dim](./get-subblock-dim.md) 返回的每个 Block 中的 AIV 数量，可为本次启动的所有 AIV 连续编号。
 
 ```python
 get_block_idx() * get_subblock_dim() + get_subblock_id()

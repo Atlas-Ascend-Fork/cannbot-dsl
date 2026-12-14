@@ -8,7 +8,7 @@
 
 `Tiler`用于描述从`Tensor`中切分数据块时各维的块长，单位为元素个数。例如，`(16, 32)`表示两个维度的块长分别为16和32。
 
-```python
+```text
 Shape = Union[int, _ScalarValue, Tuple["Shape", ...]]
 Tile = Union[int, _ScalarValue, Tuple["Tile", ...]]
 Tiler = Union[Shape, Tile]

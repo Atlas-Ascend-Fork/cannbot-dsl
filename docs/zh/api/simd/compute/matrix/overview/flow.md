@@ -1,6 +1,6 @@
 # 普通矩阵计算流程
 
-矩阵计算接口针对矩阵计算编程模型提供了数据搬入、矩阵计算和结果搬出接口，分别承载Cube核中各个通路的搬运能力和计算能力，如下图所示：
+矩阵计算核（AIC）上的数据搬入、矩阵计算和结果搬出过程如下图所示。
 
 ![matrix computation workflow示意图](../../../../figures/matrix_computation_workflow.svg)
 

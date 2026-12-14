@@ -2,7 +2,7 @@
 
 SIMT（Single Instruction, Multiple Threads，单指令多线程）以线程为单位描述计算。各线程执行同一份程序，拥有自己的局部值，并根据线程编号和输入数据分别计算访问位置。对于离散数据访问、逐线程分支等场景，可以尝试使用SIMT编程。
 
-在CANNBot-DSL中，使用`@kernel`定义核函数，在`vf(mode="simt")`区域中编写逐线程执行的代码。SIMT区域被编译为Device程序，在Vector Core（Vector核，简称AIV）上执行。
+在CANNBot-DSL中，使用`@kernel`定义核函数，在`vf(mode="simt")`区域中编写逐线程执行的代码。SIMT区域被编译为Device程序，在矢量计算核（AIV）上执行。
 
 ## 从数据并行到线程并行
 
@@ -26,16 +26,16 @@ SIMT（Single Instruction, Multiple Threads，单指令多线程）以线程为�
 
 ## CANNBot-DSL中的两种编程方式
 
-**纯SIMT核函数**通过Host启动配置指定Grid和Block。`vf(mode="simt")`中的代码由这些线程执行，适合直接按线程访问GM。
+**纯 SIMT 编程**时，Host 指定网格和线程块的维度。各线程执行 `vf(mode="simt")` 区域中的代码，可直接访问 GM。
 
-**混合核函数中的SIMT区域**在区域入口通过`thread=N`指定线程数。外层Kernel可以准备UB数据、执行SIMD计算或组织其他阶段，再将Tensor交给SIMT处理。
+**SIMD 与 SIMT 混合编程**时，在 `vf(mode="simt", thread=N)` 中指定该区域的线程数。核函数可先将数据搬入 UB，执行 SIMD 计算，再由 SIMT 线程处理结果。
 
-![纯SIMT与混合编程的组织方式](./figures/simt-programming-forms.svg)
+![纯 SIMT 编程和 SIMD 与 SIMT 混合编程的线程配置](./figures/simt-programming-forms.svg)
 
 | 编程方式 | Host启动形式 | SIMT区域 |
 | --- | --- | --- |
-| 纯SIMT | `kernel[dim3(grid), dim3(block)](...)` | `vf(mode="simt")` |
-| 混合方式 | `kernel[block_count](...)` | `vf(mode="simt", thread=N)` |
+| 纯 SIMT 编程 | `kernel[dim3(grid), dim3(block)](...)` | `vf(mode="simt")` |
+| SIMD 与 SIMT 混合编程 | `kernel[block_count](...)` | `vf(mode="simt", thread=N)` |
 
 > [!NOTE]说明
 > 两种方式都使用Tensor描述数据。框架根据Tensor的元素类型、形状、步长及下标生成访问代码。纯SIMT区域使用Host已经启动的线程；进入该区域不会再次创建一套线程。
@@ -47,7 +47,7 @@ SIMT算子可以直接访问GM，也可以先将数据搬入UB。两种方式解
 | 数据路径 | 适用的组织方式 | 典型示例 |
 | --- | --- | --- |
 | GM → 线程计算 → GM | 线程根据输入索引访问不同位置，直接写入各自输出 | Gather |
-| GM → UB → SIMT计算 → GM | 按块准备数据，通过共享内存交接搬运与计算 | Add |
+| GM → UB → SIMT计算 → GM | 将数据块搬入 UB，SIMT 线程从 UB 读取数据并计算 | Add |
 
 ![SIMT直接GM访问与UB分块计算](./figures/simt-data-paths.svg)
 
@@ -56,7 +56,7 @@ SIMT算子可以直接访问GM，也可以先将数据搬入UB。两种方式解
 
 ## 开发步骤
 
-1. **划分线程任务**：确定每个线程负责的元素或数据范围，配置Grid和Block，或指定混合Kernel中SIMT区域的线程数。
+1. **划分线程任务**：确定每个线程负责的元素或数据范围，在 Host 端配置 Grid 和 Block，或在 SIMT 区域入口指定线程数。
 2. **组织存储与数据访问**：选择直接访问GM或经UB处理的数据路径，确定Tensor形状、缓冲区大小及有效范围。
 3. **编写计算与协作**：完成当前线程的计算；需要跨线程使用数据时，组织Warp操作、线程块屏障或原子更新。
 4. **编译与验证**：通过Host入口启动，检查输出及边界，再结合访存和资源使用情况调整线程配置。

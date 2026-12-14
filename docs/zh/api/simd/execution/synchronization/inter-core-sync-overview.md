@@ -1,46 +1,36 @@
 # 核间同步能力概述
 
-核间同步的使用场景通常是：一个核计算所依赖的数据，需要等待其他相关核的计算全部完成后才能获取。
+一个核需要读取另一个核写入的数据时，读取方必须等待写入完成。如果多个核只访问各自独立的数据，就无需为这些访问进行核间同步。
 
-以1个AIC配2个AIV的场景为例，AIC需要依赖AIV的计算结果。由于整体矢量较大，必须拆分为多个部分，
-由每个AIV分别完成部分计算；每个AIV将其部分计算结果通过原子累加写入GM。
-AIC必须读取所有AIV均完成累加后的最终结果，因此需要通过核间同步来保证AIC读取结果时的时序正确性。
+## 如何选择核间同步方式
 
-![核间同步业务场景示例图](../../../figures/inter_core_sync_scenario_example.svg)
+在 Mix 算子中，同一 Block 内配对的 AIC 与 AIV 通过 `Buffer` 或 `RingBuffer` 管理的 UB 或 L1 传递数据时，框架自动处理[数据读取与缓冲区复用](../../../../guide/programming/model/cube-and-mix.md#在计算阶段之间传递数据)所需的同步。
 
-## 核的层级结构
+不同核通过全局内存（GM）工作区传递中间结果时，即使读写双方属于同一 Block，也需要显式同步。可根据参与核的读写关系选择接口。
 
-AIC/AIV按group划分。一个group内包含1个block和N个subblock（$N\ge1$），
-其中block表示“主核”，每个subblock表示一个“从核”。下图灰色区域表示一个group。
+| 同步需求 | 接口 |
+| --- | --- |
+| 指定参与同步的核及通知方向，读取方等待所有相关核写完数据 | [BlockSync](./block-sync.md) 通过 `arrive` 发送通知，通过 `wait` 等待通知 |
+| 多轮计算复用一组缓冲区，需要分别记录每块缓冲区何时可读、何时可再次写入 | [GroupSync](./group-sync.md) 按轮次统计写入和读取的完成次数 |
 
-![block和subblock之间关系](../../../figures/block_subblock_relationship_3510.svg)
-
-一次block调度对应一个group：`block_dim`决定启动多少个group，
-`block_idx`标识当前group。Mix算子的一个group包含1个block（AIC）和N个subblock（AIV），
-`get_subblock_id()` 在AIV上从0开始编号，在AIC上取值为0。
+> [!NOTE]说明
+> `BlockSync` 的一次通知只保证一个方向的执行顺序。读取方等到所有写入方发出通知后，可以开始读取。复用同一块工作区时，可由读取方在读完后反向通知写入方，避免覆盖仍在使用的数据。
 
 ## 支持的核间同步场景
 
-算子按计算特征可分为三类：Cube算子（矩阵计算）、Vector算子（矢量计算）和Mix算子（同时包含矩阵和矢量计算）。
-算子类型决定了其所需的核间同步方式和group配置。
-其中Mix算子同时包含AIC与AIV两段执行代码，group配置可以是1：1（1个AIC配1个AIV）
-或1：2（1个AIC配2个AIV）；Cube算子和Vector算子为单类核执行，不涉及block/subblock划分。
+在 Ascend 950PR&950DT系列产品上，Mix 算子的每个 Block 包含一个 AIC 和两个 AIV。图中每个灰色区域表示一个 Block。同一 Block 内的三个核共用一个 Block 编号，两个 AIV 的子核编号分别为 0 和 1。
 
-| 算子类型 | 执行核 | block/subblock | 1：N |
+![Mix 算子的 Block 编号与 AIV 的子核编号](../../../figures/block_subblock_relationship_3510.svg)
+
+`BlockSync` 的 `scenario` 参数指定同步范围和通知方向。以 AIV 写入、AIC 读取为例，AIC 需要本 Block 内两个 AIV 的全部结果时，选择 `block_vec_to_cube`。只需要其中一个 AIV 的结果时，选择 `block_vec0_to_cube` 或 `block_vec1_to_cube`。
+
+下表列出四种硬件同步模式及对应的 `BlockSync` 场景。
+
+| 同步范围 | 硬件模式 | 同步过程 | `BlockSync` 场景 |
 | --- | --- | --- | --- |
-| Cube算子 | 仅AIC | AIC为block，无subblock | 不涉及 |
-| Vector算子 | 仅AIV | AIV为block，无subblock | 不涉及 |
-| Mix算子 | AIC与AIV | AIC为block，AIV为subblock | 1：1 |
-| Mix算子 | AIC与AIV | AIC为block，AIV为subblock | 1：2 |
+| 所有 AIC 或所有 AIV 之间的全核同步 | 模式 0 | 每个参与核发送一次通知，并等待所有参与核完成前序操作 | `all_cube_to_cube`、`all_vec_to_vec` |
+| 同一 Block 内两个 AIV 之间的同步 | 模式 1 | 两个 AIV 各发送一次通知，均等待本 Block 内两个 AIV 完成前序操作 | `block_vec_to_vec` |
+| 同一 Block 内 AIC 与全部 AIV 之间的同步 | 模式 2 | AIC 通知一次，两个 AIV 各等待一次。反向同步时，两个 AIV 各通知一次，AIC 等待一次 | `block_cube_to_vec`、`block_vec_to_cube` |
+| 同一 Block 内 AIC 与单个 AIV 之间的同步 | 模式 4 | 每个场景中，AIC 只与指定的 AIV 同步。发送核通知一次，接收核等待一次 | `block_cube_to_vec0`、`block_cube_to_vec1`、`block_vec0_to_cube`、`block_vec1_to_cube` |
 
-下表列出核间同步接口及其支持的同步场景。
-
-| 接口名称 | 同步范围 | 对应模式 | 功能简述 |
-| --- | --- | --- | --- |
-| [`cube_sync_block_arrive`](./cube-sync-block-arrive.md)<br>[`cube_sync_block_wait`](./cube-sync-block-wait.md)<br>[`vec_sync_block_arrive`](./vec-sync-block-arrive.md)<br>[`vec_sync_block_wait`](./vec-sync-block-wait.md) | 组间同步，即不同group之间所有block（所有AIC或所有AIV）之间的同步。 | 模式0（同步等待全部AIC或全部AIV执行结束） | `*_sync_block_arrive`为生产者，负责发送通知；<br>`*_sync_block_wait`为消费者，负责阻塞等待通知到达。 |
-| [`vec_sync_block_arrive`](./vec-sync-block-arrive.md)<br>[`vec_sync_block_wait`](./vec-sync-block-wait.md) | 组内subblock间的同步，即同一group内不同subblock（AIV）之间的同步。 | 模式1（单个AI Core内，全部AIV之间的同步） | `vec_sync_block_arrive`为生产者，负责发送通知；<br>`vec_sync_block_wait`为消费者，负责阻塞等待通知到达。 |
-| [`cube_sync_block_arrive`](./cube-sync-block-arrive.md)<br>[`cube_sync_block_wait`](./cube-sync-block-wait.md)<br>[`vec_sync_block_arrive`](./vec-sync-block-arrive.md)<br>[`vec_sync_block_wait`](./vec-sync-block-wait.md) | 同一group内block（AIC）与所有subblock（AIV）之间的同步。 | 模式2（单个AI Core内，AIC与全部AIV之间的同步） | `*_sync_block_arrive`为生产者，负责发送通知；<br>`*_sync_block_wait`为消费者，负责阻塞等待通知到达。 |
-| [`cube_sync_intra_arrive`](./cube-sync-intra-arrive.md)<br>[`cube_sync_intra_wait`](./cube-sync-intra-wait.md)<br>[`vec_sync_intra_arrive`](./vec-sync-intra-arrive.md)<br>[`vec_sync_intra_wait`](./vec-sync-intra-wait.md) | 同一group内block（AIC）与单个subblock（AIV）之间的同步。 | 模式4（单个AI Core内，AIC核与单个AIV之间同步） | `*_sync_intra_arrive`为生产者，负责发送通知；<br>`*_sync_intra_wait`为消费者，负责阻塞等待通知到达。 |
-
-四种模式的计数与阻塞过程见[关键特性说明](./key-features.md)。
-各接口的配对要求与约束条件见对应接口页的「约束说明」。
+各模式的执行时序见[关键特性说明](./key-features.md)。

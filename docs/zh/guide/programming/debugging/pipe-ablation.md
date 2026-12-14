@@ -18,8 +18,8 @@
 
 | 核类型 | 可选名称 |
 | --- | --- |
-| AI Core的矩阵核（AIC） | `AIC.MTE1`、`AIC.MTE2`、`AIC.MTE3`、`AIC.M`、`AIC.FIXPIPE` |
-| AI Core的向量核（AIV） | `AIV.MTE2`、`AIV.MTE3`、`AIV.V` |
+| 矩阵计算核（AIC） | `AIC.MTE1`、`AIC.MTE2`、`AIC.MTE3`、`AIC.M`、`AIC.FIXPIPE` |
+| 矢量计算核（AIV） | `AIV.MTE2`、`AIV.MTE3`、`AIV.V` |
 
 例如，`MTE2`匹配AIC从GM搬入L1 Buffer和AIV从GM搬入UB的指令。`MTE3`匹配`AIV.MTE3`；分析矩阵结果搬出时使用`AIC.FIXPIPE`（`AIC.MTE3`也映射到该流水）。`V`以整次SIMD VF调用为单位。
 
@@ -73,22 +73,22 @@ def main():
     y = torch.zeros_like(x)
     spec = cbd.TensorSpec((32, 32), cbd.dtypes.float32)
     options = {"disablepipes": "mte2,mte3"} if args.drop else None
-    with cbd.compile(make_entry(options), spec, spec) as program:
+    program = cbd.compile(make_entry(options), spec, spec)
+    program(x, y)
+    torch.npu.synchronize()
+    for _ in range(15):
         program(x, y)
-        torch.npu.synchronize()
-        for _ in range(15):
-            program(x, y)
-        torch.npu.synchronize()
+    torch.npu.synchronize()
 
-        if args.drop:
-            for pipe, counts in sorted(program.pipe_ablation["static_operations"].items()):
-                print(
-                    f"{pipe}  原始={counts['original']}  "
-                    f"屏蔽={counts['suppressed']}  保留={counts['retained']}"
-                )
-        else:
-            torch.testing.assert_close(y, x)
-            print("normal copy passed")
+    if args.drop:
+        for pipe, counts in sorted(program.pipe_ablation["static_operations"].items()):
+            print(
+                f"{pipe}  原始={counts['original']}  "
+                f"屏蔽={counts['suppressed']}  保留={counts['retained']}"
+            )
+    else:
+        torch.testing.assert_close(y, x)
+        print("normal copy passed")
 
 
 if __name__ == "__main__":
@@ -114,7 +114,7 @@ AIV.MTE2  原始=1  屏蔽=1  保留=0
 AIV.MTE3  原始=1  屏蔽=1  保留=0
 ```
 
-本例在向量核上执行。`AIV.MTE2`负责将数据从GM搬入UB，`AIV.MTE3`负责从UB写回GM。两条流水原来各有一条搬运指令，消融后都被屏蔽。矩阵核的`AIC.MTE2`未参与这次复制，因此各项均为0。
+本例在 AIV 上执行。`AIV.MTE2`负责将数据从GM搬入UB，`AIV.MTE3`负责从UB写回GM。两条流水原来各有一条搬运指令，消融后都被屏蔽。AIC 的`AIC.MTE2`未参与这次复制，因此各项均为0。
 
 设备耗时见`profile-normal`和`profile-drop`采集目录下的`op_summary_*.csv`，其中`measured`对应行的`Task Duration(us)`表示核函数一次执行的耗时，单位为微秒。
 

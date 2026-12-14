@@ -4,8 +4,6 @@
 
 下表列出L0C矩阵结果搬出时，[随路量化](./feature-quantization.md)与[普通ReLU](./feature-relu.md)的常用写法。两者同时启用时，先将负输入置零，再执行量化。
 
-<span id="quantization-relu-combinations"></span>
-
 | 使用场景 | 传给`mem_copy`的源视图 |
 | --- | --- |
 | 仅执行ReLU | `src.relu()` |

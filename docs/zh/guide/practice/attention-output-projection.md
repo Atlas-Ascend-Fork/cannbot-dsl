@@ -1,6 +1,6 @@
 # Attention输出投影融合算子
 
-本文档介绍Attention输出投影融合算子，先对各个Head做逆旋转位置编码（逆RoPE），再由Vector核负责量化和Cube核负责矩阵乘法完成两次投影，适用于需要实现或调优该融合算子的开发者。
+本节以 Attention 输出投影融合算子为例，介绍矢量计算核（AIV）与矩阵计算核（AIC）如何协同完成逆旋转位置编码（逆 RoPE）、量化和两次投影。
 
 ## 算子概述
 
@@ -8,11 +8,11 @@ Attention输出中，每个Token都有多个注意力头（Head）。本算子�
 
 以17个Token、两个本地分组为例。每个Token有16个Head，每个Head有512个元素。每组的8个Head合起来是4096个元素，第一次投影把它们变成1024个元素。第二次投影读取两个组共2048个元素，得到5120个输出。因此，整个算子接收形状为`(17, 16, 512)`的BF16激活，返回形状为`(17, 5120)`的BF16结果。
 
-Vector核负责逆RoPE和量化，Cube核负责矩阵乘法。融合的关键在第一次投影完成时：Cube将结果从L0C直接交给Vector的UB，Vector在片上完成舍入和量化，省去将完整中间结果写回GM再读入的搬运。
+AIV 负责逆 RoPE 和量化，AIC 负责矩阵乘法。第一次投影完成后，AIC 将结果从 L0C 直接搬入 AIV 的 UB。AIV 在片上完成舍入和量化，省去将完整中间结果写回 GM 再读入的搬运。
 
 下图以一个输出块为例。两次矩阵乘法共用同一套核内分块乘加逻辑。
 
-![Vector量化输入，Cube完成组内投影，Vector再次量化，最后由Cube合并各组并输出。](../figures/attention-output-projection.svg)
+![AIV 量化输入，AIC 完成组内投影，AIV 再次量化，最后由 AIC 合并各组并输出。](../figures/attention-output-projection.svg)
 
 实现分为三个文件。可以从Python接口开始读，先看它需要什么程序，再看Host怎样为这个程序划分任务，最后看设备怎样执行这些任务。
 
@@ -45,14 +45,14 @@ out = attn_epilogue(x, woa, wob, descale_woa, descale_wob, rope_sin, rope_cos)
 
 ### 准备程序与工作空间
 
-`_attn_epilogue`从实际输入读取shape、元素类型和存储格式，并查询当前执行流可用的Cube核数。它用这些信息向`_compile`取得两项结果：可调用程序`launch`，以及分配四个GM工作空间和最终输出所需的规格`gm_specs`。
+`_attn_epilogue`从实际输入读取shape、元素类型和存储格式，并查询当前执行流可用的 AIC 数量。它用这些信息向`_compile`取得两项结果：可调用程序`launch`，以及分配四个GM工作空间和最终输出所需的规格`gm_specs`。
 
 ![准备程序时，输入规格经Tiling和编译得到可调用程序。每次执行时，程序接收七个输入、四块工作空间和一个输出。](../figures/attention-projection-calls.svg)
 
 `_compile`先调用`Tiling.select_kernel(shapes, dtypes, formats, block_num)`取得核函数类和分块参数，再为输入、工作空间及输出构造`TensorSpec`。随后，`cbd.compile(kernel_type(tiling).__call__, *specs)`返回针对这些规格的程序。执行时，接口按`gm_specs`分配两对工作空间。`gm_aq`和`gm_asc`保存第一次投影的量化激活及其缩放因子，`gm_yq`和`gm_ysc`为第二次投影保存相应的数据。最终输出单独分配在`gm_out`中。
 
 > [!NOTE]哪些工作可以复用
-> `_compile`使用Python标准库的`@cache`。输入规格、设备和可用Cube核数相同时，再次调用可以直接取回`launch`和`gm_specs`，跳过Tiling计算和`cbd.compile`。每次执行仍使用本次分配的工作空间和输出。
+> `_compile`使用Python标准库的`@cache`。输入规格、设备和可用的 AIC 数量相同时，再次调用可以直接取回`launch`和`gm_specs`，跳过Tiling计算和`cbd.compile`。每次执行仍使用本次分配的工作空间和输出。
 
 ### 注册算子与图模式调用
 
@@ -124,7 +124,7 @@ result = compiled(*args)
 
 Tiling选择行块大小`bm`和列块大小`bn`，使一个任务计算一个输出块。然后确定沿K每次把多少数据搬入L1，以及从L1取多大一段送入L0做乘加。列块越宽，同一段K对应的权重越多，选择K分块时也要考虑L0B的容量。
 
-### 为各个Cube核分配输出块
+### 为各个 AIC 分配输出块
 
 第一次投影要为每个组分别安排任务。`mm1_bns`保存各组的列块大小。每组的任务数等于行块数乘以列块数，依次累加便得到各组的任务编号范围：
 
@@ -138,20 +138,20 @@ for bn in mm1_bns:
 
 例如，组1的第一个任务编号是`mm1_tile_offsets[1]`，结束边界是`mm1_tile_offsets[2]`。Tiling将这些边界与Block的任务范围一起交给核函数。核函数中的`_mm1_get_tile_position`用任务编号得到组号、起始行和起始列，从而找到属于该任务的数据。[多核并行与数据分块](../programming/model/tiling.md)
 
-### 确定工作空间和核间交接的行数
+### 确定工作空间大小和每个 AIV 接收的行数
 
-同一份Tiling参数由两个文件使用。接口文件用`m_align16`确定GM工作空间的容量，核函数用`quant_y_recv_rows`确定第一次投影时每个Vector核从Cube接收多少行。
+同一份Tiling参数由两个文件使用。接口文件用`m_align16`确定GM工作空间的容量，核函数用`quant_y_recv_rows`确定第一次投影时每个 AIV 从 AIC 接收多少行。
 
 | 参数 | 如何确定 | 在哪里使用 |
 | --- | --- | --- |
 | `m_align16` | 将Token数向上补齐到16的整数倍，本例为32 | 第一次量化时，每组在GM中预留32行。组0从第0行写起，组1从第32行写起，各写17行有效数据 |
-| `quant_y_recv_rows` | 将第一次投影的行块`bm`平分给配对的两个Vector核 | 每个Vector核根据自己的编号确定起始行，再用实际Token数裁剪尾块 |
+| `quant_y_recv_rows` | 将第一次投影的行块`bm`平分给配对的两个 AIV | 每个 AIV 根据自己的编号确定起始行，再用实际Token数裁剪尾块 |
 
 ## 核函数实现
 
-### 启动混合核函数
+### 从 Host 入口启动核函数
 
-`AttnEpilogueKernel`在构造时保存Tiling参数。`__call__`是`@cbd.host`入口，它接收接口文件传入的Tensor，用`self.block_num`指定启动的Cube核数，执行`@cbd.kernel`定义的`run`。
+`AttnEpilogueKernel` 在构造时保存 Tiling 参数。Host 入口 `__call__` 接收算子接口传入的 Tensor，通过 `self.run[self.block_num]` 启动核函数 `run`。本例是 Mix 算子，`self.block_num` 指定 Block 数量，每个 Block 包含一个 AIC 和两个 AIV。
 
 ```python
 @cbd.host
@@ -189,7 +189,7 @@ rotated = cbd.reg.vselect(even, odd, cond_mask=even_mask)
 | 每批产生缩放因子后 | `reg.vsqueeze_and_storeunalign(scales, 0, scale_bytes, scale_store, mask=even_mask)` |
 | 循环结束后 | `reg.vsqueeze_and_storeunalign_finalize(scales, 0, scale_store)`将暂存的字节写入UB |
 
-### 组内投影与片上交接
+### 组内投影与结果分区
 
 第一次投影读取本组的激活和权重。数据先从GM搬入L1，再按本次K分块搬到L0A和L0B。下面的`l1_a_tile`、`l1_b_tile`是一对操作数切片，各自的`mx_scale`指定与这段K对应的缩放因子。
 
@@ -204,7 +204,7 @@ cbd.matmul(
 
 第一次处理这个输出块时，两个K分块编号均为0，`init=True`，乘积成为累加的起始值。后续K分块的乘积继续加到同一块L0C中，直到`last`标记的最后一次乘加。
 
-第一次投影的FP32结果仍需量化。核函数通过Fixpipe将L0C的结果按行分给配对的两个Vector核，直接搬入各自的UB。下面是交接中的关键操作：
+第一次投影的FP32结果仍需量化。核函数通过Fixpipe将L0C的结果按行分给配对的两个 AIV，直接搬入各自的UB。每个 AIV 根据子核编号计算起始行，再确定本次需要处理的行数。
 
 ```python
 cbd.mem_copy(ub_y, l0c.partition(dim=0), options=cbd.copy_options(unit_flag=3))
@@ -213,14 +213,14 @@ row += cbd.get_subblock_id() * self.quant_y_recv_rows
 valid_rows = max(0, min(self.quant_y_recv_rows, self.t - row))
 ```
 
-每个Vector核按自己的起始行`row`和实际Token数`self.t`确定有效行数。它先将接收的结果舍入为BF16，再进行MX量化，将有效数据和缩放因子分别写入`gm_yq`和`gm_ysc`。组0写入第0～1023列，组1写入第1024～2047列。写完后，同一个Token的两个组已经排列在同一行。
+每个 AIV 按自己的起始行`row`和实际Token数`self.t`确定有效行数。它先将接收的结果舍入为BF16，再进行MX量化，将有效数据和缩放因子分别写入`gm_yq`和`gm_ysc`。组0写入第0～1023列，组1写入第1024～2047列。写完后，同一个Token的两个组已经排列在同一行。
 
-> [!NOTE]尾块的缓冲区交接
-> 两个Vector核都要领取各自的缓冲区。处理最后一个行块时，其中一侧可能已经超出17个Token的范围。该侧仍完成缓冲区交接，`valid_rows`为0，本次无需向GM写入数据。
+> [!NOTE]尾块的有效行数
+> 处理最后一个行块时，两个 AIV 都调用 `next_read()` 取得各自的 UB 缓冲区。如果某个核的起始行已超出本例 17 个 Token 的范围，该核的 `valid_rows` 为 0，跳过本次 GM 写回。
 
 ### 第二次投影与结果写回
 
-`_mm2_run`需要读取同一个Token的两个组。Vector完成`gm_yq`和`gm_ysc`的写入后，核函数通过核间同步通知Cube开始第二次投影。Cube沿2048个元素的K维执行分块乘加，复用第一次投影的计算函数。此时结果已是最终输出，可以直接从L0C写到GM。
+`_mm2_run`需要读取同一个Token的两个组。AIV 完成`gm_yq`和`gm_ysc`的写入后，核函数通过核间同步通知 AIC 开始第二次投影。AIC 沿2048个元素的K维执行分块乘加，复用第一次投影的计算函数。此时结果已是最终输出，可以直接从L0C写到GM。
 
 下面的`out_tile`是本次任务负责的输出切片。`l0c`的逻辑形状取自该切片，因此最后一个输出块也只写回有效范围。
 
@@ -234,7 +234,7 @@ self._mm_run_tile(
 cbd.mem_copy(out_tile, l0c, options=cbd.copy_options(unit_flag=3))
 ```
 
-搬出时，L0C的FP32累加结果转换为目标Tensor的BF16。各个Cube核写完自己的切片，就得到了应用接收的`(17, 5120)`输出。
+搬出时，L0C的FP32累加结果转换为目标Tensor的BF16。各个 AIC 写完自己的切片，就得到了应用接收的`(17, 5120)`输出。
 
 ## 验证与交付
 
@@ -258,7 +258,7 @@ python3 -m pytest -q 'test/attention/attn_epilogue/test_attn_epilogue.py::test_a
 
 ### 构建并使用预编译算子包
 
-默认导出规格没有包含本节的17个Token用例。要复现这次部署，可在算子仓根目录准备以下JSON配置`profiles.json`。示例中的28是验证设备可用的Cube核数，部署到其他设备时，取目标执行流的`cbd.get_platform_info(stream=torch.npu.current_stream()).cube_core_num`。
+默认导出规格没有包含本节的17个Token用例。要复现这次部署，可在算子仓根目录准备以下JSON配置`profiles.json`。示例中的28是验证设备可用的 AIC 数量，部署到其他设备时，取目标执行流的`cbd.get_platform_info(stream=torch.npu.current_stream()).cube_core_num`。
 
 ```json
 {

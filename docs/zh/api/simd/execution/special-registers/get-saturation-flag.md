@@ -39,13 +39,12 @@ import torch
 import torch_npu
 
 import cannbotdsl as cbd
-import cannbotdsl.ops as ops
 
 @cbd.kernel
 def _get_saturation_flag_kernel(output):
     if cbd.get_subblock_id() == 0:
-        first = ops.get_saturation_flag(ops.SaturationMode.CAST)
-        second = ops.get_saturation_flag(ops.SaturationMode.CAST)
+        first = cbd.ops.get_saturation_flag(cbd.ops.SaturationMode.CAST)
+        second = cbd.ops.get_saturation_flag(cbd.ops.SaturationMode.CAST)
         output[0] = cbd.dtypes.int64(first)
         output[1] = cbd.dtypes.int64(second)
 

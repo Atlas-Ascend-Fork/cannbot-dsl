@@ -1,22 +1,70 @@
 # 核间同步与数据共享
 
-多个核共同计算一个结果时，每个核可以先将自己的部分结果写入GM，再由后续阶段读取并合并。设计这种协作时，应明确谁写入、谁读取，以及读取方如何确认写入已经完成。
+多个核各自处理独立的数据块时，无需为这些数据块进行核间同步。一个核需要读取其他核写入的数据时，读取前要等待写入完成。如果还要覆盖同一块缓冲区，写入前要等待所有读取方读完。
 
-## 通过GM工作空间交接数据
+同一 Block 内配对的 AIC 与 AIV 通过[框架管理的 UB 或 L1](../model/cube-and-mix.md#在计算阶段之间传递数据)传递数据时，框架会自动处理这两类依赖。通过 GM 传递中间结果时，开发者需要显式同步。
 
-多个Block可以先将部分结果写入GM工作空间，再由负责合并的Block读取并归约。下图标出了读写之间的同步位置。
+| 同步需求 | 选择方式 |
+| --- | --- |
+| 指定哪些核完成写入后，哪些核才能开始读取 | 使用 [BlockSync](#使用-blocksync-进行核间同步)，由写入方发送通知，读取方等待通知 |
+| 多轮复用共享缓冲区，需要分别记录每块缓冲区何时可读、何时可再次写入 | 使用 [GroupSync](#按轮次复用共享缓冲区)，按轮次统计每块缓冲区的写入和读取完成次数 |
 
-![先写入GM工作空间，经核间同步后再读取归约。](../../figures/workspace-handoff.svg)
+## 通过GM工作空间传递数据
 
-每个核写入工作空间中的不同区域。负责归约的核在相关写入全部完成后，读取各区域的部分结果。Host侧按照中间结果的形状和类型[分配工作空间](../compilation/torch-interop.md#准备输出与工作空间)。
+Host 侧按中间结果的形状和类型[分配工作空间](../compilation/torch-interop.md#准备输出与工作空间)。多个 Block 分别写入不同区域，读取方等相关写入全部完成后，再读取这些结果。下图以归约为例。
 
-### 通知与等待
+![各 Block 分别写入 GM 工作空间，负责归约的 Block 等待所有相关写入完成后再读取](../../figures/workspace-handoff.svg)
 
-公开的核间通知、等待和全局同步接口见[核间同步](../../../api/simd/execution/synchronization/resource-management/index.md)。通知与等待的对象、编号、参与核及调用次序应符合对应API要求。不能让部分参与核因分支或提前结束而跳过必要操作。
+### 使用 BlockSync 进行核间同步
 
-以多个AIC分别向GM工作空间写入部分结果为例。如果每个AIC随后都要读取全部结果，需要让所有参与的AIC完成写入后再进入读取阶段。[cube_sync_block_arrive](../../../api/simd/execution/synchronization/cube-sync-block-arrive.md)和[cube_sync_block_wait](../../../api/simd/execution/synchronization/cube-sync-block-wait.md)的`mode=0`用于这一组间同步，参与核须满足同时驻留要求。默认的`mode=2`用于同一组内的AIC与AIV。配对操作应使用相同的模式和`flag_id`，标记编号取0至15。
+下面用两个 AIV 交换数据，说明如何在写入和读取之间插入同步。输入 `x`、工作空间 `workspace` 和输出 `out` 均为形状 `(2, 128)` 的 `float32` GM Tensor。启动两个 Block，每个核先将自己负责的一行写入 `workspace`，再读取另一个核写入的行。
 
-如果部分结果通过标量指令写入缓存，还需按数据访问路径处理缓存写回与失效，见下文“标量GM访问与缓存控制”。
+两个核都要等待对方写完，因此选择 `all_vec_to_vec`。在写入 GM 的 MTE3 上调用 `arrive` 发送通知，在读回数据的 MTE2 上调用 `wait` 等待通知。
+
+```python
+import cannbotdsl as cbd
+
+
+@cbd.kernel
+def exchange_rows(x, workspace, out):
+    i = cbd.get_block_idx()
+    row = (1, 128)
+    buf = cbd.Buffer(cbd.MemLoc.UB, x.dtype, cbd.make_layout(row))
+    ready = cbd.BlockSync("all_vec_to_vec", flag_id=0)
+
+    # 每个核将自己负责的一行写入 GM，MTE3 写完后发出通知。
+    cbd.mem_copy(buf, cbd.tile_slice(x, row, (i, 0)))
+    cbd.mem_copy(cbd.tile_slice(workspace, row, (i, 0)), buf)
+    ready.arrive(cbd.PIPE.MTE3)
+
+    # 两个核都写完后，MTE2 才能读取另一个核写入的行。
+    ready.wait(cbd.PIPE.MTE2)
+    cbd.mem_copy(buf, cbd.tile_slice(workspace, row, (1 - i, 0)))
+    cbd.mem_copy(cbd.tile_slice(out, row, (i, 0)), buf)
+```
+
+两个核都发出通知后，各自的 MTE2 才能从 `workspace` 读回数据。最终 `out` 的两行与 `x` 的两行顺序相反。完整示例见 [BlockSync](../../../api/simd/execution/synchronization/block-sync.md#调用示例)。
+
+> [!NOTE]说明
+> 本例中，`buf` 是每个核独立使用的 UB 缓冲区，框架自动处理它的读写依赖。两个核通过 GM 中的 `workspace` 交换数据，这部分依赖由 `BlockSync` 保证。
+
+### 同步范围与标记
+
+`scenario` 指定同步范围和通知方向。`block_` 表示在同一 Block 内同步，`all_` 表示跨 Block 同步。选择时需要确定读取方使用了哪些核写入的数据。
+
+| 读取方需要的数据 | `scenario` 示例 |
+| --- | --- |
+| 每个 AIV 需要所有 AIV 的结果 | `all_vec_to_vec` |
+| 每个 AIC 需要所有 AIC 的结果 | `all_cube_to_cube` |
+| AIC 需要同一 Block 内两个 AIV 的结果 | `block_vec_to_cube` |
+| AIC 只需要同一 Block 内指定 AIV 的结果 | `block_vec0_to_cube` 或 `block_vec1_to_cube` |
+| 每个 AIC 需要本次启动的全部 AIV 的结果 | `all_vec_to_cube` |
+| 各 AIV 需要同一 Block 内 AIC 的结果 | `block_cube_to_vec` |
+
+框架根据 `scenario` 在相应的核上执行通知和等待。全部场景及其对应的硬件同步模式见 [BlockSync](../../../api/simd/execution/synchronization/block-sync.md#选择同步场景)。
+
+> [!CAUTION]参与核与通知编号
+> 跨 Block 同步要求参与核能同时驻留。即使某个参与核没有分到数据，也要执行相应的通知或等待。收发双方使用相同的 `flag_id`，取值范围为 0～15。如果两组同步同时使用同一组接收端计数器，须分配不同的编号。
 
 ### 合并多个Block的结果
 
@@ -27,39 +75,29 @@
 | 分别保存部分和，再合并 | 每个Block写入工作空间中不同的位置，后续阶段读取并归约 | 读取前等待所有相关写入完成 |
 | 原子更新同一结果 | 在支持的类型与路径上，将各Block的部分和累加到共同位置 | 初始化结果，等待所有Block完成更新后再读取 |
 
-Stream-K使用前一种方式保留FP32部分和，再执行归约。原子操作适合的范围、类型和竞争开销需结合算法选择；原子更新某个地址不等于建立所有核之间的完成屏障。
-
-### 同步范围与标记
-
-| 模式 | 范围 | 接口 |
-| --- | --- | --- |
-| 0 | 全部AIC之间，或全部AIV之间 | `cube_sync_block_*`、`vec_sync_block_*` |
-| 1 | 同一组内两个AIV之间 | `vec_sync_block_*` |
-| 2 | 同一组内AIC与全部AIV之间 | `cube_sync_block_*`与`vec_sync_block_*`配对 |
-| 4 | 同一组内AIC与单个AIV之间 | `cube_sync_intra_*`、`vec_sync_intra_*` |
-
-`*_sync_block_arrive`与`*_sync_block_wait`默认使用模式2；需要同类核之间的全体同步时，显式指定`mode=0`。通知与等待使用相同模式和标记编号，`flag_id`范围为0至15。
-
-`global_sync_all()`默认使用标记0、1、2。与其他显式同步同时使用时，应避免执行期间的标记冲突。模式的含义与参与核要求见[系统同步能力概述](../../../api/simd/execution/synchronization/system-sync-overview.md)。
-
-> [!CAUTION]注意
-> **`sync_intra`的计数器有上限**
->
-> 每个`sync_intra`计数器最多累计15次尚未匹配等待的通知。显式通知与等待使用的标记编号（`flag_id`）不能与框架管理Buffer、RingBuffer时分配的ID冲突。
->
-> AIC需要分别通知或等待两个AIV时，对`b`和`b + 16`分别调用对应接口；需要与组内全部AIV同步时，使用模式2。
-
-`*_arrive`发出通知，`*_wait`等待对应通知；配对操作需由相应计算核执行。
+Stream-K使用前一种方式保留FP32部分和，再执行归约。选择原子操作时需考虑支持的数据类型、访问范围和竞争开销。如果同一核函数中的某个核需要读取最终结果，还需通过核间同步等待所有参与核完成累加。
 
 ## 按轮次复用共享缓冲区
 
-当一组核反复写入中间结果、另一组核逐轮读取时，可以使用 [GroupSync](../../../api/simd/execution/synchronization/group-sync.md) 协调缓冲区的复用。初始化时在GM中为同步状态准备已清零的工作区，并指定每轮的生产者和消费者贡献次数。
+如果下一轮还要写入同一块 GM 缓冲区，写入方需要知道上一轮的读取是否完成。使用 `BlockSync` 时，可以在读完后用另一个 `flag_id` 反向通知写入方。
 
-例如，生产者先用`acquire`取得本轮可写的位置，写完本块数据后用`commit`提交。消费者通过`wait`等到本轮数据就绪，读完后调用`release`。只有相应消费者都完成了这一轮，生产者才能安全地复用同一位置。同步工作区记录轮次和状态，算子的中间结果存放在双方约定的数据缓冲区。
+当多个核交替读写几块共享缓冲区时，也可以使用 [GroupSync](../../../api/simd/execution/synchronization/group-sync.md)。写入方和读取方分别在每轮访问前后调用同步接口，框架按缓冲区统计已完成的写入和读取次数。
+
+例如，一个核写入、另一个核读取，两块缓冲区交替使用。第 0 轮使用缓冲区 0，第 1 轮使用缓冲区 1。第 2 轮再次写入缓冲区 0 时，写入方需要等第 0 轮读取完成，无需等第 1 轮读完。
+
+| 参与方 | 访问前 | 访问后 |
+| --- | --- | --- |
+| 写入方 | `acquire` 等待本轮使用的缓冲区可写 | 确认数据已写完且读取方可见后，调用 `commit` |
+| 读取方 | `wait` 等待本轮的写入全部完成 | 确认读取完成后，调用 `release` |
+
+创建 `GroupSync` 时，用 `depth` 指定缓冲区数量，用 `producers` 和 `consumers` 分别指定每轮需要调用 `commit` 和 `release` 的总次数。上例每轮写入和读取各一次，对应 `depth=2`、`producers=1`、`consumers=1`。
+
+> [!NOTE]说明
+> 在前面交换两行数据的示例中，`workspace` 存放两个核传递的数据。传给 `GroupSync` 的 `workspace` 专门保存同步计数器，需要单独分配并清零。完整代码见 [GroupSync 调用示例](../../../api/simd/execution/synchronization/group-sync.md#调用示例)。
 
 ## 通过SSBUF传递标量
 
-在混合核中，同一组内的AIC和AIV可以通过[SSBUF](../../../api/simd/data-structures/tensor-types/tensor/overview.md#存储位置)交接少量标量。例如，AIV计算出有效元素数并写入共享位置，AIC读取该位置后据此安排后续计算。读写语句应明确在哪一侧执行。若组内有两个AIV且仅需一个写入者，还要按子核编号指定写入的AIV。完整数据块的交接见[Cube与Vector混合计算](../model/cube-and-mix.md)。
+在 Mix 算子中，同一 Block 内的 AIC 和 AIV 可以通过[SSBUF](../../../api/simd/data-structures/tensor-types/tensor/overview.md#存储位置)传递少量标量。例如，AIV计算出有效元素数并写入共享位置，AIC读取该位置后据此安排后续计算。如果每个 Block 只需写入一次，可通过子核编号指定一个 AIV 写入。在两类核之间传递数据块的方法见[Cube与Vector混合计算](../model/cube-and-mix.md)。
 
 ## 标量GM访问与缓存控制
 
@@ -94,4 +132,4 @@ Scalar对GM的读写可能经过本核数据缓存。多个核共享数据时，
 2. 核对参与通知和等待的核，确保每条执行路径都完成所需的同步。
 3. 通过Scalar读写共享GM时，检查写回与失效的范围，确保读取方能取得最新值。
 
-核内两条流水访问同一地址时，见[流水事件的通知与等待](./onchip-memory.md#流水事件的通知与等待)。同一VF内访问重叠的UB地址时，按访存顺序使用 [vmem_bar](../../../api/simd/compute/vector/synchronization/vmem-bar.md)。Host提交多个设备任务时，见[执行流与结果读取](../compilation/torch-interop.md#执行流与结果读取)。
+同一核内不同流水之间的同步见[多流水同步](./onchip-memory.md#多流水同步)。同一 VF 内矢量访存的同步要求见[数据依赖与同步](../model/vector/compute.md#数据依赖与同步)。Host提交多个设备任务时，见[执行流与结果读取](../compilation/torch-interop.md#执行流与结果读取)。

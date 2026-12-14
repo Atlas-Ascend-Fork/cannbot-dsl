@@ -31,9 +31,9 @@ if __name__ == "__main__":
     x = torch.arange(35, dtype=torch.int64, device="npu")
     y = torch.empty_like(x)
     spec = cbd.TensorSpec((35,), cbd.dtypes.int64)
-    with cbd.compile(run, spec, spec, cbd.dtypes.int64) as program:
-        program(x, y, 11)
-        torch.testing.assert_close(y.cpu(), x.cpu() + 11)
+    program = cbd.compile(run, spec, spec, cbd.dtypes.int64)
+    program(x, y, 11)
+    torch.testing.assert_close(y.cpu(), x.cpu() + 11)
 ```
 
 在已配置CANN环境的终端运行：

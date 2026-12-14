@@ -38,7 +38,6 @@ aot.compile_cache(fn: Callable) -> Callable
 import torch
 import torch_npu
 import cannbotdsl as cbd
-from cannbotdsl import aot
 
 
 @cbd.kernel
@@ -52,9 +51,9 @@ def run(out):
     write_index[1](out)
 
 
-@aot.compile_cache
+@cbd.aot.compile_cache
 def program_for(length):
-    return aot.compile(run, cbd.TensorSpec((length,), cbd.dtypes.int64))
+    return cbd.aot.compile(run, cbd.TensorSpec((length,), cbd.dtypes.int64))
 
 
 def main():

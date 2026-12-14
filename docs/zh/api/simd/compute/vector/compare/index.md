@@ -1,16 +1,14 @@
 # 比较计算
 
-| 名称 | 说明 |
-| --- | --- |
-| [veq](./veq.md) | 逐元素判断两个矢量是否满足等于关系 |
-| [veqs](./veqs.md) | 逐元素判断矢量与标量是否满足等于关系 |
-| [vge](./vge.md) | 逐元素判断两个矢量是否满足大于等于关系 |
-| [vges](./vges.md) | 逐元素判断矢量与标量是否满足大于等于关系 |
-| [vgt](./vgt.md) | 逐元素判断两个矢量是否满足大于关系 |
-| [vgts](./vgts.md) | 逐元素判断矢量与标量是否满足大于关系 |
-| [vle](./vle.md) | 逐元素判断两个矢量是否满足小于等于关系 |
-| [vles](./vles.md) | 逐元素判断矢量与标量是否满足小于等于关系 |
-| [vlt](./vlt.md) | 逐元素判断两个矢量是否满足小于关系 |
-| [vlts](./vlts.md) | 逐元素判断矢量与标量是否满足小于关系 |
-| [vne](./vne.md) | 逐元素判断两个矢量是否满足不等于关系 |
-| [vnes](./vnes.md) | 逐元素判断矢量与标量是否满足不等于关系 |
+- [veq](./veq.md)
+- [veqs](./veqs.md)
+- [vge](./vge.md)
+- [vges](./vges.md)
+- [vgt](./vgt.md)
+- [vgts](./vgts.md)
+- [vle](./vle.md)
+- [vles](./vles.md)
+- [vlt](./vlt.md)
+- [vlts](./vlts.md)
+- [vne](./vne.md)
+- [vnes](./vnes.md)

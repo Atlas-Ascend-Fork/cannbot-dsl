@@ -1,17 +1,36 @@
-# 算子调用与异步执行
+# 算子接口与调用
 
-算子调用代码负责准备输入、输出和工作空间，再调用DSL程序。设备任务提交后，Python调用可以返回输出Tensor。同一流上的后续计算可以继续使用该输出。
+可以将算子封装成 Python 函数。调用方传入 PyTorch Tensor，函数负责分配输出、调用 Host 入口并返回计算结果。
 
 ## 组织算子接口
 
-| 环节 | 主要工作 |
-| --- | --- |
-| 输入处理 | 检查算子支持的形状、类型、存储格式和设备 |
-| 配置与编译 | 计算Tiling，取得与参数规格匹配的编译结果 |
-| 存储准备 | 分配本次输出和GM工作空间 |
-| 提交执行 | 传入实际Tensor，调用已编译程序并返回输出 |
+下面的复制算子接收一个长度为 64 的一维 `float32` NPU Tensor。调用方只需传入 `x`，由 `copy_tensor` 分配输出 `out`，并将输入和输出一起传给 Host 入口 `run`。
 
-Host侧调用函数可以返回一个Tensor、多个Tensor，或更新约定的输入。被修改的输入应在算子接口中明确说明。DSL中的`@host`与`@kernel`通过参数接收输出存储，不通过返回Tensor分配输出。
+```python
+import torch
+import torch_npu
+import cannbotdsl as cbd
+
+@cbd.kernel
+def copy_kernel(x: cbd.Tensor, out: cbd.Tensor):
+    buf = cbd.Buffer(cbd.MemLoc.UB, x.dtype, cbd.make_layout(x.shape))
+    cbd.mem_copy(buf, x)
+    cbd.mem_copy(out, buf)
+
+
+@cbd.host
+def run(x: cbd.Tensor, out: cbd.Tensor):
+    copy_kernel[1](x, out)
+
+
+def copy_tensor(x):
+    out = torch.empty_like(x)
+    # 提交复制任务，结果由核函数写入 out。
+    run(x, out)
+    return out
+```
+
+核函数把结果写入 `out`。`copy_tensor` 返回的就是这个 Tensor。需要临时保存中间结果时，也可以由 Python 函数分配工作空间，再通过 Host 入口传给核函数。
 
 ## Tensor参数与数据类型
 
@@ -49,18 +68,22 @@ Tensor列表可使用[TensorListSpec](../../../api/utils/compilation/specs/tenso
 
 ## 执行流与结果读取
 
-执行流（Stream）组织设备任务的提交顺序。算子提交任务后可以返回输出Tensor，设备上的后续任务再使用该输出。
+在同一执行流（Stream）上，后续算子可以直接使用前一个算子返回的 Tensor。
 
-例如，两个核函数先后在同一执行流中提交，第一个核函数将结果写入GM工作空间，第二个核函数读取这份结果。运行时按流内任务顺序建立依赖，Host可以继续提交任务。需要在CPU上使用计算结果时，再按结果读取接口的要求等待相应任务完成。
+下面的代码在同一执行流上先复制 `x`，再给复制结果的每个元素加 1。
 
-![Host提交后返回，设备按执行流顺序完成任务。](../../figures/host-device-async.svg)
+```python
+x = torch.arange(64, dtype=torch.float32, device="npu")
+y = copy_tensor(x)
+z = y + 1  # 同一执行流上的加法会在复制完成后读取 y。
+result = z.cpu()  # 默认阻塞复制，返回后 CPU 可读取结果。
+```
 
 | 后续操作 | 处理方式 |
 | --- | --- |
 | 同一流上的设备计算 | 按流内顺序提交，不必在每个算子后等待设备完成 |
 | 不同流访问同一数据 | 使用事件或流同步建立依赖 |
-| 默认阻塞方式复制到CPU | 遵守复制接口自身的完成语义 |
-| 异步复制后在Host使用结果 | 按复制接口要求等待完成 |
+| 复制到 CPU | 默认情况下，`z.cpu()` 返回后即可在 CPU 上读取结果 |
 | 设备调试输出回读 | 按相应调试接口要求等待完成 |
 
 含NPU Tensor的DSL调用可根据Tensor确定设备，并使用对应的当前执行流。AI CPU显式启动所需的流句柄在[AI CPU编译与调用](../model/aicpu-runtime.md)中介绍。

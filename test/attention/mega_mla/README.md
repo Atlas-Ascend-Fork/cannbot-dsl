@@ -20,7 +20,7 @@ ASCEND_RT_VISIBLE_DEVICES=0 python3 -m pytest -q test/attention/mega_mla/test_me
 CANNBotDSL 的 Layout 资源接口（`Buffer/RingBuffer(mem_loc, dtype, layout, ...)`）；
 设备测试还需要配套 torch_npu 和 Ascend 950 NPU。发行包从
 [PyPI 公开发行页](https://pypi.org/project/cannbot-dsl/) 获取，安装步骤见
-[仓库说明中的安装章节](../../../README.md#2-安装-cannbot-dsl)。
+[环境准备](../../../docs/zh/guide/getting-started/environment.md)。
 设备测试默认使用当前流可用的 Cube/Vector 配对核数；`selected_grid` 用例显式覆盖少核、奇数核和非整除核数，
 超过设备物理核数的设备用例会跳过。AOT 与 NPU 分组建议在独立进程执行。
 

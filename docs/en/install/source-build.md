@@ -1,4 +1,4 @@
-# Build from Source
+# Run and Test an Operator Sample
 
 ## Prepare the Environment
 
@@ -59,6 +59,4 @@ python -m pytest test/vector/add/test_add.py -v
 
 For other operators' source code, parameters, and tests, see the [sample catalog](../../../samples/README.md).
 
-## Build a Native Operator Package
-
-You can compile registered operators ahead of time and package them in a wheel. Activate the Python environment containing CANNBot-DSL and load the CANN environment variables before building. For build commands and artifact locations, see the [Native packaging instructions](https://gitcode.com/cann/cannbot-dsl/blob/master/packaging/README.md).
+To distribute precompiled operators as a wheel, see the [packaging instructions](../../../packaging/README.md).

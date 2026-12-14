@@ -1,35 +1,58 @@
 # 编译结果复用
 
-同一输入规格的多次调用，可以复用程序对象或编译产物。不同方式省去的步骤如下。
+反复执行同一个算子时，可以保留已取得的 `program`，也可以每次让框架按规格查找编译产物。以相同规格的第二次调用为例，两种方式都会执行本次计算，但调用前的工作不同。
 
-| 复用对象 | 适用场景 | 命中后的行为 |
-| --- | --- | --- |
-| Python进程中的程序对象 | 同一进程内反复处理符合相同规格的输入 | 直接调用已有的`program`，省去再次调用`cbd.compile` |
-| 框架编译缓存 | 重复编译相同配置，且内存或磁盘中已有匹配产物 | 框架从缓存取得产物并创建程序对象，省去后端编译 |
-| 随wheel发布的预编译产物 | 安装算子包后执行已发布的输入规格 | 框架从已安装的算子包取得匹配产物，省去后端编译 |
+| 调用方式 | 第二次调用时，框架需要做什么 |
+| --- | --- |
+| 直接调用 `run(x, out)` | 根据本次实际参数匹配产物 |
+| 再次执行 `cbd.compile(run, spec, spec)` | 按指定规格重新匹配产物，返回可调用的程序 |
+| 直接调用已取得的 `program(x, out)` | 检查本次参数是否符合程序规格，提交执行 |
+| 用 `@cache` 缓存获取程序的函数 | 命中时取回已有的 `program`，再调用 `program(x, out)` |
+
+再次调用 `cbd.compile` 时，框架可以复用随 wheel 发布的预编译产物，也可以复用内存或磁盘中的编译缓存。命中后无需重新编译。直接调用已有的 `program` 时，无需再次查找编译产物。
 
 ## 复用同一个程序对象
 
-对于已定义的`@host`入口`run(x, out)`，先按规格取得程序对象，再用它处理两组输入。本例的输入和输出均为同一设备上长度为64的连续一维`float32` Tensor。
+下面的复制算子只调用一次 `cbd.compile`。两次执行使用同一个 `program`，输入和输出都是长度为 64 的一维 `float32` Tensor。
 
 ```python
+import torch
+import torch_npu
+
 import cannbotdsl as cbd
+
+
+@cbd.kernel
+def copy_kernel(x: cbd.Tensor, out: cbd.Tensor):
+    buf = cbd.Buffer(cbd.MemLoc.UB, x.dtype, cbd.make_layout(x.shape))
+    cbd.mem_copy(buf, x)
+    cbd.mem_copy(out, buf)
+
+
+@cbd.host
+def run(x: cbd.Tensor, out: cbd.Tensor):
+    copy_kernel[1](x, out)
+
 
 spec = cbd.TensorSpec((64,), cbd.dtypes.float32)
 program = cbd.compile(run, spec, spec)
+
+x1 = torch.arange(64, dtype=torch.float32, device="npu")
+x2 = torch.ones_like(x1)
+out1 = torch.empty_like(x1)
+out2 = torch.empty_like(x2)
 program(x1, out1)
 program(x2, out2)
 ```
 
-通过`cbd.load`加载离线保存的程序后，也可以按相同方式重复调用。
+通过 `cbd.load` 加载离线保存的程序后，也可以重复调用返回的 `program`。
 
 ## 按配置复用程序对象
 
-调用`y = copy_tensor(x)`，可以在NPU上得到输入`x`的一份副本。本例的输入是连续一维`float32` Tensor。构建wheel时，`export_copy()`分别导出长度为64和128的两个静态shape程序。
+调用`y = copy_tensor(x)`，可以在NPU上得到输入`x`的一份副本。本例使用包含核函数源码的 wheel，在单个 NPU 上运行，输入是连续一维 `float32` Tensor。构建wheel时，`export_copy()`分别导出长度为64和128的两个静态shape程序。
 
 ```python
 from functools import cache
-
 
 import torch
 import torch_npu
@@ -50,8 +73,7 @@ def run(x: cbd.Tensor, out: cbd.Tensor):
 
 
 @cache
-def _compile(length, device):
-    # device 用于区分不同 NPU 的缓存记录。
+def _compile(length):
     spec = cbd.TensorSpec((length,), cbd.dtypes.float32)
     return cbd.compile(run, spec, spec)
 
@@ -61,22 +83,22 @@ def export_copy():
     _compile.cache_clear()
     try:
         for length in (64, 128):
-            program = _compile(length, torch.device("npu:0"))
+            program = _compile(length)
             program.close()
     finally:
         _compile.cache_clear()
 
 
 def copy_tensor(x):
-    program = _compile(x.shape[0], x.device)
+    program = _compile(x.shape[0])
     out = torch.empty_like(x)
     program(x, out)
     return out
 ```
 
-`export_copy()`在构建时先清空Python函数缓存，使每个待发布的长度都能执行到`cbd.compile`。每个规格导出后关闭构建用的程序对象，退出导出函数时一并清除缓存中的引用。安装后，应用在自己的进程中调用`copy_tensor`。Python的`@cache`先按输入长度和设备查找已取得的程序。找到后直接调用`program(x, out)`复制数据，找不到才执行`_compile`函数体。
+`export_copy()`在构建时先清空Python函数缓存，使每个待发布的长度都能执行到`cbd.compile`。每个规格导出后关闭构建用的程序对象，退出导出函数时一并清除缓存中的引用。安装后，应用在自己的进程中调用`copy_tensor`。Python的`@cache`先按输入长度查找已取得的程序。找到后直接调用`program(x, out)`复制数据，找不到才执行`_compile`函数体。
 
-以模块名`copy_op`为例，在同一设备上交替传入长度为64和96的Tensor。
+假设安装后的模块为 `ops.copy_op`，在同一设备上交替传入长度为64和96的Tensor。
 
 ```python
 import torch
@@ -103,22 +125,48 @@ for i, length in enumerate((64, 96, 64, 96)):
 > [!NOTE]只允许使用预编译产物
 > 如果应用以`CANNBOTDSL_BINARY_MODE=require`启动，长度64和128都可以从wheel取得程序。传入长度96时，框架找不到匹配的预编译二进制产物，会直接报错。
 
-### 使用 @cache后省去了哪些步骤？
+### 使用 `@cache` 后省去了哪些步骤？
 
 以上表第4次调用为例，此时框架已缓存长度96的编译产物。是否给`_compile`加上`@cache`，决定了这次调用如何取得程序。
 
 | 第4次调用的步骤 | 使用`@cache`，命中Python函数缓存 | 不使用`@cache`，命中框架编译缓存 |
 | --- | --- | --- |
-| 调用`_compile(length, device)` | 按长度和设备取回已保存的`program` | 进入`_compile`函数体，重新构造`TensorSpec` |
-| 调用`cbd.compile`匹配产物 | 跳过 | 构建中间表示（IR），先查wheel，再查框架编译缓存，用命中的产物创建`program` |
+| 调用`_compile(length)` | 按长度取回已保存的`program` | 进入`_compile`函数体，重新构造`TensorSpec` |
+| 调用`cbd.compile`匹配产物 | 跳过 | 按规格匹配产物，使用命中的编译缓存取得`program` |
 | 后端编译 | 跳过 | 跳过 |
 | 执行本次复制 | 分配输出，调用`program(x, out)` | 分配输出，调用`program(x, out)` |
 
-如果数据类型、格式或核数也影响程序选择，应将它们一并作为缓存键。`functools.cache`会保留每种配置对应的程序，适合配置数量有限的场景。
+缓存键应覆盖影响程序选择的配置，例如数据类型、格式或核数。需要按 NPU 分开复用程序时，可将设备编号加入缓存键。`functools.cache`会保留每种配置对应的程序，适合配置数量有限的场景。
+
+### 使用 `@cbd.aot.compile_cache` 复用程序
+
+`@cbd.aot.compile_cache` 是 CANNBot-DSL 提供的装饰器，用于复用编译函数返回的 `program`。和前面的 `@cache` 一样，把它加在获取程序的函数上。该函数每次执行时调用一次 `cbd.compile`，并返回得到的程序。
+
+| **对比项** | **Python 的 `@cache`** | **CANNBot-DSL 的 `@cbd.aot.compile_cache`** |
+| --- | --- | --- |
+| 复用依据 | 函数参数。将影响编译结果的配置作为参数传入 | 函数的编译配置和框架识别的编译环境 |
+| 运行时命中 | 直接返回已保存的 `program` | 直接返回已保存且仍可用的 `program` |
+| 构建 wheel | 导出前清空函数缓存，确保本次执行到 `cbd.compile` | 构建时自动绕过函数缓存并收集发布规格 |
+
+例如，下面的函数只按长度取得一个程序，可以使用 `@cbd.aot.compile_cache`。`run` 是本页复制算子的 Host 入口。
+
+```python
+@cbd.aot.compile_cache
+def compile_copy(length):
+    spec = cbd.TensorSpec((length,), cbd.dtypes.float32)
+    return cbd.compile(run, spec, spec)
+```
+
+> [!NOTE]如何选择缓存方式
+> 两种缓存都命中时，Python 的 `@cache` 通常能更快地取回 `program`。`@cbd.aot.compile_cache` 还会核对编译环境，检查程序是否已关闭。这里比较的是 Host 侧获取程序的耗时，不包含 NPU 执行核函数的时间。
+>
+> 如果函数同时返回程序和工作空间规格等信息，可以用 Python 的 `@cache`。`@cbd.aot.compile_cache` 要求函数只调用一次 `cbd.compile`，并直接返回该次编译得到的程序。
 
 ## 编译缓存
 
-框架的编译缓存可保存在内存或磁盘中。
+命中框架编译缓存时，可以跳过后端编译。对于从源码生成程序的常规路径，框架先构建并校验中间表示（IR），再查找编译缓存。直接复用 `program` 时，连这次 IR 构建也可以省去。
+
+编译产物可以保存在内存或磁盘中。
 
 | 保存位置 | 可复用范围 |
 | --- | --- |

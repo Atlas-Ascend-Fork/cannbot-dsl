@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-获取当前逻辑AI Core上Cube Core（AIC）或Vector Core（AIV）的逻辑索引。
+获取当前核在所属 Block 内的子核编号。
 
 ## 函数原型
 
@@ -20,7 +20,7 @@ get_subblock_id() -> Int64
 
 ## 返回值说明
 
-返回当前逻辑AI Core上Cube Core（AIC）或Vector Core（AIV）的逻辑索引，返回值始终小于 [`get_subblock_dim()`](./get-subblock-dim.md) 的返回值，返回类型为`Int64`。
+返回类型为 `Int64`，取值范围为 `[0, get_subblock_dim())`。Mix 算子中，AIC 返回 `0`，两个 AIV 分别返回 `0` 和 `1`。同类核的数量见 [get_subblock_dim](./get-subblock-dim.md)。
 
 ## 约束说明
 
