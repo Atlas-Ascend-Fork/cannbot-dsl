@@ -40,31 +40,12 @@ from __future__ import annotations
 import cannbotdsl as cbd
 import cannbotdsl.reg as reg
 
+from .attention_geometry import HEAD_DIM, validate_query_heads
+from .mxfp8_matmul import L2_CACHE_DISABLE, Mxfp8MatmulKernel, _as_zn_view, get_scale_k_len
 
 # Scalar dtype classes were replaced by canonical dtype objects in 0.5.x.
 Float8E4M3FN = cbd.dtypes.float8_e4m3fn
 Float8E8M0 = cbd.dtypes.float8_e8m0
-
-
-if __package__:
-    from .mxfp8_matmul import _as_zn_view
-else:
-    from mxfp8_matmul import _as_zn_view
-if __package__:
-    from .mxfp8_matmul import (  # noqa: E402
-        L2_CACHE_DISABLE,
-        Mxfp8MatmulKernel,
-        get_scale_k_len)
-else:
-    from mxfp8_matmul import (  # noqa: E402
-        L2_CACHE_DISABLE,
-        Mxfp8MatmulKernel,
-        get_scale_k_len)
-
-if __package__:
-    from .attention_geometry import HEAD_DIM, validate_query_heads
-else:
-    from attention_geometry import HEAD_DIM, validate_query_heads
 
 HID = 5120
 QLORA = 1280
@@ -284,7 +265,6 @@ class QkvProjectionKernel:
         """One row's original RMS math, with explicit BF16 rounding, entirely in UB."""
         h_bf16_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((1, n)))
         xf_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((1, n)))
-        _nc = n // VECTOR_CHUNK_ELEMENTS
         with cbd.vf(mode="simd"):
             self._rms_norm_key_value_row_vf(h_ub, g_ub, o_ub, h_bf16_ub, xf_ub, n)
 

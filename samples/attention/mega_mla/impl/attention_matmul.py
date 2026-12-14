@@ -55,12 +55,15 @@ class QueryKeyMatmulKernel:
         l0c = _allocate_pipeline_buffer(cbd.MemLoc.L0C, (m, base_n), cbd.dtypes.float32, depth=1)
         k_tiles = k // base_k
         n_tiles = n // base_n
+        q_rows = q_gm.view(tokens * m, k)
+        k_rows = k_gm.view(tokens * n, k)
+        s_rows = s_gm.view(tokens * m, n)
         for it in range(block, tokens * n_tiles, nblk):
             tok = it // n_tiles
             nt = it % n_tiles
-            q_t = cbd.tile_slice(q_gm.view(tokens * m, k), (m, k), (tok, 0))
-            k_t = cbd.tile_slice(k_gm.view(tokens * n, k), (n, k), (tok, 0))
-            s_t = cbd.tile_slice(s_gm.view(tokens * m, n), (m, n), (tok, 0))
+            q_t = cbd.tile_slice(q_rows, (m, k), (tok, 0))
+            k_t = cbd.tile_slice(k_rows, (n, k), (tok, 0))
+            s_t = cbd.tile_slice(s_rows, (m, n), (tok, 0))
             cbd.mem_copy(q_l1.next_write(), q_t[0:m, 0:k])
             q_l1_slot = q_l1.next_read()
             l0c_slot = l0c.next_write()
@@ -181,12 +184,15 @@ class ProbabilityValueMatmulKernel:
         l0c = cbd.Buffer(cbd.MemLoc.L0C, cbd.dtypes.float32, cbd.make_layout((m, base_n)))
         k_tiles = k // base_k
         n_tiles = n // base_n
+        out_rows = out_gm.view(tokens * m, n)
+        p_rows = p_gm.view(tokens * m, k)
+        v_rows = v_gm.view(tokens * k, n)
         for it in range(block, tokens * n_tiles, nblk):
             tok = it // n_tiles
             nt = it % n_tiles
-            out_t = cbd.tile_slice(out_gm.view(tokens * m, n), (m, n), (tok, 0))
-            p_t = cbd.tile_slice(p_gm.view(tokens * m, k), (m, k), (tok, 0))
-            v_t = cbd.tile_slice(v_gm.view(tokens * k, n), (k, n), (tok, 0))
+            out_t = cbd.tile_slice(out_rows, (m, n), (tok, 0))
+            p_t = cbd.tile_slice(p_rows, (m, k), (tok, 0))
+            v_t = cbd.tile_slice(v_rows, (k, n), (tok, 0))
             l0c_slot = l0c
             for kt in range(k_tiles):
                 cbd.mem_copy(p_l1.next_write(), p_t[0:m, kt * base_k:(kt + 1) * base_k])

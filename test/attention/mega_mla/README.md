@@ -16,7 +16,7 @@ ASCEND_RT_VISIBLE_DEVICES=0 python3 -m pytest -q test/attention/mega_mla/test_me
 
 ## 环境要求
 
-主机侧测试需要 pytest 和PyTorch 2.7及以上（同时具有float8_e4m3fn与float8_e8m0fnu）。AOT 编译需要 CANN 与
+主机侧测试需要 CANNBotDSL、pytest 和 PyTorch 2.7 及以上（同时具有 `float8_e4m3fn` 与 `float8_e8m0fnu`）。AOT 编译需要 CANN 与
 CANNBotDSL 的 Layout 资源接口（`Buffer/RingBuffer(mem_loc, dtype, layout, ...)`）；
 设备测试还需要配套 torch_npu 和 Ascend 950 NPU。发行包从
 [PyPI 公开发行页](https://pypi.org/project/cannbot-dsl/) 获取，安装步骤见
@@ -80,6 +80,9 @@ python3 test/attention/mega_mla/test_mega_mla.py analyze-profile \
 须使用相同输入、预热和缓存压力，并从统计中排除预热任务。
 `benchmark` 测量基础 Attention 入口；需要测量带长度或元数据复用的接口时，应单独采集，
 不能用基础入口的时间代替。
+
+`benchmark` 和 `benchmark-paged` 的 `--source` 指向要测量的算子包目录，其中包含 `__init__.py` 和 `impl/`。
+对比历史平铺目录时，请使用该历史提交自带的 benchmark 脚本，并保持测量参数一致。
 
 分页场景可使用 `benchmark-paged`。`--logical` 选择 kernel 内页表查找，省略时使用
 预先计算的物理索引；所有参数可通过同一入口的 `--help` 查看：

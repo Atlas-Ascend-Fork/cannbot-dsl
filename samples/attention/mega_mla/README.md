@@ -167,9 +167,13 @@ window 代入 `P=Pw,S=Sw,record_bytes=544`；压缩侧代入 `P=Pc,S=Sc,record_b
 ### Native wheel
 
 本算子已登记到统一编包工程的 `ds41` 组，组构建命令为 `python3 packaging/native/build.py --group ds41`。
-安装后从 `ops.mega_mla` 导入 `mega_mla`。默认预编译配置和自定义 profiles 字段见
-[Native 导出入口](mega_mla_native.py)；通用构建流程和二进制命中模式见
+仓库源码、独立源码包和 Native wheel 的包根分别为 `samples.attention.mega_mla`、`mega_mla` 和 `ops.mega_mla`。
+三种方式均需安装 CANNBotDSL。包根导出 `mega_mla` 供运行时调用，导出 `export_mega_mla` 供 Native 构建收集编译请求。
+默认预编译配置和自定义 profiles 字段见
+[Native 导出入口](mega_mla.py)；通用构建流程和二进制命中模式见
 [Native 编包说明](../../../packaging/README.md)。
+
+源码与 Native wheel 应使用同一版本。部署强制二进制模式时，请同时更新源码和对应 wheel。
 
 需要支持 Layout 资源接口的 CANNBotDSL、PyTorch 2.7 及以上、配套 torch_npu 和 CANN。
 PyTorch 必须同时提供 float8_e4m3fn 和 float8_e8m0fnu；E8M0 用于三路投影 scale。
@@ -177,11 +181,11 @@ PyTorch 必须同时提供 float8_e4m3fn 和 float8_e8m0fnu；E8M0 用于三路�
 资源使用 `Buffer/RingBuffer(mem_loc, dtype, make_layout(shape), ...)` 声明。
 发行包从 [PyPI 公开发行页](https://pypi.org/project/cannbot-dsl/) 获取，安装步骤见
 [仓库说明中的安装章节](../../../README.md#2-安装-cannbot-dsl)。
-安装好配套依赖后，从仓库根目录加载环境并设置模块路径：
+从仓库根目录加载环境并设置模块路径。升级旧环境时，请将已有的 `samples/attention/mega_mla` 条目替换为其父目录 `samples/attention`，原有的 `from mega_mla import mega_mla` 可继续使用。
 
 ```bash
 source "${install_path}/ascend-toolkit/set_env.sh"
-export PYTHONPATH="$PWD/samples/attention/mega_mla:${PYTHONPATH:-}"
+export PYTHONPATH="$PWD/samples/attention:${PYTHONPATH:-}"
 ```
 
 将下列示例保存为 `mega_mla_example.py`，在上述支持的设备上执行。
@@ -265,18 +269,29 @@ ASCEND_RT_VISIBLE_DEVICES=0 python3 mega_mla_example.py
 
 | 文件 | 职责 |
 | :--- | :--- |
-| [`mega_mla.py`](mega_mla.py) | 公共函数、输入准备、按线程/设备/流管理 workspace 与编译入口 |
-| [`mega_mla_kernel.py`](mega_mla_kernel.py) | 设备入口及投影、cache 更新、gather、attention 的阶段调度 |
-| [`attention_pipeline.py`](attention_pipeline.py) | 小 K 路径的 QK、在线 Softmax、PV 引擎及环形缓冲流水 |
-| [`attention_matmul.py`](attention_matmul.py) | BF16 QK、PV 及共用的 Cube pipeline buffer 分配 |
-| [`cache_decode.py`](cache_decode.py) | window FP8 和压缩 FP4 cache 的反量化 |
-| [`rotary_position_embedding.py`](rotary_position_embedding.py) | 普通系数与紧凑系数的 RoPE 实现 |
-| [`attention_geometry.py`](attention_geometry.py) | 几何约束、head 切分及压缩 cache 解码策略选择 |
+| [`__init__.py`](__init__.py) | 导出运行时和 AOT 入口、缓存清理接口、算子类和序列元数据类型 |
+| [`mega_mla.py`](mega_mla.py) | 提供 PyTorch 入口、管理各流的 workspace 和按需创建的 JIT 缓存，定义 Native 预编译配置，并通过共享编译入口导出 AOT 变体 |
+| [`impl/__init__.py`](impl/__init__.py) | 标记 `impl` 为内部实现包 |
+| [`impl/attention_inputs.py`](impl/attention_inputs.py) | 校验业务张量并准备输出、workspace 和 kernel 的位置参数 |
+| [`impl/attention_workspace.py`](impl/attention_workspace.py) | 计算 GM workspace 各区域的偏移、大小和类型视图 |
+| [`impl/attention_geometry.py`](impl/attention_geometry.py) | 校验几何参数，选择 head 分块和压缩 cache 解码策略 |
+| [`impl/attention_sequence_inputs.py`](impl/attention_sequence_inputs.py) | 校验序列参数，描述序列配置和可跨层复用的查询元数据 |
+| [`impl/attention_sequence_filter.py`](impl/attention_sequence_filter.py) | 在设备上结合序列有效长度、页表及查询元数据，准备有效索引和写入槽位 |
+| [`impl/mega_mla_kernel.py`](impl/mega_mla_kernel.py) | 定义三个设备入口及其 Host 启动函数，调度投影、cache 更新、gather 和 attention |
+| [`impl/qkv_projection.py`](impl/qkv_projection.py) | 实现 Q/KV 投影和 split-K 累加 |
+| [`impl/mxfp8_matmul.py`](impl/mxfp8_matmul.py) | 提供 MXFP8 投影使用的分块和矩阵乘原语 |
+| [`impl/rotary_position_embedding.py`](impl/rotary_position_embedding.py) | 实现普通系数和紧凑系数的 RoPE |
+| [`impl/paged_cache.py`](impl/paged_cache.py) | 在设备读取 cache 时将请求内页号映射为物理页号 |
+| [`impl/cache_decode.py`](impl/cache_decode.py) | 反量化 window FP8 和压缩 FP4 cache 记录 |
+| [`impl/compressed_cache_gather.py`](impl/compressed_cache_gather.py) | 按索引解码压缩 cache 并写入 gather workspace |
+| [`impl/attention_matmul.py`](impl/attention_matmul.py) | 实现 BF16 QK、PV 及共用的 Cube 流水缓冲分配 |
+| [`impl/attention_pipeline.py`](impl/attention_pipeline.py) | 组织小 K 的 QK、在线 Softmax、PV 和环形缓冲流水 |
+| [`impl/dual_cache_vector_attention.py`](impl/dual_cache_vector_attention.py) | 实现向量侧对 window 和压缩分页 cache 的 attention 计算 |
 
-调用关系为 `mega_mla()` → `MegaMlaOp` → `MegaMlaKernel`。主机层负责校验、
-workspace 和编译缓存；设备层负责阶段分核与同步；在线 attention 的计算引擎和
-buffer 生命周期集中在 `attention_pipeline.py`。这两个设备模块随 Native 包一并安装，
-调用方仍只使用公共入口。
+`MegaMlaOp.run()` 准备业务张量，编译时由 `_compile_launch()` 为当前配置选择一个设备入口。
+基础调用走 `mega_mla`（27 个张量参数），带序列长度的调用走 `mega_mla_with_seqlens`（31 个），
+导出或复用查询元数据的调用走 `mega_mla_with_metadata`（32 个）。每次调用只启动其中一个入口，
+三个入口共用 `_mega_mla_body()` 完成投影、cache 更新和 attention。
 
 ### KV cache 格式与数值计算
 
@@ -306,13 +321,13 @@ H64 的部分配置使用 QK/PV 共享 L1 KV 的 Cube/Vector 流水。
 | `indexed` | 只读取并解码索引选中的压缩记录 |
 | `auto` | 根据 token/head 数、索引宽度、cache 容量和核数选择 |
 
-具体条件见 [`attention_geometry.py`](attention_geometry.py)。
+具体条件见 [`attention_geometry.py`](impl/attention_geometry.py)。
 两条路径使用相同的输入和 cache 格式。
 
 函数按线程、设备、stream 和张量规格缓存内部 launcher，各 stream 使用独立 workspace；
 同一线程和设备内复用编译产物。索引、页表、长度和业务数据每次重新读取。
 权重准备、首次编译和 workspace 分配应放在计时循环外，图捕获前先预热相同规格。
-需要释放当前线程的函数缓存时可调用 `mega_mla.clear_caches()`；该函数等待相关
+需要释放当前线程的函数缓存时可从同一包根导入并调用 `clear_caches()`；该函数等待相关
 stream 完成。清理前应先销毁引用这些 workspace 的已捕获计算图。
 
 ### 跨层 Query 元数据

@@ -25,32 +25,18 @@ import cannbotdsl as cbd
 import cannbotdsl.reg as reg
 
 
-if __package__:
-    from .cache_decode import Fp4CacheDecoder, Fp8CacheDecoder
-    from .dual_cache_vector_attention import DualCacheVectorAttentionKernel, NEG_INF, VECTOR_CHUNK_ELEMENTS
-    from .attention_matmul import ProbabilityValueMatmulKernel, QueryKeyMatmulKernel
-    from .rotary_position_embedding import CompactRotaryEmbeddingKernel
-    from .attention_geometry import (HEAD_DIM, select_small_k_attention_head_tile, validate_attention_geometry,
-                                     validate_query_heads)
-    from .mxfp8_matmul import _as_zn_view, L2_CACHE_DISABLE
-    from .compressed_cache_gather import CompressedCacheGather
-    from .paged_cache import PagedCacheAddressing
-    from .qkv_projection import (BN1, BN2, BK1, BK2, HID, KVD, KL1_1, KL1_2, QLORA, SKL1_2, QkvProjectionKernel,
-                                 _bind_projection_pipeline, _create_projection_pipeline)
-    from .attention_pipeline import _SmallKAttentionPipeline, _mask_index_prefix
-else:
-    from cache_decode import Fp4CacheDecoder, Fp8CacheDecoder
-    from dual_cache_vector_attention import DualCacheVectorAttentionKernel, NEG_INF, VECTOR_CHUNK_ELEMENTS
-    from attention_matmul import ProbabilityValueMatmulKernel, QueryKeyMatmulKernel
-    from rotary_position_embedding import CompactRotaryEmbeddingKernel
-    from attention_geometry import (HEAD_DIM, select_small_k_attention_head_tile, validate_attention_geometry,
-                                    validate_query_heads)
-    from mxfp8_matmul import _as_zn_view, L2_CACHE_DISABLE
-    from compressed_cache_gather import CompressedCacheGather
-    from paged_cache import PagedCacheAddressing
-    from qkv_projection import (BN1, BN2, BK1, BK2, HID, KVD, KL1_1, KL1_2, QLORA, SKL1_2, QkvProjectionKernel,
-                                _bind_projection_pipeline, _create_projection_pipeline)
-    from attention_pipeline import _SmallKAttentionPipeline, _mask_index_prefix
+from .cache_decode import Fp4CacheDecoder, Fp8CacheDecoder
+from .dual_cache_vector_attention import DualCacheVectorAttentionKernel, NEG_INF, VECTOR_CHUNK_ELEMENTS
+from .attention_matmul import ProbabilityValueMatmulKernel, QueryKeyMatmulKernel
+from .rotary_position_embedding import CompactRotaryEmbeddingKernel
+from .attention_geometry import (HEAD_DIM, select_small_k_attention_head_tile, validate_attention_geometry,
+                                 validate_query_heads)
+from .mxfp8_matmul import _as_zn_view, L2_CACHE_DISABLE
+from .compressed_cache_gather import CompressedCacheGather
+from .paged_cache import PagedCacheAddressing
+from .qkv_projection import (BN1, BN2, BK1, BK2, HID, KVD, KL1_1, KL1_2, QLORA, SKL1_2, QkvProjectionKernel,
+                             _bind_projection_pipeline, _create_projection_pipeline)
+from .attention_pipeline import _SmallKAttentionPipeline, _mask_index_prefix
 
 
 D = HEAD_DIM
@@ -699,10 +685,7 @@ class MegaMlaKernel:
             qb_rot_ub = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((1, d)), depth=2)
         else:
             qb_rot_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((1, d)))
-        if cbd.const_expr(self.qkv_packed):
-            kb_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((batch, d)))
-        else:
-            kb_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((batch, d)))
+        kb_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((batch, d)))
         if cbd.const_expr(self.qkv_packed):
             # GM records are 544 bytes; pad UB for the full BF16 unpack load.
             fp8_raw_ub = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.int8, cbd.make_layout((1, 640)), depth=2)
@@ -833,7 +816,7 @@ class MegaMlaKernel:
                     cbd.mem_copy(cbd.tile_slice(kg_t, (batch, d), (j0 // batch, 0)), kb_ub)
                     cbd.vec_sync_all()
                 if cbd.const_expr(not self.cmp_decode_indexed):
-                    # Ping-pong ordinary UB batches, including an odd final batch.
+                    # Events 6/7 protect each UB batch until MTE3 drains its store, including an odd last batch.
                     nbatches = (k - attn.win_len - part * batch + parts * batch - 1) // (parts * batch)
                     for b in range(batch):
                         index = cbd.dtypes.int32(cmp_idx_ub[0, part * batch + b])
@@ -1109,12 +1092,13 @@ class MegaMlaKernel:
         pb_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((1, k)))
         vec_id = block * 2 + cbd.get_subblock_id()
         vec_num = nblk * 2
+        score_rows = s_gm.view(self.tokens * self.heads, k)
+        probability_rows = p_gm.view(self.tokens * self.heads, k)
         for item in range(vec_id, self.tokens * self.heads, vec_num):
             tok = item // self.heads
             row = item % self.heads
-            # tile_slice addresses trailing dimensions; flatten T/H before selecting a token.
-            s_tok = cbd.tile_slice(s_gm.view(self.tokens * self.heads, k), (self.heads, k), (tok, 0))
-            p_tok = cbd.tile_slice(p_gm.view(self.tokens * self.heads, k), (self.heads, k), (tok, 0))
+            s_tok = cbd.tile_slice(score_rows, (self.heads, k), (tok, 0))
+            p_tok = cbd.tile_slice(probability_rows, (self.heads, k), (tok, 0))
             cbd.mem_copy(win_idx_ub, cbd.tile_slice(indices_in_kvcache_gm, (1, attn.win_len), (tok, 0)))
             cbd.mem_copy(cmp_idx_ub, cbd.tile_slice(extra_indices_in_kvcache_gm, (1, k - attn.win_len), (tok, 0)))
             cbd.mem_copy(s_ub, cbd.tile_slice(s_tok, (1, k), (row, 0)),
@@ -1149,10 +1133,11 @@ class MegaMlaKernel:
         p_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((k,)))
         denom_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((1, 1)))
         pb_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((1, k)))
+        score_rows = s_gm.view(self.tokens * self.heads, k)
+        probability_rows = p_gm.view(self.tokens * self.heads, k)
         for tok in range(self.tokens):
-            # tile_slice addresses trailing dimensions; flatten T/H before selecting a token.
-            s_tok = cbd.tile_slice(s_gm.view(self.tokens * self.heads, k), (self.heads, k), (tok, 0))
-            p_tok = cbd.tile_slice(p_gm.view(self.tokens * self.heads, k), (self.heads, k), (tok, 0))
+            s_tok = cbd.tile_slice(score_rows, (self.heads, k), (tok, 0))
+            p_tok = cbd.tile_slice(probability_rows, (self.heads, k), (tok, 0))
             # idx is shared by every head row of a token: load it once.
             cbd.mem_copy(win_idx_ub, cbd.tile_slice(indices_in_kvcache_gm, (1, attn.win_len), (tok, 0)))
             cbd.mem_copy(cmp_idx_ub, cbd.tile_slice(extra_indices_in_kvcache_gm, (1, k - attn.win_len), (tok, 0)))
@@ -1255,6 +1240,25 @@ class MegaMlaKernel:
                                                  out_tok[h0:h0 + pipe.tile_m, 0:D], h0)
 
     @cbd.jit
+    def _prepare_sequence_indices(self, indices_in_kvcache_gm, extra_indices_in_kvcache_gm, topk_length_gm,
+                                  extra_topk_length_gm, block_table_gm, extra_block_table_gm, cu_seqlens_qo_gm,
+                                  seqused_q_gm, cache_seqlens_gm, extra_cache_seqlens_gm, window_cache_slots_gm,
+                                  win_out, cmp_out, slot_out, win_pages, cmp_pages, query_metadata_gm):
+        """Publish filtered physical indices and write slots before any cache consumer reads them."""
+        self.sequence_filter.run(indices_in_kvcache_gm, extra_indices_in_kvcache_gm, topk_length_gm,
+                                 extra_topk_length_gm, block_table_gm, extra_block_table_gm, cu_seqlens_qo_gm,
+                                 seqused_q_gm, cache_seqlens_gm, extra_cache_seqlens_gm, window_cache_slots_gm,
+                                 win_out, cmp_out, slot_out,
+                                 cbd.get_block_idx() * 2 + cbd.get_subblock_id(), cbd.get_block_num() * 2,
+                                 win_pages, cmp_pages, query_metadata_gm)
+        cbd.vec_sync_all()
+        # P0 uses disjoint buffers; its B0 barrier publishes indices on the small-token schedule.
+        # Sequence scratch is dead after the local drain; recycle its buffer IDs.
+        cbd.onchip_rewind(reset_sync_id=True)
+        if cbd.const_expr(not self.small_token_vector_schedule):
+            cbd.global_sync_all(flag_ids=(0, 1, 2))
+
+    @cbd.jit
     def _mega_mla_body(self, hidden_states_gm: cbd.Tensor, query_norm_weight_gm: cbd.Tensor,
                        kv_norm_weight_gm: cbd.Tensor, query_down_proj_weight_gm: cbd.Tensor,
                        kv_proj_weight_gm: cbd.Tensor, query_up_proj_weight_gm: cbd.Tensor,
@@ -1265,11 +1269,22 @@ class MegaMlaKernel:
                        window_cache_slots_gm: cbd.Tensor, block_table_gm: cbd.Tensor, extra_block_table_gm: cbd.Tensor,
                        topk_length_gm: cbd.Tensor, extra_topk_length_gm: cbd.Tensor, out_gm: cbd.Tensor,
                        workspace_gm: cbd.Tensor, workspace_bf16_gm: cbd.Tensor, workspace_fp8_gm: cbd.Tensor,
-                       workspace_e8m0_gm: cbd.Tensor, workspace_int32_gm: cbd.Tensor):
+                       workspace_e8m0_gm: cbd.Tensor, workspace_int32_gm: cbd.Tensor, cu_seqlens_qo_gm=None,
+                       seqused_q_gm=None, cache_seqlens_gm=None, extra_cache_seqlens_gm=None, query_metadata_gm=None):
+        """Bind GM views once, resolve optional sequence routing, then run projection, cache and attention stages."""
         # All private GM intermediates are disjoint views of one allocation.
         # Existing phase barriers publish them across their producer/consumer cores.
         w = self.workspace_layout.bind(
             workspace_gm, workspace_bf16_gm, workspace_fp8_gm, workspace_e8m0_gm, workspace_int32_gm)
+        if cbd.const_expr(cu_seqlens_qo_gm is not None):
+            self._prepare_sequence_indices(
+                indices_in_kvcache_gm, extra_indices_in_kvcache_gm, topk_length_gm, extra_topk_length_gm,
+                block_table_gm, extra_block_table_gm, cu_seqlens_qo_gm, seqused_q_gm, cache_seqlens_gm,
+                extra_cache_seqlens_gm,
+                window_cache_slots_gm, w["seq_win_idx"], w["seq_cmp_idx"], w["seq_slot"], k_cache_gm.shape[0],
+                extra_k_cache_gm.shape[0], query_metadata_gm)
+            indices_in_kvcache_gm, extra_indices_in_kvcache_gm = w["seq_win_idx"], w["seq_cmp_idx"]
+            window_cache_slots_gm = w["seq_slot"]
         qr_gm, kv_gm, qfull_gm = w["qr"], w["kv"], w["qfull"]
         x8_gm, sx_gm, qn8_gm, sqn_gm = w["x8"], w["sx"], w["qn8"], w["sqn"]
         kvn_gm, zero_gm = w["kvn"], w["zero"]
@@ -1356,6 +1371,7 @@ class MegaMlaKernel:
                  extra_block_table_gm: cbd.Tensor, topk_length_gm: cbd.Tensor, extra_topk_length_gm: cbd.Tensor,
                  out_gm: cbd.Tensor, workspace_gm: cbd.Tensor, workspace_bf16_gm: cbd.Tensor,
                  workspace_fp8_gm: cbd.Tensor, workspace_e8m0_gm: cbd.Tensor, workspace_int32_gm: cbd.Tensor):
+        """Use caller indices and physical write slots directly."""
         self._mega_mla_body(hidden_states_gm, query_norm_weight_gm, kv_norm_weight_gm, query_down_proj_weight_gm,
                             kv_proj_weight_gm, query_up_proj_weight_gm, query_down_proj_scale_gm, kv_proj_scale_gm,
                             query_up_proj_scale_gm, k_cache_gm, extra_k_cache_gm, indices_in_kvcache_gm,
@@ -1378,28 +1394,14 @@ class MegaMlaKernel:
                               workspace_e8m0_gm: cbd.Tensor, workspace_int32_gm: cbd.Tensor,
                               cu_seqlens_qo_gm: cbd.Tensor, seqused_q_gm: cbd.Tensor, cache_seqlens_gm: cbd.Tensor,
                               extra_cache_seqlens_gm: cbd.Tensor):
-        w = self.workspace_layout.bind(
-            workspace_gm, workspace_bf16_gm, workspace_fp8_gm, workspace_e8m0_gm, workspace_int32_gm)
-        self.sequence_filter.run(indices_in_kvcache_gm, extra_indices_in_kvcache_gm, topk_length_gm,
-                                 extra_topk_length_gm, block_table_gm, extra_block_table_gm, cu_seqlens_qo_gm,
-                                 seqused_q_gm, cache_seqlens_gm, extra_cache_seqlens_gm, window_cache_slots_gm,
-                                 w["seq_win_idx"], w["seq_cmp_idx"], w["seq_slot"],
-                                 cbd.get_block_idx() * 2 + cbd.get_subblock_id(), cbd.get_block_num() * 2,
-                                 k_cache_gm.shape[0], extra_k_cache_gm.shape[0])
-        # Drain local metadata writes. P0 only quantizes x and clears disjoint
-        # projection buffers; its B0 barrier publishes metadata before the
-        # first P1 indexed decode and the P2 cache writer consume it.
-        cbd.vec_sync_all()
-        # Sequence scratch is dead after the local drain; recycle its buffer IDs.
-        cbd.onchip_rewind(reset_sync_id=True)
-        if cbd.const_expr(not self.small_token_vector_schedule):
-            cbd.global_sync_all(flag_ids=(0, 1, 2))
+        """Route indices and cache writes by the per-request Query and KV lengths."""
         self._mega_mla_body(hidden_states_gm, query_norm_weight_gm, kv_norm_weight_gm, query_down_proj_weight_gm,
                             kv_proj_weight_gm, query_up_proj_weight_gm, query_down_proj_scale_gm, kv_proj_scale_gm,
-                            query_up_proj_scale_gm, k_cache_gm, extra_k_cache_gm, w["seq_win_idx"], w["seq_cmp_idx"],
-                            attn_sink_gm, rope_cos_gm, rope_sin_gm, w["seq_slot"], block_table_gm, extra_block_table_gm,
-                            topk_length_gm, extra_topk_length_gm, out_gm, workspace_gm, workspace_bf16_gm,
-                            workspace_fp8_gm, workspace_e8m0_gm, workspace_int32_gm)
+                            query_up_proj_scale_gm, k_cache_gm, extra_k_cache_gm, indices_in_kvcache_gm,
+                            extra_indices_in_kvcache_gm, attn_sink_gm, rope_cos_gm, rope_sin_gm, window_cache_slots_gm,
+                            block_table_gm, extra_block_table_gm, topk_length_gm, extra_topk_length_gm, out_gm,
+                            workspace_gm, workspace_bf16_gm, workspace_fp8_gm, workspace_e8m0_gm, workspace_int32_gm,
+                            cu_seqlens_qo_gm, seqused_q_gm, cache_seqlens_gm, extra_cache_seqlens_gm)
 
     @cbd.kernel
     def mega_mla_with_metadata(self, hidden_states_gm: cbd.Tensor, query_norm_weight_gm: cbd.Tensor,
@@ -1416,22 +1418,67 @@ class MegaMlaKernel:
                                workspace_e8m0_gm: cbd.Tensor, workspace_int32_gm: cbd.Tensor,
                                cu_seqlens_qo_gm: cbd.Tensor, seqused_q_gm: cbd.Tensor, cache_seqlens_gm: cbd.Tensor,
                                extra_cache_seqlens_gm: cbd.Tensor, query_metadata_gm: cbd.Tensor):
-        w = self.workspace_layout.bind(
-            workspace_gm, workspace_bf16_gm, workspace_fp8_gm, workspace_e8m0_gm, workspace_int32_gm)
-        self.sequence_filter.run(indices_in_kvcache_gm, extra_indices_in_kvcache_gm, topk_length_gm,
-                                 extra_topk_length_gm, block_table_gm, extra_block_table_gm, cu_seqlens_qo_gm,
-                                 seqused_q_gm, cache_seqlens_gm, extra_cache_seqlens_gm, window_cache_slots_gm,
-                                 w["seq_win_idx"], w["seq_cmp_idx"], w["seq_slot"],
-                                 cbd.get_block_idx() * 2 + cbd.get_subblock_id(), cbd.get_block_num() * 2,
-                                 k_cache_gm.shape[0], extra_k_cache_gm.shape[0], query_metadata_gm)
-        cbd.vec_sync_all()
-        # Sequence scratch is dead after the local drain; recycle its buffer IDs.
-        cbd.onchip_rewind(reset_sync_id=True)
-        if cbd.const_expr(not self.small_token_vector_schedule):
-            cbd.global_sync_all(flag_ids=(0, 1, 2))
+        """Route per-layer indices while exporting or reusing the per-token Query metadata."""
         self._mega_mla_body(hidden_states_gm, query_norm_weight_gm, kv_norm_weight_gm, query_down_proj_weight_gm,
                             kv_proj_weight_gm, query_up_proj_weight_gm, query_down_proj_scale_gm, kv_proj_scale_gm,
-                            query_up_proj_scale_gm, k_cache_gm, extra_k_cache_gm, w["seq_win_idx"], w["seq_cmp_idx"],
-                            attn_sink_gm, rope_cos_gm, rope_sin_gm, w["seq_slot"], block_table_gm, extra_block_table_gm,
-                            topk_length_gm, extra_topk_length_gm, out_gm, workspace_gm, workspace_bf16_gm,
-                            workspace_fp8_gm, workspace_e8m0_gm, workspace_int32_gm)
+                            query_up_proj_scale_gm, k_cache_gm, extra_k_cache_gm, indices_in_kvcache_gm,
+                            extra_indices_in_kvcache_gm, attn_sink_gm, rope_cos_gm, rope_sin_gm, window_cache_slots_gm,
+                            block_table_gm, extra_block_table_gm, topk_length_gm, extra_topk_length_gm, out_gm,
+                            workspace_gm, workspace_bf16_gm, workspace_fp8_gm, workspace_e8m0_gm, workspace_int32_gm,
+                            cu_seqlens_qo_gm, seqused_q_gm, cache_seqlens_gm, extra_cache_seqlens_gm,
+                            query_metadata_gm)
+
+
+class MegaMlaLaunch:
+    """Bind the grid and a fresh kernel receiver to one compiled launch."""
+
+    def __init__(self, kernel, grid):
+        self.kernel = kernel
+        self.grid = grid
+
+    @cbd.host
+    def _launch_mega_mla(self, hidden_states, query_norm_weight, kv_norm_weight, query_down_proj_weight, kv_proj_weight,
+                         query_up_proj_weight, query_down_proj_scale, kv_proj_scale, query_up_proj_scale, k_cache,
+                         extra_k_cache, indices_in_kvcache, extra_indices_in_kvcache, attn_sink, rope_cos, rope_sin,
+                         window_cache_slots, block_table, extra_block_table, topk_length, extra_topk_length, out,
+                         workspace, workspace_bf16, workspace_fp8, workspace_e8m0, workspace_int32):
+        self.kernel.mega_mla[self.grid](hidden_states, query_norm_weight, kv_norm_weight, query_down_proj_weight,
+                             kv_proj_weight, query_up_proj_weight, query_down_proj_scale, kv_proj_scale,
+                             query_up_proj_scale, k_cache, extra_k_cache, indices_in_kvcache, extra_indices_in_kvcache,
+                             attn_sink, rope_cos, rope_sin, window_cache_slots, block_table, extra_block_table,
+                             topk_length, extra_topk_length, out, workspace, workspace_bf16, workspace_fp8,
+                             workspace_e8m0, workspace_int32)
+
+    @cbd.host
+    def _launch_mega_mla_with_seqlens(self, hidden_states, query_norm_weight, kv_norm_weight, query_down_proj_weight,
+                                      kv_proj_weight, query_up_proj_weight, query_down_proj_scale, kv_proj_scale,
+                                      query_up_proj_scale, k_cache, extra_k_cache, indices_in_kvcache,
+                                      extra_indices_in_kvcache, attn_sink, rope_cos, rope_sin, window_cache_slots,
+                                      block_table, extra_block_table, topk_length, extra_topk_length, out, workspace,
+                                      workspace_bf16, workspace_fp8, workspace_e8m0, workspace_int32, cu_seqlens_qo,
+                                      seqused_q, cache_seqlens, extra_cache_seqlens):
+        self.kernel.mega_mla_with_seqlens[self.grid](hidden_states, query_norm_weight, kv_norm_weight,
+                                          query_down_proj_weight, kv_proj_weight, query_up_proj_weight,
+                                          query_down_proj_scale, kv_proj_scale, query_up_proj_scale, k_cache,
+                                          extra_k_cache, indices_in_kvcache, extra_indices_in_kvcache, attn_sink,
+                                          rope_cos, rope_sin, window_cache_slots, block_table, extra_block_table,
+                                          topk_length, extra_topk_length, out, workspace, workspace_bf16, workspace_fp8,
+                                          workspace_e8m0, workspace_int32, cu_seqlens_qo, seqused_q, cache_seqlens,
+                                          extra_cache_seqlens)
+
+    @cbd.host
+    def _launch_mega_mla_with_metadata(self, hidden_states, query_norm_weight, kv_norm_weight, query_down_proj_weight,
+                                       kv_proj_weight, query_up_proj_weight, query_down_proj_scale, kv_proj_scale,
+                                       query_up_proj_scale, k_cache, extra_k_cache, indices_in_kvcache,
+                                       extra_indices_in_kvcache, attn_sink, rope_cos, rope_sin, window_cache_slots,
+                                       block_table, extra_block_table, topk_length, extra_topk_length, out, workspace,
+                                       workspace_bf16, workspace_fp8, workspace_e8m0, workspace_int32, cu_seqlens_qo,
+                                       seqused_q, cache_seqlens, extra_cache_seqlens, query_metadata):
+        self.kernel.mega_mla_with_metadata[self.grid](hidden_states, query_norm_weight, kv_norm_weight,
+                                           query_down_proj_weight, kv_proj_weight, query_up_proj_weight,
+                                           query_down_proj_scale, kv_proj_scale, query_up_proj_scale, k_cache,
+                                           extra_k_cache, indices_in_kvcache, extra_indices_in_kvcache, attn_sink,
+                                           rope_cos, rope_sin, window_cache_slots, block_table, extra_block_table,
+                                           topk_length, extra_topk_length, out, workspace, workspace_bf16,
+                                           workspace_fp8, workspace_e8m0, workspace_int32, cu_seqlens_qo, seqused_q,
+                                           cache_seqlens, extra_cache_seqlens, query_metadata)

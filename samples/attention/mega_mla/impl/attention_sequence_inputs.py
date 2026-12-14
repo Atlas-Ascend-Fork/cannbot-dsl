@@ -33,10 +33,6 @@ class AttentionSequenceConfig:
     def extended_abi(self):
         return self.query_metadata_mode != "none"
 
-    @property
-    def signature(self):
-        return tuple(self.__dict__.values())
-
 
 def _tensor_version(value):
     try:

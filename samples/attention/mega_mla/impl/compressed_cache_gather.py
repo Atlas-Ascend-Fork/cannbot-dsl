@@ -26,14 +26,8 @@ No full-cache BF16 workspace is read or written by this path.
 import cannbotdsl as cbd
 
 
-if __package__:
-    from .cache_decode import Fp4CacheDecoder
-else:
-    from cache_decode import Fp4CacheDecoder
-if __package__:
-    from .paged_cache import PagedCacheAddressing
-else:
-    from paged_cache import PagedCacheAddressing
+from .cache_decode import Fp4CacheDecoder
+from .paged_cache import PagedCacheAddressing
 
 
 PAGE_TABLE_CACHE_COLUMNS = 8192

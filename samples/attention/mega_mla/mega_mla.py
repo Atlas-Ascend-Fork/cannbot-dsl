@@ -9,29 +9,213 @@
 
 # fmt: off
 
-"""Public mega_mla API, input preparation and per-stream compiled launchers."""
+"""Public mega_mla API, runtime launchers and Native AOT export."""
 
 from __future__ import annotations
 
+import json
+import os
 import threading
+from dataclasses import dataclass
+from functools import cache
+from numbers import Integral
 
 import cannbotdsl as cbd
 
+from .impl.attention_geometry import (COMPRESSED_DECODE_STRATEGIES, choose_compressed_cache_decode_strategy,
+                                      validate_attention_geometry, validate_query_heads)
+from .impl.attention_inputs import available_aic_count, prepare_attention_arguments
+from .impl.attention_sequence_inputs import AttentionSequenceConfig, AttentionSequenceMetadata
+from .impl.attention_workspace import AttentionWorkspaceLayout
 
-if __package__:
-    from .attention_geometry import (COMPRESSED_DECODE_STRATEGIES, choose_compressed_cache_decode_strategy,
-                                     validate_attention_geometry, validate_query_heads)
-    from .attention_inputs import prepare_attention_arguments, available_aic_count
-    from .attention_sequence_filter import AttentionSequenceFilter
-    from .attention_sequence_inputs import AttentionSequenceMetadata
-    from .mega_mla_kernel import MegaMlaKernel
-else:
-    from attention_geometry import (COMPRESSED_DECODE_STRATEGIES, choose_compressed_cache_decode_strategy,
-                                    validate_attention_geometry, validate_query_heads)
-    from attention_inputs import prepare_attention_arguments, available_aic_count
-    from attention_sequence_filter import AttentionSequenceFilter
-    from attention_sequence_inputs import AttentionSequenceMetadata
-    from mega_mla_kernel import MegaMlaKernel
+
+# Positions in the shared 27-tensor ABI. Sequence arguments are appended after these slots.
+_HIDDEN_STATES_ARG = 0
+_WINDOW_CACHE_ARG = 9
+_COMPRESSED_CACHE_ARG = 10
+_WINDOW_INDICES_ARG = 11
+_COMPRESSED_INDICES_ARG = 12
+_ATTN_SINK_ARG = 13
+_CACHE_ARGS = (_WINDOW_CACHE_ARG, _COMPRESSED_CACHE_ARG)
+_NZ_WEIGHT_ARGS = (3, 4, 5)
+
+
+@dataclass(frozen=True)
+class _LaunchConfig:
+    grid: int
+    win_len: int
+    strategy: str
+    mode: str = "attn"
+    rope_dim: int = 64
+    gather_batch: int = 32
+    win_length_stride: int = 0
+    cmp_length_stride: int = 0
+    cache_batch_stride: int = 0
+    sequence: AttentionSequenceConfig | None = None
+
+
+@cache
+def _torch_dtype_names():
+    # Keep the package and Native exporter importable without loading PyTorch.
+    import torch
+
+    return {torch.bfloat16: "bfloat16", torch.float32: "float32", torch.float8_e4m3fn: "float8_e4m3fn",
+            torch.float8_e8m0fnu: "float8_e8m0", torch.uint8: "uint8", torch.int32: "int32",
+            torch.int8: "int8", torch.uint32: "uint32", torch.uint64: "uint64"}
+
+
+def _runtime_contracts(args):
+    """Build the immutable cache key in one pass, including physical strides only for paged caches."""
+    dtype_names = _torch_dtype_names()
+    return tuple((tuple(t.shape), dtype_names[t.dtype], tuple(t.stride()) if i in _CACHE_ARGS else None)
+                 for i, t in enumerate(args))
+
+
+def _compile_launch(config, contracts):
+    """Compile on a fresh DSL receiver. The key contains only immutable geometry, layouts and sequence flags."""
+    from .impl.attention_sequence_filter import AttentionSequenceFilter
+    from .impl.mega_mla_kernel import MegaMlaKernel, MegaMlaLaunch
+
+    tokens = contracts[_HIDDEN_STATES_ARG][0][0]
+    heads = contracts[_ATTN_SINK_ARG][0][1]
+    page_size = contracts[_WINDOW_CACHE_ARG][0][1]
+    compressed_pages, compressed_page_size = contracts[_COMPRESSED_CACHE_ARG][0][:2]
+    k = config.win_len + contracts[_COMPRESSED_INDICES_ARG][0][1]
+    layout = AttentionWorkspaceLayout(tokens, heads, k, compressed_pages, page_size, config.strategy,
+                                      filter_indices=config.sequence is not None, win_len=config.win_len,
+                                      compressed_page_size=compressed_page_size)
+    kernel = MegaMlaKernel(k, page_size, config.win_len, mode=config.mode, rope_dim=config.rope_dim, tokens=tokens,
+                           gather_batch=config.gather_batch, grid=config.grid,
+                           win_length_stride=config.win_length_stride,
+                           cmp_length_stride=config.cmp_length_stride, heads=heads, cmp_decode_strategy=config.strategy,
+                           cache_batch_stride=config.cache_batch_stride, workspace_layout=layout,
+                           compressed_page_size=compressed_page_size)
+    launch = MegaMlaLaunch(kernel, config.grid)
+    if config.sequence is None:
+        entry = launch._launch_mega_mla
+    else:
+        kernel.sequence_filter = AttentionSequenceFilter(config.sequence, page_size, config.win_len, k - config.win_len,
+                                                         compressed_page_size=compressed_page_size)
+        entry = (launch._launch_mega_mla_with_metadata if config.sequence.extended_abi
+                 else launch._launch_mega_mla_with_seqlens)
+    specs = [cbd.TensorSpec(shape, getattr(cbd.dtypes, dtype), stride=stride,
+                            storage_format="nz" if i in _NZ_WEIGHT_ARGS else "nd")
+             for i, (shape, dtype, stride) in enumerate(contracts)]
+    return cbd.compile(entry, *specs)
+
+
+_FUNCTION_STATE = threading.local()
+
+
+def _function_context(hidden_states, grid):
+    import torch
+
+    if hidden_states.device.type != "npu":
+        raise ValueError("mega_mla requires NPU tensors")
+    stream = torch.npu.current_stream(hidden_states.device)
+    if grid is None:
+        grid = available_aic_count(hidden_states.device)
+    return hidden_states.device, stream, grid
+
+
+def _function_tensor_schema(tensors):
+    return tuple(
+        None if value is None else (tuple(value.shape), value.dtype, tuple(value.stride())) for value in tensors)
+
+
+def _native_profiles():
+    """Enumerate finite profiles; unlisted runtime schemas retain normal JIT."""
+    defaults = dict(tokens=8, heads=16, k=640, grid=32, page_size=128, compressed_page_size=128, win_len=128,
+                    window_pages=4, compressed_pages=42, window_page_stride=None, compressed_page_stride=None,
+                    cmp_decode_strategy="auto", batches=0, window_table_pages=None, compressed_table_pages=None)
+    entries = [
+        dict(heads=heads, grid=grid, k=k, batches=batches)
+        for heads in (8, 16, 64)
+        for grid in (28, 32)
+        for k in (640, 2176)
+        for batches in (0, 8)
+    ]
+    path = os.environ.get("CANNBOTDSL_DS41_PROFILES")
+    if path:
+        with open(path, encoding="utf-8") as stream:
+            entries = json.load(stream).get("mega_mla", entries)
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("mega_mla profiles must be a nonempty list")
+    profiles = []
+    for entry in entries:
+        if not isinstance(entry, dict) or set(entry) - set(defaults):
+            raise ValueError("Unknown or invalid mega_mla export profile fields")
+        profile = dict(defaults, **entry)
+        for name in ("tokens", "heads", "k", "grid", "page_size", "compressed_page_size", "win_len", "window_pages",
+                     "compressed_pages",):
+            value = profile[name]
+            if isinstance(value, bool) or not isinstance(value, Integral) or value <= 0:
+                raise ValueError(f"mega_mla {name} must be a positive integer")
+        validate_query_heads(profile["heads"])
+        validate_attention_geometry(k=profile["k"], page_size=profile["page_size"], win_len=profile["win_len"],
+                                    grid=profile["grid"], tokens=profile["tokens"])
+        batches = profile["batches"]
+        if isinstance(batches, bool) or not isinstance(batches, Integral) or batches < 0:
+            raise ValueError("mega_mla batches must be a nonnegative integer")
+        for name, fallback, minimum in (("window_page_stride", profile["page_size"] * 544, profile["page_size"] * 544),
+                                        ("compressed_page_stride", profile["compressed_page_size"] * 320,
+                                        profile["compressed_page_size"] * 320,),
+                                        ("window_table_pages", profile["window_pages"], 1),
+                                        ("compressed_table_pages", profile["compressed_pages"], 1),):
+            value = profile[name]
+            value = fallback if value is None else value
+            if isinstance(value, bool) or not isinstance(value, Integral) or value < minimum:
+                raise ValueError(f"Invalid mega_mla {name}")
+            profile[name] = value
+        profile["cmp_decode_strategy"] = choose_compressed_cache_decode_strategy(profile["tokens"],
+                profile["compressed_pages"] * profile["compressed_page_size"], profile["k"] - profile["win_len"],
+                profile["cmp_decode_strategy"], heads=profile["heads"], grid=profile["grid"],
+                page_size=profile["compressed_page_size"], win_len=profile["win_len"], has_lengths=bool(batches))
+        profiles.append(profile)
+    return profiles
+
+
+def _native_contract(profile):
+    """Describe an offline specialization without allocating business tensors or an NPU workspace."""
+    t, h, k = profile["tokens"], profile["heads"], profile["k"]
+    ps, cps, kw = (profile["page_size"], profile["compressed_page_size"], profile["win_len"])
+    nw, nc, batch = (profile["window_pages"], profile["compressed_pages"], profile["batches"])
+    strategy = profile["cmp_decode_strategy"]
+    layout = AttentionWorkspaceLayout(
+        t, h, k, nc, ps, strategy, filter_indices=bool(batch), win_len=kw, compressed_page_size=cps)
+    win_indices = ((t, kw), "int32", None)
+    cmp_indices = ((t, k - kw), "int32", None)
+    win_table = ((batch, profile["window_table_pages"]), "int32", None) if batch else win_indices
+    cmp_table = ((batch, profile["compressed_table_pages"]), "int32", None) if batch else cmp_indices
+    # Absent tables and TopK lengths reuse the corresponding index tensor in the runtime ABI.
+    tensors = (
+        ((t, 5120), "bfloat16", None), ((1, 1280), "float32", None), ((1, 512), "float32", None),
+        ((1280, 5120), "float8_e4m3fn", None), ((512, 5120), "float8_e4m3fn", None),
+        ((h * 512, 1280), "float8_e4m3fn", None), ((1280, 80, 2), "float8_e8m0", None),
+        ((512, 80, 2), "float8_e8m0", None), ((h * 512, 20, 2), "float8_e8m0", None),
+        ((nw, ps, 1, 544), "uint8", (profile["window_page_stride"], 544, 544, 1)),
+        ((nc, cps, 1, 320), "uint8", (profile["compressed_page_stride"], 320, 320, 1)),
+        win_indices, cmp_indices, ((1, h), "float32", None), ((t, 32), "float32", None), ((t, 32), "float32", None),
+        ((t,), "int32", None), win_table, cmp_table, win_indices, cmp_indices, ((t, h, 512), "bfloat16", None),
+        ((layout.nbytes // 4,), "float32", None), ((layout.nbytes // 2,), "bfloat16", None),
+        ((layout.nbytes,), "float8_e4m3fn", None), ((layout.nbytes,), "float8_e8m0", None),
+        ((layout.nbytes // 4,), "int32", None))
+    sequence = None
+    if batch:
+        sequence = AttentionSequenceConfig(tokens=t, batches=batch, has_cu_q=True, has_used_q=True, has_used_win=True,
+                                           has_used_cmp=True, paged=True, win_topk_per_query=False,
+                                           cmp_topk_per_query=False, has_win_topk=False, has_cmp_topk=False)
+        tensors += tuple(((size,), "int32", None) for size in (batch + 1, batch, batch, batch))
+    config = _LaunchConfig(grid=profile["grid"], win_len=kw, strategy=strategy, sequence=sequence)
+    return config, tensors
+
+
+@cbd.aot.export("mega_mla")
+def export_mega_mla():
+    """Compile and close each distinct launch contract once within the offline export."""
+    contracts = dict.fromkeys(_native_contract(profile) for profile in _native_profiles())
+    for config, tensors in contracts:
+        _compile_launch(config, tensors).close()
 
 
 class MegaMlaOp:
@@ -53,13 +237,12 @@ class MegaMlaOp:
             raise ValueError("cmp_decode_strategy must be auto, predecode or indexed")
         self.cmp_decode_strategy = cmp_decode_strategy
         self.selected_cmp_decode_strategy = None
-        self.kernel = None
         self._workspace_key = None
         self._workspace = None
         self._workspace_storage = None
         self._workspace_layout = None
         self._sequence_config = None
-        self._compiled_launches = {}
+        self._compile_cached = None
 
     def run(self, hidden_states, query_norm_weight, kv_norm_weight, query_down_proj_weight, kv_proj_weight,
             query_up_proj_weight, query_down_proj_scale, kv_proj_scale, query_up_proj_scale, k_cache, extra_k_cache,
@@ -118,13 +301,15 @@ class MegaMlaOp:
         expected_args = 27 if sequence_config is None else 32 if sequence_config.extended_abi else 31
         if len(args) != expected_args:
             raise ValueError(f"expected {expected_args} tensors (business, output, workspace), got {len(args)}")
-        if len(args[11].shape) != 2 or len(args[12].shape) != 2:
+        hidden_states = args[_HIDDEN_STATES_ARG]
+        window_indices, compressed_indices = args[_WINDOW_INDICES_ARG], args[_COMPRESSED_INDICES_ARG]
+        if len(window_indices.shape) != 2 or len(compressed_indices.shape) != 2:
             raise ValueError("indices_in_kvcache and extra_indices_in_kvcache must have shape [T, K_route]")
-        if int(args[11].shape[-1]) != self.win_len:
+        if int(window_indices.shape[-1]) != self.win_len:
             raise ValueError(f"indices_in_kvcache width must equal win_len={self.win_len}")
-        runtime_k = int(args[11].shape[-1]) + int(args[12].shape[-1])
-        runtime_t = int(args[0].shape[0])
-        if int(args[11].shape[0]) < runtime_t or int(args[12].shape[0]) < runtime_t:
+        runtime_k = int(window_indices.shape[-1]) + int(compressed_indices.shape[-1])
+        runtime_t = int(hidden_states.shape[0])
+        if int(window_indices.shape[0]) < runtime_t or int(compressed_indices.shape[0]) < runtime_t:
             raise ValueError("both index tensors must cover input T")
         if self.expected_k is not None and runtime_k != self.expected_k:
             raise ValueError(f"index K={runtime_k}, configured K={self.expected_k}")
@@ -140,125 +325,25 @@ class MegaMlaOp:
                 strides.append(0)
             else:
                 if (length.dtype != torch.int32 or length.ndim != 1 or length.shape[0] <= 0
-                    or runtime_t % length.shape[0] or not length.is_contiguous() or length.device != args[0].device):
+                    or runtime_t % length.shape[0] or not length.is_contiguous()
+                    or length.device != hidden_states.device):
                     raise ValueError(f"{name} must be contiguous int32 [B] on the input device, with T divisible by B")
                 strides.append(runtime_t // int(length.shape[0]))
         if (sequence_config is None and topk_length is not None and extra_topk_length is not None
             and topk_length.shape != extra_topk_length.shape):
             raise ValueError("topk_length and extra_topk_length must use the same B")
-        # Compile a fresh receiver only for a new ABI/configuration. Reusing
-        # the compiled callable avoids tracing receiver fields that now carry SSA.
-        launch_args = list(args)
-        compressed_page_size = int(args[10].shape[1])
-        schema = tuple((tuple(value.shape), value.dtype, tuple(value.stride()) if i in (9, 10) else None)
-                       for i, value in enumerate(launch_args))
-        selected = choose_compressed_cache_decode_strategy(runtime_t, int(args[10].shape[0]) * compressed_page_size,
-            runtime_k - self.win_len, self.cmp_decode_strategy, heads=self.heads, grid=self.grid,
-            page_size=compressed_page_size, win_len=self.win_len, mode=self.mode,
-            has_lengths=(sequence_config is not None or any(strides)))
-        self.selected_cmp_decode_strategy = selected
-        key = (runtime_t, runtime_k, self.heads, self.page_size, self.win_len, self.grid, self.mode, self.rope_dim,
-               self.gather_batch, tuple(strides), selected, cache_batch_stride, schema,
-               None if sequence_config is None else sequence_config.signature,)
-        compiled = self._compiled_launches.get(key)
-        if compiled is None:
-            self.kernel = MegaMlaKernel(runtime_k, self.page_size, self.win_len, mode=self.mode, rope_dim=self.rope_dim,
-                                        tokens=runtime_t, gather_batch=self.gather_batch, grid=self.grid,
-                                        win_length_stride=strides[0], cmp_length_stride=strides[1], heads=self.heads,
-                                        cmp_decode_strategy=selected, cache_batch_stride=cache_batch_stride,
-                                        workspace_layout=self._workspace_layout,
-                                        compressed_page_size=compressed_page_size)
-            if sequence_config is not None:
-                self.kernel.sequence_filter = AttentionSequenceFilter(sequence_config, self.page_size, self.win_len,
-                    runtime_k - self.win_len, compressed_page_size=compressed_page_size)
-            dtype_map = {torch.float32: cbd.dtypes.float32, torch.bfloat16: cbd.dtypes.bfloat16,
-                         torch.int8: cbd.dtypes.int8, torch.uint8: cbd.dtypes.uint8, torch.uint64: cbd.dtypes.uint64,
-                         torch.uint32: cbd.dtypes.uint32, torch.int32: cbd.dtypes.int32,
-                         torch.float8_e4m3fn: cbd.dtypes.float8_e4m3fn, torch.float8_e8m0fnu: cbd.dtypes.float8_e8m0}
-            specs = [cbd.TensorSpec(tuple(value.shape), dtype_map[value.dtype],
-                     stride=tuple(value.stride()) if i in (9, 10) else None,
-                     storage_format="nz" if i in (3, 4, 5) else "nd") for i, value in enumerate(launch_args)]
-            # A new specialization also needs a fresh host receiver: a prior
-            # trace may have placed SSA fields on the original @host object.
-            launch_owner = MegaMlaOp(runtime_k, self.page_size, self.win_len, self.grid, self.mode, self.rope_dim,
-                                     runtime_t, self.gather_batch, heads=self.heads, cmp_decode_strategy=selected)
-            launch_owner.kernel = self.kernel
-            entry = (launch_owner._launch_mega_mla if sequence_config is None
-                     else launch_owner._launch_mega_mla_with_metadata if sequence_config.extended_abi
-                     else launch_owner._launch_mega_mla_with_seqlens)
-            compiled = cbd.compile(entry, *specs)
-            self._compiled_launches[key] = compiled
-        return compiled(*launch_args)
-
-    @cbd.host
-    def _launch_mega_mla(self, hidden_states, query_norm_weight, kv_norm_weight, query_down_proj_weight, kv_proj_weight,
-                         query_up_proj_weight, query_down_proj_scale, kv_proj_scale, query_up_proj_scale, k_cache,
-                         extra_k_cache, indices_in_kvcache, extra_indices_in_kvcache, attn_sink, rope_cos, rope_sin,
-                         window_cache_slots, block_table, extra_block_table, topk_length, extra_topk_length, out,
-                         workspace, workspace_bf16, workspace_fp8, workspace_e8m0, workspace_int32):
-        self.kernel.mega_mla[self.grid](hidden_states, query_norm_weight, kv_norm_weight, query_down_proj_weight,
-                             kv_proj_weight, query_up_proj_weight, query_down_proj_scale, kv_proj_scale,
-                             query_up_proj_scale, k_cache, extra_k_cache, indices_in_kvcache, extra_indices_in_kvcache,
-                             attn_sink, rope_cos, rope_sin, window_cache_slots, block_table, extra_block_table,
-                             topk_length, extra_topk_length, out, workspace, workspace_bf16, workspace_fp8,
-                             workspace_e8m0, workspace_int32)
-
-    @cbd.host
-    def _launch_mega_mla_with_seqlens(self, hidden_states, query_norm_weight, kv_norm_weight, query_down_proj_weight,
-                                      kv_proj_weight, query_up_proj_weight, query_down_proj_scale, kv_proj_scale,
-                                      query_up_proj_scale, k_cache, extra_k_cache, indices_in_kvcache,
-                                      extra_indices_in_kvcache, attn_sink, rope_cos, rope_sin, window_cache_slots,
-                                      block_table, extra_block_table, topk_length, extra_topk_length, out, workspace,
-                                      workspace_bf16, workspace_fp8, workspace_e8m0, workspace_int32, cu_seqlens_qo,
-                                      seqused_q, cache_seqlens, extra_cache_seqlens):
-        self.kernel.mega_mla_with_seqlens[self.grid](hidden_states, query_norm_weight, kv_norm_weight,
-                                          query_down_proj_weight, kv_proj_weight, query_up_proj_weight,
-                                          query_down_proj_scale, kv_proj_scale, query_up_proj_scale, k_cache,
-                                          extra_k_cache, indices_in_kvcache, extra_indices_in_kvcache, attn_sink,
-                                          rope_cos, rope_sin, window_cache_slots, block_table, extra_block_table,
-                                          topk_length, extra_topk_length, out, workspace, workspace_bf16, workspace_fp8,
-                                          workspace_e8m0, workspace_int32, cu_seqlens_qo, seqused_q, cache_seqlens,
-                                          extra_cache_seqlens)
-
-    @cbd.host
-    def _launch_mega_mla_with_metadata(self, hidden_states, query_norm_weight, kv_norm_weight, query_down_proj_weight,
-                                       kv_proj_weight, query_up_proj_weight, query_down_proj_scale, kv_proj_scale,
-                                       query_up_proj_scale, k_cache, extra_k_cache, indices_in_kvcache,
-                                       extra_indices_in_kvcache, attn_sink, rope_cos, rope_sin, window_cache_slots,
-                                       block_table, extra_block_table, topk_length, extra_topk_length, out, workspace,
-                                       workspace_bf16, workspace_fp8, workspace_e8m0, workspace_int32, cu_seqlens_qo,
-                                       seqused_q, cache_seqlens, extra_cache_seqlens, query_metadata):
-        self.kernel.mega_mla_with_metadata[self.grid](hidden_states, query_norm_weight, kv_norm_weight,
-                                           query_down_proj_weight, kv_proj_weight, query_up_proj_weight,
-                                           query_down_proj_scale, kv_proj_scale, query_up_proj_scale, k_cache,
-                                           extra_k_cache, indices_in_kvcache, extra_indices_in_kvcache, attn_sink,
-                                           rope_cos, rope_sin, window_cache_slots, block_table, extra_block_table,
-                                           topk_length, extra_topk_length, out, workspace, workspace_bf16,
-                                           workspace_fp8, workspace_e8m0, workspace_int32, cu_seqlens_qo, seqused_q,
-                                           cache_seqlens, extra_cache_seqlens, query_metadata)
+        config = _LaunchConfig(grid=self.grid, win_len=self.win_len, strategy=self.selected_cmp_decode_strategy,
+                               mode=self.mode, rope_dim=self.rope_dim, gather_batch=self.gather_batch,
+                               win_length_stride=strides[0], cmp_length_stride=strides[1],
+                               cache_batch_stride=cache_batch_stride, sequence=sequence_config)
+        if self._compile_cached is None:
+            self._compile_cached = cache(_compile_launch)
+        program = self._compile_cached(config, _runtime_contracts(args))
+        return program(*args)
 
 
 # Compatibility alias for existing four-operator wheel callers.
 MegaL4CubeOp = MegaMlaOp
-
-
-_FUNCTION_STATE = threading.local()
-
-
-def _function_context(hidden_states, grid):
-    import torch
-
-    if hidden_states.device.type != "npu":
-        raise ValueError("mega_mla requires NPU tensors")
-    stream = torch.npu.current_stream(hidden_states.device)
-    if grid is None:
-        grid = available_aic_count(hidden_states.device)
-    return hidden_states.device, stream, grid
-
-
-def _function_tensor_schema(tensors):
-    return tuple(
-        None if value is None else (tuple(value.shape), value.dtype, tuple(value.stride())) for value in tensors)
 
 
 def clear_caches():
@@ -274,6 +359,8 @@ def clear_caches():
         launchers.clear()
     programs = getattr(_FUNCTION_STATE, "programs", None)
     if programs is not None:
+        for compile_cached in programs.values():
+            compile_cached.cache_clear()
         programs.clear()
 
 
@@ -337,7 +424,9 @@ def mega_mla(hidden_states, query_norm_weight, kv_norm_weight, query_down_proj_w
         # Programs bind runtime tensor arguments; only workspace storage is
         # stream-local. A warmed specialization can also launch during capture
         # on another stream without compiling inside the capture region.
-        launcher._compiled_launches = programs.setdefault(device, {})
+        if device not in programs:
+            programs[device] = cache(_compile_launch)
+        launcher._compile_cached = programs[device]
     with torch.npu.device(device):
         result = launcher.run(*inputs, **options, sequence_metadata=sequence_metadata,
                               return_sequence_metadata=return_sequence_metadata)

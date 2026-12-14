@@ -6,8 +6,6 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
-# ruff: noqa: E402
-
 """Mega attention tests, CPU references, device probes and pressure profiling.
 
 Run pytest on this file, or use the test / benchmark / benchmark-paged /
@@ -20,6 +18,8 @@ from contextlib import nullcontext
 import csv
 from functools import lru_cache
 import hashlib
+from importlib import import_module
+from importlib.util import module_from_spec, spec_from_file_location
 import json
 import math
 import os
@@ -37,9 +37,45 @@ if __name__ == "__main__" and sys.argv[1:2] in (["benchmark"], ["benchmark-paged
     _source_parser.add_argument("--source", type=Path, default=SAMPLE_DIR)
     _source_args, _ = _source_parser.parse_known_args(sys.argv[2:])
     SAMPLE_DIR = _source_args.source.resolve()
-ROOT = SAMPLE_DIR
-if str(SAMPLE_DIR) not in sys.path:
-    sys.path.insert(0, str(SAMPLE_DIR))
+    package_init = SAMPLE_DIR / "__init__.py"
+    if not (package_init.is_file() and (SAMPLE_DIR / "impl/__init__.py").is_file()):
+        _source_parser.error(
+            f"--source {SAMPLE_DIR} must contain __init__.py and impl/__init__.py; "
+            "for a flat source tree, run the benchmark script from that revision"
+        )
+
+    existing = sys.modules.get("mega_mla")
+    if existing is None:
+        spec = spec_from_file_location("mega_mla", package_init)
+        package = module_from_spec(spec)
+        sys.modules["mega_mla"] = package
+        spec.loader.exec_module(package)
+    elif getattr(existing, "__file__", None) != str(package_init):
+        _source_parser.error(
+            f"mega_mla is already loaded from a different location than {SAMPLE_DIR}"
+        )
+IMPL_DIR = SAMPLE_DIR / "impl"
+if str(SAMPLE_DIR.parent) not in sys.path:
+    sys.path.insert(0, str(SAMPLE_DIR.parent))
+
+_PROFILE_ONLY = __name__ == "__main__" and sys.argv[1:2] == ["analyze-profile"]
+if not _PROFILE_ONLY:
+    import pytest
+    import torch
+    from mega_mla.impl import attention_inputs as public
+    from mega_mla.impl.attention_geometry import (
+        COMPRESSED_DECODE_STRATEGIES,
+        HEAD_DIM,
+        choose_compressed_cache_decode_strategy,
+        select_small_k_attention_head_tile,
+        validate_aic_grid,
+        validate_query_heads,
+    )
+    from mega_mla.impl.attention_sequence_inputs import (
+        AttentionSequenceMetadata,
+        validate_attention_sequences,
+    )
+    from mega_mla.impl.attention_workspace import AttentionWorkspaceLayout
 
 
 # ============================================================================
@@ -108,26 +144,9 @@ def analyze_profile(argv=None):
         )
 
 
-if __name__ == "__main__" and sys.argv[1:2] == ["analyze-profile"]:
+if _PROFILE_ONLY:
     analyze_profile(sys.argv[2:])
     raise SystemExit(0)
-
-import pytest
-import torch
-import attention_inputs as public
-from attention_geometry import (
-    COMPRESSED_DECODE_STRATEGIES,
-    HEAD_DIM,
-    choose_compressed_cache_decode_strategy,
-    select_small_k_attention_head_tile,
-    validate_aic_grid,
-    validate_query_heads,
-)
-from attention_sequence_inputs import (
-    AttentionSequenceMetadata,
-    validate_attention_sequences,
-)
-from attention_workspace import AttentionWorkspaceLayout
 
 
 def _with_cpu_dsl(namespace):
@@ -593,11 +612,11 @@ def _device_probes():
 
     from cannbotdsl.ops.scalar import vec_store_bypass
 
-    from mega_mla import MegaMlaKernel
+    from mega_mla.impl.mega_mla_kernel import MegaMlaKernel
 
-    from cache_decode import Fp4CacheDecoder
+    from mega_mla.impl.cache_decode import Fp4CacheDecoder
 
-    from compressed_cache_gather import CompressedCacheGather
+    from mega_mla.impl.compressed_cache_gather import CompressedCacheGather
 
     class CompressedCacheGatherProbe:
         def __init__(self, tokens, topk, length_stride, cache_batch_stride=0, grid=1):
@@ -742,7 +761,7 @@ def _device_probes():
         """Exercise both route widths without projection/attention workspaces."""
 
         def __init__(self, config, cmp_len, grid, win_pages=4, cmp_pages=84):
-            from attention_sequence_filter import AttentionSequenceFilter
+            from mega_mla.impl.attention_sequence_filter import AttentionSequenceFilter
 
             self.filter = AttentionSequenceFilter(config, 128, 128, cmp_len)
             self.grid, self.win_pages, self.cmp_pages = grid, win_pages, cmp_pages
@@ -1025,7 +1044,7 @@ def test_bad_optional_inputs_rejected(business, kwargs):
 
 
 def test_public_signature_has_no_intermediates():
-    source = (Path(public.__file__).parent / "mega_mla.py").read_text(encoding="utf-8")
+    source = (SAMPLE_DIR / "mega_mla.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     cls = next(
         n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "MegaMlaOp"
@@ -1241,7 +1260,7 @@ def test_workspace_identity_includes_heads(business):
 def test_workspace_regions_are_disjoint_and_aligned(
     strategy, pages, tokens, heads, k, filter_indices
 ):
-    from attention_workspace import AttentionWorkspaceLayout
+    from mega_mla.impl.attention_workspace import AttentionWorkspaceLayout
 
     layout = AttentionWorkspaceLayout(
         tokens, heads, k, pages, 128, strategy, filter_indices=filter_indices
@@ -1348,7 +1367,7 @@ def test_overlarge_grid_rejected_before_workspace(business, monkeypatch):
 @pytest.mark.parametrize("grid", list(range(1, 33)))
 @pytest.mark.parametrize("m_tiles", [1, 2])
 def test_projection_tasks_cover_all_outputs(grid, m_tiles):
-    tree = ast.parse((ROOT / "mega_mla_kernel.py").read_text(encoding="utf-8"))
+    tree = ast.parse((IMPL_DIR / "mega_mla_kernel.py").read_text(encoding="utf-8"))
     cls = next(
         n
         for n in tree.body
@@ -1407,7 +1426,7 @@ def test_projection_tasks_cover_all_outputs(grid, m_tiles):
 
 def _constructor(filename, class_name, namespace=None):
     """Execute only the actual host constructor, without loading DSL/JIT code."""
-    tree = ast.parse((ROOT / filename).read_text(encoding="utf-8"))
+    tree = ast.parse((IMPL_DIR / filename).read_text(encoding="utf-8"))
     cls = next(
         n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == class_name
     )
@@ -1437,18 +1456,15 @@ def functional_entry(business, monkeypatch):
     """Exercise the actual function host path with the existing CPU validator."""
     created, synchronized = [], []
     context = [torch.device("cpu"), SimpleNamespace(npu_stream=0), 28]
-    base = _constructor("mega_mla.py", "MegaMlaOp")
+    api = import_module("mega_mla.mega_mla")
 
-    class Launcher(base):
+    class Launcher(api.MegaMlaOp):
         def __init__(self, **kwargs):
             super().__init__(**kwargs)
             created.append(self)
 
         def run(self, *inputs, **kwargs):
             args, result = public.prepare_attention_arguments(self, *inputs, **kwargs)
-            self._compiled_launches.setdefault(
-                (self.heads, tuple(inputs[0].shape)), object()
-            )
             result.fill_(float(args[0][0, 0]))
             return (
                 (result, self._sequence_metadata_result)
@@ -1456,38 +1472,13 @@ def functional_entry(business, monkeypatch):
                 else result
             )
 
-    names = {
+    actual_context = api._function_context
+    monkeypatch.setattr(api, "MegaMlaOp", Launcher)
+    monkeypatch.setattr(api, "_FUNCTION_STATE", threading.local())
+    monkeypatch.setattr(
+        api,
         "_function_context",
-        "_function_tensor_schema",
-        "clear_caches",
-        "mega_mla",
-    }
-    tree = ast.parse((ROOT / "mega_mla.py").read_text(encoding="utf-8"))
-    module = ast.Module(
-        body=[
-            node
-            for node in tree.body
-            if isinstance(node, ast.FunctionDef) and node.name in names
-        ],
-        type_ignores=[],
-    )
-    ns = dict(
-        threading=threading,
-        _FUNCTION_STATE=threading.local(),
-        MegaMlaOp=Launcher,
-        AttentionSequenceMetadata=AttentionSequenceMetadata,
-        validate_query_heads=validate_query_heads,
-        validate_attention_geometry=public.validate_attention_geometry,
-        COMPRESSED_DECODE_STRATEGIES=COMPRESSED_DECODE_STRATEGIES,
-    )
-    exec(
-        compile(ast.fix_missing_locations(module), "function_entry", "exec"),
-        _with_cpu_dsl(ns),
-    )
-    actual_context = ns["_function_context"]
-    ns["_function_context"] = lambda inputs, grid: (
-        *context[:2],
-        context[2] if grid is None else grid,
+        lambda inputs, grid: (*context[:2], context[2] if grid is None else grid),
     )
     monkeypatch.setattr(
         torch, "npu", SimpleNamespace(device=lambda _: nullcontext()), raising=False
@@ -1501,10 +1492,10 @@ def functional_entry(business, monkeypatch):
 
     context[1] = stream()
     return SimpleNamespace(
-        call=ns["mega_mla"],
-        clear=ns["clear_caches"],
+        call=api.mega_mla,
+        clear=api.clear_caches,
         actual_context=actual_context,
-        state=ns["_FUNCTION_STATE"],
+        state=api._FUNCTION_STATE,
         created=created,
         context=context,
         stream=stream,
@@ -1532,7 +1523,14 @@ def test_function_entry_geometry_outputs_and_live_inputs(
     assert f.call(**f.inputs, out=supplied) is supplied and torch.all(supplied == 7)
 
 
-def test_function_entry_stream_device_isolation_and_cleanup(functional_entry):
+def test_function_entry_stream_device_isolation_and_cleanup(
+    functional_entry, monkeypatch
+):
+    from unittest.mock import Mock
+
+    api = import_module("mega_mla.mega_mla")
+    make_cache = Mock(wraps=api.cache)
+    monkeypatch.setattr(api, "cache", make_cache)
     f = functional_entry
     f.inputs["hidden_states"].zero_()
     f.call(**f.inputs)
@@ -1542,10 +1540,11 @@ def test_function_entry_stream_device_isolation_and_cleanup(functional_entry):
         f.created[0]._workspace_storage.data_ptr()
         != f.created[1]._workspace_storage.data_ptr()
     )
-    assert f.created[0]._compiled_launches is f.created[1]._compiled_launches
+    assert f.created[0]._compile_cached is f.created[1]._compile_cached
     f.context[0], f.context[1] = torch.device("cpu:1"), f.stream(0)
     f.call(**f.inputs)
-    assert f.created[2]._compiled_launches is not f.created[0]._compiled_launches
+    assert f.created[2]._compile_cached is not f.created[0]._compile_cached
+    assert make_cache.call_count == 2
     f.clear()
     assert len(f.synchronized) == 3 and not f.state.launchers and not f.state.programs
 
@@ -1570,7 +1569,7 @@ def test_function_entry_thread_isolation(functional_entry):
     assert not errors and all(not worker.is_alive() for worker in workers)
     assert (
         len(f.created) == 2
-        and f.created[0]._compiled_launches is not f.created[1]._compiled_launches
+        and f.created[0]._compile_cached is not f.created[1]._compile_cached
     )
 
 
@@ -1617,21 +1616,21 @@ def test_profile_parser_accepts_function_kernel_names(tmp_path, capsys, name):
 
 @pytest.mark.parametrize("heads", [8, 16, 64])
 def test_public_constructor_heads(heads):
-    op_cls = _constructor("mega_mla.py", "MegaMlaOp")
+    op_cls = import_module("mega_mla").MegaMlaOp
     assert op_cls(heads=heads).heads == heads
     assert op_cls().heads == 16
 
 
 @pytest.mark.parametrize("heads", [0, -8, 1, 32, 128, True, 8.0, "16", None])
 def test_invalid_heads_rejected(heads):
-    op_cls = _constructor("mega_mla.py", "MegaMlaOp")
+    op_cls = import_module("mega_mla").MegaMlaOp
     with pytest.raises(ValueError, match="heads"):
         op_cls(heads=heads)
 
 
 @pytest.mark.parametrize("heads", [8, 16, 64])
 def test_wqb_factory_and_n256_tiles(heads):
-    tree = ast.parse((ROOT / "qkv_projection.py").read_text(encoding="utf-8"))
+    tree = ast.parse((IMPL_DIR / "qkv_projection.py").read_text(encoding="utf-8"))
     mk2 = next(
         n
         for n in tree.body
@@ -1719,7 +1718,7 @@ def test_smallk_gate_rejects_incompatible_k(k):
 @pytest.mark.parametrize("grid", [28, 32])
 @pytest.mark.parametrize("tokens", [1, 2, 3, 4, 8, 16, 28])
 def test_vector_rows_have_unique_owners(heads, grid, tokens):
-    tree = ast.parse((ROOT / "mega_mla_kernel.py").read_text(encoding="utf-8"))
+    tree = ast.parse((IMPL_DIR / "mega_mla_kernel.py").read_text(encoding="utf-8"))
     cls = next(
         n
         for n in tree.body
@@ -1791,7 +1790,7 @@ def test_vector_rows_have_unique_owners(heads, grid, tokens):
 @pytest.mark.parametrize("tokens", [2, 3, 4, 16, 31, 32])
 def test_gather_nondivisible_token_ownership(grid, tokens):
     # Execute the ownership statements from the real JIT body on the CPU.
-    tree = ast.parse((ROOT / "mega_mla_kernel.py").read_text(encoding="utf-8"))
+    tree = ast.parse((IMPL_DIR / "mega_mla_kernel.py").read_text(encoding="utf-8"))
     cls = next(
         n
         for n in tree.body
@@ -1836,7 +1835,7 @@ def test_gather_nondivisible_token_ownership(grid, tokens):
 
 def test_no_fixed_h_global_and_cv_channel_budget():
     source = "\n".join(
-        (ROOT / name).read_text(encoding="utf-8")
+        (IMPL_DIR / name).read_text(encoding="utf-8")
         for name in ("mega_mla_kernel.py", "attention_pipeline.py")
     )
     tree = ast.parse(source)
@@ -1966,7 +1965,7 @@ def test_main_constructor_propagates_head_geometry(heads, grid, tokens):
     ],
 )
 def test_p1_selects_l0b_double_buffer_and_p3_unchanged(filename, class_name):
-    tree = ast.parse((ROOT / filename).read_text(encoding="utf-8"))
+    tree = ast.parse((IMPL_DIR / filename).read_text(encoding="utf-8"))
     cls = next(
         n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == class_name
     )
@@ -1994,7 +1993,7 @@ def test_p1_selects_l0b_double_buffer_and_p3_unchanged(filename, class_name):
 
 
 def test_real_channel_factory_l0b_budget_and_default():
-    tree = ast.parse((ROOT / "qkv_projection.py").read_text(encoding="utf-8"))
+    tree = ast.parse((IMPL_DIR / "qkv_projection.py").read_text(encoding="utf-8"))
     fn = next(
         n
         for n in tree.body
@@ -2067,7 +2066,7 @@ def test_rms_reference_rounds_before_reduce_and_numerator(width):
     ],
 )
 def test_rms_source_contract_preserves_rounded_input(method_name, math_method_name):
-    tree = ast.parse((ROOT / "qkv_projection.py").read_text(encoding="utf-8"))
+    tree = ast.parse((IMPL_DIR / "qkv_projection.py").read_text(encoding="utf-8"))
     cls = next(
         n
         for n in tree.body
@@ -2593,11 +2592,8 @@ def test_sequence_mega_codegen(heads, tokens, paged, strategy, packed):
     if shutil.which("bisheng") is None:
         pytest.skip("CANN bisheng unavailable; no AOT result")
     dsl = pytest.importorskip("cannbotdsl")
-    from mega_mla import (
-        MegaMlaKernel,
-        MegaMlaOp,
-    )
-    from attention_sequence_filter import AttentionSequenceFilter
+    from mega_mla.impl.mega_mla_kernel import MegaMlaKernel, MegaMlaLaunch
+    from mega_mla.impl.attention_sequence_filter import AttentionSequenceFilter
 
     t, h, b, nc = tokens, heads, 3 if packed else 4, 42
     cu = torch.zeros(b + 1, dtype=torch.int32)
@@ -2650,8 +2646,7 @@ def test_sequence_mega_codegen(heads, tokens, paged, strategy, packed):
         ((b,) if paged else (t, 128), dt.int32),
         ((b,) if paged else (t, 128), dt.int32),
     ]
-    op = MegaMlaOp(grid=28, heads=h, cmp_decode_strategy=strategy)
-    op.kernel = MegaMlaKernel(
+    kernel = MegaMlaKernel(
         640,
         128,
         128,
@@ -2661,9 +2656,9 @@ def test_sequence_mega_codegen(heads, tokens, paged, strategy, packed):
         cmp_decode_strategy=strategy,
         workspace_layout=layout,
     )
-    op.kernel.sequence_filter = AttentionSequenceFilter(cfg, 128, 128, 512)
+    kernel.sequence_filter = AttentionSequenceFilter(cfg, 128, 128, 512)
     fn = dsl.compile(
-        op._launch_mega_mla_with_seqlens,
+        MegaMlaLaunch(kernel, 28)._launch_mega_mla_with_seqlens,
         *(
             dsl.TensorSpec(s, d, storage_format="nz" if i in (3, 4, 5) else "nd")
             for i, (s, d) in enumerate(shapes)
@@ -2908,14 +2903,11 @@ def _compile_mega(heads, tokens, grid, strategy="predecode", nc=5, length_stride
     if shutil.which("bisheng") is None:
         pytest.skip("CANN bisheng toolchain unavailable; no AOT result")
     dsl = _dsl()
-    from mega_mla import (
-        MegaMlaKernel,
-        MegaMlaOp,
-    )
+    from mega_mla.impl.mega_mla_kernel import MegaMlaKernel, MegaMlaLaunch
 
     dt, spec = dsl.dtypes, dsl.TensorSpec
     t, h, k, ps = tokens, heads, 640, 128
-    from attention_workspace import AttentionWorkspaceLayout
+    from mega_mla.impl.attention_workspace import AttentionWorkspaceLayout
 
     layout = AttentionWorkspaceLayout(t, h, k, nc, ps, strategy)
     win_lengths = (t // length_stride,) if length_stride else (t, 128)
@@ -2949,8 +2941,7 @@ def _compile_mega(heads, tokens, grid, strategy="predecode", nc=5, length_stride
         ((layout.nbytes,), dt.float8_e8m0),
         ((layout.nbytes // 4,), dt.int32),
     ]
-    op = MegaMlaOp(grid=grid, heads=heads, cmp_decode_strategy=strategy)
-    op.kernel = MegaMlaKernel(
+    kernel = MegaMlaKernel(
         k,
         ps,
         128,
@@ -2966,7 +2957,7 @@ def _compile_mega(heads, tokens, grid, strategy="predecode", nc=5, length_stride
         spec(shape, dtype, storage_format="nz" if i in (3, 4, 5) else "nd")
         for i, (shape, dtype) in enumerate(shapes)
     ]
-    fn = dsl.compile(op._launch_mega_mla, *specs)
+    fn = dsl.compile(MegaMlaLaunch(kernel, grid)._launch_mega_mla, *specs)
     try:
         assert fn.so_path and Path(fn.so_path).is_file()
     finally:
@@ -3007,7 +2998,10 @@ def test_logical_m_qk_pv_device(heads):
     if not torch.npu.is_available():
         pytest.skip("Ascend NPU unavailable")
     torch.npu.set_device(0)
-    from attention_matmul import ProbabilityValueMatmulOp, QueryKeyMatmulOp
+    from mega_mla.impl.attention_matmul import (
+        ProbabilityValueMatmulOp,
+        QueryKeyMatmulOp,
+    )
 
     torch.manual_seed(23)
     q = (torch.randn(heads, 512) * 0.1).to(torch.bfloat16)
@@ -3618,10 +3612,10 @@ def _exercise_attention(
         )
         switched_inputs = list(inputs)
         switched_inputs[9], switched_inputs[10] = other_win, other_cmp
-        programs = len(op._compiled_launches)
+        programs = op._compile_cached.cache_info().currsize
         switched = op.run(*switched_inputs, **call_lengths, **call_tables)
         torch.npu.synchronize()
-        assert len(op._compiled_launches) == programs + 1
+        assert op._compile_cached.cache_info().currsize == programs + 1
         assert torch.equal(switched.cpu(), first)
         torch.testing.assert_close(other_win.cpu(), golden_win, rtol=0, atol=0)
         _assert_cache_padding(other_win, other_win_backing)
@@ -3629,7 +3623,7 @@ def _exercise_attention(
         restored = op.run(*inputs, **call_lengths, **call_tables)
         torch.npu.synchronize()
         assert torch.equal(restored.cpu(), first)
-        assert len(op._compiled_launches) == programs + 1
+        assert op._compile_cached.cache_info().currsize == programs + 1
     if return_result:
         return dict(
             op=op,
@@ -3753,6 +3747,8 @@ def test_cross_layer_query_metadata(heads, strategy, table_columns, monkeypatch)
 def test_function_entry_device(heads, tokens, monkeypatch):
     import mega_mla as mega
 
+    api = import_module("mega_mla.mega_mla")
+
     case = _exercise_attention(
         heads,
         tokens,
@@ -3787,7 +3783,9 @@ def test_function_entry_device(heads, tokens, monkeypatch):
     if (heads, tokens) == (16, 8):
         # Warmed programs are shared; capture on another stream gets its own
         # workspace without compiling inside the graph capture region.
-        count = sum(len(pool) for pool in mega._FUNCTION_STATE.programs.values())
+        count = sum(
+            pool.cache_info().currsize for pool in api._FUNCTION_STATE.programs.values()
+        )
         stream = torch.npu.Stream()
         graph = torch.npu.NPUGraph()
         with torch.npu.graph(graph, stream=stream):
@@ -3798,7 +3796,11 @@ def test_function_entry_device(heads, tokens, monkeypatch):
         torch.npu.synchronize()
         assert torch.equal(supplied.cpu(), case["output"])
         assert (
-            sum(len(pool) for pool in mega._FUNCTION_STATE.programs.values()) == count
+            sum(
+                pool.cache_info().currsize
+                for pool in api._FUNCTION_STATE.programs.values()
+            )
+            == count
         )
         del graph
     print("FUNCTION_ENTRY_DEVICE_PASS", heads, tokens, flush=True)
@@ -4083,7 +4085,7 @@ def test_native_standalone_launchers_codegen(launcher):
     f32, bf = dt.float32, dt.bfloat16
     fp8, scale = dt.float8_e4m3fn, dt.float8_e8m0
     if launcher == "mxfp8":
-        from mxfp8_matmul import Mxfp8MatmulKernel
+        from mega_mla.impl.mxfp8_matmul import Mxfp8MatmulKernel
 
         op = Mxfp8MatmulKernel(16, 128, 128, 16, 128, 128, 128, 128, used_core_num=28)
         specs = [
@@ -4098,7 +4100,7 @@ def test_native_standalone_launchers_codegen(launcher):
             ]
         ]
     else:
-        from qkv_projection import QkvProjectionOp
+        from mega_mla.impl.qkv_projection import QkvProjectionOp
 
         op = QkvProjectionOp(16)
         shapes = [
@@ -4148,7 +4150,7 @@ def test_mxfp8_projection_scales_device(rows, nz_weight):
     torch_npu = pytest.importorskip("torch_npu")
     if not torch.npu.is_available():
         pytest.skip("Ascend NPU unavailable")
-    from mxfp8_matmul import Mxfp8MatmulKernel
+    from mega_mla.impl.mxfp8_matmul import Mxfp8MatmulKernel
 
     torch.manual_seed(905)
     a = (torch.randn(rows, 128) * 0.2).to(torch.float8_e4m3fn)
@@ -4603,9 +4605,51 @@ def test_h64_cv_shared_kv_boundaries(tokens, k, strategy, sequence, monkeypatch)
 # ============================================================================
 
 
+@pytest.mark.parametrize(
+    "command,flat_source", [("benchmark", False), ("benchmark-paged", True)]
+)
+def test_benchmark_binds_requested_source(tmp_path, command, flat_source):
+    import subprocess
+
+    source = SAMPLE_DIR
+    if flat_source:
+        source = tmp_path / "legacy" / "mega_mla"
+        source.mkdir(parents=True)
+        (source / "mega_mla.py").touch()
+    (tmp_path / "mega_mla.py").write_text("raise RuntimeError('loaded shadow package')")
+    env = os.environ.copy()
+    env["PYTHONPATH"] = os.pathsep.join(
+        [str(tmp_path), str(SAMPLE_DIR.parent), env.get("PYTHONPATH", "")]
+    )
+    result = subprocess.run(
+        [sys.executable, __file__, command, "--source", str(source), "--help"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    if flat_source:
+        assert result.returncode == 2 and "flat source tree" in result.stderr
+    else:
+        assert result.returncode == 0, result.stderr
+
+
+def _loaded_benchmark_source(value):
+    source = Path(value).resolve()
+    if (source / "impl/attention_inputs.py").resolve() != Path(
+        public.__file__
+    ).resolve():
+        raise argparse.ArgumentTypeError(
+            f"--source {source} differs from the loaded implementation {public.__file__}"
+        )
+    return source
+
+
 def benchmark_attention(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("--source", default=str(SAMPLE_DIR))
+    parser.add_argument(
+        "--source", type=_loaded_benchmark_source, default=str(SAMPLE_DIR)
+    )
     parser.add_argument("--mode", choices=("proj", "cache", "attn"), default="attn")
     parser.add_argument("--tokens", type=int, default=8)
     parser.add_argument("--heads", type=int, default=16)
@@ -4623,12 +4667,9 @@ def benchmark_attention(argv=None):
     torch.npu.set_device(0)
     torch.manual_seed(31)
     torch.set_num_threads(4)
-    sys.path.insert(0, cli.source)
     import cannbotdsl
-    from mega_mla import (
-        MegaMlaKernel,
-        MegaMlaOp,
-    )
+    from mega_mla import MegaMlaOp
+    from mega_mla.impl.mega_mla_kernel import MegaMlaKernel, MegaMlaLaunch
 
     t, h, d, ps, kw = cli.tokens, cli.heads, 512, 128, 128
     k = cli.k
@@ -4665,7 +4706,7 @@ def benchmark_attention(argv=None):
     wr = int(win.shape[-1])
     wkc = win.view(2, ps * wr).view(torch.int8)
 
-    from attention_workspace import AttentionWorkspaceLayout
+    from mega_mla.impl.attention_workspace import AttentionWorkspaceLayout
 
     layout = AttentionWorkspaceLayout(t, h, k, nc, ps, "predecode")
     storage, w = layout.allocate("npu")
@@ -4709,7 +4750,7 @@ def benchmark_attention(argv=None):
             dict(
                 stage="compile",
                 dsl=cannbotdsl.__version__,
-                source=cli.source,
+                source=str(cli.source),
                 mode=cli.mode,
                 t=t,
                 h=h,
@@ -4729,7 +4770,7 @@ def benchmark_attention(argv=None):
         heads=h,
         workspace_layout=layout,
     )
-    op.kernel = MegaMlaKernel(k, ps, kw, **kernel_init)
+    kernel = MegaMlaKernel(k, ps, kw, **kernel_init)
     launch_args = args
     dtype_map = {
         torch.float32: cannbotdsl.dtypes.float32,
@@ -4750,7 +4791,7 @@ def benchmark_attention(argv=None):
         )
         for i, value in enumerate(launch_args)
     ]
-    compiled = cannbotdsl.compile(op._launch_mega_mla, *specs)
+    compiled = cannbotdsl.compile(MegaMlaLaunch(kernel, grid)._launch_mega_mla, *specs)
 
     def launch():
         return compiled(*launch_args)
@@ -4796,7 +4837,7 @@ def benchmark_attention(argv=None):
         selected = (*selected, 31, 32)
         if cli.mode == "attn":
             selected = (*selected, 36)
-            if not op.kernel.cv_tile_m:
+            if not kernel.cv_tile_m:
                 selected = (*selected, 33, 34)
     diagnostics = {
         0: qr,
@@ -4896,7 +4937,7 @@ def benchmark_attention(argv=None):
 
 def benchmark_paged_attention(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--source", type=_loaded_benchmark_source, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--logical", action="store_true")
     parser.add_argument("--heads", type=int, nargs="+", default=[16, 64])
@@ -4918,13 +4959,10 @@ def benchmark_paged_attention(argv=None):
     generated = cli.output / "generated"
     os.environ["CANNBOTDSL_DUMP_ASCENDC"] = "1"
     os.environ["CANNBOTDSL_DUMP_DIR"] = str(generated.resolve())
-    sys.path.insert(0, str(cli.source.resolve()))
     import cannbotdsl as dsl
-    from mega_mla import (
-        MegaMlaKernel,
-        MegaMlaOp,
-    )
-    from attention_inputs import prepare_attention_arguments
+    from mega_mla import MegaMlaOp
+    from mega_mla.impl.mega_mla_kernel import MegaMlaKernel, MegaMlaLaunch
+    from mega_mla.impl.attention_inputs import prepare_attention_arguments
 
     torch.set_num_threads(4)
     torch.npu.set_device(0)
@@ -5073,7 +5111,6 @@ def benchmark_paged_attention(argv=None):
                 strategy = op.selected_cmp_decode_strategy
                 compile_key = (strategy, op._workspace_layout.nbytes)
                 if compile_key not in compiled:
-                    owner = MegaMlaOp(grid=grid, heads=heads)
                     init = dict(
                         tokens=t,
                         grid=grid,
@@ -5085,7 +5122,7 @@ def benchmark_paged_attention(argv=None):
                     )
                     if cli.logical:
                         init["cache_batch_stride"] = stride
-                    owner.kernel = MegaMlaKernel(kw + kc, ps, kw, **init)
+                    kernel = MegaMlaKernel(kw + kc, ps, kw, **init)
                     specs = []
                     for i, a in enumerate(args):
                         shape = tuple(a.shape)
@@ -5111,7 +5148,9 @@ def benchmark_paged_attention(argv=None):
                         ),
                         flush=True,
                     )
-                    compiled[compile_key] = dsl.compile(owner._launch_mega_mla, *specs)
+                    compiled[compile_key] = dsl.compile(
+                        MegaMlaLaunch(kernel, grid)._launch_mega_mla, *specs
+                    )
                     shutil.copyfile(
                         generated / "launch_mega_mla.asc",
                         generated
@@ -5277,17 +5316,6 @@ def test_review_cv_requires_complete_window_tiles(window_width, expected):
     )
 
 
-def _load_public_inputs_for_review():
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location(
-        "review_nz_inputs", ROOT / "attention_inputs.py"
-    )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 @pytest.mark.parametrize(
     "aic,aiv,available,expected",
     [
@@ -5327,7 +5355,6 @@ def test_review_current_stream_core_limits(monkeypatch, aic, aiv, available, exp
     "kind", ["root", "same_span", "offset", "larger_storage", "transpose", "nd"]
 )
 def test_review_nz_uses_public_storage_contract(monkeypatch, kind):
-    module = _load_public_inputs_for_review()
     monkeypatch.setitem(
         sys.modules,
         "torch_npu",
@@ -5346,10 +5373,10 @@ def test_review_nz_uses_public_storage_contract(monkeypatch, kind):
     elif kind == "transpose":
         value = value.T
     if kind in ("root", "same_span"):
-        module._validate_nz_weight("weight", value)
+        public._validate_nz_weight("weight", value)
     else:
         with pytest.raises(ValueError, match="complete E4M3 NZ allocation"):
-            module._validate_nz_weight("weight", value)
+            public._validate_nz_weight("weight", value)
 
 
 @pytest.mark.parametrize(
@@ -5363,7 +5390,7 @@ def test_review_nz_uses_public_storage_contract(monkeypatch, kind):
     ],
 )
 def test_review_l2_override_is_lazy_and_tolerant(monkeypatch, value, expected):
-    tree = ast.parse((ROOT / "mxfp8_matmul.py").read_text(encoding="utf-8"))
+    tree = ast.parse((IMPL_DIR / "mxfp8_matmul.py").read_text(encoding="utf-8"))
     fn = next(
         n
         for n in tree.body
@@ -5411,7 +5438,7 @@ def test_review_zero_record_initialized_in_kernel(monkeypatch, sequence):
 @pytest.mark.parametrize("tokens", [8, 64, 100, 129])
 def test_review_split_k_partial_m_transfer_extents(filename, tokens):
     """Execute the actual split-K body with checked CPU transfer endpoints."""
-    tree = ast.parse((ROOT / filename).read_text(encoding="utf-8"))
+    tree = ast.parse((IMPL_DIR / filename).read_text(encoding="utf-8"))
     fn = next(
         n
         for n in ast.walk(tree)
@@ -5487,7 +5514,7 @@ def test_review_split_k_partial_m_transfer_extents(filename, tokens):
     "ub_bytes,expected", [(253952, 16), (251648, 16), (251647, 0), (16384, 0)]
 )
 def test_review_softmax_budget_uses_ub_capacity(ub_bytes, expected):
-    tree = ast.parse((ROOT / "mega_mla_kernel.py").read_text(encoding="utf-8"))
+    tree = ast.parse((IMPL_DIR / "mega_mla_kernel.py").read_text(encoding="utf-8"))
     cls = next(
         n
         for n in tree.body
@@ -5527,7 +5554,8 @@ def test_review_stream_quota_launch_guard(monkeypatch):
         pytest.skip("Ascend NPU unavailable")
     if not hasattr(torch.npu, "set_stream_limit"):
         pytest.skip("torch_npu stream resource limits unavailable")
-    from mega_mla import MegaMlaOp, _function_context
+    from mega_mla import MegaMlaOp
+    from mega_mla.mega_mla import _function_context
 
     torch.npu.set_device(0)
     stream = torch.npu.Stream()
@@ -5576,42 +5604,21 @@ def _mega_native_builder():
     return builder
 
 
-def _mega_mla_native_namespace(monkeypatch):
-    from numbers import Integral
-
-    builder = _mega_native_builder()
-    operators, _ = builder.load_catalog()
-    source = builder.OPS_ROOT / operators["mega_mla"][0]
-    sample = source.parent
-    monkeypatch.syspath_prepend(str(sample))
-    import attention_geometry as geometry
-
-    tree = ast.parse(source.read_text(encoding="utf-8"))
-    functions = [node for node in tree.body if isinstance(node, ast.FunctionDef)]
-    for node in functions:
-        node.decorator_list = []
-    namespace = dict(
-        os=os,
-        json=json,
-        Integral=Integral,
-        validate_query_heads=geometry.validate_query_heads,
-        validate_attention_geometry=geometry.validate_attention_geometry,
-        choose_compressed_cache_decode_strategy=geometry.choose_compressed_cache_decode_strategy,
-    )
-    exec(
-        compile(ast.Module(body=functions, type_ignores=[]), str(source), "exec"),
-        _with_cpu_dsl(namespace),
-    )
-    return namespace
+def test_package_root_exports():
+    package = import_module("mega_mla")
+    api = import_module("mega_mla.mega_mla")
+    assert {"mega_mla", "export_mega_mla"} <= set(package.__all__)
+    assert package.mega_mla is api.mega_mla
+    assert package.export_mega_mla is api.export_mega_mla
 
 
 def test_mega_dependencies_are_complete():
     builder = _mega_native_builder()
     operators, groups = builder.load_catalog()
     sample = (builder.OPS_ROOT / operators["mega_mla"][0]).parent
-    assert {Path(n).name for n in operators["mega_mla"]} == {
-        p.name for p in sample.glob("*.py")
-    }
+    assert {builder.OPS_ROOT / n for n in operators["mega_mla"]} == set(
+        sample.rglob("*.py")
+    )
     assert [Path(n).name for n in operators["mega_full_index"]] == [
         "mega_full_index.py",
         "prologue.py",
@@ -5642,17 +5649,22 @@ def test_new_mega_native_discovery(tmp_path):
 def test_mega_mla_default_profiles(monkeypatch):
     from types import SimpleNamespace
 
-    namespace = _mega_mla_native_namespace(monkeypatch)
+    api = import_module("mega_mla.mega_mla")
     monkeypatch.delenv("CANNBOTDSL_DS41_PROFILES", raising=False)
     calls, closed = [], []
 
-    def compile_profile(profile):
+    profiles = api._native_profiles()
+    by_contract = {api._native_contract(profile): profile for profile in profiles}
+
+    def compile_profile(config, contracts):
+        assert len(calls) == len(closed)
+        profile = by_contract[config, contracts]
         calls.append(profile)
         return SimpleNamespace(close=lambda: closed.append(profile))
 
-    namespace["_compile_native_profile"] = compile_profile
-    namespace["export_mega_mla"]()
-    assert len(calls) == len(closed) == 24
+    monkeypatch.setattr(api, "_compile_launch", compile_profile)
+    api.export_mega_mla()
+    assert calls == closed and len(calls) == 24
     assert {(p["heads"], p["grid"], p["k"], p["batches"]) for p in calls} == {
         (h, g, k, b)
         for h in (8, 16, 64)
@@ -5668,35 +5680,41 @@ def test_mega_mla_default_profiles(monkeypatch):
 
 
 def test_mega_mla_profile_override(monkeypatch, tmp_path):
-    namespace = _mega_mla_native_namespace(monkeypatch)
+    api = import_module("mega_mla.mega_mla")
     path = tmp_path / "profiles.json"
-    path.write_text(
-        json.dumps(
-            {
-                "mega_mla": [
-                    {
-                        "grid": 7,
-                        "compressed_page_size": 64,
-                        "window_page_stride": 69696,
-                        "compressed_page_stride": 20576,
-                    },
-                    {
-                        "grid": 7,
-                        "compressed_page_size": 64,
-                        "window_page_stride": 69696,
-                        "compressed_page_stride": 20576,
-                    },
-                ]
-            }
-        )
+    profile = dict(
+        grid=7,
+        compressed_page_size=64,
+        window_page_stride=69696,
+        compressed_page_stride=20576,
     )
+    entries = [
+        profile,
+        profile,
+        dict(profile, window_table_pages=7),
+        dict(profile, batches=2, window_table_pages=7),
+    ]
+    path.write_text(json.dumps({"mega_mla": entries}))
     monkeypatch.setenv("CANNBOTDSL_DS41_PROFILES", str(path))
-    profiles = namespace["_native_profiles"]()
-    assert len(profiles) == 1
+    profiles = api._native_profiles()
     assert profiles[0]["grid"] == 7 and profiles[0]["compressed_page_size"] == 64
     assert profiles[0]["cmp_decode_strategy"] == "predecode"
+
+    contracts = [api._native_contract(profile) for profile in profiles]
+    ordinary, duplicate, unused_table, paged = contracts
+    assert ordinary == duplicate == unused_table and paged != ordinary
+    compiled, closed = [], []
+
+    def compile_profile(config, tensors):
+        contract = config, tensors
+        compiled.append(contract)
+        return SimpleNamespace(close=lambda: closed.append(contract))
+
+    monkeypatch.setattr(api, "_compile_launch", compile_profile)
+    api.export_mega_mla()
+    assert compiled == closed == [ordinary, paged]
     path.write_text(json.dumps({"qli": []}))
-    assert len(namespace["_native_profiles"]()) == 24
+    assert len(api._native_profiles()) == 24
 
 
 @pytest.mark.parametrize(
@@ -5712,12 +5730,65 @@ def test_mega_mla_profile_override(monkeypatch, tmp_path):
     ],
 )
 def test_mega_mla_reject_invalid_export_profiles(monkeypatch, tmp_path, entry):
-    namespace = _mega_mla_native_namespace(monkeypatch)
+    api = import_module("mega_mla.mega_mla")
     path = tmp_path / "profiles.json"
     path.write_text(json.dumps({"mega_mla": [entry]}))
     monkeypatch.setenv("CANNBOTDSL_DS41_PROFILES", str(path))
     with pytest.raises(ValueError):
-        namespace["_native_profiles"]()
+        api._native_profiles()
+
+
+@pytest.mark.parametrize("batches", [0, 2])
+def test_runtime_and_native_share_launch_contract(
+    business, monkeypatch, tmp_path, batches
+):
+    from mega_mla import MegaMlaOp
+
+    _, inputs = business
+    op = MegaMlaOp(grid=28, heads=16)
+    profile = dict(
+        grid=28,
+        window_pages=2,
+        compressed_pages=5,
+        compressed_page_size=64,
+        window_page_stride=69696,
+        compressed_page_stride=20576,
+        batches=batches,
+    )
+    path = tmp_path / "profiles.json"
+    path.write_text(json.dumps({"mega_mla": [profile]}))
+    monkeypatch.setenv("CANNBOTDSL_DS41_PROFILES", str(path))
+    api = import_module("mega_mla.mega_mla")
+    expected = api._native_contract(api._native_profiles()[0])
+    inputs["k_cache"] = torch.empty_strided(
+        (2, 128, 1, 544), (69696, 544, 544, 1), dtype=torch.uint8
+    )
+    inputs["extra_k_cache"] = torch.empty_strided(
+        (5, 64, 1, 320), (20576, 320, 320, 1), dtype=torch.uint8
+    )
+    if batches:
+        inputs.update(
+            cu_seqlens_qo=torch.tensor([0, 4, 8], dtype=torch.int32),
+            seqused_q=torch.full((2,), 4, dtype=torch.int32),
+            cache_seqlens=torch.full((2,), 256, dtype=torch.int32),
+            extra_cache_seqlens=torch.full((2,), 320, dtype=torch.int32),
+            block_table=torch.arange(2, dtype=torch.int32).repeat(2, 1),
+            extra_block_table=torch.arange(5, dtype=torch.int32).repeat(2, 1),
+        )
+    args, _ = public.prepare_attention_arguments(op, **inputs)
+
+    def check_contract(config, contracts):
+        assert (config, contracts) == expected
+        return lambda *args: len(args)
+
+    monkeypatch.setattr(api, "_compile_launch", check_contract)
+    assert op._compile_cached is None
+    for _ in range(2):
+        assert op._compile_and_run(*args, sequence_config=op._sequence_config) == (
+            31 if batches else 27
+        )
+    assert op._compile_cached.cache_info().misses == 1
+    assert op._compile_cached.cache_info().hits == 1
 
 
 @pytest.mark.parametrize("batches", [0, 2])
@@ -5725,9 +5796,7 @@ def test_mega_mla_reject_invalid_export_profiles(monkeypatch, tmp_path, entry):
 def test_mega_mla_export_tensor_contract(monkeypatch, tmp_path, batches, strategy):
     from types import SimpleNamespace
 
-    namespace = _mega_mla_native_namespace(monkeypatch)
-    from attention_workspace import AttentionWorkspaceLayout
-    from attention_sequence_inputs import AttentionSequenceConfig
+    api = import_module("mega_mla.mega_mla")
 
     path = tmp_path / "profiles.json"
     path.write_text(
@@ -5748,10 +5817,8 @@ def test_mega_mla_export_tensor_contract(monkeypatch, tmp_path, batches, strateg
     monkeypatch.setenv("CANNBOTDSL_DS41_PROFILES", str(path))
 
     class Owner:
-        gather_batch = 32
-
-        def __init__(self, *args, **kwargs):
-            self.args, self.options = args, kwargs
+        def __init__(self, kernel, grid):
+            self.kernel, self.grid = kernel, grid
 
         def _launch_mega_mla(self):
             pass
@@ -5759,34 +5826,28 @@ def test_mega_mla_export_tensor_contract(monkeypatch, tmp_path, batches, strateg
         def _launch_mega_mla_with_seqlens(self):
             pass
 
-    dt = SimpleNamespace(
-        **{
-            name: name
-            for name in (
-                "bfloat16",
-                "float32",
-                "float8_e4m3fn",
-                "float8_e8m0",
-                "uint8",
-                "int32",
-            )
-        }
-    )
-    namespace.update(
-        MegaMlaOp=Owner,
-        MegaMlaKernel=lambda *a, **kw: SimpleNamespace(args=a, options=kw),
-        AttentionWorkspaceLayout=AttentionWorkspaceLayout,
-        AttentionSequenceConfig=AttentionSequenceConfig,
-        AttentionSequenceFilter=lambda *a, **kw: SimpleNamespace(args=a, options=kw),
-        cbd=SimpleNamespace(
-            dtypes=dt,
-            TensorSpec=lambda shape, dtype, **kw: SimpleNamespace(
-                shape=shape, dtype=dtype, **kw
-            ),
-            compile=lambda entry, *specs: SimpleNamespace(entry=entry, specs=specs),
+    monkeypatch.setitem(
+        sys.modules,
+        "mega_mla.impl.mega_mla_kernel",
+        SimpleNamespace(
+            MegaMlaKernel=lambda *a, **kw: SimpleNamespace(args=a, options=kw),
+            MegaMlaLaunch=Owner,
         ),
     )
-    provider = namespace["_compile_native_profile"](namespace["_native_profiles"]()[0])
+    monkeypatch.setitem(
+        sys.modules,
+        "mega_mla.impl.attention_sequence_filter",
+        SimpleNamespace(
+            AttentionSequenceFilter=lambda *a, **kw: SimpleNamespace(args=a, options=kw)
+        ),
+    )
+    monkeypatch.setattr(
+        api.cbd,
+        "compile",
+        lambda entry, *specs: SimpleNamespace(entry=entry, specs=specs),
+    )
+    config, contracts = api._native_contract(api._native_profiles()[0])
+    provider = api._compile_launch(config, contracts)
     specs, owner = provider.specs, provider.entry.__self__
     assert len(specs) == (31 if batches else 27)
     assert specs[9].shape == (4, 128, 1, 544) and specs[9].stride == (
@@ -5830,7 +5891,11 @@ def test_native_wheel_contains_mega_sources_and_resources(tmp_path, monkeypatch)
     operators, _ = builder.load_catalog()
     selected = ["mega_mla", "mega_full_index"]
     source_files = {
-        Path(name).name: builder.OPS_ROOT / name
+        (
+            str(Path(name).relative_to("attention"))
+            if operator == "mega_mla"
+            else Path(name).name
+        ): builder.OPS_ROOT / name
         for operator in selected
         for name in operators[operator]
     }

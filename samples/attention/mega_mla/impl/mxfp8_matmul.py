@@ -648,8 +648,6 @@ class Mxfp8MatmulKernel:
                             scale_b_gm: cbd.Tensor, bias_gm: cbd.Tensor):
         """Assign output tiles to AICs with AL1_FULL_LOAD or ASW snake order."""
         full_load = self.full_load
-        _scale_a_k_outer = self.scale_a_k_outer
-        _scale_b_k_outer = self.scale_b_k_outer
         base_m, base_n, base_k = self.base_m, self.base_n, self.base_k
         k_l1, l1_buffers, l0c_buffers = self.k_l1, self.l1_buffers, self.l0c_buffers
         a_dtype, b_dtype = self.a_dtype, self.b_dtype

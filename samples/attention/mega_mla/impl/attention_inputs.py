@@ -17,20 +17,10 @@ Weight packing is deliberately outside run; import torch_npu only for NZ checks.
 
 
 
-if __package__:
-    from .attention_geometry import (HEAD_DIM, choose_compressed_cache_decode_strategy, validate_attention_geometry,
-                                     validate_cache_layout, validate_query_heads)
-else:
-    from attention_geometry import (HEAD_DIM, choose_compressed_cache_decode_strategy, validate_attention_geometry,
-                                    validate_cache_layout, validate_query_heads)
-if __package__:
-    from .attention_workspace import AttentionWorkspaceLayout
-else:
-    from attention_workspace import AttentionWorkspaceLayout
-if __package__:
-    from .attention_sequence_inputs import validate_attention_sequences, allocate_sequence_metadata
-else:
-    from attention_sequence_inputs import validate_attention_sequences, allocate_sequence_metadata
+from .attention_geometry import (HEAD_DIM, choose_compressed_cache_decode_strategy, validate_attention_geometry,
+                                 validate_cache_layout, validate_query_heads)
+from .attention_workspace import AttentionWorkspaceLayout
+from .attention_sequence_inputs import validate_attention_sequences, allocate_sequence_metadata
 
 
 def _validate_tensor(name, value, shape, dtype, device, *, cover_t=False, contiguous=True):

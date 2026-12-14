@@ -21,12 +21,8 @@ import cannbotdsl as cbd
 import cannbotdsl.reg as reg
 
 
-if __package__:
-    from .attention_geometry import HEAD_DIM
-    from .dual_cache_vector_attention import NEG_INF, VECTOR_CHUNK_ELEMENTS
-else:
-    from attention_geometry import HEAD_DIM
-    from dual_cache_vector_attention import NEG_INF, VECTOR_CHUNK_ELEMENTS
+from .attention_geometry import HEAD_DIM
+from .dual_cache_vector_attention import NEG_INF, VECTOR_CHUNK_ELEMENTS
 
 D = HEAD_DIM
 
@@ -106,6 +102,7 @@ class _SmallKAttentionVector:
         self.subblock = cbd.get_subblock_id()
         self.sm_max = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((tile_vec_m, 1)))
         self.sm_sum = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((tile_vec_m, 1)))
+        # Softmax publishes alpha two ticks before output consumes it, once per feature chunk.
         self.sm_exp = [
             cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((tile_vec_m, 1)))
             for _ in range(3)
