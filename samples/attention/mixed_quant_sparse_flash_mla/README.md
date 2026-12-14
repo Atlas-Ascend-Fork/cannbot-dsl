@@ -139,7 +139,6 @@ python3 -m pip install --no-deps --force-reinstall \
   packaging/native/output/cannbot_dsl_ops-0.3.0-cp312-cp312-linux_x86_64.whl
 export CANNBOTDSL_BINARY_MODE=require
 mkdir -p .build/mqsmla-readme
-export CANNBOTDSL_NATIVE_BINARY_REPORT="$PWD/.build/mqsmla-readme/native.json"
 ```
 
 生成的 wheel 分发名为 `cannbot-dsl-ops`，Python 包名为 `ops`。安装包调用方式：

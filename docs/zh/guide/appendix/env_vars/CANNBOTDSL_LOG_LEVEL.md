@@ -31,7 +31,6 @@ python your_script.py
 ## 使用约束
 
 - 单独设置本变量不会开启日志输出，应结合 [`CANNBOTDSL_LOG_TO_CONSOLE`](./CANNBOTDSL_LOG_TO_CONSOLE.md) 或 [`CANNBOTDSL_LOG_TO_FILE`](./CANNBOTDSL_LOG_TO_FILE.md) 使用。两者均关闭且未启用缓存跟踪时，框架 logger 等级设置为 `51`，抑制普通框架日志。
-- 开启 `CANNBOTDSL_CACHE_TRACE=1` 时，缓存模块单独启用 DEBUG 日志，输出处理器阈值也会相应降低；其他继承框架等级的模块仍使用本变量配置的等级。
 - 本变量不控制算子设备侧打印或底层 CANN Runtime 日志等级。
 
 ## 产品支持情况
