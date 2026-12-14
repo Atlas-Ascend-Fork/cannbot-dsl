@@ -20,5 +20,13 @@
 - [CANNBOTDSL_LOG_FILE](./CANNBOTDSL_LOG_FILE.md)
 - [CANNBOTDSL_AIC_ERROR_DEBUG](./CANNBOTDSL_AIC_ERROR_DEBUG.md)
 - [CANNBOTDSL_AIC_ERROR_DEBUG_DIR](./CANNBOTDSL_AIC_ERROR_DEBUG_DIR.md)
-- [CANNBOTDSL_DUMP_ASCENDC](./CANNBOTDSL_DUMP_ASCENDC.md)
-- [CANNBOTDSL_DUMP_DIR](./CANNBOTDSL_DUMP_DIR.md)
+
+## 源码、输入 Tensor 和 Tiling 导出
+
+三个开关默认关闭，可按需分别设为 `1`。[CANNBOTDSL_DUMP_DIR](./CANNBOTDSL_DUMP_DIR.md) 指定共用的导出根目录，默认为当前工作目录下的 `.dump/`。
+
+| 环境变量 | 何时设置 | 导出内容 |
+| --- | --- | --- |
+| [CANNBOTDSL_DUMP_ASCENDC](./CANNBOTDSL_DUMP_ASCENDC.md) | 编译算子前 | 按算子和编译变体归档的 Ascend C 源码。 |
+| [CANNBOTDSL_DUMP_INPUTS](./CANNBOTDSL_DUMP_INPUTS.md) | 创建或加载可调用程序前，已有算子包可直接使用 | 每次调用前的输入 Tensor（`.pt`）及其 shape、dtype、format。 |
+| [CANNBOTDSL_DUMP_TILING](./CANNBOTDSL_DUMP_TILING.md) | 编译算子前开启以保留分块描述，运行时在创建或加载程序前开启采集 | 每次核函数提交的 Tiling 结果（JSON 和 TXT）。 |

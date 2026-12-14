@@ -1286,6 +1286,8 @@ const guideSidebar = [
           { "text": "CANNBOTDSL_AIC_ERROR_DEBUG", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_AIC_ERROR_DEBUG" },
           { "text": "CANNBOTDSL_AIC_ERROR_DEBUG_DIR", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_AIC_ERROR_DEBUG_DIR" },
           { "text": "CANNBOTDSL_DUMP_ASCENDC", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_DUMP_ASCENDC" },
+          { "text": "CANNBOTDSL_DUMP_INPUTS", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_DUMP_INPUTS" },
+          { "text": "CANNBOTDSL_DUMP_TILING", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_DUMP_TILING" },
           { "text": "CANNBOTDSL_DUMP_DIR", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_DUMP_DIR" },
         ],
         "link": "/zh/guide/appendix/env_vars/"

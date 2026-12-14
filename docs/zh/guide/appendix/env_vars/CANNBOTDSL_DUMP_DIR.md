@@ -19,11 +19,13 @@
 
 ## 配置示例
 
-以下命令使用 Linux Bash。指定根目录，并开启 AscendC 源码、输入快照和 tiling 采集。
+以下示例将三类产物放在同一根目录。按需选择开关，源码归档、输入 Tensor 和 Tiling 结果分别位于 `asc/`、`inputs/` 和 `tiling/` 子目录。
 
 ```bash
 export CANNBOTDSL_DUMP_DIR="$PWD/operator-dump"
 export CANNBOTDSL_DUMP_ASCENDC=1
+export CANNBOTDSL_DUMP_INPUTS=1
+export CANNBOTDSL_DUMP_TILING=1
 ```
 
 ## 使用约束

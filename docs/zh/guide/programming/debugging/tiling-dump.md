@@ -39,13 +39,13 @@ if __name__ == "__main__":
 在已配置CANN环境的终端运行：
 
 ```bash
-export CANNBOTDSL_DUMP_ASCENDC=1
+export CANNBOTDSL_DUMP_TILING=1
 export CANNBOTDSL_DUMP_DIR="$PWD/grid-dump"
 python tiling_demo.py
 find "$CANNBOTDSL_DUMP_DIR/tiling" -name '*.json'
 ```
 
-统一开关默认关闭，默认根目录为当前目录下的`.dump`。使用预编译产物时，要在**编译算子包时**开启开关以保留分块元数据，并在**创建或加载可调用程序前**开启开关以采集本次提交。已有产物缺少分块元数据时仍可能看到启动参数，缺少采集入口的旧产物则需要重新编译。
+`CANNBOTDSL_DUMP_TILING`默认关闭，采集结果默认写入当前目录下的`.dump/tiling/`。使用预编译产物时，要在**编译算子包时**开启开关以保留分块元数据，并在**创建或加载可调用程序前**开启开关以采集本次提交。已有产物缺少分块元数据时仍可能看到启动参数，缺少采集入口的旧产物则需要重新编译。
 
 ## 从一条提交读出分块和分核
 
@@ -75,4 +75,4 @@ find "$CANNBOTDSL_DUMP_DIR/tiling" -name '*.json'
 
 此流程适用于直接即时编译、`cbd.compile()`和`cbd.load()`。NPU Graph在捕获阶段执行Host提交时生成记录，单独回放不再次写入。独立的OpKit/ACLNN C++运行时不经过该采集入口。
 
-只有JSON时仍可分析其中的记录，TXT摘要单独写入。若目录不可写，查看运行日志中的`tiling_dump failed`并检查路径和权限。Tiling采集包含参数解析和文件写入，统一开关启用的[输入Tensor导出](./input-tensor-dump.md)还会产生设备到CPU的复制开销。采集完毕后，关闭开关并重新创建或加载程序再测量性能。
+只有JSON时仍可分析其中的记录，TXT摘要单独写入。若目录不可写，查看运行日志中的`tiling_dump failed`并检查路径和权限。Tiling采集会在提交前解析参数并写入文件。采集完毕后，关闭开关并重新创建或加载程序再测量性能。

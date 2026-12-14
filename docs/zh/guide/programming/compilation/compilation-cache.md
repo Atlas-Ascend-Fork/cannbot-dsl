@@ -131,6 +131,8 @@ for i, length in enumerate((64, 96, 64, 96)):
 export CANNBOTDSL_CACHE_DIR="$HOME/.cache/cannbotdsl"
 ```
 
+在线编译同一算子时，单独切换源码归档或输入 Tensor 导出可复用匹配的二进制。开启源码归档后仍会生成并写出源码。Tiling 开关决定算子库是否包含分块描述，编译时开启和关闭分别匹配各自的缓存。
+
 ## 清理缓存
 
 排查编译结果时，可用`cbd.clear_compile_cache`清理框架的编译缓存。

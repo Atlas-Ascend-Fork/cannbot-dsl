@@ -110,6 +110,8 @@
     - [CANNBOTDSL_AIC_ERROR_DEBUG](appendix/env_vars/CANNBOTDSL_AIC_ERROR_DEBUG.md)
     - [CANNBOTDSL_AIC_ERROR_DEBUG_DIR](appendix/env_vars/CANNBOTDSL_AIC_ERROR_DEBUG_DIR.md)
     - [CANNBOTDSL_DUMP_ASCENDC](appendix/env_vars/CANNBOTDSL_DUMP_ASCENDC.md)
+    - [CANNBOTDSL_DUMP_INPUTS](appendix/env_vars/CANNBOTDSL_DUMP_INPUTS.md)
+    - [CANNBOTDSL_DUMP_TILING](appendix/env_vars/CANNBOTDSL_DUMP_TILING.md)
     - [CANNBOTDSL_DUMP_DIR](appendix/env_vars/CANNBOTDSL_DUMP_DIR.md)
   - [错误码参考](appendix/error_codes/README.md)
     - [算子错误码参考](appendix/error_codes/operator-error-code-api.md)

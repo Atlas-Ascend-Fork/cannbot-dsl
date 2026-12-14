@@ -7,13 +7,13 @@
 以[快速入门中的矢量加法](../../getting-started/add-simd.md#完整代码)为例。Host入口`run(src0, src1, dst)`接收两个加数和一个输出缓冲区。将示例保存为`add_simd.py`，在安装了CANNBot-DSL、PyTorch和TorchNPU的环境中运行：
 
 ```bash
-export CANNBOTDSL_DUMP_ASCENDC=1
+export CANNBOTDSL_DUMP_INPUTS=1
 export CANNBOTDSL_DUMP_DIR="$PWD/add-dump"
 python add_simd.py
 find "$CANNBOTDSL_DUMP_DIR/inputs" -name metadata.json
 ```
 
-导出默认关闭。可调用程序在创建或加载时读取开关，修改设置后需要重新创建或加载。已有算子包可以直接在加载时开启。未指定根目录时，结果位于当前目录的`.dump/inputs/`。
+导出默认关闭。可调用程序在创建或加载时读取开关，修改设置后需要重新创建或加载。已有算子包可在加载时直接开启，无需重编。未指定根目录时，结果位于当前目录的`.dump/inputs/`。
 
 ## 找到这一调用的文件
 
@@ -67,4 +67,4 @@ src1 [64] torch.float32 [1.0, 2.0, 3.0, 4.0]
 
 - **缺少某个输入。** 如果`metadata.json`的顶层`status`为`partial`，查看相应Tensor的`status`、`error`及`format.status`。如果没有生成元数据文件，检查导出目录的写权限和运行日志。
 - **在Graph中运行。** 捕获期间跳过设备到CPU的复制，元数据记录跳过原因。回放不会重新执行Python侧导出逻辑；需要输入值时，在捕获之外执行一次相同调用。
-- **测量性能。** 设备到CPU的阻塞复制和文件写入会增加Host耗时。采集完数据后，关闭统一开关并重新创建或加载程序，再进行性能测量。
+- **测量性能。** 设备到CPU的阻塞复制和文件写入会增加Host耗时。采集完数据后，关闭`CANNBOTDSL_DUMP_INPUTS`并重新创建或加载程序，再进行性能测量。
