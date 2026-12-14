@@ -8,12 +8,12 @@
 
 从Unified Buffer（UB）中32字节对齐的起始地址读取连续数据并进行2倍下采样，结果通过函数返回值返回。读取$2\times\mathrm{VL}$（512字节）长度数据，保留偶数下标元素后返回VL长度数据。
 
-本接口提供以下功能模式，并支持`post_update=True`地址自更新：
+本接口提供以下两种搬入模式：
 
-- **对齐搬入模式**：将UB源地址的数据下采样后搬入到矢量数据寄存器或掩码寄存器，由用户自行更新源地址。
-- **立即数偏移搬入模式**：从相对源起始地址偏移指定距离的位置搬入数据。本接口不会自动更新源地址。
+- **对齐搬入模式**：`post_update=False`，从相对`tensor`起始地址偏移`offset`个源元素的位置读取数据并进行下采样，不自动更新源地址。
+- **立即数偏移搬入模式**：`post_update=True`，从当前源地址读取数据并进行下采样，读取后将地址推进`offset`个源元素。
 
-对齐搬入模式中，通过函数返回值返回掩码寄存器时，请使用[`vmask_load`](./vmask-load.md)。
+掩码寄存器的数据搬入请使用[`vmask_load`](./vmask-load.md)。
 
 ![vload downsample示意图](../../../../figures/vload_downsample.svg)
 
@@ -28,8 +28,8 @@ vload_downsample(tensor: Tensor, offset: int | ScalarValue = 0, *, post_update: 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `tensor` | 输入 | 源UB地址，实际读取地址必须按32字节对齐。 |
-| `offset` | 输入 | 可选，相对`tensor`起始地址的偏移，单位为元素个数。默认值为`0`。 |
-| `post_update` | 输入 | 可选，是否采用Post Update模式。取值为`True`或`False`，默认值为`False`。取值为`True`时，接口采用Post Update模式，搬入完成后自动更新源地址指针，`offset`为Post Update步长，单位为元素个数，源地址增加$\mathrm{offset}\times\operatorname{sizeof}(\mathrm{dtype})$字节。 |
+| `offset` | 输入 | 可选，整型数值，单位为源元素个数，默认`0`。`post_update=False`时表示相对`tensor`起始地址的读取偏移；`post_update=True`时表示每次读取后的地址更新步长。 |
+| `post_update` | 输入 | 可选，是否在读取后自动更新源地址，默认`False`。为`False`时，不自动更新；为`True`时，从当前源地址读取，读取完成后按`offset`更新源地址。 |
 
 **支持的元素数据类型：**
 
@@ -41,6 +41,7 @@ dtype支持的数据类型为`dtypes.int4x2`、`dtypes.int8`、`dtypes.uint8`、
 
 ## 约束说明
 
+- 当`post_update=True`时，以常量形式传入的`offset`须为正数，换算后的字节数须为32的整数倍。
 - 本接口需在VF作用域内调用。
 - 各功能模式下的实际读取地址必须按32字节对齐，且实际读取范围必须在UB地址空间内且不越界，否则会报错。
 - UB容量上限为256KB，用户可用容量随编译选项与编程场景变化（默认预留6KB SIMD VF栈 + 2KB框架预留，可用248KB；SIMD+SIMT混编时再划分32KB～128KB作Data Cache，可用容量进一步减少）。UB地址偏移后不可超过实际可用容量，否则会报错。

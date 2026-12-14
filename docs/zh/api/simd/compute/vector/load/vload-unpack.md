@@ -6,10 +6,12 @@
 
 ## 功能说明
 
-从Unified Buffer（UB）中32字节对齐的起始地址读取连续数据，按`unpack_mode`指定的方式解包后搬入矢量数据寄存器。`UNPACK2`读取VL/2长度的数据，在每个源元素后补1个值为0的元素；`UNPACK4`读取VL/4长度的数据，在每个源元素后补3个值为0的元素，均得到VL长度的数据。支持普通偏移和Post Update地址自更新。
+从Unified Buffer（UB）中32字节对齐的起始地址读取连续数据，按`unpack_mode`指定的方式解包后搬入矢量数据寄存器。`UNPACK2`读取VL/2长度的数据，在每个源元素后补1个值为0的元素；`UNPACK4`读取VL/4长度的数据，在每个源元素后补3个值为0的元素，均得到VL长度的数据。
 
-- **对齐搬入模式**：将UB源地址的数据解包后搬入到矢量数据寄存器，由用户自行更新源地址。
-- **立即数偏移搬入模式**：从相对源起始地址偏移指定距离的位置搬入数据。仅普通模式不自动更新源地址；Post Update模式的`offset`用作步长。
+本接口提供以下两种搬入模式：
+
+- **对齐搬入模式**：`post_update=False`，从相对`tensor`起始地址偏移`offset`个源元素的位置读取数据并解包，不自动更新源地址。
+- **立即数偏移搬入模式**：`post_update=True`，从当前源地址读取数据并解包，读取后将地址推进`offset`个源元素。
 
 ![vload unpack示意图](../../../../figures/vload_unpack.svg)
 
@@ -24,9 +26,9 @@ vload_unpack(tensor: Tensor, offset: int | ScalarValue = 0, *, unpack_mode: Unpa
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `tensor` | 输入 | 源UB地址，实际读取地址必须按32字节对齐。 |
-| `offset` | 输入 | 可选，相对`tensor`起始地址的偏移，单位为元素个数。默认值为`0`。 |
+| `offset` | 输入 | 可选，整型数值，单位为源元素个数，默认`0`。`post_update=False`时表示相对`tensor`起始地址的读取偏移；`post_update=True`时表示每次读取后的地址更新步长。 |
 | `unpack_mode` | 输入 | 解包搬入模式，类型为`UnpackMode`或对应的字符串，必选。源位宽必须与模式匹配，具体取值和补零方式见[UnpackMode枚举与模式选择](#unpackmode枚举与模式选择)。 |
-| `post_update` | 输入 | 可选，默认值为`False`，`offset`是本次访问的源元素偏移。`True`时首次从源地址开始搬入，搬入完成后，源地址指针增加`offset`个源元素；静态步长须为正数、保持32字节对齐且能用int32表示。 |
+| `post_update` | 输入 | 可选，是否在读取后自动更新源地址，默认`False`。为`False`时，不自动更新；为`True`时，从当前源地址读取，读取完成后按`offset`更新源地址。 |
 
 ### UnpackMode枚举与模式选择
 
@@ -56,6 +58,8 @@ dtype支持的数据类型为`dtypes.int4x2`、`dtypes.int8`、`dtypes.uint8`、
 
 ## 约束说明
 
+- 当`post_update=True`时，`offset`须能用`int32`表示。
+- 当`post_update=True`时，以常量形式传入的`offset`须为正数，换算后的字节数须为32的整数倍。
 - 本接口需在VF作用域内调用。
 - 各功能模式下的实际读取地址必须按32字节对齐，且实际读取范围必须在UB地址空间内且不越界，否则会报错。
 - UB容量上限为256KB，用户可用容量随编译选项与编程场景变化（默认预留6KB SIMD VF栈 + 2KB框架预留，可用248KB；SIMD+SIMT混编时再划分32KB～128KB作Data Cache，可用容量进一步减少）。UB地址偏移后不可超过实际可用容量，否则会报错。

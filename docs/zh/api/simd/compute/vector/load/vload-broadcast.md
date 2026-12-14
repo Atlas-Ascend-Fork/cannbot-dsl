@@ -6,10 +6,10 @@
 
 ## 功能说明
 
-从Unified Buffer（UB）读取单个元素、8个源元素或一个完整32B DataBlock，按`mode`指定方式广播到矢量寄存器。支持普通元素偏移及Post Update地址自更新。不同模式的读取量、数据排列和对齐要求见[mode枚举与模式选择](#mode枚举与模式选择)。
+从Unified Buffer（UB）读取单个元素、8个源元素或一个完整32B DataBlock，按`mode`指定方式广播到矢量寄存器。通过`post_update`控制读取后的地址更新。不同广播方式的读取量和数据排列见[mode枚举与模式选择](#mode枚举与模式选择)，地址对齐要求见[约束说明](#约束说明)。
 
-- **对齐搬入模式**：将UB源地址的数据搬入矢量数据寄存器，由用户自行更新源地址。
-- **立即数偏移搬入模式**：从相对源起始地址偏移指定距离的位置搬入数据。本接口不会自动更新源地址。
+- **对齐搬入模式**：`post_update=False`，从相对`tensor`起始地址偏移`offset`个源元素的位置读取数据并广播，不自动更新源地址。
+- **立即数偏移搬入模式**：`post_update=True`，从当前源地址读取数据并广播，读取完成后按`offset`更新源地址。
 
 ![vload broadcast示意图](../../../../figures/vload_broadcast.svg)
 
@@ -24,10 +24,10 @@ vload_broadcast(tensor: Tensor, offset: int | ScalarValue = 0, *, mode: BrcMode 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `tensor` | 输入 | 源UB地址，实际读取地址必须按dtype对齐。 |
-| `offset` | 输入 | 可选，相对`tensor`起始地址的偏移，单位为元素个数。默认值为`0`。 |
+| `offset` | 输入 | 可选，整型数值，默认`0`。`post_update=False`时表示相对`tensor`起始地址的读取偏移，单位为源元素个数；`post_update=True`时表示每次读取后的地址更新步长。全lane广播显式指定`width`时，步长按所选位宽计数；其他情况按源元素个数计数。 |
 | `mode` | 输入 | 可选，支持`None`、`brc`、`elem2datablock`、`datablock`和`block`，也接受对应的`BrcMode`枚举。`elem2datablock`仅接受16/32位源；`block`接受8/16/32位源并保留源dtype。 |
 | `width` | 输入 | 可选，仅全lane广播使用`b8`或`b16`，要求源为32位整数；返回`uint32`寄存器。`block`不接受`width`。 |
-| `post_update` | 输入 | 可选，默认`False`，`offset`是源元素偏移。`True`时每次读后推进内部指针；全lane显式`width`模式按所选位宽计步长，其他模式按源dtype计。全lane及整块广播步长保持32B对齐；元素到块广播的16/32位源分别保持16B/32B对齐。 |
+| `post_update` | 输入 | 可选，是否在读取后自动更新源地址，默认`False`。为`False`时，不自动更新；为`True`时，从当前源地址读取，读取完成后按`offset`更新源地址。 |
 
 ### mode枚举与模式选择
 
@@ -40,7 +40,18 @@ vload_broadcast(tensor: Tensor, offset: int | ScalarValue = 0, *, mode: BrcMode 
 | `"datablock"` | `BrcMode.DATABLOCK` | 读取8个源元素，每个元素分别重复填满一个32字节DataBlock | `asc_loadalign_brc_elem2datablock` |
 | `"block"` | `BrcMode.BLOCK` | 读取一个完整32字节DataBlock，将整个块重复8次 | `asc_loadalign_brc_datablock` |
 
-全lane普通广播的实际地址按源元素对齐；整块广播按32字节对齐；元素到块广播的16/32位源分别按16字节/32字节对齐。上述模式均支持`post_update=True`。
+### Post Update地址与步长要求
+
+`post_update=True`时，`offset`作为地址更新步长，不能省略或以常量形式传入`0`。
+
+当`post_update=True`时，以常量形式传入的`offset`须为正数，并满足下表“说明”列的字节步长要求。
+
+| 模式 | 当前及更新后的实际读取地址 | 说明 |
+| --- | --- | --- |
+| 全lane广播 | 按源元素类型对齐；显式指定`width`时按所选位宽对齐 | 按源dtype或显式`width`换算后的字节步长须为32的整数倍 |
+| 整块广播（`block`） | 按32字节对齐 | 按源dtype换算后的字节步长须为32的整数倍 |
+| 16位源的元素到块广播 | 按16字节对齐 | 按源dtype换算后的字节步长须为16的整数倍 |
+| 32位源的元素到块广播 | 按32字节对齐 | 按源dtype换算后的字节步长须为32的整数倍 |
 
 **支持的元素数据类型：**
 
@@ -57,7 +68,7 @@ dtype支持的数据类型为`dtypes.int4x2`、`dtypes.int8`、`dtypes.uint8`、
 ## 约束说明
 
 - 本接口需在VF作用域内调用。
-- 各功能模式下的实际读取地址必须按dtype对齐，且实际读取范围必须在UB地址空间内且不越界，否则会报错。
+- 各功能模式下的实际读取地址须满足[Post Update地址与步长要求表](#post-update地址与步长要求)中的地址对齐要求，且实际读取范围须在UB地址空间内且不越界，否则会报错。
 - UB容量上限为256KB，用户可用容量随编译选项与编程场景变化（默认预留6KB SIMD VF栈 + 2KB框架预留，可用248KB；SIMD+SIMT混编时再划分32KB～128KB作Data Cache，可用容量进一步减少）。UB地址偏移后不可超过实际可用容量，否则会报错。
 - 如果本指令与其他指令存在UB地址重叠，需要插入同步指令[`vmem_bar`](../synchronization/vmem-bar.md)，保证多个指令串行化，防止出现异常数据。
 

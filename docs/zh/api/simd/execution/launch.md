@@ -7,10 +7,10 @@ Kernel由`@host`函数通过方括号语法启动，方括号中的整数表示�
 ## 调用形式
 
 ```python
-import cannbotdsl
+import cannbotdsl as cbd
 
 
-@cannbotdsl.host
+@cbd.host
 def run(x, y, out):
     add_kernel[8](x, y, out)
 ```

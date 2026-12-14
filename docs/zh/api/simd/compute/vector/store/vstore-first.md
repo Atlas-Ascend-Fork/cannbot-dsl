@@ -8,10 +8,10 @@
 
 将矢量数据寄存器中的首个元素搬出到Unified Buffer（UB），单次搬出量为一个元素。本接口不支持设置掩码，固定搬出矢量数据寄存器中第一个元素到目的地址处，目的地址需按$\operatorname{sizeof}(\mathrm{dtype})$对齐，搬运过程中数据格式与内容保持不变。
 
-本接口提供两种参数列表不同的功能模式：
+本接口提供以下两种搬出模式：
 
-- **对齐搬出模式**：从矢量数据寄存器首个元素搬出到UB起始地址，多次调用时由用户自行更新目的地址。
-- **立即数偏移搬出模式**：通过`dtypes.int32`类型的`offset`指定相对目的起始地址的元素偏移，用户可选择更新偏移或更新目的地址。
+- **对齐搬出模式**：`post_update=False`，将寄存器首个元素写入相对`tensor`起始地址偏移`offset`个目的元素的位置，不自动更新目的地址。
+- **立即数偏移搬出模式**：`post_update=True`，在当前目的地址写入首个元素，写入后将地址推进`offset`个目的元素。
 
 以**b16位宽单点搬出**过程为例，示意图如下：
 
@@ -28,9 +28,9 @@ vstore_first(tensor: Tensor, offset: int | ScalarValue, value: RawVReg, *, post_
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `tensor` | 输出 | 目的操作数的起始地址，起始地址需dtype对齐。 |
-| `offset` | 输入 | 相对`tensor`起始地址的偏移量，类型为`dtypes.int32`，单位为元素。 |
+| `offset` | 输入 | 类型为`dtypes.int32`，单位为目的元素个数。`post_update=False`时表示相对`tensor`起始地址的写入偏移；`post_update=True`时表示每次写入后的地址更新步长。 |
 | `value` | 输入 | 源操作数（矢量数据寄存器）。仅首个元素参与搬出，其余元素被忽略。 |
-| `post_update` | 输入 | 可选，是否采用Post Update模式。取值为`True`或`False`，默认值为`False`。取值为`True`时，接口采用Post Update模式，搬出完成后自动更新目的地址，`offset`为地址偏移量，单位为元素，目的地址累加$\mathrm{offset}\times\operatorname{sizeof}(\mathrm{dtype})$字节。 |
+| `post_update` | 输入 | 可选，是否在写入后自动更新目的地址，默认`False`。为`False`时，不自动更新；为`True`时，在当前目的地址写入，写入完成后按`offset`更新目的地址。 |
 
 **支持的元素数据类型：**
 
@@ -42,6 +42,8 @@ vstore_first(tensor: Tensor, offset: int | ScalarValue, value: RawVReg, *, post_
 
 ## 约束说明
 
+- 当`post_update=True`时，以常量形式传入的`offset`须为正数，换算后的字节数须为32的整数倍。
+
 ### 通用约束
 
 - 本接口需在VF作用域内调用。
@@ -51,7 +53,7 @@ vstore_first(tensor: Tensor, offset: int | ScalarValue, value: RawVReg, *, post_
 
 ### 指令约束
 
-- 普通偏移模式下，`tensor`加`offset`后的地址需按元素类型对齐且落在UB有效范围内；Post Update模式下，每次当前游标指向的写入位置都需满足相同要求。本接口不接受地址寄存器类型的`offset`。
+- `post_update=False`时，`tensor`加`offset`后的地址需按元素类型对齐且落在UB有效范围内；`post_update=True`时，每次当前游标指向的写入位置都需满足相同要求。本接口不接受地址寄存器类型的`offset`。
 
 ## 调用示例
 

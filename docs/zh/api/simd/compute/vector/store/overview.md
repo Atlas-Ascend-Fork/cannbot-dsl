@@ -12,21 +12,21 @@ Reg数据搬出接口用于将矢量数据寄存器、掩码寄存器或非对�
 
 | 接口名称 | 模式 | 功能简述 | 目的地址对齐要求 |
 | --- | --- | --- | --- |
-| [`vstore`](./vstore.md) | 连续对齐搬出 | 按`mask`将一个VL（256字节）矢量数据寄存器的数据连续写入UB。 | 32字节对齐。 |
-| [`vstore`](./vstore.md) | 立即数偏移搬出 | 按`mask`将一个VL的数据写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
-| [`vstore`](./vstore.md)（`post_update=True`） | 立即数偏移Post Update搬出 | 按`mask`连续搬出一个VL，并按元素偏移自动更新目的地址。 | 32字节对齐。 |
+| [`vstore`](./vstore.md)（`post_update=False`） | 连续对齐搬出 | 按`mask`将一个VL（256字节）矢量数据寄存器的数据连续写入UB。 | 32字节对齐。 |
+| [`vstore`](./vstore.md)（`post_update=False`） | 偏移搬出 | 按`mask`将一个VL的数据写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
+| [`vstore`](./vstore.md)（`post_update=True`） | 立即数偏移搬出 | 按`mask`连续搬出一个VL，并按元素偏移自动更新目的地址。 | 32字节对齐。 |
 | [`vstore_strided`](./vstore-strided.md) | 非连续对齐搬出 | 按`block_stride`和`repeat_stride`配置8个DataBlock的写入位置。 | 32字节对齐。 |
-| [`vstore_first`](./vstore-first.md) | 首元素搬出 | 将矢量数据寄存器的首个元素写入UB。 | `dtype`对齐。 |
-| [`vstore_first`](./vstore-first.md) | 首元素立即数偏移搬出 | 将首个元素写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | `dtype`对齐。 |
-| [`vstore_first`](./vstore-first.md)（`post_update=True`） | 首元素Post Update搬出 | 搬出首个元素后，按元素偏移自动更新目的地址。 | `dtype`对齐。 |
+| [`vstore_first`](./vstore-first.md)（`post_update=False`） | 首元素搬出 | 将矢量数据寄存器的首个元素写入UB。 | `dtype`对齐。 |
+| [`vstore_first`](./vstore-first.md)（`post_update=False`） | 首元素偏移搬出 | 将首个元素写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | `dtype`对齐。 |
+| [`vstore_first`](./vstore-first.md)（`post_update=True`） | 首元素立即数偏移搬出 | 搬出首个元素后，按元素偏移自动更新目的地址。 | `dtype`对齐。 |
 | [`vstore_interleave`](./vstore-interleave.md) | 交织连续搬出 | 将两个矢量数据寄存器按元素交织后搬出，单次搬出量为`2 x VL`（512字节）。 | 32字节对齐。 |
-| [`vstore_interleave`](./vstore-interleave.md) | 交织立即数偏移搬出 | 将两个寄存器交织后写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
-| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_HALF`） | 压缩连续搬出 | 按`mask`将有效元素的低半部分bit压缩后写入UB。 | 32字节对齐。 |
-| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_HALF`） | 压缩立即数偏移搬出 | 将压缩结果写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
-| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_HALF`、`post_update=True`） | 压缩Post Update搬出 | 压缩搬出后，按元素偏移自动更新目的地址。 | 32字节对齐。 |
-| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_QUARTER`） | Quarter Pack连续搬出 | 按`mask`将有效32位元素的低8bit压缩后写入UB。 | 32字节对齐。 |
-| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_QUARTER`） | Quarter Pack立即数偏移搬出 | 将Quarter Pack压缩结果写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
-| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_QUARTER`、`post_update=True`） | Quarter Pack Post Update搬出 | Quarter Pack压缩搬出后，按元素偏移自动更新目的地址。 | 32字节对齐。 |
+| [`vstore_interleave`](./vstore-interleave.md) | 交织偏移搬出 | 将两个寄存器交织后写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
+| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_HALF`、`post_update=False`） | 压缩连续搬出 | 按`mask`将有效元素的低半部分bit压缩后写入UB。 | 32字节对齐。 |
+| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_HALF`、`post_update=False`） | 压缩偏移搬出 | 将压缩结果写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
+| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_HALF`、`post_update=True`） | 压缩立即数偏移搬出 | 压缩搬出后，按元素偏移自动更新目的地址。 | 32字节对齐。 |
+| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_QUARTER`、`post_update=False`） | Quarter Pack连续搬出 | 按`mask`将有效32位元素的低8bit压缩后写入UB。 | 32字节对齐。 |
+| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_QUARTER`、`post_update=False`） | Quarter Pack偏移搬出 | 将Quarter Pack压缩结果写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
+| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_QUARTER`、`post_update=True`） | Quarter Pack立即数偏移搬出 | Quarter Pack压缩搬出后，按元素偏移自动更新目的地址。 | 32字节对齐。 |
 
 #### 非对齐搬出
 
@@ -56,8 +56,8 @@ Reg数据搬出接口用于将矢量数据寄存器、掩码寄存器或非对�
 | 场景 | 搬出方式 | 目的地址维护方式 | 适用场景 |
 | --- | --- | --- | --- |
 | 场景1 | 用户手动偏移地址搬出 | 调用方自行计算每次搬出的目的地址。 | 目的地址偏移规则简单，且需要由用户显式控制地址。 |
-| 场景2 | 通过接口立即数偏移搬出 | 将相对目的基地址的固定元素偏移作为`offset`参数传入。 | 偏移量在编译期确定，且无需修改目的地址指针。 |
-| 场景3 | Post Update搬出 | `post_update=True`时接口在每次搬出后自动更新目的地址，`offset`作为地址偏移量。 | 连续搬出且无需用户手动维护目的地址。 |
+| 场景2 | 通过`offset`偏移搬出 | `post_update=False`时，将相对目的基地址的元素偏移作为`offset`参数传入。 | 可直接计算每次访问的元素偏移，且无需自动更新目的地址。 |
+| 场景3 | Post Update搬出 | 以`vstore`为例，`post_update=True`时每次搬出后自动更新目的地址，`offset`作为元素步长，而非首次访问偏移。 | 连续搬出且无需用户手动维护目的地址。 |
 
 ## 调用示例
 

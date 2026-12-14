@@ -35,18 +35,18 @@ block 1中的2个AIV分别编号为AIV1-0、AIV1-1。
 以下示例演示2个AI Core中的2个AIC（AIC0、AIC1）进行全核同步，代码片段如下：
 
 ```python
-from cannbotdsl.ops.sync import PIPE, cube_sync_block_arrive, cube_sync_block_wait
+import cannbotdsl as cbd
 
 
-@kernel
-def all_aic_sync_kernel(source: Tensor, destination: Tensor):
+@cbd.kernel
+def all_aic_sync_kernel(source: cbd.Tensor, destination: cbd.Tensor):
     # 前序计算与写入……
 
     # 待前置 PIPE.FIXPIPE 流水任务完成后，通知调度模块。
-    cube_sync_block_arrive(PIPE.FIXPIPE, 0, mode=0)
+    cbd.cube_sync_block_arrive(cbd.PIPE.FIXPIPE, 0, mode=0)
     # 直到所有 AIC 都完成前置 PIPE.FIXPIPE 流水，调度模块更新 flag_id=0 的计数器后，
     # 解除 PIPE.S 流水后续指令的阻塞。
-    cube_sync_block_wait(PIPE.S, 0, mode=0)
+    cbd.cube_sync_block_wait(cbd.PIPE.S, 0, mode=0)
 
     # 后续计算与写入……
 ```
@@ -77,18 +77,18 @@ AIC0和AIC1检测到各自对应的`flag_id=0`的计数器变为1，都解除`PI
 以下示例演示block 0中的2个AIV（AIV0-0、AIV0-1）进行全核同步，代码片段如下：
 
 ```python
-from cannbotdsl.ops.sync import PIPE, vec_sync_block_arrive, vec_sync_block_wait
+import cannbotdsl as cbd
 
 
-@kernel
-def aiv_subblock_sync_kernel(source: Tensor, destination: Tensor):
+@cbd.kernel
+def aiv_subblock_sync_kernel(source: cbd.Tensor, destination: cbd.Tensor):
     # 前序计算与写入……
 
     # 待前置 PIPE.MTE2 流水任务完成后，通知调度模块。两个 AIV 都必须执行。
-    vec_sync_block_arrive(PIPE.MTE2, 0, mode=1)
+    cbd.vec_sync_block_arrive(cbd.PIPE.MTE2, 0, mode=1)
     # 直到该 AI Core 中的所有 AIV 都完成前置 PIPE.MTE2 流水，
     # 调度模块更新 flag_id=0 的计数器后，解除 PIPE.S 流水后续指令的阻塞。
-    vec_sync_block_wait(PIPE.S, 0, mode=1)
+    cbd.vec_sync_block_wait(cbd.PIPE.S, 0, mode=1)
 
     # 后续计算与写入……
 ```
@@ -128,28 +128,22 @@ AIV0-0和AIV0-1检测到各自对应的`flag_id=0`的计数器变为1，都解�
 以下示例在一个Mix核函数中演示两个方向的同步（AIV发起`vec_sync_block_arrive`），代码片段如下：
 
 ```python
-from cannbotdsl.ops.sync import (
-    PIPE,
-    cube_sync_block_arrive,
-    cube_sync_block_wait,
-    vec_sync_block_arrive,
-    vec_sync_block_wait,
-)
+import cannbotdsl as cbd
 
 
-@kernel
-def block_sync_kernel(source: Tensor, destination: Tensor):
+@cbd.kernel
+def block_sync_kernel(source: cbd.Tensor, destination: cbd.Tensor):
     # AIV 侧：前序计算与写入……
 
     # 每个 AIV 都执行 arrive，AIC 等待。
-    vec_sync_block_arrive(PIPE.MTE2, 0, mode=2)
-    cube_sync_block_wait(PIPE.S, 0, mode=2)
+    cbd.vec_sync_block_arrive(cbd.PIPE.MTE2, 0, mode=2)
+    cbd.cube_sync_block_wait(cbd.PIPE.S, 0, mode=2)
 
     # AIC 侧：前序计算与写入……
 
     # AIC 执行 arrive，每个 AIV 都等待。
-    cube_sync_block_arrive(PIPE.MTE2, 1, mode=2)
-    vec_sync_block_wait(PIPE.S, 1, mode=2)
+    cbd.cube_sync_block_arrive(cbd.PIPE.MTE2, 1, mode=2)
+    cbd.vec_sync_block_wait(cbd.PIPE.S, 1, mode=2)
 
     # 后续计算与写入……
 ```
@@ -195,30 +189,24 @@ AIC0检测到对应的`flag_id=0`的计数器变为1，则AIC0核解除`PIPE.S`�
 两个方向合在一起演示，代码片段如下：
 
 ```python
-from cannbotdsl.ops.sync import (
-    PIPE,
-    cube_sync_intra_arrive,
-    cube_sync_intra_wait,
-    vec_sync_intra_arrive,
-    vec_sync_intra_wait,
-)
+import cannbotdsl as cbd
 
 
-@kernel
-def intra_sync_kernel(source: Tensor, destination: Tensor):
+@cbd.kernel
+def intra_sync_kernel(source: cbd.Tensor, destination: cbd.Tensor):
     # AIV 侧：前序计算与写入……
 
     # AIV0-1 上的 sync_id 0~15 对应 AIC0 上的 sync_id 16~31。
-    vec_sync_intra_arrive(PIPE.MTE2, 0)
-    cube_sync_intra_wait(PIPE.S, 0)
-    cube_sync_intra_wait(PIPE.S, 16)
+    cbd.vec_sync_intra_arrive(cbd.PIPE.MTE2, 0)
+    cbd.cube_sync_intra_wait(cbd.PIPE.S, 0)
+    cbd.cube_sync_intra_wait(cbd.PIPE.S, 16)
 
     # AIC 侧：前序计算与写入……
 
     # AIC 分两次发起，分别通知 AIV0 与 AIV1；两个 AIV 都在本地 sync_id 上等待。
-    cube_sync_intra_arrive(PIPE.MTE2, 0)
-    cube_sync_intra_arrive(PIPE.MTE2, 16)
-    vec_sync_intra_wait(PIPE.S, 0)
+    cbd.cube_sync_intra_arrive(cbd.PIPE.MTE2, 0)
+    cbd.cube_sync_intra_arrive(cbd.PIPE.MTE2, 16)
+    cbd.vec_sync_intra_wait(cbd.PIPE.S, 0)
 
     # 后续计算与写入……
 ```

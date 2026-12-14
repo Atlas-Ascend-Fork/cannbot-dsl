@@ -83,11 +83,15 @@ api_name(
 
 首先用一句话说明完整示例实现的功能，然后直接编写Python代码块。示例须可独立执行，包含必要的导入、Kernel定义、Host调用、设备同步、结果校验和`main`入口。
 
+示例统一使用`import cannbotdsl as cbd`导入顶层模块，以`cbd`引用公开接口，例如`@cbd.kernel`、`@cbd.host`、`cbd.Tensor`和`cbd.ProfileSpec`，不混用`cb`、无别名导入或裸装饰器。仅在需要子模块专用接口或导入副作用时保留相应子模块导入。解释性代码片段沿用同一约定，并明确其依赖的前文定义；函数原型中的接口名和类型名仍按原型规范书写，不要求添加`cbd`前缀。
+
 示例：
 
 以下示例xxx，并在Host侧校验xx。
 
 ```python
+import cannbotdsl as cbd
+
 # 在这里编写可独立执行的完整示例
 ```
 

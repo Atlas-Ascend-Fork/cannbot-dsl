@@ -8,8 +8,8 @@
 
 将UB中的数据连续搬入矢量数据寄存器，每次搬入256字节。搬入过程中，数据类型和值保持不变。
 
-- **连续对齐搬入模式**：每次以源起始地址为基准，加上指定偏移后开始读取。
-- **Post Update搬入模式**：首次从源起始地址读取。每次读完后，自动将下一次的读取地址增加指定步长。
+- **对齐搬入模式**：`post_update=False`，从相对`tensor`起始地址偏移`offset`个源元素的位置读取，不自动更新源地址。
+- **立即数偏移搬入模式**：`post_update=True`，从当前源地址读取，读取完成后按`offset`更新源地址。
 
 本接口只返回矢量数据寄存器。搬入掩码使用[`vmask_load`](./vmask-load.md)；单次搬入多个非连续DataBlock使用[`vload_strided`](./vload-strided.md)。
 
@@ -26,8 +26,8 @@ vload(tensor: Tensor, offset: int | ScalarValue = 0, *, post_update: bool = Fals
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `tensor` | 输入 | 源UB地址，实际读取地址必须按32字节对齐。 |
-| `offset` | 输入 | 可选，相对`tensor`起始地址的偏移，单位为元素个数。默认值为`0`。 |
-| `post_update` | 输入 | 可选，是否采用Post Update模式。取值为`True`或`False`，默认值为`False`。取值为`True`时，接口采用Post Update模式，搬入完成后自动更新源地址指针，`offset`为Post Update步长，单位为元素个数，源地址增加$\mathrm{offset}\times\operatorname{sizeof}(\mathrm{dtype})$字节。 |
+| `offset` | 输入 | 可选，整型数值，单位为源元素个数，默认`0`。`post_update=False`时表示相对`tensor`起始地址的读取偏移；`post_update=True`时表示每次读取后的地址更新步长。 |
+| `post_update` | 输入 | 可选，是否在读取后自动更新源地址，默认`False`。为`False`时，不自动更新；为`True`时，从当前源地址读取，读取完成后按`offset`更新源地址。 |
 
 **支持的元素数据类型：**
 
@@ -39,6 +39,7 @@ dtype支持的数据类型为`dtypes.int4x2`、`dtypes.int8`、`dtypes.uint8`、
 
 ## 约束说明
 
+- 当`post_update=True`时，以常量形式传入的`offset`须为正数，换算后的字节数须为32的整数倍。
 - 本接口需在VF作用域内调用。
 - 地址对齐：每次读取的起始地址须按32字节对齐。
 - 读取范围：从读取起始地址到源UB Buffer末尾，须至少有256字节可读空间。空间不足时，读取范围会超出源Buffer边界。
