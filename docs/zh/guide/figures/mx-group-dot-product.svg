@@ -1,35 +1,3 @@
-<!--
-Copyright (c) 2026 Huawei Technologies Co., Ltd.
-This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-CANN Open Software License Agreement Version 2.0 (the "License").
-Please refer to the License for details. You may not use this file except in compliance with the License.
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-See LICENSE in the root of the software repository for the full text of the License.
--->
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="255" viewBox="0 0 760 255" role="img" aria-labelledby="title desc" data-diagram-style="asc-guide-v1" content="&lt;mxfile host=&quot;app.diagrams.net&quot;&gt;&lt;diagram id=&quot;WUlvFHtFuiH8jo3k_Go1&quot; name=&quot;Page-1&quot;&gt;7VpZb+M2EP41fCV4iDoeJcXZBYqiBfLQZ61F2+zKoiErcdxfX5IibV3eVRw5RbMWgkCaIYfkzKe5ZEDT7euXKtttfpc5LwBB+SugD4CQIArVf004NgQaeg1hXYm8IaEz4Un8wxsidtRnkfO9pTWkWsqiFrsucSnLki/rDi2rKnnoDlvJIu8Qdtmad7ahCU/LrOCDYX+JvN7YY/mt0V+5WG/syoSxhvEtW35fV/K5tMsBQlfmatjbzImygvabLJeHFokuAE0rKevmbvua8kJrtqu1xwvc07YrXtZTJpDhBCtjXx+dMsx5uJ6BAE0OG1Hzp1221NyDsr6ibeptYdkrURSpLGRl5rrT02RfV/I7d5xSlvxEdBrGUAtoln/JimfudGgIvKr5a2uL9kBfuNzyujqqIZsxixxGzJdZdKxPc88qUjdWS+Mao1M0pnZqeB3NjGqgrS5LygqxLtXjUi3AFT3RRxcKm7FlbEWeF0Z9ygqiXI8ZppTWNFLNXhUGYy9iL76ZiStZ1o/ZVhT69fyaVVtZHv94Umd4ysq95duXEvvGKprSMitekYgGbqQ9+Lj1FgGIU/1HkFI/0s9JArQ/QCAlIAnUzW+G4YEkBGECFj6IEQgDM2PxCJIHEC0ovgoHOITeAAhKLgyth7KiCI4g8xuS9VmYQeS9HzDeHTBXAwa/GTCUnBDj0xkRgxGkpIMYL/Jg6KHzRW+BHjYFPT2fm3O+XGUDACkOC30WBDd1vBEZKI+xruZwiDqq8tj79eRfoyef5/kwNv1nelIBqouwnkOaQ09BI4LnLv8ZSRmGirvolH6mq27qsK+zqo51enZ2XrzM+xS1N+chLGlcnRUvslq8dA8yphw79U8p1BEvwjDqSdjL52rJ7aR2DtWTEzjHcEGOOvSa1wM5xlKn00wyXvhhoaTgq/r/HkhiGzyiWAePVlQRhhGCGIMwnS9GYEQg7r7BpPsC+2SWmBDdYfAGGCSXYPC3YTCgMsEo+EgYYBRCRKPW9X5MYPRhoPgcaaZ22i6FjGOTa+rEMdUuQYEiSnRKqW5ilUrqugVBNiNGmA9dYeAwQqNTTTKvu8CTQvwdGldD47oEcBwYNICUDV2DFcsIg71sYy6QTOoE3UFyNUhmbF/8BCSqMu2D5CYR594J+yyIGXErN0HMvRV2DWJSavLTJgM5P5remB6GXLY5C1J8H3q91ij1YNDLYH08T9SZ1N66I+ICIsg4HnxvRjx4AewWM4wgSG6DhklNvHth69qOOmggW9Q2HfJzmRuBkII4tPVt6JvBZOZ+B4Wui3mh0J0LGL9u11Ktkh1bA3a6jbhvSe41Iynu1pDYfom/1Lxkkfej8eqm2cHE1UK/e56pPdTBNvqC5muiui3/gmAaqL3/hcFZ/8326wsiKLqZ/T6u/fk5cgbd6k4WIKImGKhQoWuPFLBEANL0QdlDJ5dUxUdi0whLdV9KZvmUyhjsfeiiJISuAeEARK7qa6jH849nGnCdf59EF/8C&lt;/diagram&gt;&lt;/mxfile&gt;">
-  <title id="title">两组点积如何相加</title>
-  <desc id="desc">A 的一行与 B 的一列按共同的 K 轴对齐，两组各产生一个部分和。</desc>
-  <style>
-    text { font: 18px Arial, "Microsoft YaHei", sans-serif; fill: #1f2937; }
-    .label { font-size: 16px; fill: #4b5563; }
-    .grid { stroke: #586577; stroke-width: 1; fill: none; }
-  </style>
-  <rect width="760" height="255" fill="#fff"/>
-  <g text-anchor="middle">
-    <text x="320" y="28">第 0 组 · K 下标 0～31</text>
-    <text x="600" y="28">第 1 组 · K 下标 32～63</text>
-  </g>
-  <path d="M180 45h552v92H180z" fill="#deecfa" stroke="#586577"/>
-  <path d="M456 45h276v92H456z" fill="#d6eddf" stroke="#586577"/>
-  <path class="grid" d="M180 91h552"/>
-  <text x="26" y="75">A 的第 i 行</text><text x="26" y="121">B 的第 j 列</text>
-  <g text-anchor="middle">
-    <text x="318" y="75">32 个 1，因子 0.5</text><text x="594" y="75">32 个 1，因子 2</text>
-    <text x="318" y="121">32 个 1，因子 1</text><text x="594" y="121">32 个 1，因子 1</text>
-    <text x="318" y="174">32 × 0.5 × 1 = 16</text><text x="594" y="174">32 × 2 × 1 = 64</text>
-  </g>
-  <text x="26" y="174">各组的部分和</text>
-  <path class="grid" d="M318 186v12h276v-12 M456 198v11"/>
-  <text x="456" y="235" text-anchor="middle">输出 C[i, j] = 16 + 64 = 80</text>
-</svg>
+version https://git-lfs.github.com/spec/v1
+oid sha256:e803fdf794f4ea8b78eca27aed3b1e1328a0618cc3f458e55009182d7f0446ab
+size 16364

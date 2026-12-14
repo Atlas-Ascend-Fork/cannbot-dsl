@@ -1,31 +1,3 @@
-<!--
-Copyright (c) 2026 Huawei Technologies Co., Ltd.
-This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-CANN Open Software License Agreement Version 2.0 (the "License").
-Please refer to the License for details. You may not use this file except in compliance with the License.
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-See LICENSE in the root of the software repository for the full text of the License.
--->
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="190" viewBox="0 0 760 190" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc" content="&lt;mxfile host=&quot;app.diagrams.net&quot;&gt;&lt;diagram id=&quot;vO6F1yjvrfWtDPKa46Jn&quot; name=&quot;Page-1&quot;&gt;7Vpdb6M4FP01fkXY2MZ+hJR09qHalTKrfSbgJKgEV0Cadn/92sZuwsDM0gmZXTWNqgoff+F7D/fcXAKCxf7lvk6fdg8yFyVAfv4CgjuAUMiZ+q+B1w4IGO6AbV3kHeSfgFXxt+hA6NBDkYvGYh3USlm2xVMfzGRViaztYWldy2N/2EaWeQ94SreidxsaWGVpKQbD/irydmePRc9GfxHFdud25rZjnWaP21oeKrsdQMHGfLrufeqWsuObXZrL4xkUJCBY1FK23dX+ZSFKbdm+1Zbf6X277VpU7ZQJaDjBrtG0r84Y5jxCz/BBEB93RStWT2mme4/K+wrbtfvSdm+KslzIUtZmrjt9EDdtLR+F66lkJd5AZ2Ho6QW67Z/T8iCcDQ0g6la8nN2iPdC9kHvR1q9qyG7MI8cR96WWHdu3uScTqQtrpXGLBe+zGHy/xbJ1FqKBxVQPYZSE4YjZ9Oh03cjy0IqozuzjpLdO31psRuOO2BY627pVSNe0zz9Gl1seT7G8Oobp61l4lHvnZrdQWhbbSjUztYFQeKztUqioENmOfZHnpSGu8mZRbcceiUpaF0s1e1Oap/u5aIq1mbiRVbtM90WpDfMlrfeyev19pc6wSqvG9jv/dS7TyBkJ4AbxIHQj7cHHXZtQoDwVLUBCACMgIiBhIE4AD07Iz7gf+V44fLi4h3GPAoR4iPVYQKE3BxHIrRGBjhEBrwmhwRQi3D+oNkgQYIoQuu/P+Kf8rgiJh35nHqff+p2gnt956PkBP/tczgG7pcidjo9I35AU36XCj6IrVlhfAps2rdtIpxknyogqd8i6lNmjhtTNOcecRi0LfSgTnVXLuphYvw0dUIsybYvn/inHLGen/iELdf5THA77gZjR/gqNPNSZsJPOE4Vv1+Hsh+soi2xFO1jHuPHtNJM8G15bYKmfU/Y+CvwPBRb58yssu7XAeqHCrn57uNOaGiUggiAJ9QUP59NURjzIh3HTMQAjF4/n1Vd+azS4UF9BgkEcgSjUFOAY8KUSWI0pZih+cM2JGOvOODbJl5JhRZTFfCIMEfJYnxwo8Oi1Rdh9W/9U4X9R4YDOo8IB+1UqDCd58lOGAz6/DMNJVZmPFIAv1+Gv/50O4+BKOgwn1Zo+Eg8uFmIK2AIwbrQ2AvHSkIEBFlt6aMTocZTM+SUY+tTDfQHGCHrh9RUYfyrwJAUmZB4FJuEvU+BJZa7PSjNhV1BgemuRd9Zaswm+83zdmVhrpuhaxWY4qR71kahwoQhrXe1Vm3X5+XrVZu3565eb4c2Vxi5OxYjJwhOTb3H9tknHAQJi32Rpd7p3kJOZAkoEGP4qqkZt2tVTVALXVVhYNwUaxLzKUn9qIxV5GDaLKJDq9fWyxMziJvk7q8GY9U10Wrg3YRTE5oZV7qgDFzYvyUxlTy3i+DYHfXVSSPt5IqTcg/08EVLk+fjdpFXN0w8HuoTj9NuMIPkH&lt;/diagram&gt;&lt;/mxfile&gt;">
-<title id="title">通过UB组织搬运、SIMD计算和SIMT计算</title><desc id="desc">通过UB组织搬运、SIMD计算和SIMT计算</desc>
-<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
-<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937}.small,.note{font-size:16px;fill:#4b5563}.head,.heading{font-size:20px;font-weight:400}.actor{font-size:18px;font-weight:400}</style>
-<rect width="760" height="190" fill="#fff"/>
-<rect x="15" y="42" width="160" height="90" rx="4" fill="#fcbc72" stroke="#586577" stroke-width="1.2"/>
-<text x="95" y="76" class="" text-anchor="middle">搬入输入</text>
-<text x="95" y="110" class="small" text-anchor="middle">GM → UB</text>
-<path d="M175 86H198" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
-<rect x="205" y="42" width="160" height="90" rx="4" fill="#60d680" stroke="#586577" stroke-width="1.2"/>
-<text x="285" y="76" class="" text-anchor="middle">SIMD计算</text>
-<text x="285" y="110" class="small" text-anchor="middle">产生UB中间结果</text>
-<path d="M365 86H388" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
-<rect x="395" y="42" width="160" height="90" rx="4" fill="#60d680" stroke="#586577" stroke-width="1.2"/>
-<text x="475" y="76" class="" text-anchor="middle">SIMT计算</text>
-<text x="475" y="110" class="small" text-anchor="middle">按线程访问UB</text>
-<path d="M555 86H578" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
-<rect x="585" y="42" width="160" height="90" rx="4" fill="#fcbc72" stroke="#586577" stroke-width="1.2"/>
-<text x="665" y="76" class="" text-anchor="middle">搬出结果</text>
-<text x="665" y="110" class="small" text-anchor="middle">UB → GM</text>
-<text x="380" y="175" class="small" text-anchor="middle">实际数据访问的Tensor用于表达各阶段之间的缓冲区依赖</text>
-</svg>
+version https://git-lfs.github.com/spec/v1
+oid sha256:0750cd77f41ef13e22162d2e6d1ea7f9c82c71cf4a4fda52a8920da2e8c2d10d
+size 15882

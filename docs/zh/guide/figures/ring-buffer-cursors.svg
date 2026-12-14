@@ -1,29 +1,3 @@
-<!--
-Copyright (c) 2026 Huawei Technologies Co., Ltd.
-This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-CANN Open Software License Agreement Version 2.0 (the "License").
-Please refer to the License for details. You may not use this file except in compliance with the License.
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-See LICENSE in the root of the software repository for the full text of the License.
--->
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="360" viewBox="0 0 960 360" role="img" aria-labelledby="title desc" content="&lt;mxfile host=&quot;app.diagrams.net&quot;&gt;&lt;diagram id=&quot;XdaZsoGfi5QWHYfgmH0Z&quot; name=&quot;Page-1&quot;&gt;7VlNj6M4EP01viKwDdhHSOiZy2hW6pX2uHLAJKgJjgjd6eyv37IxCQS6N5uPkXY7OUT2s8tQVa9cLoPIbP3+rRab1Q+VyRJhN3tHZI4w5jyEfw3sW4AyrwWWdZG1kHsEnou/ZAt6HfpaZHJrsRZqlCqbYjMEU1VVMm0GmKhrtRtOy1WZDYCNWMrBa2jgORWlHE37o8ialVUr6M3+Lovlyj6ZdAMLkb4sa/Va2cchTHLza4fXolvKzt+uRKZ2PYgkiMxqpZq2tX6fyVJbdmi1pw9GD69dy6o5RwCPBewa22bfGcPoI7WEh0i8WxWNfN6IVI/uwPuArZp1CT0XmnlRljNVqtrIkpzlIk8B3za1epHdSKUqeQA7C3uOXkAstqp8bWRUp5YX+qni0MOumda+5ZsoX2VnagPIupHvPU2s3t+kWsum3sOU1ZTjdhNeFpZEy4Ps0ZLQsMacNiy5t2GlyL0Jw8LIIkiZxBda1wtuaF0+Ni6mFutWcW1/3/Xp9can5xgfFDFjAyNPsrRveQuJslhW0E3hARLwWFumgP0jsgPrIstKQ3FwaFEt7foDH1fKelmBdF6afeCt2BYLI5irqnkS66LUlvku6rWq9j+fQYdnUW3teOc0bpymkR4PMCUBXXQzreLepHOTEMUzxAlKfMQCFGPTmKE4ci9yPPYcRnnvx0ZECH2H+EMqMOwQ7A/pQLgTeNczwr97OLKc5t5UOIowzVLyHwnHw354y3AMHuF4q3D0fl04Unq/cAwf2fGscAzwHcKRPcLxVuF4meMvCsfQvV848i/GCOxdx4hMbsBREJu65wIvngxBIsMLpjmScMSgPTec4XME9TCwKJojxjUSURQZBGQY/YRgl/GLOp4/ohShAA+TvRs6/IRRzOH8ekJ57hdjFNjtyj3GeJ4bdgBzIh8lFMXAl7lhxxxFyWVccJ1wvLtwh9KTs7frdInBUgHOgg7FN+CCdbzMuiuXiVuKMTk+pATY1fdDl+WjHI6ND47HhlZW1E2kb4SO1JFV1iGLUqUvGoKX6xx0nPVUaK2Mx6BnXe1b/43tXstSNMXbUMsp01nR31QB+h98gE+S/aGO7ZbYqtc6lVaqf6nzDwt5pyENNlnKZrSQ8eRBn/Oce9YF0iPQe4HOUATpIjaB/oR48GsDndJRoAfebeKcPOL8rDinbBie7GSFc8P8dJ3uGHmHKKcP1065Fl5B7HsTNtrW2489zztDdhuzTz/18Ol8zMmn8wN8zfSTt4FGq9+0MDu9KfIvzFZ82ib3oPFZt4D/p2Tln52spq81kkCXIYy7KCEIthsGh7muhQ8tt1fJcBR5um6B7Ab/kOB0I0FRpOewROe+S7KbFzp4XNJ4kN9OShruOnRY0uCAO8y/QX77cteY4bXs6R912uJmdNQ5VsymEcWaczxGMTUNKIbdrryOK7Dtn7sadDULgVhioFqKzNbZLNRPjeFcRQ0SI56YYtw1lbeRiuYHvv4uqy0oZol82W2Oxx1/cJszPob5vuf4ZEBU7FIHkyFTCRwuuw+H/4Kp0D1+MG63xeM3eZL8DQ==&lt;/diagram&gt;&lt;/mxfile&gt;">
-<title id="title">RingBuffer的缓冲区轮转</title><desc id="desc">深度为3，写入位置和读取位置分别选取当前缓冲区并独立更新；选取不会搬运数据或等待其他操作。</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#55708f"/></marker></defs>
-<rect width="960" height="360" rx="10" fill="#f8fafc"/>
-<g font-family="Microsoft YaHei,Arial,sans-serif" fill="#24364b">
-<rect x="100" y="104" width="240" height="90" rx="8" fill="#eaf1fc" stroke="#b6c8e2"/>
-<text x="220.0" y="155.0" text-anchor="middle" font-size="19" font-weight="600" fill="#24364b">缓冲区0</text>
-<rect x="360" y="104" width="240" height="90" rx="8" fill="#e8f4f1" stroke="#a7cdc3"/>
-<text x="480.0" y="155.0" text-anchor="middle" font-size="19" font-weight="600" fill="#24364b">缓冲区1</text>
-<rect x="620" y="104" width="240" height="90" rx="8" fill="#eaf1fc" stroke="#b6c8e2"/>
-<text x="740.0" y="155.0" text-anchor="middle" font-size="19" font-weight="600" fill="#24364b">缓冲区2</text>
-<text x="480" y="36" text-anchor="middle" font-size="21" font-weight="600" fill="#24364b">depth = 3：分配3块等大的缓冲区</text>
-<text x="220" y="251" text-anchor="middle" font-size="18" font-weight="600" fill="#24364b">写入位置</text>
-<polyline points="220,224 220,199" fill="none" stroke="#55708f" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="480" y="76" text-anchor="middle" font-size="18" font-weight="600" fill="#24364b">读取位置</text>
-<polyline points="480,81 480,98" fill="none" stroke="#55708f" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="860,154 914,154 914,293 62,293 62,154 94,154" fill="none" stroke="#55708f" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="480" y="282" text-anchor="middle" font-size="15" font-weight="400" fill="#24364b">按0、1、2、0的顺序循环</text>
-<text x="480" y="332" text-anchor="middle" font-size="17" font-weight="400" fill="#24364b">读写位置分别更新；next_write与next_read均返回选中的Tensor。</text>
-</g></svg>
+version https://git-lfs.github.com/spec/v1
+oid sha256:42bd28cfb4eeb8b6fc7ac9e3d490a058cf6ded74d57e856ea5618e3546c5d414
+size 15505

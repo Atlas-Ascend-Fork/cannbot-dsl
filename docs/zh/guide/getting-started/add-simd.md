@@ -1,6 +1,6 @@
 # 矢量加法快速入门（SIMD）
 
-本文档介绍CANNBot-DSL SIMD算子的开发流程，涵盖设备端核函数编写、Host侧调用、编译运行和结果验证，适用于需要基于CANNBot-DSL开发矢量加法算子的开发者。
+本文档介绍CANNBot-DSL SIMD算子的开发流程，适用于需要基于CANNBot-DSL开发矢量加法算子的开发者。
 
 ## 任务与目标
 

@@ -1,35 +1,3 @@
-<!--
-Copyright (c) 2026 Huawei Technologies Co., Ltd.
-This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-CANN Open Software License Agreement Version 2.0 (the "License").
-Please refer to the License for details. You may not use this file except in compliance with the License.
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-See LICENSE in the root of the software repository for the full text of the License.
--->
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="340" viewBox="0 0 720 340" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc" content="&lt;mxfile host=&quot;app.diagrams.net&quot;&gt;&lt;diagram id=&quot;-uJrGeC-Li5icqYuKkbF&quot; name=&quot;Page-1&quot;&gt;7VrbjqM4EP0avyKwDTaPkMv0rrS7I2VW+0yDk6AmuAX0bb9+y2ASIHQPSTtSz4o8RKZ8Adc5p6hygsji8PqtiB73f8hEZAjbySsiS4Qx4z58K8NbYyDcbgy7Ik0aU8ewSf8VjdFprU9pIkpta0yVlFmVPvaNscxzEVc9W1QU8qU/bCuzpGd4jHai9xjKsImjTJwN+ydNqr3eVnf0nUh3e31nQnXHfRQ/7Ar5lOvbIUy29afpPkTtUnp8uY8S+dIxkRUii0LKqmkdXhciU57te239Tu/xsQuRV1Mm4PMJeo2yemudUe9HqBk2IuHLPq3E5jGKVe8LoA+2fXXIdPc2zbKFzGRRz213T8KyKuSDaHtymYujsfWwY6kFmts/R9mTaH1YG0RRidfOI+oNfRPyIKriDYbsxxB5GYEv0uzYHeeeXAQN7aVxj5FmCZHshlT5yIUdB/UdAS5yuecyNuINF2x935dVVFSB4vfJhyJPWst9JuMHZYKH2+ibn0atU7WppdNcac252uPn3ixEFlXpc3+XY57TU7/LFPaP7RYjXztbRwCX9Vco5VMRCz2py9CfrOMPMASP7ER1tk4N43E3k5ClM7JXIetQbAZah+NbYevO2F6FLcRRM9hiRm+FrTdjO4YtPEL01hnwqFxdvg+96+K+Gh1vAEyz4vhsQvjo7IuJc/YYjN2KOGwmzqSgMMQW2/w6bCnFHy9kDls+Y3uLoEBsG10fFNrZnw4KmPi3Io4/hScnuJ2LKyIhtu5IRfQRwwCdMLovZfZUiaCINSfUraPjFTdYPFEduzu1E/a1rZXy8GXxPvGmVlaOPcX1sI+6r+fi0eKy63dtirJ0l8NlDDcQYA+VY1Io+wPdcUiTJKsrU4AzzXdopObNpcZYwuxtVkv6OS3T+3riVubVOjqkmfLMXVQcZP721wb2sInyUve3AHo1ZsrSYYGzxT5h7Ui98XFsVxyFNuIErRjyKQr4nSwrtHIRd1Hg1o01CqB7jcIF4gu0oqoR2McxP0Rewo2vIYnDLXpOE4daHu0xhWPLG7w/mGVTA3yZFNI/I9WEi+iLS9U9P+b4iVR9bMD1k86NZql2pOoq/YU+WvlKeXypGgFGnCrxgigBNJBzsEa+U8s0qPUKAgdLWE+Htqe7AqZmcVjBN6ddh3kW5z3qODakN94g0tuWTfzOxwCdyEwnoBNlruv50+jkIR8CeaCIAYQJlzUxgD9Lc3xwqTWIJBiee1ieuZ6ZYE7nYH5FMHe4Cd+7s/wujOYgv3WdYnkqCoersSDeWIiSKMjS5wYjtU2s9jXeLkX4UYfH6hqbkaY30+MXjc6YGkq12a2j8/Ze4Jh+6ehM+aXRGTPPgO/5LL/Lc+0lCkmtQ1ZnzefRuSmJ+e+//WjbJlNpgi3cL4MdTI7ZdUsPn5pR56Qzq/89Qy4J0LeLy/AeHhyAEI8PT0B8bLyGwvPp2S9GAsjdjch/2k8bM/Id5M9fB5Cjr+oTF08dtLQ/XpvgAoNMpX+qQsBE+qcqkCmY4cKkg7nPJGpxLLYJO+POV0rU3JGfL5y+HCl1B1o08NcwPB9jXV5H87VSmz7WpG3pVAsRvgOn1uiqbjDVgIROH4baf37/22DKRvnxqLMlCWMWG2T019XUcHn6T2fzo+Tpb7Nk9R8=&lt;/diagram&gt;&lt;/mxfile&gt;">
-<title id="title">直接调用Host入口时的默认执行流程</title>
-<desc id="desc">预编译的二进制产物优先。无匹配产物时查编译缓存，缓存未命中才进行后端即时编译。三条路径最终都向NPU提交本次计算。</desc>
-<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
-<style>text{font:18px Arial,"Microsoft YaHei",sans-serif;fill:#1f2937;text-anchor:middle}.label{font-size:16px;fill:#475569}.edge{fill:none;stroke:#586577;stroke-width:1.5;marker-end:url(#arrow)}rect.node{stroke:#586577;stroke-width:1.2;rx:4}</style>
-<rect width="720" height="340" fill="white"/>
-<g class="edge">
-<path d="M190 57V90"/><path d="M190 142V182"/><path d="M190 234V274"/>
-<path d="M338 116H552V177"/><path d="M338 208H442"/><path d="M338 300H552V239"/>
-</g>
-<rect class="node" x="42" y="11" width="296" height="46" fill="#eef5ff"/>
-<text x="190" y="40">调用Host入口，传入Tensor</text>
-<rect class="node" x="42" y="92" width="296" height="50" fill="#d8eaff"/>
-<text x="190" y="123">匹配预编译二进制产物</text>
-<text class="label" x="244" y="169">未命中</text>
-<rect class="node" x="42" y="184" width="296" height="50" fill="#d8eaff"/>
-<text x="190" y="215">查找编译缓存</text>
-<text class="label" x="244" y="260">未命中</text>
-<rect class="node" x="42" y="276" width="296" height="48" fill="#fbe2c4"/>
-<text x="190" y="307">即时编译（JIT）</text>
-<text class="label" x="388" y="105">命中</text>
-<text class="label" x="388" y="197">命中</text>
-<text class="label" x="407" y="289">编译完成</text>
-<rect class="node" x="445" y="180" width="214" height="56" fill="#ccefd7"/>
-<text x="552" y="215">提交本次计算到NPU</text>
-</svg>
+version https://git-lfs.github.com/spec/v1
+oid sha256:a46b17b5526eb5a54c99428587767ea7091cc61f543b1ed439f15151bf396270
+size 21065

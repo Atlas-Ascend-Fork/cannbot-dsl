@@ -1,31 +1,3 @@
-<!--
-Copyright (c) 2026 Huawei Technologies Co., Ltd.
-This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-CANN Open Software License Agreement Version 2.0 (the "License").
-Please refer to the License for details. You may not use this file except in compliance with the License.
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-See LICENSE in the root of the software repository for the full text of the License.
--->
-
-<svg xmlns="http://www.w3.org/2000/svg" width="520" height="312.00" viewBox="0 0 600 360" role="img" aria-labelledby="title desc" content="&lt;mxfile host=&quot;app.diagrams.net&quot;&gt;&lt;diagram id=&quot;0Slm5Wtsf3vG0oU18e6B&quot; name=&quot;Page-1&quot;&gt;7Vpdj6M2FP01fkXY5sM8kgzZrdRRq0bbPjtgEmsIHgGZJP31vYDJYMLuJhuy2qkSRTNw/IF9zj0XY4LofHv4VPDXzbNKRIaInRwQfUKEMOLC3xo4tgANWAusC5m0kP0OLOW/ogVxh+5kIkqNtVClVFbJVxOMVZ6LuDIwXhRqb1ZLVZYYwCtfC2MYNbCMeSbOqv0jk2rTop7dq/1ZyPVGX5l6umDF45d1oXa5vhwiNG0+bfGWd13p+uWGJ2rfg2iE6LxQqmqPtoe5yGpmTdYWXyk9DbsQeXVJA3LeQPdRVseOjGY+om5hIzrbb2Qllq88rkv3oD5gm2qb6eJUZtlcZapo2nazp7OyKtSL6EpylYsT2DGMrbqD9vJvPNuJjsMGEEUlDr0h6gl9EmorquIIVTZjiuxH5OM6Otantu8UwYFmaZwxelfGDF56NLrMc31/hDEKWMLLTXMxPBl9xCNn9Lme02JdN9rSR/P0FnKdS8iFeTRlBomj4TXCLM/kOofTTKTQyaymRYLtQw1vZZJkjQIgl8zXYwrmSmuooHWaNfZ9k6VcNQ1TlVcLvpVZTctnXmxVfvxjCTNY8rzU5TrfYdYEfI30pMYpCajf1dTTHjXG35D5oFXEUBihEKPIrw8CH0UuYk8ocJsD+NIfiwHb8s+CADvUwp4RB9Qz4oBSyyG3h4J7nc/w1ZnJsxOPnYfO98zGV6XKdpUIi7iTsUZPZ2zCJOZ5I/ybJqSmCf0JTOj9NBPGcAFRfHQbhrtD3S8MnxcTGg0TCwf9j6G7S63A7n9ME2KbTOJC/+HCURcOboVgy8ltyB42vMqGf4l1fQcMFigkKAoQ8xFbTOdH37FcZoruMsvHhu4BnsR1wUP6q6RHkYdYgEK/WQthxOb3XAL5gTW4CcPS2CKD1TD2JgkFbF8SC7dk4DRexT75cBnYJYYETkfUhBkYjzxOP3z4DR8+PYd3Nd5ZCnace6VgfNHOyP9Je29Me2fluh69+PYLeocotOs0PHuqv5GDZgyxqC4KISxYU4egkP1QWECAOiMrZdcKBtmAQCSbSzKMfcum5+vpm4Lkys2g65Mzj+Ox7bNfKTk758n5tNvb9YLNp5NTZr2J/J+3WfSLOPTG7Lz87Rn+2WBUWdbTIfZCQu3pnlgDf7g1RJpVUO8plZhxQNxpkvXdN4s+gA+7naD+jq1trlNdc41K8QT74fixXXSdDX9XMHKAnsVWAdXRAs3miLEvuUwlRCexZ7s0hWnqgvmXWXcYTOdVCNvhQwymUHEQINB2En/qAYike+t20cr6q6HyLds5gJmvX8qKF1VYvxQEYJWp+AVAkSdnEIyuU+70HgaaQpbMtHObcx0HbttLrxTOemXjyhQi45V8M2kY41Y3/VNJIOg9oQaDfT7HN7so1a6IhW5Fei/+vtMRsQcdwUzXojrrqJH6NJ/L1GcP9adR3+nUvlX9YUf3VD94qD+N+q5jT6P+sCPavTy4WX04ff/tQlv9/echNPoP&lt;/diagram&gt;&lt;/mxfile&gt;">
-<title id="title">SIMD Reg矢量执行关系</title>
-<desc id="desc">Vector计算单元内有Aux Scalar、Reg矢量执行单元、DMA单元和SIMD Register File。Reg计算读写寄存器，DMA单元在寄存器和UB之间搬运数据。</desc>
-<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
-<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937;text-anchor:middle;font-weight:400}.note{font-size:16px;fill:#4b5563}.flow{fill:none;stroke:#586577;stroke-width:1.4;marker-end:url(#a);marker-start:url(#a)}</style>
-<rect width="600" height="360" fill="#ffffff"/>
-<rect x="18" y="18" width="564" height="262" fill="none" stroke="#586577" stroke-width="1.3" stroke-dasharray="7 5"/>
-<text x="36" y="48" style="text-anchor:start">Vector计算单元</text>
-<rect x="38" y="78" width="144" height="66" rx="4" fill="#60d680" stroke="#586577" stroke-width="1.3"/>
-<text x="110" y="117">Aux Scalar</text>
-<rect x="214" y="78" width="164" height="66" rx="4" fill="#60d680" stroke="#586577" stroke-width="1.3"/>
-<text x="296" y="106">Reg矢量</text><text x="296" y="131">执行单元</text>
-<rect x="410" y="78" width="152" height="66" rx="4" fill="#fcbc72" stroke="#586577" stroke-width="1.3"/>
-<text x="486" y="106">DMA单元</text><text x="486" y="130" class="note">Reg加载与存储</text>
-<rect x="116" y="211" width="398" height="46" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.3"/>
-<text x="315" y="240">SIMD Register File</text>
-<rect x="58" y="310" width="504" height="38" rx="4" fill="#accfff" stroke="#586577" stroke-width="1.3"/>
-<text x="310" y="335">Local Memory（Unified Buffer，UB）</text>
-<path class="flow" d="M296 147V207"/><path class="flow" d="M447 147V207"/>
-<path class="flow" d="M540 147V306"/>
-</svg>
+version https://git-lfs.github.com/spec/v1
+oid sha256:71d519e1a3dc8ed1e5124f0ffea336187d9b5e244fba1bfb35dc66e16c33f013
+size 17293

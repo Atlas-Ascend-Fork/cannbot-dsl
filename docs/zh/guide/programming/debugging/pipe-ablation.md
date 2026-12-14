@@ -1,13 +1,3 @@
-<!--
-Copyright (c) 2026 Huawei Technologies Co., Ltd.
-This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-CANN Open Software License Agreement Version 2.0 (the "License").
-Please refer to the License for details. You may not use this file except in compliance with the License.
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-See LICENSE in the root of the software repository for the full text of the License.
--->
-
 # 硬件流水消融
 
 硬件流水消融用于分析数据搬运或计算对核函数耗时的影响。编译时，消融版本屏蔽指定流水上的数据指令，保留循环、标量控制和显式同步。用相同的输入分别运行原始版本和消融版本，即可比较整个核函数在设备上的执行时间。

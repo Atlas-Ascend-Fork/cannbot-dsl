@@ -1,34 +1,3 @@
-<!--
-Copyright (c) 2026 Huawei Technologies Co., Ltd.
-This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-CANN Open Software License Agreement Version 2.0 (the "License").
-Please refer to the License for details. You may not use this file except in compliance with the License.
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-See LICENSE in the root of the software repository for the full text of the License.
--->
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="287.11" viewBox="0 0 900 340" role="img" aria-labelledby="title desc" content="&lt;mxfile host=&quot;app.diagrams.net&quot;&gt;&lt;diagram id=&quot;VGWsseBzqOV4Kvq6LHhR&quot; name=&quot;Page-1&quot;&gt;7VrBcqM4EP0aXSkkISGO4JCZy9RuVQ573JJBtqlglMI4iffrVxICg8GJx8aVTBwfXOJJaqTup+emDcCz9euPkj+tfslU5AC56SvAdwChwCPqWwO7GvCIBZZlltaQuwcesv9EDcIG3Wap2Fishiop8yp76oOJLAqRVD2Ml6V86Q9byDztAU98KXrL0MBDwnMxGPZPllYruy23M/qnyJYre2fs2Y45Tx6XpdwW9nYA4YX51N1r3piy4zcrnsqXDoRjgGellFXdWr/ORK492/fa/ZHedtmlKKpTJqDhBGtjU+0aZ5j9CD0DAhy9rLJKPDzxRPe+qOgrbFWtc3XlquYiy/OZzGVp5ja7x9GmKuWjaHoKWYgWbDwMHW2Azzcy31YiLBPLC31X3l4hzwyrV/nM861oXG0AUVbitbMTu+8fQq5FVe7UkNVY4F5GoswtiZbt3L0nVcM6c9yx+NqO5Uky5ljVQxglvn+mdyGd0LsQDr3bHnFrBllh2B1MucT53inOVxsxfT0nj7K063kL8TxbFuoyUTcQCo+0ZzKlH6HtWGdpmhuKq4BmxdLa78W4kDbKUs1e5EYHnrNNNjcTF7Ko7vk6y7VnfvJyLYvdXw9qDw+82Nj+5kggEzSNdHgAFyjAfjPSbnw8uDEFwQyEMxATENyBwAcxA1EMAqwRRkBIzBjXjqmRcyiBiIOC7scfMAR6rkM9d/+BPcKQwKF+10KfP5g4kF1OIXJjFILBpRRSrFAMCVp6JNvS+O4slkCHed0YsyFLEHYQGvLA3oQyB7MDafGhQ+Hl1KDXlnbqppQNqfSppD3w3lX29rfV+h+Ty33v39ixnETZa9VWgn6v2/p8qrYrt9W//GoajpnTMKuhg08c1hdrMo1WsxsjxeVazUB4D6LIcEGRgn6sVmOGB2IduJNodfCt1WdpNWQTiDV0T/H+FzqYV1br+ceqNXKnkWs4UqX40rS4Bb1G3jSCDa9ekfpzCyekFwVKDyR7isoJPKlu9YXO5uWS7YGIARY1DVeLuFLwEJpjS/VTceyDIFLH9mr6DZV+98jhu75zUBhBE6n3rRXXLldvQ4zQaxrhUM9BHACGQXSnkTAGbKZZpH746wxAfbP4amJPlcB5fWlh1PFYnz667DaFvn8X1i4trJkskaqc0DSIbbA7TZxrccRFKhs8mhD4kDjkoNimKDQJX6xoirT5w+6k7PEobd76mfcUts8s6rm8rEL9f+KeXqJIG2Sey+RRQ2pxTRD3o+4zvSuTJqgrSwdiYzwMSSlyXmXP/V2Ouc5MVUvgu86AJ5kV1aZj+W8N7EOE2EG2QEk3DO+OZ+ggavUCjkzGZPRm7Wo3clsmws56YxUY47FVtHZUeJaiGtgxpGpdexrP/G+efQaeIfwpiNYs4xpMY5+YaQ0yJNpHkIm6b4nQu8N/j0uEjN7st6l0aOeaVAo+MZU+ULTeZcbZOkEJftvQdMFFt1Y9VQ+xI5myNyeE4vPKZKYR6NRYPYGHd7qtkCjWefQwdx6+4BArazPzMEb081ttJ/BAyN6xrLtc+1aF7hpb2MFj3lmZu+sMiwE4gA6xWXP7jo3X1nebP2Ndz/HQ8XN0JD9Xl/uX02pS79//w/H/&lt;/diagram&gt;&lt;/mxfile&gt;">
-  <title id="title">同一块缓冲区的多次读取与复用</title>
-  <desc id="desc">输入搬入current对应的UB缓冲区后，两次搬运分别读取current并写入out_a和out_b。框架保证两个读取都完成后，这块UB缓冲区才能再次写入新数据。箭头表示缓冲区访问的先后依赖。</desc>
-  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#586577"/></marker></defs>
-  <style>text{font-family:Arial,"Microsoft YaHei",sans-serif;fill:#1f2937;font-size:19px}.heading{font-size:22px;font-weight:400}.note{font-size:18px;fill:#4b5563}</style>
-  <rect width="900" height="340" rx="12" fill="#ffffff"/>
-  <rect x="25" y="110" width="210" height="110" rx="8" fill="#accfff" stroke="#586577"/>
-  <text x="130" y="153" text-anchor="middle" class="heading">本块输入搬入</text>
-  <text x="130" y="187" text-anchor="middle">写入current</text>
-  <rect x="340" y="35" width="210" height="94" rx="8" fill="#60d680" stroke="#586577"/>
-  <text x="445" y="73" text-anchor="middle" class="heading">搬运到out_a</text>
-  <text x="445" y="106" text-anchor="middle">读取current</text>
-  <rect x="340" y="185" width="210" height="94" rx="8" fill="#60d680" stroke="#586577"/>
-  <text x="445" y="223" text-anchor="middle" class="heading">搬运到out_b</text>
-  <text x="445" y="256" text-anchor="middle">读取current</text>
-  <rect x="660" y="110" width="215" height="110" rx="8" fill="#accfff" stroke="#586577"/>
-  <text x="767" y="143" text-anchor="middle" class="heading">下一次覆盖</text>
-  <text x="767" y="175" text-anchor="middle">两个读取都完成后</text>
-  <text x="767" y="202" text-anchor="middle">写入新数据</text>
-  <path d="M235 165H280V82H333" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
-  <path d="M235 165H280V232H333" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
-  <path d="M550 82H600V232H550" fill="none" stroke="#586577" stroke-width="1.4"/>
-  <path d="M600 165H653" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
-  <text x="450" y="319" text-anchor="middle" class="note">读取前等待数据搬入，复用前等待所有读取完成</text>
-</svg>
+version https://git-lfs.github.com/spec/v1
+oid sha256:5260fab17a120100cf79c0802dfe068062c7c1ca9b455727775c4671040504d3
+size 18466

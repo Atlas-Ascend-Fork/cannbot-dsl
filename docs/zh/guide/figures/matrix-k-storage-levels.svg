@@ -1,31 +1,3 @@
-<!--
-Copyright (c) 2026 Huawei Technologies Co., Ltd.
-This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-CANN Open Software License Agreement Version 2.0 (the "License").
-Please refer to the License for details. You may not use this file except in compliance with the License.
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-See LICENSE in the root of the software repository for the full text of the License.
--->
-<svg xmlns="http://www.w3.org/2000/svg" width="600" height="169.09" viewBox="0 0 660 186" role="img" aria-labelledby="title desc" content="&lt;mxfile host=&quot;app.diagrams.net&quot;&gt;&lt;diagram id=&quot;QGIeH3GG_kfDV30Hk6zz&quot; name=&quot;Page-1&quot;&gt;7VpNj6s2FP01ltoNwh8YvCSZ5L3Fq1opi64dcBI0BI8Imcz01/cCJuCBeUKBPKnNZBHB8Qf4nuN7bCeILo9v33L5cvhDxypFxI3fEH1ChPg4gO8SeK8ByngN7PMkriG3BTbJP6oGcYOek1idDFZDhdZpkbzYYKSzTEWFhck81xe72k6nsQW8yL2yXqMENpFMVa/a30lcHGqU807t7yrZH5onB2Z4Wxk973N9zszjEKG76lMXH2XTlenodJCxvnQgukJ0mWtd1FfHt6VKy8jaUVt/Unp97VxlxZgGpN/A9HEq3ptgVONRZQuM6OJySAq1eZFRWXoB9gE7FMcU7ly43CVputSpzqu2zejp4lTk+lk1JZnO1BVsIoydsgO5Pen0XKgwj4wuyqfK9o5X1eq3fJXpWTWhrgCVF+qtMxIz7m9KH1WRv0OVwxBxlwGWpRHR/tq2jSRcmGAOB5beO7AyioYCCyVewD3fvzW67pzRxaQXXRyY6DbdmExhEgUj02PPxsQexlGVWTEeFGk38AaSabLP4DaCByjAF2VgEkgfoSk4JnGcVgoHPpNsb/q3KM60IVlD611apYHX5JRsq4Y7nRVreUzSMjDfZX7U2fufGxjDRmYnU244IzW1JdKRAd4RQf2mphn4ILc/8E3sEuZgr8cvdR3fF51PYNEtiMOxxbhHHRF0G3jTFeA9mAKwmKaAEK3WaLFEIvwNQ0KE+Lqc/X6bKrATsAH+uymAcIf4liwYcyBrWboIxFUpU6TAH00K/pAU2NbzOB0jhUUrBc5qKbDgNimAKj1LCn5fCpheWTYde9jBwpYCBlE1jjpFC/6XKY8zZcLc2V05eLCJONmV3RCVq/c1fP9wFzdxPWzRGHKE53Ynpk2+D7ON2TPwHiYtHkwQdzBpSn6lScPO6F4ujd1HE8N8Ns2CaWK4zaaJT+/m03jgHGNeo+ZuzIO+ev5zRs04md2om8c+zFyc7tTLGd2ZwbziA1bbLI9hg83w/d0ZjzrB+h+pYKo9X0351u3SCFMWnsOtwxVbGi4Iit/Fnh/tSG2qPaMVQ4s1Ek9o5aHwCQGXKx8tGArXJRKEKHQrZIEERSuOxAqJ27LIKPsGX6Kf6oYJ7gj7GHY2JzeZSMXN7y2jrP1T/fzMoBlg7ZqgbivzIix/Dmp1prK4Qbapjp5LCF6uYbOttU7KUVUGD3dGF54hu09JrlJZJK/2KIdCZ5r+pRMYf3sM/oGAhqKmh5M+55EyjUjnB50P/YBIf9oPRGSvil4/FY/X0Yyjln9RO4paRtxZqGUe/1XUjjoo+0r3nXQPOT1AAa/yfoBCVub0cIlCXCV3t7wu64AZePfK8oI49n4dwxbtw3YdQ1onou8Ek3L8o53szbI4ENWaoLsUsBcHdxKJ7zmU2+7vEoeSuVUCt+2/GOoU1P5RhK7+BQ==&lt;/diagram&gt;&lt;/mxfile&gt;">
-<title id="title">矩阵输入的两级分块</title><desc id="desc">L1中A为16行64列、B为64行48列。每次沿K维取32个元素对应的数据加载到L0A和L0B，乘加结果在L0C累加。</desc>
-<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
-<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:19px;fill:#1f2937;text-anchor:middle}.heading{font-size:21px;font-weight:400}.note{font-size:17px;fill:#4b5563}</style>
-<rect width="660" height="186" rx="8" fill="#ffffff"/>
-<rect x="18" y="42" width="180" height="112" rx="5" fill="#accfff" stroke="#586577"/>
-<text x="108" y="71" class="heading">L1</text>
-<text x="108" y="105" class="">A：(16, 64)</text>
-<text x="108" y="135" class="note">B：(64, 48)</text>
-<rect x="240" y="42" width="180" height="112" rx="5" fill="#accfff" stroke="#586577"/>
-<text x="330" y="71" class="heading">L0A / L0B</text>
-<text x="330" y="105" class="">A：(16, 32)</text>
-<text x="330" y="135" class="note">B：(48, 32)</text>
-<rect x="462" y="42" width="180" height="112" rx="5" fill="#60d680" stroke="#586577"/>
-<text x="552" y="71" class="heading">L0C</text>
-<text x="552" y="105" class="">(16, 48)</text>
-<text x="552" y="135" class="note">保存累加结果</text>
-<path d="M198 99H234" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
-<path d="M420 99H456" fill="none" stroke="#586577" stroke-width="1.4" marker-end="url(#arrow)"/>
-<text x="220" y="25" class="note">分两次搬入</text>
-<text x="440" y="25" class="note">乘加累加</text>
-</svg>
+version https://git-lfs.github.com/spec/v1
+oid sha256:c29d3b0fc0498715a6b8e84fd69e26e2c74c2da74711ad37b6bf7c7e1d13f772
+size 15827

@@ -1,26 +1,3 @@
-<!--
-Copyright (c) 2026 Huawei Technologies Co., Ltd.
-This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-CANN Open Software License Agreement Version 2.0 (the "License").
-Please refer to the License for details. You may not use this file except in compliance with the License.
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-See LICENSE in the root of the software repository for the full text of the License.
--->
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="230.4" viewBox="0 0 760 230.4" role="img" aria-labelledby="title desc" data-diagram-style="asc-guide-v1" content="&lt;mxfile host=&quot;app.diagrams.net&quot;&gt;&lt;diagram id=&quot;3AlCdjMH_VhTgML482xf&quot; name=&quot;Page-1&quot;&gt;7VnBcqM4FPwaXVVIQiCOxsEzl63dqhz2LINsU8HIBXIc79fvEwgb2WTKSZyZ2s34kBIt6SG9192Agth8+/KtkbvNH7pQFaJB8YLYA6I0TgT8tcCxB5gIe2DdlEUPBWfgsfxH9SAZ0H1ZqNZhPWS0rky588Fc17XKjYfJptEHf9hKV4UH7ORaecuwwGMuK3U17O+yMBu3rWg0+rsq1xt3Z8oC7Da4lPnTutH72t0QUbbqfn33Vg7BXKh2Iwt9GEEsQ2zeaG361vZlriqbWz9vi1d6TwtvVG1umUCvJ7gYrTkO6ej2o+yMALH0sCmNetzJ3PYeoP6Abcy2ct2rsqrmutJNN3fYPUtb0+gnNfTUulYncMgxwTZAf/tnWe3VkMMOUI1RL6Mlug19U3qrTHOEIZvpmhwmSigdQ9an2eckQcPlaTpn7JacwVq7Pi83kzkYJ8xBsirXNVzmcAMFeGo3XwI/Z65jWxZF1SUQ6lDW66nS1NoVR8PsVdWx7Llsy2U3caVrs5DbsrIS/S6bra6Pfz7CHh5l3bp+J0wadHWxyKiwZEUTFg8j3cYn65dWOn8CKEDZAqVzlMwIFSgLUSrQbIayGKUzlC5sYyaQSN9Z76ti04DjqEddHEHxYE3OmUiEQ5aMfuLj/AjfpinyZk3JPJ/SFPRwEfE4fkVYctnqam/UrMldZe2t5elK3FF+nGJxVRAGTBKJVxHKMWNeRbjAPPp4EfgXEykRHxMpyjgS3AoQGilBInAKBT1mEZoFSMQnDT+gJCM0fp9QAxxfMYPwAPvEICS4ZEYcY34HeUZfjBn3sm/yy+075CHmLDj/fH58hpfHv738Zi9nSXSC7mvm4otJ9ieZeadjZ+eU8zvaeUwxCX3txgTTaKRd/hnenny2XBVXsVr+9+RKOKZePeKAnjJ+X7GS4JYi/J/UGk2pNVxyHrFb1Oo/TiOUzBHYqG2AioXTsmDdkza04n0PK8BSrj+HCdAi8XkBr3VYUP+5ymIc34MYE6cTv4nxQxu/NG3PscNk9EZGfxGFKJBDXFg9g4HkcyjkmKmK4QDvJk69yqQf+XYEmH/y1RrZmJk9XzwzTtXFgCy7F2WAYHFDXc+jFqXdVef7cOUYwl3ZrxPfqEqa8tnf5VTquqmwBHkcDdjpsjbtKPJfFhi5P3xdkYuTEHgERxe16MPeHoIQzC6q3Op9kys3d3wQeREugveDi++984pO0aAAa2WuonW0OSXvNiZ9tVO8+5sR5YH3+jiY0TDyAWXgR1n3bZigJLbt3pLSwDZgACD3c6Igwdx/mIVhiMkFqYTAUfhmJ4LL86F8T7fzfz5Y9i8=&lt;/diagram&gt;&lt;/mxfile&gt;">
-<title id="title">两个线程块处理250个有效元素</title><desc id="desc">两个线程块处理250个有效元素</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#586577" /></marker></defs>
-<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:18px;fill:#1f2937}.small,.note{font-size:16px;fill:#4b5563}.head,.heading{font-size:20px;font-weight:400}.actor{font-size:18px;font-weight:400}</style>
-<rect width="760.00" height="230.40" fill="#fff" />
-<text x="185.78" y="32.64" text-anchor="middle" class="head">Block 0：128个线程</text>
-<rect x="25.33" y="58.56" width="320.89" height="52.80" rx="4" fill="#accfff" stroke="#586577" />
-<text x="185.78" y="92.16" text-anchor="middle" class="">全局下标 0～127</text>
-<text x="557.33" y="32.64" text-anchor="middle" class="head">Block 1：128个线程</text>
-<rect x="396.89" y="58.56" width="320.89" height="52.80" rx="4" fill="#accfff" stroke="#586577" />
-<text x="557.33" y="92.16" text-anchor="middle" class="">全局下标 128～255</text>
-<rect x="702.58" y="58.56" width="15.20" height="52.80" rx="4" fill="#e5e7eb" stroke="#586577" />
-<text x="185.78" y="150.72" text-anchor="middle" class="small">128个有效元素</text>
-<text x="557.33" y="150.72" text-anchor="middle" class="small">下标128～249：122个有效元素</text>
-<path d="M 710.18 111.36 V 177.60 H 671.33" fill="none" stroke="#586577" stroke-width="1.6" marker-end="url(#arrow)" />
-<text x="548.89" y="201.60" text-anchor="middle" class="small">下标250～255：不访问数据</text>
-</svg>
+version https://git-lfs.github.com/spec/v1
+oid sha256:cfae41da34b9745a868e02032ae0d07319bbbdb84343c1e591deb924a41ed574
+size 11578

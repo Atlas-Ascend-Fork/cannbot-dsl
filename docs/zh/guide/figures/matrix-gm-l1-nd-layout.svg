@@ -1,35 +1,3 @@
-<!--
-Copyright (c) 2026 Huawei Technologies Co., Ltd.
-This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-CANN Open Software License Agreement Version 2.0 (the "License").
-Please refer to the License for details. You may not use this file except in compliance with the License.
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-See LICENSE in the root of the software repository for the full text of the License.
--->
-
-
-
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="370.50" viewBox="0 0 800 390" data-diagram-style="asc-guide-v1" role="img" aria-labelledby="title desc" content="&lt;mxfile host=&quot;app.diagrams.net&quot;&gt;&lt;diagram id=&quot;zEtrpBTjvBmN6sabN1-I&quot; name=&quot;Page-1&quot;&gt;7VpNj6M4EP01lmYvCH+BOUJCeg47syvlsMcWASdBDTgidKezv35tMCRO6BnSTUY7M6Aogiq7sKtePZsCgGf560MZ7bZfRMIzgOzkFeA5QIgxR/4rwbEREOQ2gk2ZJo3IPgmW6b+8EcJW+pwmfK9ljagSIqvSnSmMRVHwuDJkUVmKg9lsLbLEEOyiDTeGoQTLOMr4VbN/0qTa6mnZZ60/83Sz1XfGnlasovhpU4rnQt8OILyuj0adR60p3X6/jRJxOBPhEOBZKUTVnOWvM54pz5peW7yh7YZd8qIa0gFdd9A29tWxdUY9H6562AAHh21a8eUuipX2IKMvZdsqz7R6nWbZTGSirPu2s8fBvirFE281hSh4J2w9DC1loLn9S5Q989aHtYCXFX89G6Ke0AMXOa/Ko2yy7YvIoSd8kUbHput7cpE80V7q9xge4jE50lpneKbXA+fu0qIoSzeFvIzlDbiUB2rqqcSmrxV5miRZ7T4ZhbTY9AWmEDo0QvZeZzXGXtJ9uqo7rkVRLaI8zVR6fo7KXBTHv5ZyDsuo2Gu9Tkro1VFRkrOwwjXysNu21BPvj17ogMAHnv3wBYQLEMyA52/yx1Uqg9Bcs5kcX1Th9wUaQYsR7+xgV3FHBFtGE81F+iYOsxC1T4cOp2YuSC0Hfhw2ZILNjbBxgRcAP6xPfMDIn7DDjwLPYwZ/GH4cZDFmYIa4zKLOPYBCfzegOH1AIStKHTwEKHIF3anTT0RGaPZHhwnpDbmFUApYy9+DDcgsco0GbBtQcKkBA8Ism3wcBs4Eg58LBsS7Cw7ce2/QOF3D9eoKN1IT4wRxdNddmtPjV3KRXrbJsniEPZzmcp60DwE9++ZrL7+ZY9JXGNI1i3t8pRY7Mzz7KiorXz2jnHKRF0krWWUiflIiObgW8adWi1RNag6bK507VMfj2tclz6IqfTFn2ec53fVvkcr5d75nyPS9g0wLe/Fcxlx3On/KuLCD2kX1LUPSJRteXRmq49hNZ1BovYk3b+JNEBIQMMACtU/3bcBUvtkgRIDZwJerkE3c8UgT2siCjpHfEDPLQ2fbbxNzyKaj8Ci0hwDjVyZS4t2BSSGcqHQQldILXL+bS134w7gUDqoOTWT6/yFTShWZ3odA8eiZTplDXfdXy3SM3YsEvfD+0EwnFH/b0IiZ/tuVpz6Y6TnPH2OxO46XzQxaFBnJjCmx2rrhac0eJ5mnKtNt8f4674qPIGQgWACvrkwGAfDnLe3bWhKQMUnesYhZe4TYsVyz9oiIOw4uprLTz4sLOea74cKdtvmDFn/X3Jxj+8LC0LUfwu8YGnHtZ1PO37jLp4DJH67TmqiNfugBH6rXnFIl/9miqz8rVvC8mh5cpZIMoV5oSRWsTyjwqeYJRRiyZW3z+hajMYeSXtZgqP3NGoxHxmGRqTh3K9L0u3MQYrWMaMwYr0UVVLy5fNTUKAp6FiK1StUPpBKSCqEzE6GO+meeti1tKJN2rRqCdEc19tvGPh0PqphCS3210R3YgK1c3ixMz9/dmpyJ4XtgKy9P3980fHr6xAmH/wE=&lt;/diagram&gt;&lt;/mxfile&gt;">
-<title id="title">GM连续Bias搬入ND L1</title><desc id="desc">左侧为源Tensor，右侧为目的Tensor。蓝色箭头表示元素顺序，橙色箭头连接相邻分形，灰色箭头表示mem_copy搬运。</desc>
-<defs><marker id="inner" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#315f8c"/></marker><marker id="outer" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#c77523"/></marker><marker id="copy" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#586577"/></marker></defs>
-<style>text{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:19px;fill:#1f2937;text-anchor:middle}.small{font-size:16px;fill:#4b5563}.coord{font-size:16px;fill:#315f8c}</style>
-<rect width="800" height="390" fill="#fff"/>
-<text x="190" y="31">源GM：gm_bias，float32</text>
-<text x="610" y="31">目的L1：bias_l1，float32</text>
-<text x="190" y="61" class="small">shape=(48,)，stride=(1,)</text>
-<text x="610" y="61" class="small">shape=(48,)，stride=(1,)</text>
-<rect x="70" y="130" width="240" height="64" fill="#e5f1fb" stroke="#c3d2e2"/>
-<path d="M82 162L298 162" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
-<text x="190" y="218" class="small">下标0 … 47</text>
-<rect x="490" y="130" width="240" height="64" fill="#e5f1fb" stroke="#c3d2e2"/>
-<path d="M502 162L718 162" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
-<text x="610" y="218" class="small">下标0 … 47</text>
-<path d="M337 164L453 164" fill="none" stroke="#586577" stroke-width="1.7" marker-end="url(#copy)"/>
-<text x="395" y="143" class="small">mem_copy</text>
-<text x="190" y="260" class="small">ND：连续一维</text>
-<text x="610" y="260" class="small">ND：连续一维</text>
-<path d="M78 301L118 301" fill="none" stroke="#315f8c" stroke-width="1.7" marker-end="url(#inner)"/>
-<text x="260" y="307" class="small">元素顺序，虚线省略中间元素</text>
-<text x="400" y="344" class="small">源、目的均为连续ND格式，按相同元素顺序搬入</text>
-</svg>
+version https://git-lfs.github.com/spec/v1
+oid sha256:eb7d291f09bf99ac75cce39e88894f4ed1b75cdf3e7b3c90cb22989bb0cfb6c5
+size 17302
