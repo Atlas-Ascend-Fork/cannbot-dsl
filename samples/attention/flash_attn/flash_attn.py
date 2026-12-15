@@ -2203,11 +2203,11 @@ class FlashAttnKernel:
         if sub_cnt > 0:
             mem_copy(
                 self._o_ws[row_base : row_base + sub_cnt, None],
-                self.vector.o_ub,
+                _nd_rows(self.vector.o_ub, 0, sub_cnt, self.tile_d),
             )
             mem_copy(
                 self._lse_ws[row_base : row_base + sub_cnt, None],
-                self.emit_lse_tail,
+                _nd_rows(self.emit_lse_tail, 0, sub_cnt, LSE_ROW_LANES),
             )
 
     @jit
