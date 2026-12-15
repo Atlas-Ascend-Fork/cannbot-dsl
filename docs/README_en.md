@@ -4,20 +4,31 @@ This directory contains the Chinese and English documentation and the documentat
 
 ```text
 docs/
-├── zh/                 # Chinese API reference, development guide, and sample instructions
-│   ├── README.md       # Chinese documentation entry point
-│   ├── api/            # API reference and shared API figures
-│   │   ├── README.md   # API reference contents
-│   │   └── figures/
-│   ├── guide/          # Development guide and programming model
-│   │   └── README.md   # Development guide contents
-│   └── install/        # Running and testing samples
-├── en/                 # English documentation
-├── project/            # Site build project and homepage sources
-└── README.md           # Directory description and build instructions
+├── zh/                   # Chinese documentation
+│   ├── README.md         # Documentation entry point
+│   ├── api/              # API reference
+│   │   ├── README.md     # API reference contents
+│   │   └── figures/      # Shared API figures
+│   ├── guide/            # Development guide and programming model
+│   │   └── README.md     # Development guide contents
+│   ├── install/          # Running and testing samples
+│   ├── release-notes/    # Release notes by version
+│   └── release-notes.md  # Release notes index
+├── en/                   # English documentation
+│   ├── README.md         # Documentation entry point
+│   ├── api/              # API reference
+│   ├── guide/            # Development guide and programming model
+│   ├── install/          # Running and testing samples
+│   ├── release-notes/    # Release notes by version
+│   └── release-notes.md  # Release notes index
+├── samples/              # Operator sample indexes
+│   ├── index.md          # Chinese sample index
+│   └── index_en.md       # English sample index
+├── figures/              # Sample figures
+├── project/              # Site build project and homepage sources
+├── README.md             # Directory and build instructions in Chinese
+└── README_en.md          # Directory and build instructions in English
 ```
-
-Sample source code, READMEs, and figures are under `samples/` at the repository root. Repository contribution guides are also kept at the repository root.
 
 ## Build the Documentation Locally
 

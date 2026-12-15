@@ -37,7 +37,7 @@ $$
 
 2. **Host侧调用**
 
-   通过[@host](../../api/utils/decorators/host.md)声明启动入口，使用`_reg_add_kernel[1](src0, src1, dst)`启动一个逻辑Block，并传入两个输入和一个输出。[方括号中的`1`](../../api/simd/execution/launch.md)表示启动的Block数量。
+   通过[@host](../../api/utils/decorators/host.md)声明启动入口，使用`_reg_add_kernel[1](src0, src1, dst)`启动一个逻辑Block，并传入两个输入和一个输出。方括号中的`1`表示启动的Block数量。
 
 3. **结果验证**
 

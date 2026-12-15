@@ -336,7 +336,6 @@
       - [dcci_entire_atomic](simd/execution/cache/dcci-entire-atomic.md)
       - [dci](simd/execution/cache/dci.md)
     - [onchip_rewind](simd/execution/onchip_rewind.md)
-    - [Kernel启动配置](simd/execution/launch.md)
 - [SIMT API](simt/index.md)
   - [短向量数据类型](simt/data-types.md)
   - [线程信息](simt/thread/index.md)

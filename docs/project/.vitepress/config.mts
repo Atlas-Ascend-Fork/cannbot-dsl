@@ -399,7 +399,6 @@ const apiSidebar = [
           { text: "dci", link: "/zh/api/simd/execution/cache/dci" },
         ] },
         { text: "onchip_rewind", link: "/zh/api/simd/execution/onchip_rewind" },
-        { text: "Kernel启动配置", link: "/zh/api/simd/execution/launch" },
       ] },
     ] },
     { text: "SIMT API", link: "/zh/api/simt/", collapsed: true, items: [

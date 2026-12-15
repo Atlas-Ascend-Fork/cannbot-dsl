@@ -19,7 +19,7 @@ aiv_index = cbd.get_block_idx() * cbd.get_subblock_dim() + cbd.get_subblock_id()
 
 在1∶2配置下，Block 1的两个 AIV 分别取得编号2和3。它们可以据此分别处理同一矩阵块的上半部分和下半部分。
 
-Host 在[启动核函数](../../../api/simd/execution/launch.md#调用形式)时指定 Block 数量。以 Mix 算子为例，启动 8 个 Block 时，共有 8 个 AIC 和 16 个 AIV 参与计算。
+Host 在启动核函数时指定 Block 数量。以 Mix 算子为例，启动 8 个 Block 时，共有 8 个 AIC 和 16 个 AIV 参与计算。
 
 ## 在计算阶段之间传递数据
 

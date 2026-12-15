@@ -5,20 +5,31 @@
 
 ```text
 docs/
-├── zh/                 # 中文 API、开发指南和样例运行说明
-│   ├── README.md       # 中文文档入口
-│   ├── api/            # API 参考及 API 公共图片
-│   │   ├── README.md   # API 手册目录
-│   │   └── figures/
-│   ├── guide/          # 开发指南与编程模型
-│   │   └── README.md   # 开发指南目录
-│   └── install/        # 样例运行与测试
-├── en/                 # 英文文档
-├── project/            # 文档站构建工程、网站首页源文件
-└── README.md            # 本目录说明和文档构建方法
+├── zh/                   # 中文文档
+│   ├── README.md         # 文档入口
+│   ├── api/              # API参考
+│   │   ├── README.md     # API手册目录
+│   │   └── figures/      # API公共图片
+│   ├── guide/            # 开发指南与编程模型
+│   │   └── README.md     # 开发指南目录
+│   ├── install/          # 样例运行与测试
+│   ├── release-notes/    # 各版本说明
+│   └── release-notes.md  # 版本说明入口
+├── en/                   # 英文文档
+│   ├── README.md         # 文档入口
+│   ├── api/              # API参考
+│   ├── guide/            # 开发指南与编程模型
+│   ├── install/          # 样例运行与测试
+│   ├── release-notes/    # 各版本说明
+│   └── release-notes.md  # 版本说明入口
+├── samples/              # 算子样例索引
+│   ├── index.md          # 中文样例索引
+│   └── index_en.md       # 英文样例索引
+├── figures/              # 样例相关图片
+├── project/              # 文档站构建工程和首页源文件
+├── README.md             # 中文目录说明和构建方法
+└── README_en.md          # 英文目录说明和构建方法
 ```
-
-样例源码、样例 README 和样例图片归属于仓库根目录的 `samples/`；仓库级贡献指南位于仓库根目录。
 
 ## 文档本地构建
 
