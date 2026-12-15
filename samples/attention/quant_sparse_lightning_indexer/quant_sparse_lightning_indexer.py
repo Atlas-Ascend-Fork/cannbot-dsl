@@ -27,7 +27,7 @@ __all__ = ["quant_sparse_lightning_indexer"]
 
 import os
 import threading
-from typing import Optional
+from typing import NamedTuple, Optional
 
 import cannbotdsl as cbd
 import cannbotdsl.reg as reg
@@ -75,6 +75,232 @@ METADATA_ROWS = METADATA_ELEMENTS // METADATA_FIELDS
 LD_RECORD_START = 36
 
 
+class _LdMergeStageCallBuffers(NamedTuple):
+    partial_indices: object
+    partial_bits: object
+    indices: object
+    bits: object
+    metadata: object
+
+
+class _LdMergeStageCallRows(NamedTuple):
+    rows: object
+    workers: object
+    cu_seqlens_q: object
+    query_tile_rows: object
+
+
+class _LdMergeStageCallOptions(NamedTuple):
+    has_cu: object
+    output_offset_address: object
+
+
+class _QsliVector0GatherHalfSource(NamedTuple):
+    half: object
+    key: object
+    candidate_block_indices: object
+    candidate_block_length: object
+    block_table: object
+
+
+class _QsliVector0GatherHalfTask(NamedTuple):
+    task_query_row: object
+    batch_idx: object
+    candidate_tile: object
+
+
+class _QsliVector0GatherHalfStaging(NamedTuple):
+    staging_key: object
+    staging_scale: object
+    task_idx: object
+    has_block_table: object
+    packed_ub: object
+    slot: object
+
+
+class _QsliVector0GatherSource(NamedTuple):
+    key: object
+    candidate_block_indices: object
+    candidate_block_length: object
+    block_table: object
+
+
+class _QsliVector0GatherStaging(NamedTuple):
+    staging_key: object
+    staging_scale: object
+    task_idx: object
+    has_block_table: object
+
+
+class _QsliFusedKernelCallInputs(NamedTuple):
+    query: object
+    key: object
+    key_storage: object
+    weights: object
+    query_scale: object
+    candidate_block_indices: object
+    candidate_block_length: object
+
+
+class _QsliFusedKernelCallSequences(NamedTuple):
+    cu_seqlens_q: object
+    seqused_q: object
+    block_table: object
+    seqused_k: object
+    cmp_residual_k: object
+    output_idx_offset: object
+
+
+class _QsliFusedKernelCallWorkspace(NamedTuple):
+    staging_key: object
+    staging_key_fp4: object
+    staging_scale: object
+    staging_scale_e8m0: object
+    key_workspace: object
+    key_workspace_address: object
+    selected_position_workspace: object
+
+
+class _QsliFusedKernelCallOutputs(NamedTuple):
+    sparse_indices: object
+    sparse_value_bits: object
+
+
+class _QsliFusedKernelCallSchedule(NamedTuple):
+    worker_count: object
+    query_rows: object
+    batch_count: object
+    logical_k_capacity: object
+    metadata: object
+    return_values: object
+    partial_idx_address: object
+    partial_bits_address: object
+    final_indices: object
+    final_bits: object
+    batch_consistency: object
+
+
+class _ValidatePaSequencesSequences(NamedTuple):
+    cu_seqlens_q: object
+    seqused_q: object
+    seqused_k: object
+    cmp_residual_k: object
+    block_table: object
+    output_idx_offset: object
+
+
+class _ValidatePaSequencesGeometry(NamedTuple):
+    query_rows: object
+    pa_block_size: object
+
+
+class _ValidatePaSequencesOptions(NamedTuple):
+    mask_mode: object
+    cmp_ratio: object
+
+
+class _QsliTndGatherGatherHalfTndSource(NamedTuple):
+    key: object
+    key_scale: object
+    candidates: object
+    candidate_length: object
+    cu_k: object
+
+
+class _QsliTndGatherGatherHalfTndTask(NamedTuple):
+    query_row: object
+    batch_idx: object
+    tile: object
+
+
+class _QsliTndGatherGatherHalfTndStaging(NamedTuple):
+    staging_key: object
+    staging_scale: object
+    worker: object
+    packed_ub: object
+    slot: object
+
+
+class _QsliTndGatherGatherSource(NamedTuple):
+    key: object
+    key_scale: object
+    candidate_block_indices: object
+    candidate_block_length: object
+    cu_seqlens_k: object
+
+
+class _QsliTndGatherGatherStaging(NamedTuple):
+    staging_key: object
+    staging_scale: object
+    task_idx: object
+    has_cu_k: object
+
+
+class _QsliTndFusedKernelCallInputs(NamedTuple):
+    query: object
+    key: object
+    key_scale: object
+    weights: object
+    query_scale: object
+    candidate_block_indices: object
+    candidate_block_length: object
+
+
+class _QsliTndFusedKernelCallSequences(NamedTuple):
+    cu_seqlens_q: object
+    seqused_q: object
+    cu_seqlens_k: object
+    seqused_k: object
+    cmp_residual_k: object
+    output_idx_offset: object
+
+
+class _QsliTndFusedKernelCallSchedule(NamedTuple):
+    worker_count: object
+    query_rows: object
+    batch_count: object
+    logical_k_capacity: object
+    metadata: object
+    return_values: object
+    partial_idx_address: object
+    partial_bits_address: object
+    final_indices: object
+    final_bits: object
+
+
+class _RunTndInputs(NamedTuple):
+    q: object
+    k: object
+    w: object
+    descale_q: object
+    candidate_block_indices: object
+    candidate_block_length: object
+    cu_seqlens_q: object
+
+
+class _RunTndSequences(NamedTuple):
+    cu_seqlens_k: object
+    seqused_q: object
+    seqused_k: object
+    cmp_residual_k: object
+    block_table: object
+    output_idx_offset: object
+    metadata: object
+    descale_k: object
+
+
+class _RunTndOptions(NamedTuple):
+    topk: object
+    candidate_block_size: object
+    quant_mode: object
+    max_seqlen_q: object
+    mask_mode: object
+    cmp_ratio: object
+    layout_q: object
+    layout_k: object
+    return_value: object
+
+
 @cbd.jit
 def _copy_pa_row(packed_ub, block_idx, key, key_storage, address):
     destination = cbd.tile_slice(packed_ub, (1, PACKED_BLOCK_BYTES), (block_idx, 0))
@@ -103,13 +329,6 @@ def _publish_packed_k(packed_ub, staging_key, staging_scale, staging_row):
     scale_target = staging_scale[staging_row:staging_row + TILE_N // 2, 0:4].view(CANDIDATE_BLOCKS_PER_AIV, 32)
     cbd.mem_copy(key_target, packed_ub[None, 0:KEY_BLOCK_BYTES])
     cbd.mem_copy(scale_target, packed_ub[None, KEY_BLOCK_BYTES:PACKED_BLOCK_BYTES])
-
-
-def _offset_view(tensor, offsets):
-    """Rebase an ND input with the current DSL's zero-copy interval slicing."""
-    if all(isinstance(offset, int) and offset == 0 for offset in offsets):
-        return tensor
-    return tensor[tuple(slice(offset, None) for offset in offsets)]
 
 
 def ceil_div(value: int, divisor: int) -> int:
@@ -148,25 +367,25 @@ class QsliMergeTopKWorkspace:
 class QsliRawTopKSelector:
     """QSLI-local uint16 radix selector used by local TopK and LD merge."""
 
-    def __init__(self, topk: int, workspace: QsliMergeTopKWorkspace):
-        self.topk = int(topk)
-        if self.topk <= 0:
+    def __init__(self, rank, topk_capacity: int, workspace: QsliMergeTopKWorkspace):
+        self.topk = rank
+        if topk_capacity <= 0:
             raise ValueError("ASC raw TopK requires positive topk")
         # The ASC VF works in fixed 16K trunks.  The number of complete trunks
         # and the final tail length are runtime values so one compiled kernel
         # can serve every supported S2.
         self.trunk_len = TOPK_TRUNK_LEN
         # ASC reserves history in 256-element units before the next trunk.
-        self.topk_pad = ceil_div(self.topk, 256) * 256
+        self.topk_pad = ceil_div(topk_capacity, 256) * 256
         self.merge_len_pad = ceil_div(self.topk_pad + TOPK_TRUNK_LEN, 128) * 128
         self.workspace = workspace
-        if (TOPK_TRUNK_LEN > workspace.max_trunk_len or self.topk > workspace.max_topk
+        if (TOPK_TRUNK_LEN > workspace.max_trunk_len or topk_capacity > workspace.max_topk
             or self.merge_len_pad > workspace.merge_len_pad):
             raise ValueError("TopK selector exceeds the shared UB workspace")
         # Final V->MTE3 stages are selector-owned so Sparse and Candidate can
         # share computational scratch without racing each other's GM writes.
-        self.output_idx_stage = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.int32, cbd.make_layout((1, self.topk)))
-        self.output_value_bits_stage = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.uint16, cbd.make_layout((1, self.topk)))
+        self.output_idx_stage = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.int32, cbd.make_layout((1, topk_capacity)))
+        self.output_value_bits_stage = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.uint16, cbd.make_layout((1, topk_capacity)))
 
     @cbd.jit
     def _find_indices(self, sort_key, valid_len, tmp_idx, histogram, high_target_carrier):
@@ -278,9 +497,9 @@ class QsliRawTopKSelector:
 
 
 class LdTopKSelector(QsliRawTopKSelector):
-    def __init__(self, topk, workspace, splits):
-        super().__init__(topk, workspace)
-        self.ld_length = int(splits) * self.topk
+    def __init__(self, rank, topk_capacity, workspace):
+        super().__init__(rank, topk_capacity, workspace)
+        self.ld_length = min(TOPK_TRUNK_LEN, MAX_MERGE_PARTS * topk_capacity)
         storage_length = ceil_div(self.ld_length, 128) * 128
         self.ld_indices = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.int32, cbd.make_layout((1, storage_length)))
         self.ld_bits = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.uint16, cbd.make_layout((1, storage_length)))
@@ -324,7 +543,7 @@ class LdTopKSelector(QsliRawTopKSelector):
         out_value_bits = self.output_value_bits_stage
         output_valid_count = cbd.dtypes.int32(self.topk)
         with cbd.vf(mode="simd"):
-            for chunk in cbd.range(ceil_div(self.topk, 64), unroll=1):
+            for chunk in cbd.range((self.topk + 63) // 64, unroll=1):
                 count = self.topk - chunk * 64
                 mask32 = reg.update_mask(count, elem_bits=32)[0]
                 mask16 = reg.mask_and(reg.update_mask(count, elem_bits=16)[0], reg.update_mask(64, elem_bits=16)[0],
@@ -358,21 +577,21 @@ class LdTopKSelector(QsliRawTopKSelector):
                 reg.vstore(out_value_bits, chunk * 64, value_bits, mask16)
             reg.vmem_bar("vst_vld")
         if write_output:
-            cbd.mem_copy(gm_sparse_indices, output_idx_stage)
-            cbd.mem_copy(gm_selected_value_bits, out_value_bits)
+            cbd.mem_copy(gm_sparse_indices, output_idx_stage[0:1, 0:self.topk])
+            cbd.mem_copy(gm_selected_value_bits, out_value_bits[0:1, 0:self.topk])
 
 
 class LdMergeStage:
-    def __init__(self, topk, splits):
-        self.topk = topk
-        self.length = topk * splits
-        self.workspace = QsliMergeTopKWorkspace(TOPK_TRUNK_LEN, topk)
-        self.selector = LdTopKSelector(topk, self.workspace, splits)
+    def __init__(self, rank, topk_capacity):
+        self.topk = rank
+        self.workspace = QsliMergeTopKWorkspace(TOPK_TRUNK_LEN, topk_capacity)
+        self.selector = LdTopKSelector(rank, topk_capacity, self.workspace)
 
     @cbd.jit
-    def __call__(self, partial_indices: cbd.Tensor, partial_bits: cbd.Tensor, indices: cbd.Tensor, bits: cbd.Tensor,
-                 metadata: cbd.Tensor, rows, workers, cu_seqlens_q: cbd.Tensor, query_tile_rows, has_cu,
-                 output_offset_address=0):
+    def __call__(self, buffers, rows, options):
+        partial_indices, partial_bits, indices, bits, metadata = buffers
+        rows, workers, cu_seqlens_q, query_tile_rows = rows
+        has_cu, output_offset_address = options
         ld_record_idx = cbd.dtypes.int64(LD_RECORD_START + cbd.get_block_idx() * 2 + cbd.get_subblock_id())
         if metadata[ld_record_idx, 0] != 0:
             batch_idx = cbd.dtypes.int64(metadata[ld_record_idx, 1])
@@ -392,45 +611,48 @@ class LdMergeStage:
                                               cbd.dtypes.int32, cbd.dtypes.int64(output_offset_address), cbd.MemLoc.GM),
                                               cbd.make_layout((rows, 1), stride=(1, 1)))
                     output_offset = offsets[row, 0]
-                for first in cbd.range(0, part_count, self.length // self.topk - 1, unroll=1):
-                    count = min(part_count - first, self.length // self.topk - 1)
+                round_parts = min(MAX_MERGE_PARTS, TOPK_TRUNK_LEN // self.topk) - 1
+                aligned = self.topk % 16 == 0
+                for first in cbd.range(0, part_count, round_parts, unroll=1):
+                    count = min(part_count - first, round_parts)
                     carry = cbd.dtypes.int64((1 if first > 0 else 0))
                     cbd.ops.sync.vec_sync_notify(cbd.PIPE.V, cbd.PIPE.MTE2, 5)
                     cbd.ops.sync.vec_sync_wait(cbd.PIPE.V, cbd.PIPE.MTE2, 5)
                     if first > 0:
-                        if cbd.const_expr(self.topk % 16 != 0):
+                        if not aligned:
                             # Carry remains in UB until the final merge round.
                             cbd.mem_copy(
                                 cbd.from_tensor(self.selector.ld_indices, layout=cbd.make_layout((1, self.topk))),
-                                self.selector.output_idx_stage)
+                                self.selector.output_idx_stage[0:1, 0:self.topk])
                             cbd.mem_copy(cbd.from_tensor(self.selector.ld_bits, layout=cbd.make_layout((1, self.topk))),
-                                         self.selector.output_value_bits_stage)
+                                         self.selector.output_value_bits_stage[0:1, 0:self.topk])
                         else:
                             cbd.mem_copy(
                                 cbd.from_tensor(self.selector.ld_indices, layout=cbd.make_layout((1, self.topk))),
-                                cbd.tile_slice(indices, (1, self.topk), (row, 0)))
+                                indices[row:row + 1, 0:self.topk])
                             cbd.mem_copy(cbd.from_tensor(self.selector.ld_bits, layout=cbd.make_layout((1, self.topk))),
-                                         cbd.tile_slice(bits, (1, self.topk), (row, 0)))
+                                         bits[row:row + 1, 0:self.topk])
                     for part in cbd.range(0, count, unroll=1):
                         source_row = (workspace_begin + first + part) * query_tile_rows + m
-                        if cbd.const_expr(self.topk % 16 != 0):
+                        if not aligned:
                             # Packed row offsets are not DMA aligned; keep these copies on the scalar unit.
                             for element in cbd.range(self.topk, unroll=1):
                                 destination = (part + carry) * self.topk + element
                                 self.selector.ld_indices[0, destination] = partial_indices[source_row, element]
                                 self.selector.ld_bits[0, destination] = partial_bits[source_row, element]
                         else:
-                            cbd.mem_copy(cbd.tile_slice(self.selector.ld_indices, (1, self.topk), (0, part + carry)),
-                                         cbd.tile_slice(partial_indices, (1, self.topk), (source_row, 0)))
-                            cbd.mem_copy(cbd.tile_slice(self.selector.ld_bits, (1, self.topk), (0, part + carry)),
-                                         cbd.tile_slice(partial_bits, (1, self.topk), (source_row, 0)))
+                            cbd.mem_copy(self.selector.ld_indices[0:1,
+                                         (part + carry) * self.topk:(part + carry + 1) * self.topk],
+                                         partial_indices[source_row:source_row + 1, 0:self.topk])
+                            cbd.mem_copy(
+                                self.selector.ld_bits[0:1, (part + carry) * self.topk:(part + carry + 1) * self.topk],
+                                partial_bits[source_row:source_row + 1, 0:self.topk])
                     cbd.ops.sync.vec_sync_notify(cbd.PIPE.MTE2, cbd.PIPE.V, 5)
                     cbd.ops.sync.vec_sync_wait(cbd.PIPE.MTE2, cbd.PIPE.V, 5)
                     offset = cbd.dtypes.int32((output_offset if first + count == part_count else 0))
-                    self.selector.merge_ld(
-                        partial_indices, partial_bits, cbd.tile_slice(indices, (1, self.topk), (row, 0)),
-                        cbd.tile_slice(bits, (1, self.topk), (row, 0)), (count + carry) * self.topk, offset, True,
-                        first + count == part_count if cbd.const_expr(self.topk % 16 != 0) else True)
+                    self.selector.merge_ld(partial_indices, partial_bits, indices[row:row + 1, 0:self.topk],
+                                           bits[row:row + 1, 0:self.topk], (count + carry) * self.topk, offset,
+                                           True, first + count == part_count if not aligned else True)
                     cbd.ops.sync.vec_sync_notify(cbd.PIPE.MTE3, cbd.PIPE.MTE2, 5)
                     cbd.ops.sync.vec_sync_wait(cbd.PIPE.MTE3, cbd.PIPE.MTE2, 5)
 
@@ -461,7 +683,7 @@ class QsliLocalTopKSelector(QsliRawTopKSelector):
         self._find_indices(keys, max(total_tokens, self.topk), self.workspace.tmp_idx, self.workspace.histogram,
                            self.workspace.high_target_carrier)
         with cbd.vf(mode="simd"):
-            for chunk in cbd.range(ceil_div(self.topk, 64), unroll=1):
+            for chunk in cbd.range((self.topk + 63) // 64, unroll=1):
                 mask = reg.update_mask(self.topk - chunk * 64, elem_bits=32)[0]
                 positions = reg.vunpack(reg.vload(self.workspace.tmp_idx, chunk * 64), cbd.dtypes.uint32, part="lower")
                 valid = reg.vlts(reg.varange(chunk * 64, cbd.dtypes.uint32), output_valid_count, mask=mask)
@@ -470,7 +692,7 @@ class QsliLocalTopKSelector(QsliRawTopKSelector):
             reg.vmem_bar("vst_vld")
         if need_values != 0:
             with cbd.vf(mode="simd"):
-                for chunk in cbd.range(ceil_div(self.topk, 128), unroll=1):
+                for chunk in cbd.range((self.topk + 127) // 128, unroll=1):
                     mask = reg.update_mask(self.topk - chunk * 128, elem_bits=16)[0]
                     pos = reg.vload(self.workspace.tmp_idx, chunk * 128)
                     selected = reg.vgather(keys, pos, mask=mask)
@@ -485,33 +707,35 @@ class QsliLocalTopKSelector(QsliRawTopKSelector):
                                bits, reg.vdups(BF16_NEG_INF_BITS, cbd.dtypes.uint16, mask=mask), cond_mask=valid),
                                mask)
                 reg.vmem_bar("vst_vld")
-            cbd.mem_copy(gm_bits, self.output_value_bits_stage)
+            cbd.mem_copy(gm_bits, self.output_value_bits_stage[0:1, 0:self.topk])
 
 
 class QsliCube:
     """AIC-owned native MXFP4 QK resources."""
 
     def __init__(self):
-        self.q_l1 = cbd.RingBuffer(
-            cbd.MemLoc.L1, cbd.dtypes.fp4x2_e2m1, cbd.make_layout((TILE_M, LOGICAL_D)), depth=1, data_format="nz")
+        self.tile_m = N1
+        self.q_l1 = cbd.RingBuffer(cbd.MemLoc.L1, cbd.dtypes.fp4x2_e2m1, cbd.make_layout((self.tile_m, LOGICAL_D)),
+                                   depth=1, data_format="nz")
         self.k_l1 = cbd.RingBuffer(
             cbd.MemLoc.L1, cbd.dtypes.fp4x2_e2m1, cbd.make_layout((TILE_N, LOGICAL_D)), depth=2, data_format="nz")
-        self.q_scale_l1 = cbd.Buffer(
-            cbd.MemLoc.L1, cbd.dtypes.float8_e8m0, cbd.make_layout((4, TILE_M)), data_format="nz")
+        self.q_scale_l1 = cbd.Buffer(cbd.MemLoc.L1, cbd.dtypes.float8_e8m0, cbd.make_layout((4, self.tile_m)),
+                                     data_format="nz")
         self.k_scale_l1 = cbd.RingBuffer(
             cbd.MemLoc.L1, cbd.dtypes.float8_e8m0, cbd.make_layout((4, TILE_N)), depth=2, data_format="nz")
-        self.l0a = cbd.RingBuffer(cbd.MemLoc.L0A, cbd.dtypes.fp4x2_e2m1, cbd.make_layout((TILE_M, LOGICAL_D)), depth=1)
+        self.l0a = cbd.RingBuffer(cbd.MemLoc.L0A, cbd.dtypes.fp4x2_e2m1, cbd.make_layout((self.tile_m, LOGICAL_D)),
+                                  depth=1)
         self.l0b = cbd.RingBuffer(
             cbd.MemLoc.L0B, cbd.dtypes.fp4x2_e2m1, cbd.make_layout((TILE_N, LOGICAL_D)), depth=2, data_format="nz")
         # 单槽 32 * 512 * 4 = 65536 字节；两槽交替供 MAC 与 FIXP 使用。
-        self.l0c = cbd.RingBuffer(cbd.MemLoc.L0C, cbd.dtypes.float32, cbd.make_layout((TILE_M, TILE_N)), depth=2)
+        self.l0c = cbd.RingBuffer(cbd.MemLoc.L0C, cbd.dtypes.float32, cbd.make_layout((self.tile_m, TILE_N)), depth=2)
         self.scale_a = None
         self.scale_b = None
 
     def load_query(self, query, query_scale):
         cbd.mem_copy(cbd.from_tensor(self.q_l1.next_write(), dtype=cbd.dtypes.uint8,
-                     layout=cbd.make_layout((TILE_M, PACKED_D)), data_format="nz"), query)
-        cbd.mem_copy(self.q_scale_l1.permute(1, 0), query_scale.flatten(1, 2), options=self.scale_a)
+                     layout=cbd.make_layout((self.tile_m, PACKED_D)), data_format="nz"), query)
+        cbd.mem_copy(self.q_scale_l1.permute(1, 0), query_scale, options=self.scale_a)
         cbd.mem_copy(self.l0a.next_write(), self.q_l1.next_read(),
                      options=cbd.copy_options(mx_scale=self.q_scale_l1.permute(1, 0)))
 
@@ -525,40 +749,33 @@ class QsliCube:
         l0c_read = self.l0c.next_read()
         cbd.cube_sync_intra_wait(cbd.PIPE.FIXPIPE, 4 + slot)
         cbd.cube_sync_intra_wait(cbd.PIPE.FIXPIPE, 20 + slot)
-        destination = cbd.tile_slice(qk_handoff, (TILE_M, TILE_N // 2), (slot, 0))
-        cbd.mem_copy(destination, cbd.tile_slice(l0c_read, (TILE_M, TILE_N // 2), (0, 0)),
+        destination = cbd.tile_slice(qk_handoff, (self.tile_m, TILE_N // 2), (slot, 0))
+        cbd.mem_copy(destination, cbd.tile_slice(l0c_read, (self.tile_m, TILE_N // 2), (0, 0)),
                      options=cbd.copy_options(dst_subblock=0, unit_flag=0))
-        cbd.mem_copy(destination, cbd.tile_slice(l0c_read, (TILE_M, TILE_N // 2), (0, 1)),
+        cbd.mem_copy(destination, cbd.tile_slice(l0c_read, (self.tile_m, TILE_N // 2), (0, 1)),
                      options=cbd.copy_options(dst_subblock=1, unit_flag=0))
         cbd.cube_sync_intra_arrive(cbd.PIPE.FIXPIPE, 14 + slot)
         cbd.cube_sync_intra_arrive(cbd.PIPE.FIXPIPE, 30 + slot)
 
 
-def _split_page_pow2(value, reciprocal, divisor, shift, mask):
-    page = reg.vshr(value, shift, mask=mask)
-    offset = reg.vbitwise_and(value, reg.vdups(divisor - 1, cbd.dtypes.uint32, mask=mask), mask=mask)
-    return page, offset
-
-
-def _split_page_general(value, reciprocal, divisor, shift, mask):
-    low, page = reg.vmull(value, reciprocal, cbd.dtypes.uint32, mask=mask)
-    product = reg.vmuls(page, divisor, mask=mask)
+def _split_page(value, reciprocal, divisor, mask):
+    _, page = reg.vmull(value, reciprocal, cbd.dtypes.uint32, mask=mask)
+    product = reg.vmul(page, divisor, mask=mask)
     page = reg.vselect(reg.vsub(page, reg.vdups(1, cbd.dtypes.uint32, mask=mask), mask=mask), page,
                        cond_mask=reg.vgt(product, value, mask=mask))
-    return page, reg.vsub(value, reg.vmuls(page, divisor, mask=mask), mask=mask)
+    return page, reg.vsub(value, reg.vmul(page, divisor, mask=mask), mask=mask)
 
 
 class QsliVector0:
     """Each AIV gathers packed K/scales through two UB buffers into the GM ring."""
 
-    def __init__(self, subblock_idx, pa_block_size):
+    def __init__(self, subblock_idx, blocks_per_page=None, page_reciprocal=None):
         self.subblock_idx = subblock_idx
-        self.pa_block_size = int(pa_block_size)
-        self.page_divisor = int(pa_block_size) // CANDIDATE_BLOCK_SIZE
-        self.page_shift = self.page_divisor.bit_length() - 1
-        self.page_split = (
-            _split_page_pow2 if self.page_divisor & (self.page_divisor - 1) == 0 else _split_page_general)
-        self.page_reciprocal = ((1 << 32) + self.page_divisor - 1) // self.page_divisor
+        self.blocks_per_page = blocks_per_page
+        self.page_reciprocal = page_reciprocal
+        self._allocate_buffers()
+
+    def _allocate_buffers(self):
         # 每个 AIV 每槽接收 32 个候选块：32 * 544 = 17408 字节。
         # 两槽交替承担 MTE2 搬入和 MTE3 搬出，生命周期仍沿用原有同步。
         self.packed_buffers = [
@@ -566,7 +783,8 @@ class QsliVector0:
             for _ in range(V0_BUFFER_COUNT)]
         self.candidate_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.int32, cbd.make_layout((1, CANDIDATE_CAPACITY)))
         self.pair_swaps = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.uint32, cbd.make_layout((1, CANDIDATE_CAPACITY // 2)))
-        self.physical_blocks = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.uint32, cbd.make_layout((1, CANDIDATE_CAPACITY)))
+        self.physical_blocks = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.uint32,
+                                          cbd.make_layout((1, CANDIDATE_CAPACITY * 2)))
         self.pa_table_capacity = PA_TABLE_CACHE_ENTRIES  # UB cache capacity; larger tables use the scalar path.
         self.page_table_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.int32, cbd.make_layout((1, self.pa_table_capacity)))
 
@@ -609,6 +827,7 @@ class QsliVector0:
             next_tile = reg.vmuls(reg.vshr(lane_position, 5, mask=mask), 64, mask=mask)
             position_offsets = reg.vadd(in_half, next_tile, mask=mask)
             reciprocal = reg.vdups(self.page_reciprocal, cbd.dtypes.uint32, mask=mask)
+            divisor = reg.vdups(self.blocks_per_page, cbd.dtypes.uint32, mask=mask)
             stride_low = reg.vdups(cbd.dtypes.uint32(key_stride % 4294967296), cbd.dtypes.uint32, mask=mask)
             even_lane = reg.vbitwise_and(lane, reg.vdups(0xFFFFFFFE, cbd.dtypes.uint32, mask=mask), mask=mask)
             odd_lane = reg.vadd(even_lane, reg.vdups(1, cbd.dtypes.uint32, mask=mask), mask=mask)
@@ -620,7 +839,7 @@ class QsliVector0:
                 safe_position = reg.vmins(logical_position, cbd.dtypes.uint32(valid_blocks - 1), mask=mask)
                 candidate = reg.vmaxs(reg.vgather(self.candidate_ub, safe_position, mask=mask), 0, mask=mask)
                 unsigned_candidate = reg.vreinterpret(candidate, cbd.dtypes.uint32)
-                page, offset = self.page_split(unsigned_candidate, reciprocal, self.page_divisor, self.page_shift, mask)
+                page, offset = _split_page(unsigned_candidate, reciprocal, divisor, mask)
                 physical = reg.vgather(self.page_table_ub, reg.vreinterpret(page, cbd.dtypes.uint32), mask=mask)
                 physical = reg.vreinterpret(physical, cbd.dtypes.uint32)
                 low = reg.vmul(physical, stride_low, mask=mask)
@@ -654,6 +873,7 @@ class QsliVector0:
             next_tile = reg.vmuls(reg.vshr(lane_position, 5, mask=mask), 64, mask=mask)
             position_offsets = reg.vadd(in_half, next_tile, mask=mask)
             reciprocal = reg.vdups(self.page_reciprocal, cbd.dtypes.uint32, mask=mask)
+            divisor = reg.vdups(self.blocks_per_page, cbd.dtypes.uint32, mask=mask)
             stride_low = reg.vdups(cbd.dtypes.uint32(key_stride % 4294967296), cbd.dtypes.uint32, mask=mask)
             stride_high = reg.vdups(cbd.dtypes.uint32(key_stride // 4294967296), cbd.dtypes.uint32, mask=mask)
             even_lane = reg.vbitwise_and(lane, reg.vdups(0xFFFFFFFE, cbd.dtypes.uint32, mask=mask), mask=mask)
@@ -666,7 +886,7 @@ class QsliVector0:
                 safe_position = reg.vmins(logical_position, cbd.dtypes.uint32(valid_blocks - 1), mask=mask)
                 candidate = reg.vmaxs(reg.vgather(self.candidate_ub, safe_position, mask=mask), 0, mask=mask)
                 unsigned_candidate = reg.vreinterpret(candidate, cbd.dtypes.uint32)
-                page, offset = self.page_split(unsigned_candidate, reciprocal, self.page_divisor, self.page_shift, mask)
+                page, offset = _split_page(unsigned_candidate, reciprocal, divisor, mask)
                 physical = reg.vgather(self.page_table_ub, reg.vreinterpret(page, cbd.dtypes.uint32), mask=mask)
                 physical = reg.vreinterpret(physical, cbd.dtypes.uint32)
                 low, high = reg.vmull(physical, stride_low, cbd.dtypes.uint32, mask=mask)
@@ -694,26 +914,37 @@ class QsliVector0:
         cbd.ops.sync.vec_sync_wait(cbd.PIPE.V, cbd.PIPE.S, 6)
 
     @cbd.jit
-    def _gather_half(self, half, key, candidate_block_indices, candidate_block_length, block_table, task_query_row,
-                     batch_idx, candidate_tile, staging_key, staging_scale, task_idx, has_block_table, packed_ub,
-                     slot):
+    def _gather_half(self, source, task, staging):
+        half, key, candidate_block_indices, candidate_block_length, block_table = source
+        task_query_row, batch_idx, candidate_tile = task
+        staging_key, staging_scale, task_idx, has_block_table, packed_ub, slot = staging
         if not has_block_table or block_table.shape[1] > self.pa_table_capacity:
-            self._gather_half_scalar(half, key, candidate_block_indices, candidate_block_length, block_table,
-                                     task_query_row, batch_idx, candidate_tile, staging_key, staging_scale, task_idx,
-                                     has_block_table, packed_ub, slot)
-        elif key.shape[0] * key.stride[0] <= 2147483648:
-            self._gather_half32(half, key, candidate_block_indices, candidate_block_length, block_table, task_query_row,
-                                batch_idx, candidate_tile, staging_key, staging_scale, task_idx, has_block_table,
-                                packed_ub, slot)
+            self._gather_half_scalar(
+                _QsliVector0GatherHalfSource(half=half, key=key, candidate_block_indices=candidate_block_indices,
+                candidate_block_length=candidate_block_length, block_table=block_table), _QsliVector0GatherHalfTask(
+                task_query_row=task_query_row, batch_idx=batch_idx, candidate_tile=candidate_tile),
+                _QsliVector0GatherHalfStaging(staging_key=staging_key, staging_scale=staging_scale, task_idx=task_idx,
+                has_block_table=has_block_table, packed_ub=packed_ub, slot=slot))
+        elif cbd.dtypes.int64(key.shape[0]) * cbd.dtypes.int64(key.stride[0]) <= 2147483648:
+            self._gather_half32(
+                _QsliVector0GatherHalfSource(half=half, key=key, candidate_block_indices=candidate_block_indices,
+                candidate_block_length=candidate_block_length, block_table=block_table), _QsliVector0GatherHalfTask(
+                task_query_row=task_query_row, batch_idx=batch_idx, candidate_tile=candidate_tile),
+                _QsliVector0GatherHalfStaging(staging_key=staging_key, staging_scale=staging_scale, task_idx=task_idx,
+                has_block_table=has_block_table, packed_ub=packed_ub, slot=slot))
         else:
-            self._gather_half64(half, key, candidate_block_indices, candidate_block_length, block_table, task_query_row,
-                                batch_idx, candidate_tile, staging_key, staging_scale, task_idx, has_block_table,
-                                packed_ub, slot)
+            self._gather_half64(
+                _QsliVector0GatherHalfSource(half=half, key=key, candidate_block_indices=candidate_block_indices,
+                candidate_block_length=candidate_block_length, block_table=block_table), _QsliVector0GatherHalfTask(
+                task_query_row=task_query_row, batch_idx=batch_idx, candidate_tile=candidate_tile),
+                _QsliVector0GatherHalfStaging(staging_key=staging_key, staging_scale=staging_scale, task_idx=task_idx,
+                has_block_table=has_block_table, packed_ub=packed_ub, slot=slot))
 
     @cbd.jit
-    def _gather_half_scalar(self, half, key, candidate_block_indices, candidate_block_length, block_table,
-                            task_query_row, batch_idx, candidate_tile, staging_key, staging_scale, task_idx,
-                            has_block_table, packed_ub, slot):
+    def _gather_half_scalar(self, source, task, staging):
+        half, key, candidate_block_indices, candidate_block_length, block_table = source
+        task_query_row, batch_idx, candidate_tile = task
+        staging_key, staging_scale, task_idx, has_block_table, packed_ub, slot = staging
         staging_row = (cbd.dtypes.int64(task_idx) * STAGING_DEPTH + cbd.dtypes.int64(candidate_tile) % STAGING_DEPTH
                        ) * TILE_N + cbd.dtypes.int64(half) * (TILE_N // 2)
         first_candidate = (cbd.dtypes.int64(candidate_tile) * CANDIDATE_BLOCKS_PER_TILE
@@ -728,8 +959,8 @@ class QsliVector0:
                 pos = first_candidate + block_idx
                 safe_pos = cbd.dtypes.int64((pos if pos < valid_blocks else valid_blocks - 1))
                 block = cbd.dtypes.int64(candidate_block_indices[task_query_row, 0, safe_pos])
-                page = block // (self.pa_block_size // CANDIDATE_BLOCK_SIZE)
-                within_page = block % (self.pa_block_size // CANDIDATE_BLOCK_SIZE)
+                page = block // self.blocks_per_page
+                within_page = block % self.blocks_per_page
                 physical = page
                 if has_block_table:
                     physical = cbd.dtypes.int64(block_table[batch_idx, page])
@@ -743,8 +974,8 @@ class QsliVector0:
                     pos = first_candidate + block_idx
                     safe_pos = cbd.dtypes.int64((pos if pos < valid_blocks else valid_blocks - 1))
                     block = cbd.dtypes.int64(candidate_block_indices[task_query_row, 0, safe_pos])
-                    page = block // (self.pa_block_size // CANDIDATE_BLOCK_SIZE)
-                    within_page = block % (self.pa_block_size // CANDIDATE_BLOCK_SIZE)
+                    page = block // self.blocks_per_page
+                    within_page = block % self.blocks_per_page
                     physical = page
                     if has_block_table:
                         physical = cbd.dtypes.int64(block_table[batch_idx, page])
@@ -760,9 +991,10 @@ class QsliVector0:
             cbd.ops.sync.vec_sync_notify(cbd.PIPE.MTE3, cbd.PIPE.MTE2, 3)
 
     @cbd.jit
-    def _gather_half32(self, half, key, candidate_block_indices, candidate_block_length, block_table, task_query_row,
-                       batch_idx, candidate_tile, staging_key, staging_scale, task_idx, has_block_table, packed_ub,
-                       slot):
+    def _gather_half32(self, source, task, staging):
+        half, key, candidate_block_indices, candidate_block_length, block_table = source
+        task_query_row, batch_idx, candidate_tile = task
+        staging_key, staging_scale, task_idx, has_block_table, packed_ub, slot = staging
         staging_row = (cbd.dtypes.int64(task_idx) * STAGING_DEPTH + cbd.dtypes.int64(candidate_tile) % STAGING_DEPTH
                        ) * TILE_N + cbd.dtypes.int64(half) * (TILE_N // 2)
         first_candidate = cbd.dtypes.int64(candidate_tile) * CANDIDATE_BLOCKS_PER_AIV
@@ -793,9 +1025,10 @@ class QsliVector0:
             cbd.ops.sync.vec_sync_notify(cbd.PIPE.MTE3, cbd.PIPE.MTE2, 3)
 
     @cbd.jit
-    def _gather_half64(self, half, key, candidate_block_indices, candidate_block_length, block_table, task_query_row,
-                       batch_idx, candidate_tile, staging_key, staging_scale, task_idx, has_block_table, packed_ub,
-                       slot):
+    def _gather_half64(self, source, task, staging):
+        half, key, candidate_block_indices, candidate_block_length, block_table = source
+        task_query_row, batch_idx, candidate_tile = task
+        staging_key, staging_scale, task_idx, has_block_table, packed_ub, slot = staging
         staging_row = (cbd.dtypes.int64(task_idx) * STAGING_DEPTH + cbd.dtypes.int64(candidate_tile) % STAGING_DEPTH
                        ) * TILE_N + cbd.dtypes.int64(half) * (TILE_N // 2)
         first_candidate = cbd.dtypes.int64(candidate_tile) * CANDIDATE_BLOCKS_PER_AIV
@@ -807,17 +1040,15 @@ class QsliVector0:
         if self.batch_consistency != 0:
             for block_idx in range(CANDIDATE_BLOCKS_PER_AIV):
                 pos = first_candidate + block_idx
-                address = cbd.from_tensor(
-                    self.physical_blocks, cbd.dtypes.int64, cbd.make_layout((1, CANDIDATE_CAPACITY // 2)))[0, pos]
+                address = cbd.from_tensor(self.physical_blocks, cbd.dtypes.int64,
+                                          cbd.make_layout((1, CANDIDATE_CAPACITY)))[0, pos]
                 _copy_pa_row(packed_ub, block_idx, key, self.key_storage, address)
         else:
             for pair in range(CANDIDATE_BLOCKS_PER_AIV // 2):
-                first = cbd.from_tensor(
-                    self.physical_blocks, cbd.dtypes.int64, cbd.make_layout((1, CANDIDATE_CAPACITY // 2))
-                    )[0, first_candidate + pair * 2]
-                second = cbd.from_tensor(
-                    self.physical_blocks, cbd.dtypes.int64, cbd.make_layout((1, CANDIDATE_CAPACITY // 2))
-                    )[0, first_candidate + pair * 2 + 1]
+                first = cbd.from_tensor(self.physical_blocks, cbd.dtypes.int64,
+                                        cbd.make_layout((1, CANDIDATE_CAPACITY)))[0, first_candidate + pair * 2]
+                second = cbd.from_tensor(self.physical_blocks, cbd.dtypes.int64,
+                                         cbd.make_layout((1, CANDIDATE_CAPACITY)))[0, first_candidate + pair * 2 + 1]
                 _copy_pa_pair(packed_ub, pair, key, self.key_storage, first, second)
         cbd.ops.sync.vec_sync_notify(cbd.PIPE.MTE2, cbd.PIPE.MTE3, 2)
         cbd.ops.sync.vec_sync_wait(cbd.PIPE.MTE2, cbd.PIPE.MTE3, 2)
@@ -828,13 +1059,19 @@ class QsliVector0:
             cbd.ops.sync.vec_sync_notify(cbd.PIPE.MTE3, cbd.PIPE.MTE2, 3)
 
     @cbd.jit
-    def gather(self, key, candidate_block_indices, candidate_block_length, block_table, task_query_row, batch_idx,
-               candidate_tile, staging_key, staging_scale, task_idx, has_block_table):
+    def gather(self, source, task, staging):
+        key, candidate_block_indices, candidate_block_length, block_table = source
+        task_query_row, batch_idx, candidate_tile = task
+        staging_key, staging_scale, task_idx, has_block_table = staging
         for slot in cbd.range_constexpr(2):
             if candidate_tile % 2 == slot:
-                self._gather_half(self.subblock_idx, key, candidate_block_indices, candidate_block_length, block_table,
-                                  task_query_row, batch_idx, candidate_tile, staging_key, staging_scale, task_idx,
-                                  has_block_table, self.packed_buffers[slot], slot)
+                self._gather_half(
+                    _QsliVector0GatherHalfSource(half=self.subblock_idx, key=key,
+                    candidate_block_indices=candidate_block_indices, candidate_block_length=candidate_block_length,
+                    block_table=block_table), _QsliVector0GatherHalfTask(task_query_row=task_query_row,
+                    batch_idx=batch_idx, candidate_tile=candidate_tile),
+                    _QsliVector0GatherHalfStaging(staging_key=staging_key, staging_scale=staging_scale,
+                    task_idx=task_idx, has_block_table=has_block_table, packed_ub=self.packed_buffers[slot], slot=slot))
         cbd.vec_sync_intra_arrive(cbd.PIPE.MTE3, VECTOR0_READY_ID + candidate_tile % STAGING_DEPTH)
 
     @cbd.jit
@@ -867,7 +1104,8 @@ class QsliVector0:
 class QsliVector1:
     """Compute the one-query QSLI score row and its logical token payload."""
 
-    def __init__(self, tokens):
+    def __init__(self, tokens, n1):
+        self.n1 = n1
         self.tokens = int(tokens)
         self.weight_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((1, N1)))
         self.weight_bf16 = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((N1,)))
@@ -877,19 +1115,19 @@ class QsliVector1:
 
     @cbd.jit
     def load_weights(self, weights, task_query_row):
-        cbd.mem_copy(self.weight_ub, cbd.tile_slice(weights, (1, N1), (task_query_row, 0)))
+        cbd.mem_copy(self.weight_ub[0:1, 0:self.n1], weights[task_query_row:task_query_row + 1, 0:self.n1])
         with cbd.vf(mode="simd"):
-            mask = reg.update_mask(N1, elem_bits=32)[0]
+            mask = reg.update_mask(self.n1, elem_bits=32)[0]
             value = reg.vcast(
                 reg.vload(self.weight_ub, 0), cbd.dtypes.bfloat16, mask=mask, reg_layout=reg.RegLayout.ZERO)
             packed = reg.vpack(reg.vreinterpret_lanes(value, cbd.dtypes.uint32), cbd.dtypes.uint16, part="lower")
             reg.vstore(self.weight_bf16, 0, reg.vreinterpret(packed, cbd.dtypes.bfloat16),
-                       reg.update_mask(N1, elem_bits=16)[0])
+                       reg.update_mask(self.n1, elem_bits=16)[0])
             reg.vmem_bar("vst_vld")
 
     @cbd.jit
     def compute(self, qk_handoff, candidate_tile, subblock_idx, workspace_tile, pair_swaps):
-        group_count = cbd.dtypes.int32(N1)
+        group_count = cbd.dtypes.int32(self.n1)
         half_count = cbd.dtypes.int32(4)
         with cbd.vf(mode="simd"):
             full32 = reg.full_mask()
@@ -929,6 +1167,12 @@ class QsliVector1:
                 s2_score_acc_reg1 = reg.vmadd(q2_1, w2, s2_score_acc_reg1, mask=mask16)
                 s2_score_acc_reg0 = reg.vmadd(q3_0, w3, s2_score_acc_reg0, mask=mask16)
                 s2_score_acc_reg1 = reg.vmadd(q3_1, w3, s2_score_acc_reg1, mask=mask16)
+            for group in cbd.range((group_count // 4) * 4, group_count, unroll=1):
+                weight = reg.vload_broadcast(self.weight_bf16, group)
+                qk0 = reg.vmaxs(reg.vload(qk_handoff, group * (TILE_N // 2)), 0.0, mask=mask16)
+                qk1 = reg.vmaxs(reg.vload(qk_handoff, group * (TILE_N // 2) + 128), 0.0, mask=mask16)
+                s2_score_acc_reg0 = reg.vmadd(qk0, weight, s2_score_acc_reg0, mask=mask16)
+                s2_score_acc_reg1 = reg.vmadd(qk1, weight, s2_score_acc_reg1, mask=mask16)
             word_lane = reg.varange(0, cbd.dtypes.uint32)
             local_block = reg.vshr(word_lane, 2, mask=full32)
             block0 = reg.vadds(local_block, cbd.dtypes.uint32(candidate_tile * CANDIDATE_BLOCKS_PER_AIV), mask=full32)
@@ -988,7 +1232,7 @@ class QsliPositionMapper:
     """Map compact TopK positions back to sparse logical token indices."""
 
     def __init__(self, topk, candidate_capacity, output_ub):
-        self.topk = int(topk)
+        self.topk = topk
         self.candidate_capacity = int(candidate_capacity)
         self.count_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.int32, cbd.make_layout((8,)))
         # Half-vector loads may fetch a full register. Reserve private padding
@@ -1002,8 +1246,8 @@ class QsliPositionMapper:
     @cbd.jit
     def count_visible(self, candidate_block_indices, query_row, candidate_length, valid_s2, candidate_begin,
                       candidate_end, valid_counts):
-        cbd.mem_copy(self.candidate_ub, cbd.tile_slice(
-                     _offset_view(candidate_block_indices, (query_row, 0, 0)), (self.candidate_capacity,), (0,)))
+        cbd.mem_copy(self.candidate_ub,
+                     cbd.tile_slice(candidate_block_indices[query_row:, 0:, 0:], (self.candidate_capacity,), (0,)))
         with cbd.vf(mode="simd"):
             mask = reg.update_mask(64, elem_bits=32)[0]
             total = reg.vdups(0, cbd.dtypes.int32, mask=mask)
@@ -1033,8 +1277,8 @@ class QsliPositionMapper:
     @cbd.jit
     def load_own_counts(self, candidate_block_indices, query_row, candidate_length, valid_s2, candidate_begin,
                         candidate_end, valid_counts):
-        cbd.mem_copy(self.candidate_ub, cbd.tile_slice(
-                     _offset_view(candidate_block_indices, (query_row, 0, 0)), (self.candidate_capacity,), (0,)))
+        cbd.mem_copy(self.candidate_ub,
+                     cbd.tile_slice(candidate_block_indices[query_row:, 0:, 0:], (self.candidate_capacity,), (0,)))
         with cbd.vf(mode="simd"):
             mask = reg.update_mask(32, elem_bits=32)[0]
             for chunk in cbd.range(candidate_begin // 64, (candidate_end + 63) // 64, unroll=1):
@@ -1054,10 +1298,10 @@ class QsliPositionMapper:
     @cbd.jit
     def apply(self, selected_positions, candidate_block_indices, output_indices, query_row, valid_count,
               output_idx_offset, position_base):
-        cbd.mem_copy(self.candidate_ub, cbd.tile_slice(
-                     _offset_view(candidate_block_indices, (query_row, 0, 0)), (self.candidate_capacity,), (0,)))
+        cbd.mem_copy(self.candidate_ub,
+                     cbd.tile_slice(candidate_block_indices[query_row:, 0:, 0:], (self.candidate_capacity,), (0,)))
         with cbd.vf(mode="simd"):
-            for chunk in cbd.range(ceil_div(self.topk, 64), unroll=1):
+            for chunk in cbd.range((self.topk + 63) // 64, unroll=1):
                 count = self.topk - chunk * 64
                 mask = reg.update_mask(count, elem_bits=32)[0]
                 position = reg.vreinterpret(reg.vload(selected_positions, chunk * 64), cbd.dtypes.uint32)
@@ -1079,21 +1323,21 @@ class QsliPositionMapper:
                            mask)
             reg.vmem_bar("vst_vld")
 
-        cbd.mem_copy(output_indices, self.output_ub)
+        cbd.mem_copy(output_indices, self.output_ub[0:1, 0:self.topk])
 
 
 class QsliOutputWriter:
     """Initialize public rows inside the fused kernel."""
 
     def __init__(self, public_topk, index_ub, value_ub):
-        self.public_topk = int(public_topk)
+        self.public_topk = public_topk
         self.index_ub = index_ub
         self.value_ub = value_ub
 
     @cbd.jit
     def initialize(self, sparse_indices, sparse_value_bits, query_row):
         with cbd.vf(mode="simd"):
-            for chunk in cbd.range(ceil_div(self.public_topk, 64), unroll=1):
+            for chunk in cbd.range((self.public_topk + 63) // 64, unroll=1):
                 count = self.public_topk - chunk * 64
                 mask32 = reg.update_mask(count, elem_bits=32)[0]
                 mask16 = reg.mask_and(reg.update_mask(count, elem_bits=16)[0], reg.update_mask(64, elem_bits=16)[0],
@@ -1103,47 +1347,48 @@ class QsliOutputWriter:
                     self.value_ub, chunk * 64, reg.vdups(BF16_NEG_INF_BITS, cbd.dtypes.uint16, mask=mask16), mask16)
             reg.vmem_bar("vst_vld")
 
-        cbd.mem_copy(cbd.tile_slice(sparse_indices, (1, self.public_topk), (query_row, 0)), self.index_ub)
-        cbd.mem_copy(cbd.tile_slice(sparse_value_bits, (1, self.public_topk), (query_row, 0)), self.value_ub)
+        cbd.mem_copy(sparse_indices[query_row:query_row + 1, 0:self.public_topk],
+                     self.index_ub[0:1, 0:self.public_topk])
+        cbd.mem_copy(sparse_value_bits[query_row:query_row + 1, 0:self.public_topk],
+                     self.value_ub[0:1, 0:self.public_topk])
 
 
 class QsliFusedKernel:
-    def __init__(self, tokens, topk, candidate_capacity, mask_mode, cmp_ratio, has_cu, has_seqused_q, has_seqused_k,
-                 has_block_table, has_output_offset, pa_block_size, splits):
-        self.splits = int(splits)
+    def __init__(self, tokens, topk, topk_capacity, candidate_capacity, mask_mode, cmp_ratio, has_cu, has_seqused_q,
+                 has_seqused_k, has_block_table, blocks_per_page, page_reciprocal, n1):
+        self.n1 = n1
+        self.tile_m = N1
         self.tokens = int(tokens)
         self.token_tiles = self.tokens // TILE_N
-        self.topk_count = int(topk)
-        self.mask_mode = int(mask_mode)
-        self.cmp_ratio = int(cmp_ratio)
+        self.topk_count = topk
+        self.mask_mode = mask_mode
+        self.cmp_ratio = cmp_ratio
         self.has_cu = has_cu
         self.has_seqused_q = has_seqused_q
         self.has_seqused_k = has_seqused_k
-        self.has_residual = self.mask_mode == 3 and self.cmp_ratio != 1
         self.has_block_table = has_block_table
-        self.has_output_offset = bool(has_output_offset)
         # Explicit per-slot credits protect both BF16 destinations. The current
         # Channel split-N path does not support FP32-to-BF16 narrowing.
-        self.qk_handoff = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((TILE_M * 2, TILE_N // 2)))
+        self.qk_handoff = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16,
+                                     cbd.make_layout((self.tile_m * 2, TILE_N // 2)))
         self.cube = QsliCube()
-        self.vector0 = QsliVector0(cbd.get_subblock_id(), pa_block_size)
-        self.vector1 = QsliVector1(tokens)
-        self.topk_workspace = QsliLocalTopKWorkspace(TOPK_TRUNK_LEN, self.topk_count)
-        self.topk = QsliLocalTopKSelector(self.topk_count, self.topk_workspace)
+        self.vector0 = QsliVector0(cbd.get_subblock_id(), blocks_per_page, page_reciprocal)
+        self.vector1 = QsliVector1(tokens, n1)
+        self.topk_workspace = QsliLocalTopKWorkspace(TOPK_TRUNK_LEN, topk_capacity)
+        self.topk = QsliLocalTopKSelector(topk, topk_capacity, self.topk_workspace)
         self.output_writer = QsliOutputWriter(
             self.topk_count, self.topk.output_idx_stage, self.topk.output_value_bits_stage)
         self.position_mapper = QsliPositionMapper(self.topk_count, candidate_capacity, self.topk.output_idx_stage)
 
     @cbd.jit
-    def __call__(self, query: cbd.Tensor, key: cbd.Tensor, key_storage, weights: cbd.Tensor, query_scale: cbd.Tensor,
-                 candidate_block_indices: cbd.Tensor, candidate_block_length: cbd.Tensor, cu_seqlens_q: cbd.Tensor,
-                 seqused_q: cbd.Tensor, block_table: cbd.Tensor, seqused_k: cbd.Tensor, cmp_residual_k: cbd.Tensor,
-                 output_idx_offset: cbd.Tensor, staging_key: cbd.Tensor, staging_key_fp4: cbd.Tensor,
-                 staging_scale: cbd.Tensor, staging_scale_e8m0: cbd.Tensor, key_workspace: cbd.Tensor,
-                 key_workspace_address, selected_position_workspace: cbd.Tensor, sparse_indices: cbd.Tensor,
-                 sparse_value_bits: cbd.Tensor, worker_count, query_rows, batch_count, logical_k_capacity,
-                 metadata: cbd.Tensor, return_values, partial_idx_address, partial_bits_address, final_indices,
-                 final_bits, batch_consistency):
+    def __call__(self, inputs, sequences, workspace, outputs, schedule):
+        (query, key, key_storage, weights, query_scale, candidate_block_indices, candidate_block_length) = inputs
+        (cu_seqlens_q, seqused_q, block_table, seqused_k, cmp_residual_k, output_idx_offset) = sequences
+        (staging_key, staging_key_fp4, staging_scale, staging_scale_e8m0, key_workspace, key_workspace_address,
+         selected_position_workspace) = workspace
+        sparse_indices, sparse_value_bits = outputs
+        (worker_count, query_rows, batch_count, logical_k_capacity, metadata, return_values, partial_idx_address,
+         partial_bits_address, final_indices, final_bits, batch_consistency) = schedule
         self.vector0.batch_consistency = batch_consistency
         self.vector0.key_storage = key_storage
         self.vector1.key_workspace_address = key_workspace_address
@@ -1167,7 +1412,7 @@ class QsliFusedKernel:
                 if self.has_seqused_k:
                     actual = seqused_k[batch_idx]
                 residual = cbd.dtypes.int32(0)
-                if self.has_residual:
+                if self.mask_mode == 3 and self.cmp_ratio != 1:
                     residual = cmp_residual_k[batch_idx]
                 first_m = cbd.dtypes.int64(0)
                 last_m = query_end - query_begin
@@ -1199,11 +1444,11 @@ class QsliFusedKernel:
                                   TILE_N // CANDIDATE_BLOCK_SIZE)
                     row_ld = valid_s2 > 0 and (tile_begin > 0 or tile_end < full_tiles)
                     output_row = cbd.dtypes.int64((workspace_cursor if row_ld else query_row))
-                    sparse_indices = cbd.tile_slice(final_indices, (1, self.topk_count), (query_row, 0))
-                    sparse_value_bits = cbd.tile_slice(final_bits, (1, self.topk_count), (query_row, 0))
+                    sparse_indices = final_indices[query_row:query_row + 1, 0:self.topk_count]
+                    sparse_value_bits = final_bits[query_row:query_row + 1, 0:self.topk_count]
                     if row_ld:
-                        sparse_indices = cbd.tile_slice(partial_indices, (1, self.topk_count), (workspace_cursor, 0))
-                        sparse_value_bits = cbd.tile_slice(partial_bits, (1, self.topk_count), (workspace_cursor, 0))
+                        sparse_indices = partial_indices[workspace_cursor:workspace_cursor + 1, 0:self.topk_count]
+                        sparse_value_bits = partial_bits[workspace_cursor:workspace_cursor + 1, 0:self.topk_count]
                     output_row = cbd.dtypes.int64(0)
                     if subblock_idx == cbd.dtypes.int64(0):
                         self.output_writer.initialize(sparse_indices, sparse_value_bits, output_row)
@@ -1228,12 +1473,15 @@ class QsliFusedKernel:
                         # metadata, which is uniform across the fused core group.
                         # Candidate-derived valid_count remains an AIV TopK guard.
                         if valid_s2 > cbd.dtypes.int32(0):
-                            self.cube.load_query(cbd.tile_slice(query, (N1, PACKED_D), (query_row, 0)),
-                                                 cbd.tile_slice(query_scale, (N1, 2, 2), (query_row, 0, 0)))
+                            start = query_row * self.n1
+                            stop = start + self.n1
+                            self.cube.load_query(query[start:stop, None], query_scale[start:stop, None])
                             self.vector1.load_weights(weights, query_row)
                             if prefetched_tiles == 0:
-                                self.vector0.prepare_addresses(candidate_block_indices, query_row, candidate_length,
-                                    key.stride[0], candidate_begin, candidate_end, key.shape[0] * key.stride[0],
+                                self.vector0.prepare_addresses(
+                                    candidate_block_indices, query_row, candidate_length,
+                                    cbd.dtypes.int64(key.stride[0]), candidate_begin, candidate_end,
+                                    cbd.dtypes.int64(key.shape[0]) * cbd.dtypes.int64(key.stride[0]),
                                     block_table.shape[1], self.has_block_table)
                                 self.vector0.begin_buffers()
                             for qk_slot in cbd.range_constexpr(2):
@@ -1242,24 +1490,28 @@ class QsliFusedKernel:
                                 if tick < tile_end and tick >= tile_begin + prefetched_tiles:
                                     if tick >= tile_begin + STAGING_DEPTH:
                                         self.vector0.await_slot(tick)
-                                    self.vector0.gather(key, candidate_block_indices, candidate_length, block_table,
-                                                        query_row, batch_idx, tick, staging_key, staging_scale,
-                                                        worker_idx, self.has_block_table)
+                                    self.vector0.gather(
+                                        _QsliVector0GatherSource(key=key,
+                                        candidate_block_indices=candidate_block_indices,
+                                        candidate_block_length=candidate_length, block_table=block_table),
+                                        _QsliVector0GatherHalfTask(task_query_row=query_row,
+                                        batch_idx=batch_idx, candidate_tile=tick),
+                                        _QsliVector0GatherStaging(staging_key=staging_key, staging_scale=staging_scale,
+                                        task_idx=worker_idx, has_block_table=self.has_block_table))
                                 if tick > tile_begin:
                                     candidate_tile = tick - 1
                                     self.vector0.wait_ready(candidate_tile)
                                     staging_row = (worker_idx * STAGING_DEPTH
                                                    + cbd.dtypes.int64(candidate_tile) % STAGING_DEPTH) * TILE_N
-                                    self.cube.compute_qk(cbd.tile_slice(_offset_view(staging_key_fp4, (staging_row, 0)),
-                                        (TILE_N, LOGICAL_D), (0, 0)), cbd.tile_slice(
-                                        _offset_view(staging_scale_e8m0, (staging_row, 0, 0)), (TILE_N, 2, 2),
+                                    self.cube.compute_qk(
+                                        cbd.tile_slice(staging_key_fp4[staging_row:, 0:], (TILE_N, LOGICAL_D), (0, 0)),
+                                        cbd.tile_slice(staging_scale_e8m0[staging_row:, 0:, 0:], (TILE_N, 2, 2),
                                         (0, 0, 0)), self.qk_handoff, candidate_tile % 2)
                                     self.vector0.signal_consumed(candidate_tile)
                                     cbd.vec_sync_intra_wait(cbd.PIPE.V, 14 + candidate_tile % 2)
-                                    self.vector1.compute(cbd.tile_slice(
-                                        self.qk_handoff, (TILE_M, TILE_N // 2), (candidate_tile % 2, 0)),
-                                        candidate_tile, subblock_idx, candidate_tile - tile_begin,
-                                        self.vector0.pair_swaps)
+                                    self.vector1.compute(cbd.tile_slice(self.qk_handoff, (self.tile_m, TILE_N // 2),
+                                                         (candidate_tile % 2, 0)), candidate_tile, subblock_idx,
+                                                         candidate_tile - tile_begin, self.vector0.pair_swaps)
                                     cbd.vec_sync_intra_arrive(cbd.PIPE.V, 4 + candidate_tile % 2)
 
                             for final_tick in cbd.range(max(tile_begin, tile_end - STAGING_DEPTH), tile_end, unroll=1):
@@ -1284,39 +1536,45 @@ class QsliFusedKernel:
                                                        + residual - used_q + cbd.dtypes.int32(next_m) + 1)
                                                        // self.cmp_ratio))
                                 if next_length > 0 and next_end > 0 and next_visible > 0:
-                                    self.vector0.prepare_addresses(candidate_block_indices, next_row, next_length,
-                                        key.stride[0], cbd.dtypes.int64(0), next_end * CANDIDATE_BLOCKS_PER_TILE,
-                                        key.shape[0] * key.stride[0], block_table.shape[1], self.has_block_table)
+                                    self.vector0.prepare_addresses(
+                                        candidate_block_indices, next_row, next_length, cbd.dtypes.int64(key.stride[0]),
+                                        cbd.dtypes.int64(0), next_end * CANDIDATE_BLOCKS_PER_TILE,
+                                        cbd.dtypes.int64(key.shape[0]) * cbd.dtypes.int64(key.stride[0]),
+                                        block_table.shape[1], self.has_block_table)
                                     self.vector0.begin_buffers()
                                     prefetched_tiles = min(cbd.dtypes.int64(STAGING_DEPTH), next_end)
                                     for future_tile in cbd.range(prefetched_tiles, unroll=1):
-                                        self.vector0.gather(key, candidate_block_indices, next_length, block_table,
-                                            next_row, batch_idx, future_tile, staging_key, staging_scale, worker_idx,
-                                            self.has_block_table)
+                                        self.vector0.gather(
+                                            _QsliVector0GatherSource(key=key,
+                                            candidate_block_indices=candidate_block_indices,
+                                            candidate_block_length=next_length, block_table=block_table),
+                                            _QsliVector0GatherHalfTask(task_query_row=next_row, batch_idx=batch_idx,
+                                            candidate_tile=future_tile), _QsliVector0GatherStaging(
+                                            staging_key=staging_key, staging_scale=staging_scale, task_idx=worker_idx,
+                                            has_block_table=self.has_block_table))
                             if subblock_idx == cbd.dtypes.int64(0):
                                 valid_count = self.position_mapper.read_count()
                                 if valid_count > cbd.dtypes.int32(0):
-                                    self.topk.select_local(self.vector1.key_ub, (tile_end - tile_begin) * TILE_N,
-                                        valid_count, cbd.tile_slice(
-                                        selected_position_workspace, (1, self.topk_count), (worker_idx, 0)),
-                                        cbd.tile_slice(sparse_value_bits, (1, self.topk_count), (output_row, 0)),
+                                    self.topk.select_local(
+                                        self.vector1.key_ub, (tile_end - tile_begin) * TILE_N, valid_count,
+                                        selected_position_workspace[worker_idx:worker_idx + 1, 0:self.topk_count],
+                                        sparse_value_bits[output_row:output_row + 1, 0:self.topk_count],
                                         cbd.dtypes.int64((1 if metadata[LD_RECORD_START, 0] != 0 else return_values)))
                                     output_offset = cbd.dtypes.int32(0)
-                                    if self.has_output_offset and not row_ld:
+                                    if output_idx_offset.shape[0] > 0 and not row_ld:
                                         output_offset = cbd.dtypes.int32(output_idx_offset[query_row, 0])
-                                    self.position_mapper.apply(self.topk.output_idx_stage, candidate_block_indices,
-                                        cbd.tile_slice(sparse_indices, (1, self.topk_count), (output_row, 0)),
-                                        query_row, valid_count, output_offset, cbd.dtypes.uint32(tile_begin * TILE_N))
+                                    self.position_mapper.apply(
+                                        self.topk.output_idx_stage, candidate_block_indices,
+                                        sparse_indices[output_row:output_row + 1, 0:self.topk_count], query_row,
+                                        valid_count, output_offset, cbd.dtypes.uint32(tile_begin * TILE_N))
 
 
 _COMPILED_KERNEL = {}
 _COMPILED_KERNEL_LOCK = threading.Lock()
 
 
-def _build_compiled_fused_runner(
-    tokens, topk, candidate_capacity, mask_mode, cmp_ratio, has_output_offset, pa_block_size, splits):
+def _build_compiled_fused_runner(tokens, topk_capacity, candidate_capacity):
     """Compile the dynamic TensorSpec contract using the standard DSL entry."""
-    has_residual = int(mask_mode) == 3 and int(cmp_ratio) != 1
 
     @cbd.kernel(profile=cbd.ProfileSpec(name="QuantSparseLightningIndexer", op_type="QuantSparseLightningIndexer",
                 inputs=("query_data", "key", "weights", "query_scale_data", "candidate_block_indices",
@@ -1326,18 +1584,20 @@ def _build_compiled_fused_runner(
                     query_scale_data: cbd.Tensor, candidate_block_indices,
                     candidate_block_length: cbd.Tensor, cu_seqlens_q: cbd.Tensor, seqused_q: cbd.Tensor,
                     block_table: cbd.Tensor, seqused_k: cbd.Tensor, cmp_residual_k: cbd.Tensor,
-                    output_idx_offset: cbd.Tensor, staging_key, staging_key_fp4, staging_scale,
-                    staging_scale_e8m0, key_workspace: cbd.Tensor, key_workspace_address,
-                    selected_position_workspace: cbd.Tensor, sparse_indices_address,
-                    sparse_value_address, worker_count, query_rows, batch_count, logical_k_capacity,
-                    metadata: cbd.Tensor, final_sparse_indices_data: cbd.Tensor,
+                    cmp_ratio, mask_mode, page_reciprocal, output_idx_offset: cbd.Tensor, staging_key,
+                    staging_key_fp4, staging_scale, staging_scale_e8m0, key_workspace: cbd.Tensor,
+                    key_workspace_address, selected_position_workspace: cbd.Tensor,
+                    sparse_indices_address, sparse_value_address, worker_count, query_rows, batch_count,
+                    logical_k_capacity, metadata: cbd.Tensor, final_sparse_indices_data: cbd.Tensor,
                     final_sparse_values_data: cbd.Tensor, return_values, merge_workers,
                     output_offset_address, batch_consistency, profile_sparse_values: cbd.Tensor):
         ld_enabled = metadata[LD_RECORD_START, 0] != 0
+        topk = final_sparse_indices_data.shape[2]
         final_sparse_indices = final_sparse_indices_data.view(query_rows, topk)
         final_sparse_bits = final_sparse_values_data.view(query_rows, topk).view(dtype=cbd.dtypes.uint16)
         query = query_data.flatten(0, 1)
-        query_scale = query_scale_data.flatten(0, 1)
+        query_scale = cbd.from_tensor(query_scale_data,
+                                      layout=cbd.make_layout((query_rows * query_data.shape[1], 4), stride=(4, 1)))
         index_pointer = cbd.tensor.make_pointer(
             cbd.dtypes.int32, cbd.dtypes.int64(sparse_indices_address), cbd.MemLoc.GM)
         value_pointer = cbd.tensor.make_pointer(
@@ -1346,78 +1606,90 @@ def _build_compiled_fused_runner(
         sparse_value_bits = cbd.make_tensor(value_pointer, cbd.make_layout((worker_count * 2, topk), stride=(topk, 1)))
         merge_indices = cbd.make_tensor(index_pointer, cbd.make_layout((worker_count * 2, topk), stride=(topk, 1)))
         merge_bits = cbd.make_tensor(value_pointer, cbd.make_layout((worker_count * 2, topk), stride=(topk, 1)))
-        QsliFusedKernel(tokens, topk, candidate_capacity, mask_mode, cmp_ratio, cu_seqlens_q.shape[0] > 0,
-                        seqused_q.shape[0] > 0, seqused_k.shape[0] > 0, block_table.shape[0] > 0, has_output_offset,
-                        pa_block_size, splits)(query, key, key_storage, weights, query_scale, candidate_block_indices,
-                        candidate_block_length, cu_seqlens_q, seqused_q, block_table, seqused_k, cmp_residual_k,
-                        output_idx_offset, staging_key, staging_key_fp4, staging_scale, staging_scale_e8m0,
-                        key_workspace, key_workspace_address, selected_position_workspace, sparse_indices,
-                        sparse_value_bits, worker_count, query_rows, batch_count, logical_k_capacity, metadata,
-                        return_values, sparse_indices_address, sparse_value_address, final_sparse_indices,
-                        final_sparse_bits, batch_consistency)
+        QsliFusedKernel(
+            tokens, topk, topk_capacity, candidate_capacity, mask_mode, cmp_ratio, cu_seqlens_q.shape[0] > 0,
+            seqused_q.shape[0] > 0, seqused_k.shape[0] > 0, block_table.shape[0] > 0, key.shape[1],
+            page_reciprocal, query_data.shape[1])(_QsliFusedKernelCallInputs(query=query,
+            key=key, key_storage=key_storage, weights=weights, query_scale=query_scale,
+            candidate_block_indices=candidate_block_indices, candidate_block_length=candidate_block_length),
+            _QsliFusedKernelCallSequences(cu_seqlens_q=cu_seqlens_q, seqused_q=seqused_q, block_table=block_table,
+            seqused_k=seqused_k, cmp_residual_k=cmp_residual_k, output_idx_offset=output_idx_offset),
+            _QsliFusedKernelCallWorkspace(staging_key=staging_key, staging_key_fp4=staging_key_fp4,
+            staging_scale=staging_scale, staging_scale_e8m0=staging_scale_e8m0, key_workspace=key_workspace,
+            key_workspace_address=key_workspace_address, selected_position_workspace=selected_position_workspace),
+            _QsliFusedKernelCallOutputs(sparse_indices=sparse_indices, sparse_value_bits=sparse_value_bits),
+            _QsliFusedKernelCallSchedule(worker_count=worker_count, query_rows=query_rows, batch_count=batch_count,
+            logical_k_capacity=logical_k_capacity, metadata=metadata, return_values=return_values,
+            partial_idx_address=sparse_indices_address, partial_bits_address=sparse_value_address,
+            final_indices=final_sparse_indices, final_bits=final_sparse_bits, batch_consistency=batch_consistency))
         if ld_enabled:
             cbd.global_sync_all()
             cbd.onchip_rewind(reset_sync_id=True)
-            LdMergeStage(topk, splits)(merge_indices, merge_bits, final_sparse_indices, final_sparse_bits, metadata,
-                         query_rows, worker_count * 2, cu_seqlens_q, 1, cu_seqlens_q.shape[0] > 0,
-                         output_offset_address)
+            LdMergeStage(
+                topk, topk_capacity)(_LdMergeStageCallBuffers(partial_indices=merge_indices, partial_bits=merge_bits,
+                indices=final_sparse_indices, bits=final_sparse_bits, metadata=metadata), _LdMergeStageCallRows(
+                rows=query_rows, workers=worker_count * 2, cu_seqlens_q=cu_seqlens_q, query_tile_rows=1),
+                _LdMergeStageCallOptions(has_cu=cu_seqlens_q.shape[0] > 0, output_offset_address=output_offset_address))
 
     @cbd.host
     def run_fused(query_data: cbd.Tensor, key, key_storage: cbd.Tensor, weights: cbd.Tensor,
                   query_scale_data: cbd.Tensor, candidate_block_indices, candidate_block_length: cbd.Tensor,
                   cu_seqlens_q: cbd.Tensor, seqused_q: cbd.Tensor, block_table: cbd.Tensor, seqused_k: cbd.Tensor,
-                  cmp_residual_k: cbd.Tensor, output_idx_offset: cbd.Tensor, staging_key, staging_key_fp4,
-                  staging_scale, staging_scale_e8m0, key_workspace: cbd.Tensor, key_workspace_address,
-                  selected_position_workspace: cbd.Tensor, sparse_indices_address, sparse_value_address, worker_count,
-                  query_rows, batch_count, logical_k_capacity, metadata: cbd.Tensor,
+                  cmp_residual_k: cbd.Tensor, cmp_ratio, mask_mode, page_reciprocal, output_idx_offset: cbd.Tensor,
+                  staging_key, staging_key_fp4, staging_scale, staging_scale_e8m0, key_workspace: cbd.Tensor,
+                  key_workspace_address, selected_position_workspace: cbd.Tensor, sparse_indices_address,
+                  sparse_value_address, worker_count, query_rows, batch_count, logical_k_capacity, metadata: cbd.Tensor,
                   final_sparse_indices_data: cbd.Tensor, final_sparse_values_data: cbd.Tensor, return_values,
-                  merge_workers, output_offset_address, batch_consistency, profile_sparse_values: cbd.Tensor):
-        qsli_kernel[worker_count](query_data, key, key_storage, weights, query_scale_data,
-                                  candidate_block_indices, candidate_block_length, cu_seqlens_q, seqused_q,
-                                  block_table, seqused_k, cmp_residual_k, output_idx_offset, staging_key,
-                                  staging_key_fp4, staging_scale, staging_scale_e8m0, key_workspace,
-                                  key_workspace_address, selected_position_workspace, sparse_indices_address,
-                                  sparse_value_address, worker_count, query_rows, batch_count, logical_k_capacity,
-                                  metadata, final_sparse_indices_data, final_sparse_values_data, return_values,
-                                  merge_workers, output_offset_address, batch_consistency, profile_sparse_values)
+                  merge_workers, output_offset_address, batch_consistency, profile_sparse_values: cbd.Tensor,
+                  specialization: cbd.Constexpr[str]):
+        qsli_kernel[worker_count](
+            query_data, key, key_storage, weights, query_scale_data, candidate_block_indices, candidate_block_length,
+            cu_seqlens_q, seqused_q, block_table, seqused_k, cmp_residual_k, cmp_ratio, mask_mode, page_reciprocal,
+            output_idx_offset, staging_key, staging_key_fp4, staging_scale, staging_scale_e8m0, key_workspace,
+            key_workspace_address, selected_position_workspace, sparse_indices_address, sparse_value_address,
+            worker_count, query_rows, batch_count, logical_k_capacity, metadata, final_sparse_indices_data,
+            final_sparse_values_data, return_values, merge_workers, output_offset_address, batch_consistency,
+            profile_sparse_values)
 
     query_rows_dim = cbd.Dim("T1")
+    n1 = cbd.Dim("NQ", min=1, max=N1)
+    topk_dim = cbd.Dim("TOPK", min=1, max=topk_capacity)
     physical_blocks_dim = cbd.Dim("PA")
-    batch_dim = cbd.Dim("B")
     worker_dim = cbd.Dim("WORKERS", min=1, max=MAX_CUBE_WORKERS)
     # FP4 暂存按最大核数预留；输入形状、实际 launch 核数和 TopK 工作区仍为动态参数。
     staging_workers = MAX_CUBE_WORKERS
     block_table_width_dim = cbd.Dim("MAX_BLOCKS")
     key_stride_dim = cbd.Dim("K_S0")
     fake = cbd.TensorSpec
-    dummy_spec = fake((query_rows_dim, N2), cbd.dtypes.int32)
     cu_spec = fake((cbd.Dim("CU_LENGTH", min=0),), cbd.dtypes.int32)
     seqused_q_spec = fake((cbd.Dim("SEQUSED_Q_LENGTH", min=0),), cbd.dtypes.int32)
     block_table_spec = fake((cbd.Dim("BLOCK_TABLE_ROWS", min=0), block_table_width_dim), cbd.dtypes.int32)
     seqused_k_spec = fake((cbd.Dim("SEQUSED_K_LENGTH", min=0),), cbd.dtypes.int32)
-    residual_spec = fake((batch_dim,), cbd.dtypes.int32) if has_residual else dummy_spec
-    offset_spec = fake((query_rows_dim, N2), cbd.dtypes.int32)
-    compiled = cbd.compile(run_fused, fake((query_rows_dim, N1, PACKED_D), cbd.dtypes.uint8), fake(
-                           (physical_blocks_dim, pa_block_size // CANDIDATE_BLOCK_SIZE, PACKED_BLOCK_BYTES),
-                           cbd.dtypes.uint8, stride=(key_stride_dim, PACKED_BLOCK_BYTES, 1)),
+    residual_spec = fake((cbd.Dim("RESIDUAL_LENGTH", min=0),), cbd.dtypes.int32)
+    offset_spec = fake((cbd.Dim("OFFSET_ROWS", min=0), N2), cbd.dtypes.int32)
+    compiled = cbd.compile(run_fused, fake((query_rows_dim, n1, PACKED_D), cbd.dtypes.uint8), fake((physical_blocks_dim,
+                           cbd.Dim("BLOCKS_PER_PAGE", min=2, max=MAX_PA_BLOCK_SIZE // CANDIDATE_BLOCK_SIZE),
+                           PACKED_BLOCK_BYTES), cbd.dtypes.uint8, stride=(key_stride_dim, PACKED_BLOCK_BYTES, 1)),
                            fake((cbd.Dim("K_STORAGE_BYTES"),), cbd.dtypes.uint8),
-                           fake((query_rows_dim, N1), cbd.dtypes.float32),
-                           fake((query_rows_dim, N1, 2, 2), cbd.dtypes.float8_e8m0),
+                           fake((query_rows_dim, n1), cbd.dtypes.float32),
+                           fake((query_rows_dim, n1, 2, 2), cbd.dtypes.float8_e8m0),
                            fake((query_rows_dim, N2, candidate_capacity), cbd.dtypes.int32),
                            fake((query_rows_dim, N2), cbd.dtypes.int32), cu_spec, seqused_q_spec, block_table_spec,
-                           seqused_k_spec, residual_spec, offset_spec,
-                           fake((staging_workers * STAGING_DEPTH * TILE_N, PACKED_D), cbd.dtypes.uint8),
+                           seqused_k_spec, residual_spec, cbd.dtypes.int32, cbd.dtypes.int32, cbd.dtypes.uint32,
+                           offset_spec, fake((staging_workers * STAGING_DEPTH * TILE_N, PACKED_D), cbd.dtypes.uint8),
                            fake((staging_workers * STAGING_DEPTH * TILE_N, LOGICAL_D), cbd.dtypes.fp4x2_e2m1),
                            fake((staging_workers * STAGING_DEPTH * TILE_N, 4), cbd.dtypes.uint8),
                            fake((staging_workers * STAGING_DEPTH * TILE_N, 2, 2), cbd.dtypes.float8_e8m0),
                            fake((worker_dim, tokens), cbd.dtypes.uint16), cbd.dtypes.int64,
-                           fake((worker_dim, topk), cbd.dtypes.int32), cbd.dtypes.int64, cbd.dtypes.int64,
+                           fake((worker_dim, topk_dim), cbd.dtypes.int32), cbd.dtypes.int64,
                            cbd.dtypes.int64, cbd.dtypes.int64, cbd.dtypes.int64, cbd.dtypes.int64,
-                           fake((METADATA_ROWS, METADATA_FIELDS), cbd.dtypes.int32),
-                           fake((query_rows_dim, N2, topk), cbd.dtypes.int32),
-                           fake((query_rows_dim, N2, topk), cbd.dtypes.bfloat16), cbd.dtypes.int64, cbd.dtypes.int64,
-                           cbd.dtypes.int64, cbd.dtypes.int32,
-                           fake((cbd.Dim("PROFILE_VALUE_ROWS", min=0), N2, topk), cbd.dtypes.bfloat16))
+                           cbd.dtypes.int64, fake((METADATA_ROWS, METADATA_FIELDS), cbd.dtypes.int32),
+                           fake((query_rows_dim, N2, topk_dim), cbd.dtypes.int32),
+                           fake((query_rows_dim, N2, topk_dim), cbd.dtypes.bfloat16),
+                           cbd.dtypes.int64, cbd.dtypes.int64, cbd.dtypes.int64, cbd.dtypes.int32,
+                           fake((cbd.Dim("PROFILE_VALUE_ROWS", min=0), N2, topk_dim), cbd.dtypes.bfloat16),
+                           # Make closed-over compile choices part of the Native symbol contract.
+                           repr((tokens, topk_capacity, candidate_capacity)))
     return compiled
 
 
@@ -1432,8 +1704,7 @@ def clear_caches():
 def _get_compiled_fused_runner(*config):
     """Cache the dynamic QSLI executable; shape axes remain dynamic."""
     # DSL native policy is process-wide; never compile a missing runtime binary.
-    # Legacy optional-input flags do not specialize the executable.
-    cache_key = tuple(config[:5]) + tuple(config[9:])
+    cache_key = config
     with _COMPILED_KERNEL_LOCK:
         compiled = _COMPILED_KERNEL.get(cache_key)
         if compiled is None:
@@ -1452,31 +1723,18 @@ def _batch_consistency_enabled():
         return False
 
 
-# Host 校验按属性、query 附属输入、候选输入分层；PA/TND 共享数据契约。
-def _validate_query_auxiliary(w, descale_q, query_rows):
-    if tuple(w.shape) != (query_rows, N1) or w.dtype != torch.float32:
-        raise ValueError("W must be FP32 with shape (T1,32)")
-    if w.device.type != "npu":
-        raise ValueError("W must be an NPU tensor")
-    expected_q_scale = (query_rows, N1, LOGICAL_D // 64, 2)
-    if descale_q is None or tuple(descale_q.shape) != expected_q_scale:
-        raise ValueError("Descale_q is required with shape (T1,32,D/64,2)")
-    scale_dtypes = (torch.uint8, torch.float8_e8m0fnu)
-    if descale_q.dtype not in scale_dtypes or descale_q.device.type != "npu":
-        raise TypeError("Descale_q must be an NPU E8M0/uint8 tensor")
-
-
+# PA/TND 共享属性和候选输入的数据契约。
 def _validate_compute_attributes(candidate_block_size, topk, mask_mode, cmp_ratio, max_seqlen_q):
     if int(candidate_block_size) != CANDIDATE_BLOCK_SIZE:
         raise ValueError("Candidate_block_size must be 8")
     if int(topk) < 1 or int(topk) > 8192:
-        raise ValueError("Topk must be in [1,8192]")
+        raise ValueError(f"topk must be in [1, 8192], got {topk}")
     if int(mask_mode) not in (0, 3):
-        raise ValueError("Mask_mode must be 0 or 3")
+        raise ValueError(f"mask_mode must be 0 or 3, got {mask_mode}")
     if int(cmp_ratio) < 1 or int(cmp_ratio) > 128:
-        raise ValueError("Cmp_ratio must be in [1,128]")
-    if int(max_seqlen_q) < -1:
-        raise ValueError("Max_seqlen_q must be -1 or nonnegative")
+        raise ValueError(f"cmp_ratio must be in [1, 128], got {cmp_ratio}")
+    if not -1 <= int(max_seqlen_q) < 2**31:
+        raise ValueError("Max_seqlen_q must be in [-1, 2147483647]")
 
 
 def _validate_candidate_inputs(candidate_block_indices, candidate_block_length, query_rows):
@@ -1485,50 +1743,77 @@ def _validate_candidate_inputs(candidate_block_indices, candidate_block_length, 
         raise ValueError("Candidate_block_indices must have shape (T1,1,2048)")
     if candidate_block_indices.dtype != torch.int32 or candidate_block_indices.device.type != "npu":
         raise TypeError("Candidate_block_indices must be an NPU int32 tensor")
+    expected_length_shape = (query_rows, N2)
+    if tuple(candidate_block_length.shape) != expected_length_shape:
+        raise ValueError(
+            f"Parameter candidate_block_length must have shape {expected_length_shape} with one row per query token, "
+            f"got {tuple(candidate_block_length.shape)}")
     if (candidate_block_length.dtype != torch.int32 or candidate_block_length.device.type != "npu"
-        or int(candidate_block_length.numel()) != query_rows * N2):
-        raise ValueError("Candidate_block_length must be NPU int32 with T1*N2 entries")
+        or not candidate_block_length.is_contiguous()):
+        raise ValueError("Candidate_block_length must be contiguous NPU int32 (T1,1)")
 
 
-def _validate_pa_sequences(cu_seqlens_q, seqused_q, seqused_k, cmp_residual_k, block_table, output_idx_offset,
-                           query_rows, physical_k_blocks, pa_block_size, mask_mode, cmp_ratio):
+def _validate_pa_sequences(sequences, geometry, options):
     """校验 PA 序列与页表形状，返回 batch 数和逻辑 K 容量。"""
+    (cu_seqlens_q, seqused_q, seqused_k, cmp_residual_k, block_table, output_idx_offset) = sequences
+    query_rows, pa_block_size = geometry
+    mask_mode, cmp_ratio = options
     if cu_seqlens_q is None:
         batch = 1
     else:
-        if (cu_seqlens_q.dtype != torch.int32 or cu_seqlens_q.device.type != "npu" or cu_seqlens_q.ndim != 1
-            or int(cu_seqlens_q.numel()) < 2):
+        invalid_input = cu_seqlens_q.dtype != torch.int32 or cu_seqlens_q.device.type != "npu" or cu_seqlens_q.ndim != 1
+        if invalid_input or int(cu_seqlens_q.numel()) < 2:
             raise ValueError("Cu_seqlens_q must be NPU int32 with shape (B+1,)")
         batch = int(cu_seqlens_q.numel()) - 1
-    if seqused_q is not None and (
-        tuple(seqused_q.shape) != (batch,) or seqused_q.dtype != torch.int32 or seqused_q.device.type != "npu"):
-        raise ValueError("Seqused_q must be NPU int32 with shape (B,)")
+    if seqused_q is not None:
+        if tuple(seqused_q.shape) != (batch,) or seqused_q.dtype != torch.int32 or seqused_q.device.type != "npu":
+            raise ValueError("Seqused_q must be NPU int32 with shape (B,)")
 
-    if block_table is None:
-        if batch != 1:
-            raise ValueError("Block_table is required when batch is greater than one")
-        logical_k_capacity = physical_k_blocks * pa_block_size
-    else:
-        if (block_table.ndim != 2 or int(block_table.shape[0]) != batch or block_table.dtype != torch.int32
-            or block_table.device.type != "npu"):
-            raise ValueError("Block_table must be NPU int32 with shape (B,max_blocks)")
-        logical_k_capacity = int(block_table.shape[1]) * pa_block_size
-    if seqused_k is not None and (
-        tuple(seqused_k.shape) != (batch,) or seqused_k.dtype != torch.int32 or seqused_k.device.type != "npu"):
+    invalid_shape = block_table.ndim != 2 or int(block_table.shape[0]) != batch or int(block_table.shape[1]) <= 0
+    if invalid_shape or block_table.dtype != torch.int32 or block_table.device.type != "npu":
+        raise ValueError("Block_table must be nonempty NPU int32 (B,max_blocks)")
+    logical_k_capacity = int(block_table.shape[1]) * pa_block_size
+    if tuple(seqused_k.shape) != (batch,) or seqused_k.dtype != torch.int32 or seqused_k.device.type != "npu":
         raise ValueError("Seqused_k must be NPU int32 with shape (B,)")
 
     needs_residual = int(mask_mode) == 3 and int(cmp_ratio) != 1
     if needs_residual:
-        if cmp_residual_k is None or (tuple(cmp_residual_k.shape) != (batch,) or cmp_residual_k.dtype != torch.int32
-                                      or cmp_residual_k.device.type != "npu"):
+        invalid_input = (cmp_residual_k is None or tuple(cmp_residual_k.shape) != (batch,)
+                         or cmp_residual_k.dtype != torch.int32)
+        if invalid_input or cmp_residual_k.device.type != "npu":
             raise ValueError("Cmp_residual_k must be NPU int32 with shape (B,) for causal compression")
     elif cmp_residual_k is not None:
         raise ValueError("Cmp_residual_k must be None unless mask_mode=3 and cmp_ratio!=1")
-    if output_idx_offset is not None and (tuple(output_idx_offset.shape) != (query_rows, N2)
-                                          or output_idx_offset.dtype != torch.int32
-                                          or output_idx_offset.device.type != "npu"):
-        raise ValueError("Output_idx_offset must be NPU int32 with shape (T1,1)")
+    if output_idx_offset is not None:
+        if (tuple(output_idx_offset.shape) != (query_rows, N2) or output_idx_offset.dtype != torch.int32
+            or output_idx_offset.device.type != "npu"):
+            raise ValueError("Output_idx_offset must be NPU int32 with shape (T1,1)")
     return batch, logical_k_capacity
+
+
+def _validate_query_heads(q, w, descale_q):
+    if q.ndim not in (3, 4) or q.shape[-1] != PACKED_D:
+        raise ValueError(
+            f"Parameter query must have rank 3 or 4 and last dimension {PACKED_D}, got shape {tuple(q.shape)}")
+    if not 1 <= q.shape[-2] <= N1:
+        raise ValueError(f"The query head count must be in [1, {N1}], got {q.shape[-2]}")
+    expected_weights = tuple(q.shape[:-1])
+    if w is None or tuple(w.shape) != expected_weights:
+        actual_weights = None if w is None else tuple(w.shape)
+        raise ValueError(f"Parameter weights must have shape {expected_weights}, got {actual_weights}")
+    expected_scale = (*q.shape[:-1], 2, 2)
+    if descale_q is None or tuple(descale_q.shape) != expected_scale:
+        actual_scale = None if descale_q is None else tuple(descale_q.shape)
+        raise ValueError(f"Parameter query_dequant_scale must have shape {expected_scale}, got {actual_scale}")
+    if q.device.type != "npu" or w.device != q.device or descale_q.device != q.device:
+        raise ValueError("Q, w and descale_q must share an NPU device")
+    if w.dtype != torch.float32:
+        raise TypeError(f"Parameter weights must be float32, got {w.dtype}")
+    if q.dtype != torch.uint8 or descale_q.dtype not in (torch.uint8, torch.float8_e8m0fnu):
+        raise TypeError("Parameters query and query_dequant_scale require packed MXFP4 and E8M0 storage")
+    if not all(tensor.is_contiguous() for tensor in (q, w, descale_q)):
+        raise ValueError("Q, w and descale_q must be contiguous")
+    return int(q.shape[-2])
 
 
 def quant_sparse_lightning_indexer(q: torch.Tensor, k: torch.Tensor, w: torch.Tensor, descale_q: torch.Tensor,
@@ -1552,28 +1837,131 @@ def quant_sparse_lightning_indexer(q: torch.Tensor, k: torch.Tensor, w: torch.Te
     as the device-side contract so Host does not copy candidates or lengths
     back to CPU.  ``metadata`` must supply reusable device-produced S2 shard records.
     """
+    if q is None:
+        raise TypeError("q must be a Tensor, got None")
+    if k is None:
+        raise TypeError("k must be a Tensor, got None")
+    if w is None:
+        raise TypeError("w (weights) must be a Tensor, got None")
+    if descale_q is None:
+        raise TypeError("descale_q (Q scale) must be a Tensor, got None")
+    if layout_k != "PA_BBND" and descale_k is None:
+        raise TypeError("descale_k (K scale) must be a Tensor, got None")
+    if candidate_block_indices is None:
+        raise TypeError("candidate_block_indices must be a Tensor, got None")
+    if candidate_block_length is None:
+        raise TypeError("candidate_block_length must be a Tensor, got None")
+    if layout_q == "TND" and cu_seqlens_q is None:
+        raise ValueError("When layout_q is TND, cu_seqlens_q must be provided.")
+    if layout_k == "TND" and cu_seqlens_k is None:
+        raise ValueError("When layout_k is TND, cu_seqlens_k must be provided.")
+    if layout_k == "PA_BBND":
+        if block_table is None:
+            raise ValueError("block_table must be provided for PA_BBND")
+        if seqused_k is None:
+            raise ValueError("seqused_k must be provided for PA_BBND")
+        if cu_seqlens_k is not None:
+            raise ValueError("PA_BBND must not supply cu_seqlens_k")
+    if metadata is None:
+        raise ValueError("Metadata is required; call quant_sparse_lightning_indexer_metadata before this operator")
+    query_heads = _validate_query_heads(q, w, descale_q)
+    output_prefix = tuple(q.shape[:-2])
+    if layout_q == "BSND":
+        if q.ndim != 4 or tuple(q.shape[2:]) != (query_heads, PACKED_D):
+            raise ValueError("BSND Q must have shape (B,S1,Nq,64)")
+        if layout_k not in ("PA_BBND", "BSND"):
+            raise ValueError("BSND Q requires PA_BBND or BSND K")
+        if cu_seqlens_q is not None or cu_seqlens_k is not None:
+            raise ValueError("BSND inputs must not supply cu_seqlens_q/k")
+        batch_size, query_length = map(int, q.shape[:2])
+        if batch_size <= 0 or query_length <= 0 or batch_size * query_length >= 2**31:
+            raise ValueError("BSND query capacity must be positive and fit int32")
+        for name, tensor, shape in (
+            ("q", q, (batch_size, query_length, query_heads, PACKED_D)),
+            ("w", w, (batch_size, query_length, query_heads)),
+            ("descale_q", descale_q, (batch_size, query_length, query_heads, 2, 2)),
+            ("candidate_block_indices", candidate_block_indices, (batch_size, query_length, 1, CANDIDATE_CAPACITY)),
+            ("candidate_block_length", candidate_block_length, (batch_size, query_length, 1))):
+            if tensor is None or tuple(tensor.shape) != shape or not tensor.is_contiguous():
+                raise ValueError(f"BSND {name} must be contiguous with shape {shape}")
+        q = q.view(-1, query_heads, PACKED_D)
+        w = w.view(-1, query_heads)
+        descale_q = descale_q.view(-1, query_heads, 2, 2)
+        candidate_block_indices = candidate_block_indices.view(-1, 1, CANDIDATE_CAPACITY)
+        candidate_block_length = candidate_block_length.view(-1, 1)
+        cu_seqlens_q = torch.arange(batch_size + 1, dtype=torch.int32, device=q.device) * query_length
+        if output_idx_offset is not None:
+            if tuple(output_idx_offset.shape) != (batch_size, query_length, 1):
+                raise ValueError("BSND output_idx_offset must have shape (B,S1,1)")
+            output_idx_offset = output_idx_offset.view(-1, 1)
+        if int(max_seqlen_q) == -1:
+            max_seqlen_q = query_length
+        if layout_k == "BSND":
+            if k.ndim != 4 or int(k.shape[0]) != batch_size or tuple(k.shape[2:]) != (1, PACKED_D):
+                raise ValueError("BSND K must have shape (B,S2,1,64)")
+            if descale_k is None or tuple(descale_k.shape) != (*k.shape[:-1], 2, 2):
+                raise ValueError("BSND descale_k must have shape (B,S2,1,2,2)")
+            if not k.is_contiguous() or not descale_k.is_contiguous():
+                raise ValueError("BSND K and descale_k must be contiguous")
+            key_length = int(k.shape[1])
+            if key_length <= 0 or batch_size * key_length >= 2**31:
+                raise ValueError("BSND key capacity must be positive and fit int32")
+            k = k.view(-1, 1, PACKED_D)
+            descale_k = descale_k.view(-1, 1, 2, 2)
+            cu_seqlens_k = torch.arange(batch_size + 1, dtype=torch.int32, device=q.device) * key_length
+            layout_k = "TND"
+        layout_q = "TND"
     if layout_k == "TND":
-        return _run_tnd(q, k, w, descale_q, candidate_block_indices, candidate_block_length, cu_seqlens_q, cu_seqlens_k,
-                        seqused_q, seqused_k, cmp_residual_k, block_table, output_idx_offset, metadata,
-                        descale_k=descale_k, topk=topk, candidate_block_size=candidate_block_size,
-                        quant_mode=quant_mode, max_seqlen_q=max_seqlen_q, mask_mode=mask_mode, cmp_ratio=cmp_ratio,
-                        layout_q=layout_q, layout_k=layout_k, return_value=return_value)
+        result = _run_tnd(
+            _RunTndInputs(q=q, k=k, w=w, descale_q=descale_q, candidate_block_indices=candidate_block_indices,
+            candidate_block_length=candidate_block_length, cu_seqlens_q=cu_seqlens_q),
+            _RunTndSequences(cu_seqlens_k=cu_seqlens_k, seqused_q=seqused_q, seqused_k=seqused_k,
+            cmp_residual_k=cmp_residual_k, block_table=block_table, output_idx_offset=output_idx_offset,
+            metadata=metadata, descale_k=descale_k), _RunTndOptions(topk=topk,
+            candidate_block_size=candidate_block_size, quant_mode=quant_mode, max_seqlen_q=max_seqlen_q,
+            mask_mode=mask_mode, cmp_ratio=cmp_ratio, layout_q=layout_q, layout_k=layout_k, return_value=return_value))
+        if len(output_prefix) == 2:
+            indices, values = result
+            return (indices.view(*output_prefix, N2, int(topk)),
+                    values.view(*output_prefix, N2, int(topk)) if return_value else values)
+        return result
+    if layout_k == "PA_BBND" and descale_k is not None:
+        if k.ndim != 4 or tuple(k.shape[2:]) != (1, PACKED_D):
+            raise ValueError("Unpacked PA K must have shape (P,page_size,1,64)")
+        page_size = int(k.shape[1])
+        if not 16 <= page_size <= MAX_PA_BLOCK_SIZE or page_size % PA_BLOCK_ALIGNMENT:
+            raise ValueError("PA block_size must be a multiple of 16 in [16,1024]")
+        if tuple(descale_k.shape) != (*k.shape[:-1], 2, 2):
+            raise ValueError("PA descale_k must have shape (P,page_size,1,2,2)")
+        if k.dtype != torch.uint8 or descale_k.dtype not in (torch.uint8, torch.float8_e8m0fnu):
+            raise TypeError("PA K/scale must contain packed MXFP4/E8M0 bits")
+        if k.device != q.device or descale_k.device != q.device:
+            raise ValueError("PA K/scale must share q's device")
+        if tuple(k.stride()[1:]) != (64, 64, 1) or tuple(descale_k.stride()[1:]) != (4, 4, 2, 1):
+            raise ValueError("Only axis 0 may be non-contiguous in PA K/scale")
+        invalid_input = k.stride(0) < page_size * 64 or descale_k.stride(0) < page_size * 4 or k.stride(0) % 32
+        if invalid_input or descale_k.stride(0) % 32:
+            raise ValueError("PA page strides must be non-overlapping and 32B aligned")
+        k = torch.cat((k.view(-1, page_size // 8, 512), descale_k.view(torch.uint8).view(-1, page_size // 8, 32)),
+                      dim=-1)
+        descale_k = None
     if metadata is None:
         raise ValueError("Metadata is required; call quant_sparse_lightning_indexer_metadata before this operator")
     if int(quant_mode) != 1:
-        raise ValueError("Quant_sparse_lightning_indexer supports quant_mode=1 only")
+        raise ValueError("QSLI supports MXFP4 quant_mode=1 only")
     if layout_q != "TND" or layout_k != "PA_BBND":
         raise ValueError("Current QSLI layouts must be TND and PA_BBND")
     if descale_k is not None:
         raise ValueError("Descale_k is only supported with TND K; PA_BBND stores scales in packed k")
-    if q.device.type != "npu" or k.device.type != "npu":
+    if k.device.type != "npu":
         raise ValueError("Quant_sparse_lightning_indexer requires NPU q/k tensors")
-    if q.dtype != torch.uint8 or k.dtype != torch.uint8:
+    if k.dtype != torch.uint8:
         raise TypeError("Q/k storage must be uint8 packed MXFP4")
-    if q.ndim != 3 or tuple(q.shape[1:]) != (N1, PACKED_D):
-        raise ValueError("Q must have shape (T1,32,64)")
+    if q.ndim != 3:
+        raise ValueError("Q must have shape (T1,Nq,64)")
     if k.ndim != 3 or int(k.shape[2]) != PACKED_BLOCK_BYTES:
-        raise ValueError("K must have shape (block_num,block_size/8,544), each block K[512] followed by scale[32]")
+        raise ValueError(f"PA_BBND key must have shape (block_num, block_size/8, {PACKED_BLOCK_BYTES}), "
+                         f"got {tuple(k.shape)}. Each group packs 512 key bytes and 32 scale bytes.")
     pa_block_size = int(k.shape[1]) * CANDIDATE_BLOCK_SIZE
     if pa_block_size <= 0 or pa_block_size > MAX_PA_BLOCK_SIZE or pa_block_size % PA_BLOCK_ALIGNMENT != 0:
         raise ValueError("PA block_size must be a multiple of 16 in (0, 1024]")
@@ -1583,26 +1971,23 @@ def quant_sparse_lightning_indexer(q: torch.Tensor, k: torch.Tensor, w: torch.Te
         raise ValueError("T1 and the physical K block count must be positive")
     _validate_pa_dim0_stride(k, "k")
 
-    _validate_query_auxiliary(w, descale_q, query_rows)
-
     _validate_compute_attributes(candidate_block_size, topk, mask_mode, cmp_ratio, max_seqlen_q)
 
     _validate_candidate_inputs(candidate_block_indices, candidate_block_length, query_rows)
-    for name, tensor in (("q", q), ("k", k), ("w", w), ("descale_q", descale_q),
-                         ("candidate_block_indices", candidate_block_indices),
+    for name, tensor in (("k", k), ("candidate_block_indices", candidate_block_indices),
                          ("candidate_block_length", candidate_block_length), ("cu_seqlens_q", cu_seqlens_q),
                          ("seqused_q", seqused_q), ("seqused_k", seqused_k), ("cmp_residual_k", cmp_residual_k),
-                         ("block_table", block_table), ("output_idx_offset", output_idx_offset),):
+                         ("block_table", block_table), ("output_idx_offset", output_idx_offset)):
         if tensor is not None:
             if tensor.device != q.device:
                 raise ValueError(f"{name} must share q's device")
             if name != "k" and not tensor.is_contiguous():
                 raise ValueError(f"{name} must be contiguous")
-    candidate_length_2d = candidate_block_length.reshape(query_rows, N2)
-
-    batch, logical_k_capacity = _validate_pa_sequences(cu_seqlens_q, seqused_q, seqused_k, cmp_residual_k, block_table,
-                                                       output_idx_offset, query_rows, physical_k_blocks, pa_block_size,
-                                                       mask_mode, cmp_ratio)
+    batch, logical_k_capacity = _validate_pa_sequences(
+        _ValidatePaSequencesSequences(cu_seqlens_q=cu_seqlens_q, seqused_q=seqused_q, seqused_k=seqused_k,
+        cmp_residual_k=cmp_residual_k, block_table=block_table, output_idx_offset=output_idx_offset),
+        _ValidatePaSequencesGeometry(query_rows=query_rows, pa_block_size=pa_block_size),
+        _ValidatePaSequencesOptions(mask_mode=mask_mode, cmp_ratio=cmp_ratio))
 
     # Static capacity supplies the rolled loop bound; dynamic lengths and
     # candidate prefixes are consumed in the kernel and never copied to CPU.
@@ -1611,13 +1996,11 @@ def quant_sparse_lightning_indexer(q: torch.Tensor, k: torch.Tensor, w: torch.Te
     # PA/block-table shapes no longer create shape-specialized binaries.
     full_tokens = CANDIDATE_CAPACITY * CANDIDATE_BLOCK_SIZE
     # Streaming-merge workspace capacity; actual shard boundaries come from metadata.
-    split_count = max(1, min(MAX_MERGE_PARTS, TOPK_TRUNK_LEN // int(topk)))
-    if (metadata.dtype != torch.int32 or metadata.ndim != 1 or metadata.numel() != METADATA_ELEMENTS
-        or not metadata.is_contiguous()):
+    invalid_input = metadata.dtype != torch.int32 or metadata.ndim != 1 or metadata.numel() != METADATA_ELEMENTS
+    if invalid_input or not metadata.is_contiguous():
         raise ValueError("Metadata must be contiguous int32 [1024] in LI/LD boundary format")
     if metadata.device != q.device:
         raise ValueError("Metadata must be on the same device as q")
-    metadata = metadata.view(METADATA_ROWS, METADATA_FIELDS)
     tokens = full_tokens
     device_index = q.device.index
     stream = torch.npu.current_stream(device_index)
@@ -1634,89 +2017,95 @@ def quant_sparse_lightning_indexer(q: torch.Tensor, k: torch.Tensor, w: torch.Te
 
     # Optional inputs use an existing int32 tensor as an ABI placeholder.
     # Zero-length dynamic axes guard every dummy access at runtime.
-    int32_dummy = candidate_length_2d
-    cu_npu = cu_seqlens_q if cu_seqlens_q is not None else int32_dummy.reshape(-1)[:0]
-    seqused_q_npu = seqused_q if seqused_q is not None else int32_dummy.reshape(-1)[:0]
-    block_table_npu = block_table if block_table is not None else int32_dummy[:0]
-    seqused_k_npu = seqused_k if seqused_k is not None else int32_dummy.reshape(-1)[:0]
-    residual_npu = cmp_residual_k if cmp_residual_k is not None else int32_dummy
-    offset_npu = output_idx_offset if output_idx_offset is not None else int32_dummy
+    empty_seq = metadata[:0] if any(tensor is None for tensor in (cu_seqlens_q, seqused_q, cmp_residual_k)) else None
+    cu_npu = cu_seqlens_q if cu_seqlens_q is not None else empty_seq
+    seqused_q_npu = seqused_q if seqused_q is not None else empty_seq
+    residual_npu = cmp_residual_k if cmp_residual_k is not None else empty_seq
+    offset_npu = output_idx_offset if output_idx_offset is not None else candidate_block_length[:0]
 
-    final_sparse_indices = torch.empty((query_rows, int(topk)), dtype=torch.int32, device=q.device)
-    final_sparse_values = torch.empty((query_rows, int(topk)), dtype=torch.bfloat16, device=q.device)
+    output_shape = (query_rows, N2, int(topk))
+    final_sparse_indices = torch.empty(output_shape, dtype=torch.int32, device=q.device)
+    final_sparse_values = torch.empty(output_shape, dtype=torch.bfloat16, device=q.device)
+    profile_values = final_sparse_values if return_value else final_sparse_values[:0]
+    blocks_per_page = int(k.shape[1])
+    page_reciprocal = ((1 << 32) + blocks_per_page - 1) // blocks_per_page
     _get_compiled_fused_runner(
-        tokens, int(topk), CANDIDATE_CAPACITY, int(mask_mode), int(cmp_ratio), cu_seqlens_q is not None,
-        seqused_q is not None, seqused_k is not None, block_table is not None, output_idx_offset is not None,
-        pa_block_size, split_count)(q, k, torch.as_strided(
-        k, ((int(k.shape[0]) - 1) * int(k.stride(0)) + int(k.shape[1]) * PACKED_BLOCK_BYTES,), (1,)), w,
-        descale_q.view(torch.float8_e8m0fnu), candidate_block_indices, candidate_length_2d, cu_npu, seqused_q_npu,
-        block_table_npu, seqused_k_npu, residual_npu, offset_npu, staging_key, staging_key.view(torch.int8),
-        staging_scale, staging_scale.reshape(-1, 2, 2).view(torch.float8_e8m0fnu), key_workspace,
-        key_workspace.data_ptr(), selected_position_workspace, sparse_indices.data_ptr(), sparse_values.data_ptr(),
-        worker_count, query_rows, batch, logical_k_capacity, metadata,
-        final_sparse_indices.view(query_rows, N2, int(topk)), final_sparse_values.view(query_rows, N2, int(topk)),
-        int(return_value), min(worker_count * 2, query_rows),
-        0 if output_idx_offset is None else output_idx_offset.data_ptr(), int(_batch_consistency_enabled()),
-        final_sparse_values[: query_rows if return_value else 0].view(-1, N2, int(topk)))
-    sparse_indices, sparse_values = final_sparse_indices, final_sparse_values
-    sparse_indices = sparse_indices.view(query_rows, N2, int(topk))
-    sparse_values = sparse_values.view(query_rows, N2, int(topk))
-    return (sparse_indices, sparse_values if return_value else sparse_values.reshape(-1)[:0])
+        tokens, _topk_capacity(int(topk)), CANDIDATE_CAPACITY)(q, k,
+        torch.as_strided(k, ((int(k.shape[0]) - 1) * int(k.stride(0)) + int(k.shape[1]) * PACKED_BLOCK_BYTES,), (1,)),
+        w, descale_q.view(torch.float8_e8m0fnu), candidate_block_indices, candidate_block_length, cu_npu, seqused_q_npu,
+        block_table, seqused_k, residual_npu, int(cmp_ratio), int(mask_mode), page_reciprocal, offset_npu, staging_key,
+        staging_key.view(torch.int8), staging_scale, staging_scale.reshape(-1, 2, 2).view(torch.float8_e8m0fnu),
+        key_workspace, key_workspace.data_ptr(), selected_position_workspace, sparse_indices.data_ptr(),
+        sparse_values.data_ptr(), worker_count, query_rows, batch, logical_k_capacity,
+        metadata.view(METADATA_ROWS, METADATA_FIELDS), final_sparse_indices, final_sparse_values, int(return_value),
+        min(worker_count * 2, query_rows), 0 if output_idx_offset is None else output_idx_offset.data_ptr(),
+        int(_batch_consistency_enabled()), profile_values)
+    if len(output_prefix) == 2:
+        final_sparse_indices = final_sparse_indices.view(*output_prefix, N2, int(topk))
+        if return_value:
+            final_sparse_values = final_sparse_values.view(*output_prefix, N2, int(topk))
+    return (final_sparse_indices, final_sparse_values if return_value else profile_values.view(-1))
 
 
-@cbd.aot.export("qsli")
-def export_qsli():
-    """Export static profiles with dynamic tensor axes, without NPU execution."""
+def _topk_capacity(topk):
+    if topk <= 512:
+        return 512
+    if topk <= 2048:
+        return 2048
+    return 8192
+
+
+def _export_variants():
+    """Enumerate export profiles with dynamic tensor axes."""
     import json
 
     defaults = {"tokens": 16384, "topk": 512, "candidate_capacity": 2048, "mask_mode": 3, "cmp_ratio": 1,
                 "has_cu": True, "has_seqused_q": True, "has_seqused_k": True, "has_block_table": True,
                 "has_output_offset": True, "pa_block_size": 128, "splits": 8, "layout_k": "PA_BBND"}
     profiles = [
-        dict(mask_mode=mask, cmp_ratio=ratio, pa_block_size=page, has_output_offset=offset, layout_k=layout)
-        for mask in (0, 3)
-        for ratio in (1, 2)
+        dict(topk=capacity, layout_k=layout)
+        for capacity in (512, 2048, 8192)
         for layout in ("PA_BBND", "TND")
-        for page in ((64, 128) if layout == "PA_BBND" else (0,))
-        for offset in (False, True)
     ]
     profile_path = os.environ.get("CANNBOTDSL_DS41_PROFILES")
     if profile_path:
         with open(profile_path, encoding="utf-8") as stream:
             profiles = json.load(stream).get("qsli", profiles)
-    clear_caches()
-    clear_tnd_caches()
-    try:
-        exported = set()
-        for profile in profiles:
-            unknown = set(profile) - set(defaults)
-            if unknown:
-                raise ValueError(f"Unknown export profile fields: {sorted(unknown)}")
-            config = dict(defaults, **profile)
-            # Optional-input presence is dynamic; cmp_ratio is unused without the causal mask.
-            identity = tuple((name, value) for name, value in config.items()
-                             if name not in ("has_cu", "has_seqused_q", "has_seqused_k", "has_block_table")
-                             and (name != "cmp_ratio" or config["mask_mode"] == 3))
-            if identity in exported:
-                continue
+    exported = set()
+    for profile in profiles:
+        unknown = set(profile) - set(defaults)
+        if unknown:
+            raise ValueError(f"Unknown export profile fields: {sorted(unknown)}")
+        config = dict(defaults, **profile)
+        layout_k = config["layout_k"]
+        if layout_k not in ("PA_BBND", "TND"):
+            raise ValueError("Layout_k export profile must be PA_BBND or TND")
+        identity = (layout_k, config["tokens"], _topk_capacity(config["topk"]), config["candidate_capacity"])
+        if identity not in exported:
             exported.add(identity)
-            runner_config = tuple(config[name] for name in defaults if name != "layout_k")
-            if config["layout_k"] == "TND":
-                _get_tnd_compiled_fused_runner(*runner_config)
-            elif config["layout_k"] == "PA_BBND":
-                _get_compiled_fused_runner(*runner_config)
-            else:
-                raise ValueError("Layout_k export profile must be PA_BBND or TND")
-    finally:
-        clear_caches()
-        clear_tnd_caches()
+            yield identity
+
+
+@cbd.aot.compile_cache
+def _compile_export_variant(layout_k, tokens, topk_capacity, candidate_capacity):
+    build = _build_tnd_compiled_fused_runner if layout_k == "TND" else _build_compiled_fused_runner
+    return build(tokens, topk_capacity, candidate_capacity)
+
+
+@cbd.aot.export("qsli")
+def export_qsli():
+    """Collect the configured variants for Native AOT."""
+    for variant in _export_variants():
+        _compile_export_variant(*variant)
 
 
 class QsliTndGather(QsliVector0):
     """Use plain DMA for full contiguous blocks, NDDMA for tails/strides."""
 
     def __init__(self, subblock_idx):
-        self.subblock_idx = subblock_idx
+        super().__init__(subblock_idx)
+
+    def _allocate_buffers(self):
         # 每个 AIV 每槽接收 32 个候选块：32 * 544 = 17408 字节。
         # 两槽交替承担 MTE2 搬入和 MTE3 搬出，生命周期仍沿用原有同步。
         self.packed_buffers = [
@@ -1755,8 +2144,10 @@ class QsliTndGather(QsliVector0):
                          options=cbd.copy_options(engine="nddma"))
 
     @cbd.jit
-    def _gather_half_tnd(self, key, key_scale, candidates, candidate_length, cu_k, query_row, batch_idx, tile,
-                         staging_key, staging_scale, worker, packed_ub, slot):
+    def _gather_half_tnd(self, source, task, staging):
+        key, key_scale, candidates, candidate_length, cu_k = source
+        query_row, batch_idx, tile = task
+        staging_key, staging_scale, worker, packed_ub, slot = staging
         staging_row = (cbd.dtypes.int64(worker) * STAGING_DEPTH + cbd.dtypes.int64(tile) % STAGING_DEPTH
                        ) * TILE_N + cbd.dtypes.int64(self.subblock_idx) * (TILE_N // 2)
         first_candidate = (cbd.dtypes.int64(tile) * CANDIDATE_BLOCKS_PER_TILE
@@ -1790,51 +2181,55 @@ class QsliTndGather(QsliVector0):
             cbd.ops.sync.vec_sync_notify(cbd.PIPE.MTE3, cbd.PIPE.MTE2, 3)
 
     @cbd.jit
-    def gather(self, key, key_scale, candidate_block_indices, candidate_block_length, cu_seqlens_k, task_query_row,
-               batch_idx, candidate_tile, staging_key, staging_scale, task_idx, has_cu_k):
+    def gather(self, source, task, staging):
+        (key, key_scale, candidate_block_indices, candidate_block_length, cu_seqlens_k) = source
+        task_query_row, batch_idx, candidate_tile = task
+        staging_key, staging_scale, task_idx, has_cu_k = staging
         for slot in cbd.range_constexpr(2):
             if candidate_tile % 2 == slot:
-                self._gather_half_tnd(key, key_scale, candidate_block_indices, candidate_block_length, cu_seqlens_k,
-                                      task_query_row, batch_idx, candidate_tile, staging_key, staging_scale, task_idx,
-                                      self.packed_buffers[slot], slot)
+                self._gather_half_tnd(
+                    _QsliTndGatherGatherHalfTndSource(key=key, key_scale=key_scale,
+                    candidates=candidate_block_indices, candidate_length=candidate_block_length, cu_k=cu_seqlens_k),
+                    _QsliTndGatherGatherHalfTndTask(query_row=task_query_row, batch_idx=batch_idx, tile=candidate_tile),
+                    _QsliTndGatherGatherHalfTndStaging(staging_key=staging_key, staging_scale=staging_scale,
+                    worker=task_idx, packed_ub=self.packed_buffers[slot], slot=slot))
         cbd.vec_sync_intra_arrive(cbd.PIPE.MTE3, VECTOR0_READY_ID + candidate_tile % STAGING_DEPTH)
 
 
 class QsliTndFusedKernel:
-    def __init__(self, tokens, topk, candidate_capacity, mask_mode, cmp_ratio, has_cu, has_seqused_q, has_seqused_k,
-                 has_cu_k, has_output_offset, pa_block_size, splits):
-        self.splits = int(splits)
+    def __init__(self, tokens, topk, topk_capacity, candidate_capacity, mask_mode, cmp_ratio, has_cu, has_seqused_q,
+                 has_seqused_k, has_cu_k, n1):
+        self.n1 = n1
+        self.tile_m = N1
         self.tokens = int(tokens)
         self.token_tiles = self.tokens // TILE_N
-        self.topk_count = int(topk)
-        self.mask_mode = int(mask_mode)
-        self.cmp_ratio = int(cmp_ratio)
+        self.topk_count = topk
+        self.mask_mode = mask_mode
+        self.cmp_ratio = cmp_ratio
         self.has_cu = has_cu
         self.has_seqused_q = has_seqused_q
         self.has_seqused_k = has_seqused_k
-        self.has_residual = self.mask_mode == 3 and self.cmp_ratio != 1
         self.has_cu_k = bool(has_cu_k)
-        self.has_output_offset = bool(has_output_offset)
-        self.qk_handoff = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((TILE_M * 2, TILE_N // 2)))
+        self.qk_handoff = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16,
+                                     cbd.make_layout((self.tile_m * 2, TILE_N // 2)))
         self.cube = QsliCube()
         self.vector0 = QsliTndGather(cbd.get_subblock_id())
-        self.vector1 = QsliVector1(tokens)
-        self.topk_workspace = QsliLocalTopKWorkspace(TOPK_TRUNK_LEN, self.topk_count)
-        self.topk = QsliLocalTopKSelector(self.topk_count, self.topk_workspace)
+        self.vector1 = QsliVector1(tokens, n1)
+        self.topk_workspace = QsliLocalTopKWorkspace(TOPK_TRUNK_LEN, topk_capacity)
+        self.topk = QsliLocalTopKSelector(topk, topk_capacity, self.topk_workspace)
         self.output_writer = QsliOutputWriter(
             self.topk_count, self.topk.output_idx_stage, self.topk.output_value_bits_stage)
         self.position_mapper = QsliPositionMapper(self.topk_count, candidate_capacity, self.topk.output_idx_stage)
 
     @cbd.jit
-    def __call__(self, query: cbd.Tensor, key: cbd.Tensor, key_scale: cbd.Tensor, weights: cbd.Tensor,
-                 query_scale: cbd.Tensor, candidate_block_indices: cbd.Tensor, candidate_block_length: cbd.Tensor,
-                 cu_seqlens_q: cbd.Tensor, seqused_q: cbd.Tensor, cu_seqlens_k: cbd.Tensor, seqused_k: cbd.Tensor,
-                 cmp_residual_k: cbd.Tensor, output_idx_offset: cbd.Tensor, staging_key: cbd.Tensor,
-                 staging_key_fp4: cbd.Tensor, staging_scale: cbd.Tensor, staging_scale_e8m0: cbd.Tensor,
-                 key_workspace: cbd.Tensor, key_workspace_address, selected_position_workspace: cbd.Tensor,
-                 sparse_indices: cbd.Tensor, sparse_value_bits: cbd.Tensor, worker_count, query_rows, batch_count,
-                 logical_k_capacity, metadata: cbd.Tensor, return_values, partial_idx_address, partial_bits_address,
-                 final_indices, final_bits):
+    def __call__(self, inputs, sequences, workspace, outputs, schedule):
+        (query, key, key_scale, weights, query_scale, candidate_block_indices, candidate_block_length) = inputs
+        (cu_seqlens_q, seqused_q, cu_seqlens_k, seqused_k, cmp_residual_k, output_idx_offset) = sequences
+        (staging_key, staging_key_fp4, staging_scale, staging_scale_e8m0, key_workspace, key_workspace_address,
+         selected_position_workspace) = workspace
+        sparse_indices, sparse_value_bits = outputs
+        (worker_count, query_rows, batch_count, logical_k_capacity, metadata, return_values, partial_idx_address,
+         partial_bits_address, final_indices, final_bits) = schedule
         self.vector1.key_workspace_address = key_workspace_address
         partial_indices, partial_bits = sparse_indices, sparse_value_bits
         worker_idx = cbd.dtypes.int64(cbd.get_block_idx())
@@ -1856,7 +2251,7 @@ class QsliTndFusedKernel:
                 if self.has_seqused_k:
                     actual = seqused_k[batch_idx]
                 residual = cbd.dtypes.int32(0)
-                if self.has_residual:
+                if self.mask_mode == 3 and self.cmp_ratio != 1:
                     residual = cmp_residual_k[batch_idx]
                 first_m = cbd.dtypes.int64(0)
                 last_m = query_end - query_begin
@@ -1888,11 +2283,11 @@ class QsliTndFusedKernel:
                                   TILE_N // CANDIDATE_BLOCK_SIZE)
                     row_ld = valid_s2 > 0 and (tile_begin > 0 or tile_end < full_tiles)
                     output_row = cbd.dtypes.int64((workspace_cursor if row_ld else query_row))
-                    sparse_indices = cbd.tile_slice(final_indices, (1, self.topk_count), (query_row, 0))
-                    sparse_value_bits = cbd.tile_slice(final_bits, (1, self.topk_count), (query_row, 0))
+                    sparse_indices = final_indices[query_row:query_row + 1, 0:self.topk_count]
+                    sparse_value_bits = final_bits[query_row:query_row + 1, 0:self.topk_count]
                     if row_ld:
-                        sparse_indices = cbd.tile_slice(partial_indices, (1, self.topk_count), (workspace_cursor, 0))
-                        sparse_value_bits = cbd.tile_slice(partial_bits, (1, self.topk_count), (workspace_cursor, 0))
+                        sparse_indices = partial_indices[workspace_cursor:workspace_cursor + 1, 0:self.topk_count]
+                        sparse_value_bits = partial_bits[workspace_cursor:workspace_cursor + 1, 0:self.topk_count]
                     output_row = cbd.dtypes.int64(0)
                     if subblock_idx == cbd.dtypes.int64(0):
                         self.output_writer.initialize(sparse_indices, sparse_value_bits, output_row)
@@ -1913,8 +2308,9 @@ class QsliTndFusedKernel:
                                     cbd.dtypes.int32(candidate_end), self.vector1.valid_counts)
 
                         if valid_s2 > cbd.dtypes.int32(0):
-                            self.cube.load_query(cbd.tile_slice(query, (N1, PACKED_D), (query_row, 0)),
-                                                 cbd.tile_slice(query_scale, (N1, 2, 2), (query_row, 0, 0)))
+                            start = query_row * self.n1
+                            stop = start + self.n1
+                            self.cube.load_query(query[start:stop, None], query_scale[start:stop, None])
                             self.vector1.load_weights(weights, query_row)
                             if prefetched_tiles == 0:
                                 self.vector0.begin_buffers()
@@ -1924,24 +2320,27 @@ class QsliTndFusedKernel:
                                 if tick < tile_end and tick >= tile_begin + prefetched_tiles:
                                     if tick >= tile_begin + STAGING_DEPTH:
                                         self.vector0.await_slot(tick)
-                                    self.vector0.gather(key, key_scale, candidate_block_indices, candidate_length,
-                                                        cu_seqlens_k, query_row, batch_idx, tick, staging_key,
-                                                        staging_scale, worker_idx, self.has_cu_k)
+                                    self.vector0.gather(
+                                        _QsliTndGatherGatherSource(key=key, key_scale=key_scale,
+                                        candidate_block_indices=candidate_block_indices,
+                                        candidate_block_length=candidate_length, cu_seqlens_k=cu_seqlens_k),
+                                        _QsliVector0GatherHalfTask(task_query_row=query_row, batch_idx=batch_idx,
+                                        candidate_tile=tick), _QsliTndGatherGatherStaging(staging_key=staging_key,
+                                        staging_scale=staging_scale, task_idx=worker_idx, has_cu_k=self.has_cu_k))
                                 if tick > tile_begin:
                                     candidate_tile = tick - 1
                                     self.vector0.wait_ready(candidate_tile)
                                     staging_row = (worker_idx * STAGING_DEPTH
                                                    + cbd.dtypes.int64(candidate_tile) % STAGING_DEPTH) * TILE_N
-                                    self.cube.compute_qk(cbd.tile_slice(_offset_view(staging_key_fp4, (staging_row, 0)),
-                                        (TILE_N, LOGICAL_D), (0, 0)), cbd.tile_slice(
-                                        _offset_view(staging_scale_e8m0, (staging_row, 0, 0)), (TILE_N, 2, 2),
+                                    self.cube.compute_qk(
+                                        cbd.tile_slice(staging_key_fp4[staging_row:, 0:], (TILE_N, LOGICAL_D), (0, 0)),
+                                        cbd.tile_slice(staging_scale_e8m0[staging_row:, 0:, 0:], (TILE_N, 2, 2),
                                         (0, 0, 0)), self.qk_handoff, candidate_tile % 2)
                                     self.vector0.signal_consumed(candidate_tile)
                                     cbd.vec_sync_intra_wait(cbd.PIPE.V, 14 + candidate_tile % 2)
-                                    self.vector1.compute(cbd.tile_slice(
-                                        self.qk_handoff, (TILE_M, TILE_N // 2), (candidate_tile % 2, 0)),
-                                        candidate_tile, subblock_idx, candidate_tile - tile_begin,
-                                        self.vector0.pair_swaps)
+                                    self.vector1.compute(cbd.tile_slice(self.qk_handoff, (self.tile_m, TILE_N // 2),
+                                                         (candidate_tile % 2, 0)), candidate_tile, subblock_idx,
+                                                         candidate_tile - tile_begin, self.vector0.pair_swaps)
                                     cbd.vec_sync_intra_arrive(cbd.PIPE.V, 4 + candidate_tile % 2)
 
                             for final_tick in cbd.range(max(tile_begin, tile_end - STAGING_DEPTH), tile_end, unroll=1):
@@ -1969,33 +2368,37 @@ class QsliTndFusedKernel:
                                     self.vector0.begin_buffers()
                                     prefetched_tiles = min(cbd.dtypes.int64(STAGING_DEPTH), next_end)
                                     for future_tile in cbd.range(prefetched_tiles, unroll=1):
-                                        self.vector0.gather(key, key_scale, candidate_block_indices, next_length,
-                                            cu_seqlens_k, next_row, batch_idx, future_tile, staging_key, staging_scale,
-                                            worker_idx, self.has_cu_k)
+                                        self.vector0.gather(
+                                            _QsliTndGatherGatherSource(key=key, key_scale=key_scale,
+                                            candidate_block_indices=candidate_block_indices,
+                                            candidate_block_length=next_length, cu_seqlens_k=cu_seqlens_k),
+                                            _QsliVector0GatherHalfTask(task_query_row=next_row,
+                                            batch_idx=batch_idx, candidate_tile=future_tile),
+                                            _QsliTndGatherGatherStaging(staging_key=staging_key,
+                                            staging_scale=staging_scale, task_idx=worker_idx, has_cu_k=self.has_cu_k))
                             if subblock_idx == cbd.dtypes.int64(0):
                                 valid_count = self.position_mapper.read_count()
                                 if valid_count > cbd.dtypes.int32(0):
-                                    self.topk.select_local(self.vector1.key_ub, (tile_end - tile_begin) * TILE_N,
-                                        valid_count, cbd.tile_slice(
-                                        selected_position_workspace, (1, self.topk_count), (worker_idx, 0)),
-                                        cbd.tile_slice(sparse_value_bits, (1, self.topk_count), (output_row, 0)),
+                                    self.topk.select_local(
+                                        self.vector1.key_ub, (tile_end - tile_begin) * TILE_N, valid_count,
+                                        selected_position_workspace[worker_idx:worker_idx + 1, 0:self.topk_count],
+                                        sparse_value_bits[output_row:output_row + 1, 0:self.topk_count],
                                         cbd.dtypes.int64((1 if metadata[LD_RECORD_START, 0] != 0 else return_values)))
                                     output_offset = cbd.dtypes.int32(0)
-                                    if self.has_output_offset and not row_ld:
+                                    if output_idx_offset.shape[0] > 0 and not row_ld:
                                         output_offset = cbd.dtypes.int32(output_idx_offset[query_row, 0])
-                                    self.position_mapper.apply(self.topk.output_idx_stage, candidate_block_indices,
-                                        cbd.tile_slice(sparse_indices, (1, self.topk_count), (output_row, 0)),
-                                        query_row, valid_count, output_offset, cbd.dtypes.uint32(tile_begin * TILE_N))
+                                    self.position_mapper.apply(
+                                        self.topk.output_idx_stage, candidate_block_indices,
+                                        sparse_indices[output_row:output_row + 1, 0:self.topk_count], query_row,
+                                        valid_count, output_offset, cbd.dtypes.uint32(tile_begin * TILE_N))
 
 
 _TND_COMPILED_KERNEL = {}
 _TND_COMPILED_KERNEL_LOCK = threading.Lock()
 
 
-def _build_tnd_compiled_fused_runner(
-    tokens, topk, candidate_capacity, mask_mode, cmp_ratio, has_output_offset, pa_block_size, splits):
+def _build_tnd_compiled_fused_runner(tokens, topk_capacity, candidate_capacity):
     """Compile the dynamic TensorSpec contract using the standard DSL entry."""
-    has_residual = int(mask_mode) == 3 and int(cmp_ratio) != 1
 
     @cbd.kernel(profile=cbd.ProfileSpec(name="QuantSparseLightningIndexer", op_type="QuantSparseLightningIndexer",
                 inputs=("query_data", "profile_key", "profile_key_scale", "weights", "query_scale_data",
@@ -2006,19 +2409,21 @@ def _build_tnd_compiled_fused_runner(
                     query_scale_data: cbd.Tensor, candidate_block_indices,
                     candidate_block_length: cbd.Tensor, cu_seqlens_q: cbd.Tensor, seqused_q: cbd.Tensor,
                     cu_seqlens_k: cbd.Tensor, seqused_k: cbd.Tensor, cmp_residual_k: cbd.Tensor,
-                    output_idx_offset: cbd.Tensor, staging_key, staging_key_fp4, staging_scale,
-                    staging_scale_e8m0, key_workspace: cbd.Tensor, key_workspace_address,
-                    selected_position_workspace: cbd.Tensor, sparse_indices_address,
-                    sparse_value_address, worker_count, query_rows, batch_count, logical_k_capacity,
-                    metadata: cbd.Tensor, final_sparse_indices_data: cbd.Tensor,
+                    cmp_ratio, mask_mode, output_idx_offset: cbd.Tensor, staging_key,
+                    staging_key_fp4, staging_scale, staging_scale_e8m0, key_workspace: cbd.Tensor,
+                    key_workspace_address, selected_position_workspace: cbd.Tensor,
+                    sparse_indices_address, sparse_value_address, worker_count, query_rows, batch_count,
+                    logical_k_capacity, metadata: cbd.Tensor, final_sparse_indices_data: cbd.Tensor,
                     final_sparse_values_data: cbd.Tensor, return_values, merge_workers,
                     output_offset_address, profile_key: cbd.Tensor, profile_key_scale: cbd.Tensor,
                     profile_sparse_values: cbd.Tensor):
         ld_enabled = metadata[LD_RECORD_START, 0] != 0
+        topk = final_sparse_indices_data.shape[2]
         final_sparse_indices = final_sparse_indices_data.view(query_rows, topk)
         final_sparse_bits = final_sparse_values_data.view(query_rows, topk).view(dtype=cbd.dtypes.uint16)
         query = query_data.flatten(0, 1)
-        query_scale = query_scale_data.flatten(0, 1)
+        query_scale = cbd.from_tensor(query_scale_data,
+                                      layout=cbd.make_layout((query_rows * query_data.shape[1], 4), stride=(4, 1)))
         index_pointer = cbd.tensor.make_pointer(
             cbd.dtypes.int32, cbd.dtypes.int64(sparse_indices_address), cbd.MemLoc.GM)
         value_pointer = cbd.tensor.make_pointer(
@@ -2027,45 +2432,53 @@ def _build_tnd_compiled_fused_runner(
         sparse_value_bits = cbd.make_tensor(value_pointer, cbd.make_layout((worker_count * 2, topk), stride=(topk, 1)))
         merge_indices = cbd.make_tensor(index_pointer, cbd.make_layout((worker_count * 2, topk), stride=(topk, 1)))
         merge_bits = cbd.make_tensor(value_pointer, cbd.make_layout((worker_count * 2, topk), stride=(topk, 1)))
-        QsliTndFusedKernel(tokens, topk, candidate_capacity, mask_mode, cmp_ratio, cu_seqlens_q.shape[0] > 0,
-                           seqused_q.shape[0] > 0, seqused_k.shape[0] > 0, True, has_output_offset, pa_block_size,
-                           splits)(query, key, key_scale, weights, query_scale, candidate_block_indices,
-                           candidate_block_length, cu_seqlens_q, seqused_q, cu_seqlens_k, seqused_k, cmp_residual_k,
-                           output_idx_offset, staging_key, staging_key_fp4, staging_scale, staging_scale_e8m0,
-                           key_workspace, key_workspace_address, selected_position_workspace, sparse_indices,
-                           sparse_value_bits, worker_count, query_rows, batch_count, logical_k_capacity, metadata,
-                           return_values, sparse_indices_address, sparse_value_address, final_sparse_indices,
-                           final_sparse_bits)
+        QsliTndFusedKernel(
+            tokens, topk, topk_capacity, candidate_capacity, mask_mode, cmp_ratio, cu_seqlens_q.shape[0] > 0,
+            seqused_q.shape[0] > 0, seqused_k.shape[0] > 0, True, query_data.shape[1])(_QsliTndFusedKernelCallInputs(
+            query=query, key=key, key_scale=key_scale, weights=weights, query_scale=query_scale,
+            candidate_block_indices=candidate_block_indices, candidate_block_length=candidate_block_length),
+            _QsliTndFusedKernelCallSequences(cu_seqlens_q=cu_seqlens_q, seqused_q=seqused_q, cu_seqlens_k=cu_seqlens_k,
+            seqused_k=seqused_k, cmp_residual_k=cmp_residual_k, output_idx_offset=output_idx_offset),
+            _QsliFusedKernelCallWorkspace(staging_key=staging_key, staging_key_fp4=staging_key_fp4,
+            staging_scale=staging_scale, staging_scale_e8m0=staging_scale_e8m0, key_workspace=key_workspace,
+            key_workspace_address=key_workspace_address, selected_position_workspace=selected_position_workspace),
+            _QsliFusedKernelCallOutputs(sparse_indices=sparse_indices, sparse_value_bits=sparse_value_bits),
+            _QsliTndFusedKernelCallSchedule(worker_count=worker_count, query_rows=query_rows, batch_count=batch_count,
+            logical_k_capacity=logical_k_capacity, metadata=metadata, return_values=return_values,
+            partial_idx_address=sparse_indices_address, partial_bits_address=sparse_value_address,
+            final_indices=final_sparse_indices, final_bits=final_sparse_bits))
         if ld_enabled:
             cbd.global_sync_all()
             cbd.onchip_rewind(reset_sync_id=True)
-            LdMergeStage(topk, splits)(merge_indices, merge_bits, final_sparse_indices, final_sparse_bits, metadata,
-                         query_rows, worker_count * 2, cu_seqlens_q, 1, cu_seqlens_q.shape[0] > 0,
-                         output_offset_address)
+            LdMergeStage(
+                topk, topk_capacity)(_LdMergeStageCallBuffers(partial_indices=merge_indices, partial_bits=merge_bits,
+                indices=final_sparse_indices, bits=final_sparse_bits, metadata=metadata), _LdMergeStageCallRows(
+                rows=query_rows, workers=worker_count * 2, cu_seqlens_q=cu_seqlens_q, query_tile_rows=1),
+                _LdMergeStageCallOptions(has_cu=cu_seqlens_q.shape[0] > 0, output_offset_address=output_offset_address))
 
     @cbd.host
     def run_fused(query_data: cbd.Tensor, key, key_scale, weights: cbd.Tensor, query_scale_data: cbd.Tensor,
                   candidate_block_indices, candidate_block_length: cbd.Tensor, cu_seqlens_q: cbd.Tensor,
                   seqused_q: cbd.Tensor, cu_seqlens_k: cbd.Tensor, seqused_k: cbd.Tensor, cmp_residual_k: cbd.Tensor,
-                  output_idx_offset: cbd.Tensor, staging_key, staging_key_fp4, staging_scale, staging_scale_e8m0,
-                  key_workspace: cbd.Tensor, key_workspace_address, selected_position_workspace: cbd.Tensor,
-                  sparse_indices_address, sparse_value_address, worker_count, query_rows, batch_count,
-                  logical_k_capacity, metadata: cbd.Tensor, final_sparse_indices_data: cbd.Tensor,
-                  final_sparse_values_data: cbd.Tensor, return_values, merge_workers, output_offset_address,
-                  profile_key: cbd.Tensor, profile_key_scale: cbd.Tensor, profile_sparse_values: cbd.Tensor):
-        qsli_kernel[worker_count](query_data, key, key_scale, weights, query_scale_data,
-                                  candidate_block_indices, candidate_block_length, cu_seqlens_q, seqused_q,
-                                  cu_seqlens_k, seqused_k, cmp_residual_k, output_idx_offset, staging_key,
-                                  staging_key_fp4, staging_scale, staging_scale_e8m0, key_workspace,
-                                  key_workspace_address, selected_position_workspace, sparse_indices_address,
-                                  sparse_value_address, worker_count, query_rows, batch_count, logical_k_capacity,
-                                  metadata, final_sparse_indices_data, final_sparse_values_data, return_values,
-                                  merge_workers, output_offset_address, profile_key, profile_key_scale,
-                                  profile_sparse_values)
+                  cmp_ratio, mask_mode, output_idx_offset: cbd.Tensor, staging_key, staging_key_fp4,
+                  staging_scale, staging_scale_e8m0, key_workspace: cbd.Tensor, key_workspace_address,
+                  selected_position_workspace: cbd.Tensor, sparse_indices_address, sparse_value_address,
+                  worker_count, query_rows, batch_count, logical_k_capacity, metadata: cbd.Tensor,
+                  final_sparse_indices_data: cbd.Tensor, final_sparse_values_data: cbd.Tensor, return_values,
+                  merge_workers, output_offset_address, profile_key: cbd.Tensor, profile_key_scale: cbd.Tensor,
+                  profile_sparse_values: cbd.Tensor, specialization: cbd.Constexpr[str]):
+        qsli_kernel[worker_count](
+            query_data, key, key_scale, weights, query_scale_data, candidate_block_indices, candidate_block_length,
+            cu_seqlens_q, seqused_q, cu_seqlens_k, seqused_k, cmp_residual_k, cmp_ratio, mask_mode, output_idx_offset,
+            staging_key, staging_key_fp4, staging_scale, staging_scale_e8m0, key_workspace, key_workspace_address,
+            selected_position_workspace, sparse_indices_address, sparse_value_address, worker_count, query_rows,
+            batch_count, logical_k_capacity, metadata, final_sparse_indices_data, final_sparse_values_data,
+            return_values, merge_workers, output_offset_address, profile_key, profile_key_scale, profile_sparse_values)
 
     query_rows_dim = cbd.Dim("T1")
+    n1 = cbd.Dim("NQ", min=1, max=N1)
+    topk_dim = cbd.Dim("TOPK", min=1, max=topk_capacity)
     key_rows_dim = cbd.Dim("T2")
-    batch_dim = cbd.Dim("B")
     boundary_dim = cbd.Dim("B_PLUS_1")
     worker_dim = cbd.Dim("WORKERS", min=1, max=MAX_CUBE_WORKERS)
     # FP4 暂存按最大核数预留；输入形状、实际 launch 核数和 TopK 工作区仍为动态参数。
@@ -2073,35 +2486,36 @@ def _build_tnd_compiled_fused_runner(
     key_stride_dim = cbd.Dim("K_S0")
     scale_stride_dim = cbd.Dim("KS_S0")
     fake = cbd.TensorSpec
-    dummy_spec = fake((query_rows_dim, N2), cbd.dtypes.int32)
     cu_spec = fake((boundary_dim,), cbd.dtypes.int32)
     seqused_q_spec = fake((cbd.Dim("SEQUSED_Q_LENGTH", min=0),), cbd.dtypes.int32)
     cu_seqlens_k_spec = fake((boundary_dim,), cbd.dtypes.int32)
     seqused_k_spec = fake((cbd.Dim("SEQUSED_K_LENGTH", min=0),), cbd.dtypes.int32)
-    residual_spec = fake((batch_dim,), cbd.dtypes.int32) if has_residual else dummy_spec
-    offset_spec = fake((query_rows_dim, N2), cbd.dtypes.int32)
-    compiled = cbd.compile(run_fused, fake((query_rows_dim, N1, PACKED_D), cbd.dtypes.uint8),
+    residual_spec = fake((cbd.Dim("RESIDUAL_LENGTH", min=0),), cbd.dtypes.int32)
+    offset_spec = fake((cbd.Dim("OFFSET_ROWS", min=0), N2), cbd.dtypes.int32)
+    compiled = cbd.compile(run_fused, fake((query_rows_dim, n1, PACKED_D), cbd.dtypes.uint8),
                            fake((key_rows_dim, PACKED_D), cbd.dtypes.uint8, stride=(key_stride_dim, 1)),
                            fake((key_rows_dim, 4), cbd.dtypes.uint8, stride=(scale_stride_dim, 1)),
-                           fake((query_rows_dim, N1), cbd.dtypes.float32),
-                           fake((query_rows_dim, N1, 2, 2), cbd.dtypes.float8_e8m0),
+                           fake((query_rows_dim, n1), cbd.dtypes.float32),
+                           fake((query_rows_dim, n1, 2, 2), cbd.dtypes.float8_e8m0),
                            fake((query_rows_dim, N2, candidate_capacity), cbd.dtypes.int32),
                            fake((query_rows_dim, N2), cbd.dtypes.int32), cu_spec, seqused_q_spec, cu_seqlens_k_spec,
-                           seqused_k_spec, residual_spec, offset_spec,
+                           seqused_k_spec, residual_spec, cbd.dtypes.int32, cbd.dtypes.int32, offset_spec,
                            fake((staging_workers * STAGING_DEPTH * TILE_N, PACKED_D), cbd.dtypes.uint8),
                            fake((staging_workers * STAGING_DEPTH * TILE_N, LOGICAL_D), cbd.dtypes.fp4x2_e2m1),
                            fake((staging_workers * STAGING_DEPTH * TILE_N, 4), cbd.dtypes.uint8),
                            fake((staging_workers * STAGING_DEPTH * TILE_N, 2, 2), cbd.dtypes.float8_e8m0),
                            fake((worker_dim, tokens), cbd.dtypes.uint16), cbd.dtypes.int64,
-                           fake((worker_dim, topk), cbd.dtypes.int32), cbd.dtypes.int64, cbd.dtypes.int64,
+                           fake((worker_dim, topk_dim), cbd.dtypes.int32), cbd.dtypes.int64,
                            cbd.dtypes.int64, cbd.dtypes.int64, cbd.dtypes.int64, cbd.dtypes.int64,
-                           fake((METADATA_ROWS, METADATA_FIELDS), cbd.dtypes.int32),
-                           fake((query_rows_dim, N2, topk), cbd.dtypes.int32),
-                           fake((query_rows_dim, N2, topk), cbd.dtypes.bfloat16), cbd.dtypes.int64, cbd.dtypes.int64,
-                           cbd.dtypes.int64,
+                           cbd.dtypes.int64, fake((METADATA_ROWS, METADATA_FIELDS), cbd.dtypes.int32),
+                           fake((query_rows_dim, N2, topk_dim), cbd.dtypes.int32),
+                           fake((query_rows_dim, N2, topk_dim), cbd.dtypes.bfloat16),
+                           cbd.dtypes.int64, cbd.dtypes.int64, cbd.dtypes.int64,
                            fake((key_rows_dim, 1, PACKED_D), cbd.dtypes.uint8, stride=(key_stride_dim, PACKED_D, 1)),
                            fake((key_rows_dim, 1, 2, 2), cbd.dtypes.uint8, stride=(scale_stride_dim, 4, 2, 1)),
-                           fake((cbd.Dim("PROFILE_VALUE_ROWS", min=0), N2, topk), cbd.dtypes.bfloat16))
+                           fake((cbd.Dim("PROFILE_VALUE_ROWS", min=0), N2, topk_dim), cbd.dtypes.bfloat16),
+                           # Make closed-over compile choices part of the Native symbol contract.
+                           repr((tokens, topk_capacity, candidate_capacity)))
     return compiled
 
 
@@ -2116,8 +2530,7 @@ def clear_tnd_caches():
 def _get_tnd_compiled_fused_runner(*config):
     """Cache the dynamic QSLI executable; shape axes remain dynamic."""
     # DSL native policy is process-wide; never compile a missing runtime binary.
-    # Legacy optional-input flags do not specialize the executable.
-    cache_key = tuple(config[:5]) + tuple(config[9:])
+    cache_key = config
     with _TND_COMPILED_KERNEL_LOCK:
         compiled = _TND_COMPILED_KERNEL.get(cache_key)
         if compiled is None:
@@ -2136,8 +2549,9 @@ def _validate_tnd_sequence(tensor, name, device, count=None):
 
 
 def _validate_tnd_geometry(lengths, cu_q, cu_k, used_q, used_k, residual, *, topk, mask_mode, cmp_ratio):
-    if (lengths.ndim != 2 or lengths.shape[1] != 1 or lengths.shape[0] <= 0 or lengths.dtype != torch.int32
-        or lengths.device.type != "npu" or not lengths.is_contiguous()):
+    invalid_input = lengths.ndim != 2 or lengths.shape[1] != 1 or lengths.shape[0] <= 0
+    invalid_input = invalid_input or lengths.dtype != torch.int32 or lengths.device.type != "npu"
+    if invalid_input or not lengths.is_contiguous():
         raise ValueError("Candidate_block_length must be contiguous NPU int32 (T1,1), T1>0")
     device = lengths.device
     _validate_tnd_sequence(cu_q, "cu_seqlens_q", device)
@@ -2148,8 +2562,10 @@ def _validate_tnd_geometry(lengths, cu_q, cu_k, used_q, used_k, residual, *, top
     for name, tensor in (("seqused_q", used_q), ("seqused_k", used_k)):
         if tensor is not None:
             _validate_tnd_sequence(tensor, name, device, batch)
-    if not 1 <= int(topk) <= 8192 or int(mask_mode) not in (0, 3) or not 1 <= int(cmp_ratio) <= 128:
-        raise ValueError("Invalid topk, mask_mode or cmp_ratio")
+    if int(mask_mode) not in (0, 3) or not 1 <= int(cmp_ratio) <= 128:
+        raise ValueError("Invalid mask_mode or cmp_ratio")
+    if not 1 <= int(topk) <= 8192:
+        raise ValueError(f"topk must be in [1, 8192], got {topk}")
     if int(mask_mode) == 3 and int(cmp_ratio) != 1:
         _validate_tnd_sequence(residual, "cmp_residual_k", device, batch)
     elif residual is not None:
@@ -2157,15 +2573,7 @@ def _validate_tnd_geometry(lengths, cu_q, cu_k, used_q, used_k, residual, *, top
     return batch
 
 
-def _run_tnd(q: torch.Tensor, k: torch.Tensor, w: torch.Tensor, descale_q: torch.Tensor,
-             candidate_block_indices: torch.Tensor, candidate_block_length: torch.Tensor,
-             cu_seqlens_q: Optional[torch.Tensor] = None, cu_seqlens_k: Optional[torch.Tensor] = None,
-             seqused_q: Optional[torch.Tensor] = None, seqused_k: Optional[torch.Tensor] = None,
-             cmp_residual_k: Optional[torch.Tensor] = None, block_table: Optional[torch.Tensor] = None,
-             output_idx_offset: Optional[torch.Tensor] = None, metadata: Optional[torch.Tensor] = None, *,
-             descale_k: Optional[torch.Tensor] = None, topk: int, candidate_block_size: int, quant_mode: int,
-             max_seqlen_q: int = -1, mask_mode: int = 0, cmp_ratio: int = 1, layout_q: str = "TND",
-             layout_k: str = "TND", return_value: bool = False) -> tuple[torch.Tensor, ...]:
+def _run_tnd(inputs, sequences, options) -> tuple[torch.Tensor, ...]:
     """Run fused QSLI without a Host-built scheduling metadata table.
 
     ``candidate_block_length[t, 0]`` is the exact number of valid leading
@@ -2175,68 +2583,66 @@ def _run_tnd(q: torch.Tensor, k: torch.Tensor, w: torch.Tensor, descale_q: torch
     as the device-side contract so Host does not copy candidates or lengths
     back to CPU.  ``metadata`` can supply reusable device-produced S2 shard records.
     """
+    (q, k, w, descale_q, candidate_block_indices, candidate_block_length, cu_seqlens_q) = inputs
+    (cu_seqlens_k, seqused_q, seqused_k, cmp_residual_k, block_table, output_idx_offset, metadata,
+     descale_k) = sequences
+    (topk, candidate_block_size, quant_mode, max_seqlen_q, mask_mode, cmp_ratio, layout_q, layout_k,
+     return_value) = options
     if int(quant_mode) != 1:
-        raise ValueError("Quant_sparse_lightning_indexer supports quant_mode=1 only")
+        raise ValueError("QSLI supports MXFP4 quant_mode=1 only")
     if layout_q != "TND" or layout_k != "TND":
         raise ValueError("TND path requires TND Q and K")
     if block_table is not None:
         raise ValueError("Block_table must be None for TND K")
-    if q.device.type != "npu" or k.device.type != "npu":
+    if k.device.type != "npu":
         raise ValueError("Quant_sparse_lightning_indexer requires NPU q/k tensors")
-    if q.dtype != torch.uint8 or k.dtype != torch.uint8:
+    if k.dtype != torch.uint8:
         raise TypeError("Q/k storage must be uint8 packed MXFP4")
-    if q.ndim != 3 or tuple(q.shape[1:]) != (N1, PACKED_D):
-        raise ValueError("Q must have shape (T1,32,64)")
+    if q.ndim != 3:
+        raise ValueError("Q must have shape (T1,Nq,64)")
     query_rows = int(q.shape[0])
-    if query_rows <= 0 or k.ndim != 3 or tuple(k.shape[1:]) != (1, PACKED_D) or k.shape[0] <= 0:
-        raise ValueError("TND k must have shape (T2,1,64), T1/T2>0")
-    _validate_pa_dim0_stride(k, "k")
-    if descale_k is None or tuple(descale_k.shape) != (k.shape[0], 1, 2, 2):
-        raise ValueError("Descale_k is required with shape (T2,1,2,2)")
+    invalid_input = query_rows <= 0 or k.ndim != 3 or tuple(k.shape[1:]) != (1, PACKED_D)
+    if invalid_input or k.shape[0] <= 0:
+        raise ValueError(f"TND key must have shape (T2,1,{PACKED_D}) with T1/T2>0, got {tuple(k.shape)}")
+    expected_scale = (k.shape[0], 1, 2, 2)
+    if descale_k is None or tuple(descale_k.shape) != expected_scale:
+        actual_scale = None if descale_k is None else tuple(descale_k.shape)
+        raise ValueError(f"TND key_dequant_scale must have shape {expected_scale}, got {actual_scale}")
     if descale_k.dtype not in (torch.uint8, torch.float8_e8m0fnu):
         raise TypeError("Descale_k must contain E8M0 or uint8 bits")
-    _validate_pa_dim0_stride(descale_k, "descale_k")
+    if not k.is_contiguous() or not descale_k.is_contiguous():
+        raise ValueError("TND K and descale_k must be contiguous")
     logical_k_capacity = int(k.shape[0])
-    pa_block_size = 0  # unused by TND; preserved runner configuration position
-    for name, tensor in (("q", q), ("w", w), ("descale_q", descale_q),
-                         ("candidate_block_indices", candidate_block_indices),):
-        if tensor is None or not tensor.is_contiguous():
-            raise ValueError(f"{name} must be contiguous")
-    for name, tensor in (("k", k), ("w", w), ("descale_q", descale_q), ("descale_k", descale_k),
-                         ("candidate_block_indices", candidate_block_indices),
-                         ("candidate_block_length", candidate_block_length),):
+    if not candidate_block_indices.is_contiguous():
+        raise ValueError("candidate_block_indices must be contiguous")
+    for name, tensor in (("k", k), ("descale_k", descale_k), ("candidate_block_indices", candidate_block_indices),
+                         ("candidate_block_length", candidate_block_length)):
         if tensor.device != q.device:
             raise ValueError(f"{name} must share q's device")
-
-    _validate_query_auxiliary(w, descale_q, query_rows)
 
     _validate_compute_attributes(candidate_block_size, topk, mask_mode, cmp_ratio, max_seqlen_q)
 
     _validate_candidate_inputs(candidate_block_indices, candidate_block_length, query_rows)
-    candidate_length_2d = candidate_block_length.reshape(query_rows, N2)
-
     batch = _validate_tnd_geometry(candidate_block_length, cu_seqlens_q, cu_seqlens_k, seqused_q, seqused_k,
                                    cmp_residual_k, topk=topk, mask_mode=mask_mode, cmp_ratio=cmp_ratio)
-    if output_idx_offset is not None and (tuple(output_idx_offset.shape) != (query_rows, N2)
-                                          or output_idx_offset.dtype != torch.int32
-                                          or output_idx_offset.device != q.device
-                                          or not output_idx_offset.is_contiguous()):
-        raise ValueError("Output_idx_offset must be contiguous int32 (T1,1) on q's device")
+    if output_idx_offset is not None:
+        invalid_input = (tuple(output_idx_offset.shape) != (query_rows, N2) or output_idx_offset.dtype != torch.int32
+                         or output_idx_offset.device != q.device)
+        if invalid_input or not output_idx_offset.is_contiguous():
+            raise ValueError("Output_idx_offset must be contiguous int32 (T1,1) on q's device")
 
     # Static capacity supplies the rolled loop bound; dynamic lengths and
     # candidate prefixes are consumed in the kernel and never copied to CPU.
     # Compile the candidate-capacity workspace once.  ``logical_k_capacity``
     # is overridden by the per-batch effective used_k in TND.
     full_tokens = CANDIDATE_CAPACITY * CANDIDATE_BLOCK_SIZE
-    split_count = max(1, min(MAX_MERGE_PARTS, TOPK_TRUNK_LEN // int(topk)))
     if metadata is None:
         raise ValueError("Metadata is required; call quant_sparse_lightning_indexer_metadata before this operator")
     if metadata.device != q.device:
         raise ValueError("Metadata must be on q's device")
-    if (metadata.dtype != torch.int32 or metadata.ndim != 1 or metadata.numel() != METADATA_ELEMENTS
-        or not metadata.is_contiguous()):
+    invalid_input = metadata.dtype != torch.int32 or metadata.ndim != 1 or metadata.numel() != METADATA_ELEMENTS
+    if invalid_input or not metadata.is_contiguous():
         raise ValueError("Metadata must be contiguous int32 [1024] in LI/LD boundary format")
-    metadata = metadata.view(METADATA_ROWS, METADATA_FIELDS)
     tokens = full_tokens
     device_index = q.device.index
     stream = torch.npu.current_stream(device_index)
@@ -2253,34 +2659,28 @@ def _run_tnd(q: torch.Tensor, k: torch.Tensor, w: torch.Tensor, descale_q: torch
 
     # Optional inputs use an existing int32 tensor as an ABI placeholder.
     # Zero-length dynamic axes guard every dummy access at runtime.
-    int32_dummy = candidate_length_2d
-    cu_npu = cu_seqlens_q if cu_seqlens_q is not None else int32_dummy.reshape(-1)[:0]
-    seqused_q_npu = seqused_q if seqused_q is not None else int32_dummy.reshape(-1)[:0]
-    cu_k_npu = cu_seqlens_k
-    seqused_k_npu = seqused_k if seqused_k is not None else int32_dummy.reshape(-1)[:0]
-    residual_npu = cmp_residual_k if cmp_residual_k is not None else int32_dummy
-    offset_npu = output_idx_offset if output_idx_offset is not None else int32_dummy
+    empty_seq = metadata[:0] if any(tensor is None for tensor in (seqused_q, seqused_k, cmp_residual_k)) else None
+    seqused_q_npu = seqused_q if seqused_q is not None else empty_seq
+    seqused_k_npu = seqused_k if seqused_k is not None else empty_seq
+    residual_npu = cmp_residual_k if cmp_residual_k is not None else empty_seq
+    offset_npu = output_idx_offset if output_idx_offset is not None else candidate_block_length[:0]
 
-    final_sparse_indices = torch.full((query_rows, int(topk)), -1, dtype=torch.int32, device=q.device)
-    final_sparse_values = torch.zeros((query_rows, int(topk)), dtype=torch.bfloat16, device=q.device)
-    _get_tnd_compiled_fused_runner(tokens, int(topk), CANDIDATE_CAPACITY, int(mask_mode), int(cmp_ratio),
-                                   cu_seqlens_q is not None, seqused_q is not None, seqused_k is not None, True,
-                                   output_idx_offset is not None, pa_block_size, split_count)(q,
-                                   k.view(int(k.shape[0]), PACKED_D),
+    output_shape = (query_rows, N2, int(topk))
+    final_sparse_indices = torch.full(output_shape, -1, dtype=torch.int32, device=q.device)
+    final_sparse_values = torch.zeros(output_shape, dtype=torch.bfloat16, device=q.device)
+    profile_values = final_sparse_values if return_value else final_sparse_values[:0]
+    _get_tnd_compiled_fused_runner(tokens, _topk_capacity(int(topk)),
+                                   CANDIDATE_CAPACITY)(q, k.view(int(k.shape[0]), PACKED_D),
                                    descale_k.view(int(descale_k.shape[0]), 4).view(torch.uint8), w,
-                                   descale_q.view(torch.float8_e8m0fnu), candidate_block_indices, candidate_length_2d,
-                                   cu_npu, seqused_q_npu, cu_k_npu, seqused_k_npu, residual_npu, offset_npu,
-                                   staging_key, staging_key.view(torch.int8), staging_scale,
+                                   descale_q.view(torch.float8_e8m0fnu), candidate_block_indices,
+                                   candidate_block_length, cu_seqlens_q, seqused_q_npu, cu_seqlens_k,
+                                   seqused_k_npu, residual_npu, int(cmp_ratio), int(mask_mode),
+                                   offset_npu, staging_key, staging_key.view(torch.int8), staging_scale,
                                    staging_scale.reshape(-1, 2, 2).view(torch.float8_e8m0fnu), key_workspace,
                                    key_workspace.data_ptr(), selected_position_workspace, sparse_indices.data_ptr(),
                                    sparse_values.data_ptr(), worker_count, query_rows, batch, logical_k_capacity,
-                                   metadata, final_sparse_indices.view(query_rows, N2, int(topk)),
-                                   final_sparse_values.view(query_rows, N2, int(topk)), int(return_value),
-                                   min(worker_count * 2, query_rows),
+                                   metadata.view(METADATA_ROWS, METADATA_FIELDS), final_sparse_indices,
+                                   final_sparse_values, int(return_value), min(worker_count * 2, query_rows),
                                    0 if output_idx_offset is None else output_idx_offset.data_ptr(), k,
-                                   descale_k.view(torch.uint8),
-                                   final_sparse_values[: query_rows if return_value else 0].view(-1, N2, int(topk)))
-    sparse_indices, sparse_values = final_sparse_indices, final_sparse_values
-    sparse_indices = sparse_indices.view(query_rows, N2, int(topk))
-    sparse_values = sparse_values.view(query_rows, N2, int(topk))
-    return (sparse_indices, sparse_values if return_value else sparse_values.reshape(-1)[:0])
+                                   descale_k.view(torch.uint8), profile_values)
+    return (final_sparse_indices, final_sparse_values if return_value else profile_values.view(-1))

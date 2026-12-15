@@ -24,13 +24,13 @@ $$
 
 $\mathcal V_t$ 同时约束序列有效长度和 causal 可见范围，候选前缀外的索引不参与计算。
 令 $Q^{(4)},K^{(4)}$ 为解码后的 FP4 E2M1 数值，$S^Q,S^K$ 为每 32 个 D 轴元素一组的 E8M0 scale，
-则 $g=32,D=128$ 时：
+设 Q 头数为 $g$，其中 $1\le g\le32$，逻辑维度 $D=128$，则：
 
 $$
 R_{t,h,j}=\sum_{a=0}^{3}S^Q_{t,h,a}S^K_{j,a}
 \sum_{d=32a}^{32a+31}Q^{(4)}_{t,h,d}K^{(4)}_{j,d},
 \qquad
-s_{t,j}=\sum_{h=0}^{31}w_{t,h}\operatorname{ReLU}(R_{t,h,j}),
+s_{t,j}=\sum_{h=0}^{g-1}w_{t,h}\operatorname{ReLU}(R_{t,h,j}),
 $$
 
 $$
@@ -42,7 +42,7 @@ $$
 
 1. 从候选有效前缀得到逻辑 8-token 块号，结合 PA 页表或 TND 序列起点定位 K 与 scale。
 2. 搬入候选 K/scale，计算分组反量化 QK 相关性，应用 ReLU。
-3. 乘逐 Query/head 权重，并沿 32 个 Query head 归约，得到候选 token 的分数。
+3. 乘逐 Query/head 权重，并沿 Query head 归约，得到候选 token 的分数。
 4. 去除超出有效长度或 causal 范围的 token，选择局部 TopK；跨核分片存在时归并到最终 TopK。
 5. 将选择位置映射回原逻辑 token 索引，应用可选索引偏移，并按 `return_value` 返回分数。
 
@@ -70,8 +70,8 @@ TopK 不足时填充尾部；`output_idx_offset` 只作用于有效索引。
 | 特性与约束 | 说明 |
 | :--- | :--- |
 | 量化 | `quant_mode=1`；MXFP4 E2M1、E8M0 scale |
-| 固定轴 | `Nq=32`、`Nk=1`、逻辑 `D=128`，打包末轴 64 |
-| Layout | Q 为 `TND`；K 为 `PA_BBND` 或 `TND` |
+| 头数和维度 | `Nq` 为 1 到 32，`Nk=1`、逻辑 `D=128`，打包末轴 64 |
+| Layout | Q/K 支持 `TND/TND`、`TND/PA_BBND`、`BSND/BSND` 和 `BSND/PA_BBND` |
 | 候选容量 | 每行固定容量 2048，实际有效前缀长度为 `[0,2048]` |
 | 候选块 | `candidate_block_size=8`，索引为逻辑 8-token 块号，不是 PA 页号 |
 | PA 页大小 | 16 的倍数，范围 `(0,1024]`；典型验证为 64/128 |
@@ -90,8 +90,8 @@ k[P, page_size/8, 544]
   [512:544] 8 个 token 的 E8M0 scale，每个 token 4 字节
 ```
 
-PA 路径不能另外传 `descale_k`。TND 路径则使用独立的
-`k[T2,1,64]` 和 `descale_k[T2,1,2,2]`，且不接收 `block_table`。
+PA 路径将 `descale_k` 留空。TND K 使用独立的
+`k[T2,1,64]` 和 `descale_k[T2,1,2,2]`，BSND K 对应的首轴为 `[B,S2]`。这两种 K 布局均省略 `block_table`。
 
 ## 快速开始
 
@@ -153,17 +153,17 @@ assert indices.shape == values.shape == (query_rows, 1, topk)
 
 | 参数 | 类型 / shape | 说明 |
 | :--- | :--- | :--- |
-| `q` | UINT8 `[T1,32,64]` | 打包 MXFP4 Query |
+| `q` | UINT8 `[T1,Nq,64]` | 打包 MXFP4 Query |
 | `k` | UINT8；PA `[P,page_size/8,544]`，TND `[T2,1,64]` | PA 内嵌 K scale，TND 单独提供 scale |
-| `w` | FP32 `[T1,32]` | 逐 Query/head 权重 |
-| `descale_q` | UINT8 或 E8M0 `[T1,32,2,2]` | Query 的 MX scale |
+| `w` | FP32 `[T1,Nq]` | 逐 Query/head 权重 |
+| `descale_q` | UINT8 或 E8M0 `[T1,Nq,2,2]` | Query 的 MX scale |
 | `descale_k` | UINT8 或 E8M0 `[T2,1,2,2]` | 仅 TND 路径必填；PA 必须为 `None` |
 | `candidate_block_indices` | INT32 `[T1,1,2048]` | 有效前缀内为合法、不重复的逻辑候选块号；后缀忽略 |
 | `candidate_block_length` | INT32 `[T1,1]` | 每行候选块数；PA 也接受等元素数的一维长度输入 |
-| `cu_seqlens_q / cu_seqlens_k` | INT32 `[B+1]` | 带前导零的 token 前缀和；TND 需同时提供 Q/K 前缀和 |
+| `cu_seqlens_q / cu_seqlens_k` | INT32 `[B+1]` | 带前导零的 token 前缀和；TND Q/K 分别需要对应前缀和 |
 | `seqused_q / seqused_k` | INT32 `[B]` 或 `None` | 每个 batch 的实际可用 token 数 |
 | `cmp_residual_k` | INT32 `[B]` 或 `None` | 仅 causal 压缩，即 `mask_mode=3` 且 `cmp_ratio!=1` 时提供 |
-| `block_table` | INT32 `[B,max_pages]` 或 `None` | PA 逻辑页到物理页映射；PA 多 batch 必填，TND 禁用 |
+| `block_table` | INT32 `[B,max_pages]` 或 `None` | PA 逻辑页到物理页映射；PA 必填 |
 | `output_idx_offset` | INT32 `[T1,1]` 或 `None` | 为每行有效输出索引添加偏移 |
 | `metadata` | INT32 `[1024]` | 必须与当前候选长度、序列长度和静态配置一致 |
 | `max_seqlen_q` | int，默认 `-1` | 最大单 batch Q 长度；已知时应显式提供 |
@@ -172,7 +172,8 @@ assert indices.shape == values.shape == (query_rows, 1, topk)
 
 TopK 不保证按分数排序；索引不是候选数组内的位置，也不是物理 PA 地址。
 长度、候选前缀和页表的取值应由调用方保证合法，不能仅依赖 Host 形状检查。
-各输入放在同一 NPU，常规输入应连续；K 及 TND descale_k 可在第 0 轴带 padding，内部轴须连续且不重叠。
+各输入放在同一 NPU，常规输入应连续；TND K 及 descale_k 必须连续。PA K 的内部轴必须连续，第 0 轴允许不重叠的行间距。PA K 必须提供 `block_table` 和 `seqused_k`。
+BSND 的 Q 相关输入和返回值用 `[B,S1]` 替换表中的 `[T1]` 首轴，并省略 Q/K 前缀和。切换代码版本后应重新生成 metadata。
 改变候选长度或序列参数后，应重新生成 metadata；不要复用另一批输入的调度结果。
 
 ## 精度测试

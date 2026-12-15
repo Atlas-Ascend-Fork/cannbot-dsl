@@ -65,7 +65,7 @@ def _scores_reference(query, keys, weights, query_scale, key_scale):
     qk = (query_float @ key_float.T).to(torch.bfloat16).float()
     bf16_weights = weights.to(torch.bfloat16).float()
     scores = torch.zeros((query.shape[0], keys.shape[0]), dtype=torch.float32)
-    for head in range(HEADS):
+    for head in range(query.shape[1]):
         scores = _bf16_fma(
             qk[:, head].clamp_min(0), bf16_weights[:, head, None], scores
         )
@@ -316,6 +316,8 @@ def _check_kernel(
     query_lengths=None,
     signed_weights=False,
     uniform_scale=False,
+    native_scales=False,
+    padded_key=False,
 ):
     data = _make_inputs(
         layout,
@@ -330,6 +332,16 @@ def _check_kernel(
         signed_weights=signed_weights,
         uniform_scale=uniform_scale,
     )
+    if native_scales:
+        data["descale_q"] = data["descale_q"].view(torch.float8_e8m0fnu)
+        if layout == "TND":
+            data["descale_k"] = data["descale_k"].view(torch.float8_e8m0fnu)
+    if padded_key:
+        for name in ("k", "descale_k"):
+            key = data[name]
+            storage = key.new_empty((key.shape[0] * 2, *key.shape[1:]))
+            storage[::2].copy_(key)
+            data[name] = storage[::2]
     if empty is not None:
         if empty == "query":
             data["sequence"]["seqused_q"].zero_()
@@ -474,6 +486,18 @@ def test_pa_page_table_reload_across_empty_batches(page_size):
 )
 def test_quant_sparse_lightning_indexer(layout, page_size, mask):
     _check_kernel(layout, page_size, mask, sparse=True)
+
+
+@pytest.mark.npu
+@pytest.mark.parametrize("layout", ["PA_BBND", "TND"])
+def test_native_e8m0_scales(layout):
+    _check_kernel(layout, 64, 3, sparse=True, native_scales=True)
+
+
+@pytest.mark.npu
+def test_tnd_rejects_padded_key_stride():
+    with pytest.raises(ValueError, match="must be contiguous"):
+        _check_kernel("TND", 128, 0, sparse=True, padded_key=True)
 
 
 @pytest.mark.npu

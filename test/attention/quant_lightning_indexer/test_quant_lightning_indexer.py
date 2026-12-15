@@ -65,7 +65,7 @@ def _scores_reference(query, keys, weights, query_scale, key_scale):
     qk = (query_float @ key_float.T).to(torch.bfloat16).float()
     bf16_weights = weights.to(torch.bfloat16).float()
     scores = torch.zeros((query.shape[0], keys.shape[0]), dtype=torch.float32)
-    for head in range(HEADS):
+    for head in range(query.shape[1]):
         scores = _bf16_fma(
             qk[:, head].clamp_min(0), bf16_weights[:, head, None], scores
         )
@@ -311,6 +311,8 @@ def _check_kernel(
     query_lengths=None,
     signed_weights=False,
     uniform_scale=False,
+    native_scales=False,
+    padded_key=False,
 ):
     data = _make_inputs(
         layout,
@@ -325,6 +327,15 @@ def _check_kernel(
         signed_weights=signed_weights,
         uniform_scale=uniform_scale,
     )
+    if native_scales:
+        data["descale_q"] = data["descale_q"].view(torch.float8_e8m0fnu)
+        data["descale_k"] = data["descale_k"].view(torch.float8_e8m0fnu)
+    if padded_key:
+        for name in ("k", "descale_k"):
+            key = data[name]
+            storage = key.new_empty((key.shape[0] * 2, *key.shape[1:]))
+            storage[::2].copy_(key)
+            data[name] = storage[::2]
     if empty is not None:
         if empty == "query":
             data["sequence"]["seqused_q"].zero_()
@@ -451,6 +462,18 @@ def test_quant_lightning_indexer(layout, page_size, mask, candidates):
 
 
 @pytest.mark.npu
+@pytest.mark.parametrize("layout", ["PA_BBND", "TND"])
+def test_native_e8m0_scales(layout):
+    _check_kernel(layout, 64, 3, sparse=False, candidates=True, native_scales=True)
+
+
+@pytest.mark.npu
+def test_tnd_rejects_padded_key_stride():
+    with pytest.raises(ValueError, match="must be contiguous"):
+        _check_kernel("TND", 128, 0, sparse=False, padded_key=True)
+
+
+@pytest.mark.npu
 def test_candidate16_ld_tail():
     _check_kernel(
         "PA_BBND", 64, 3, sparse=False, candidates=True, candidate_capacity=16
@@ -529,8 +552,14 @@ def test_tnd_optional_key_lengths(has_cu_k, has_used_k, batches):
     if not has_used_k:
         sequence["seqused_k"] = None
     kernel, make_metadata = _load_operators()
-    metadata = make_metadata(**sequence, **data["metadata_attributes"])
     args = [data[name] for name in ("q", "k", "w", "descale_q", "descale_k")]
+    if not has_cu_k:
+        with pytest.raises(ValueError, match="cu_seqlens_k must be provided"):
+            make_metadata(**sequence, **data["metadata_attributes"])
+        with pytest.raises(ValueError, match="cu_seqlens_k must be provided"):
+            kernel(*args, **sequence, **data["attributes"], quant_mode=1)
+        return
+    metadata = make_metadata(**sequence, **data["metadata_attributes"])
     for return_value in (False, True):
         outputs = kernel(
             *args,
@@ -572,9 +601,11 @@ def test_metadata_rejects_noncontiguous_sequence():
 @pytest.mark.parametrize("entry", ["operator", "metadata"])
 def test_public_contract_rejects_64_heads(entry):
     kernel, make_metadata = _load_operators()
-    with pytest.raises(ValueError, match="N1=32"):
+    with pytest.raises(ValueError, match=r"N1=1\.\.32|query head count"):
         if entry == "metadata":
             make_metadata(
+                cu_seqlens_q=torch.tensor([0, 1], dtype=torch.int32),
+                seqused_k=torch.tensor([1], dtype=torch.int32),
                 num_heads_q=64,
                 num_heads_k=1,
                 head_dim=128,
@@ -584,10 +615,12 @@ def test_public_contract_rejects_64_heads(entry):
         else:
             kernel(
                 torch.empty((1, 64, 64), dtype=torch.uint8),
-                None,
-                None,
-                None,
-                None,
+                torch.empty((1, 1, 64), dtype=torch.uint8),
+                torch.empty((1, 64), dtype=torch.float32),
+                torch.empty((1, 64, 2, 2), dtype=torch.uint8),
+                torch.empty((1, 1, 2, 2), dtype=torch.uint8),
+                cu_seqlens_q=torch.tensor([0, 1], dtype=torch.int32),
+                cu_seqlens_k=torch.tensor([0, 1], dtype=torch.int32),
                 topk=512,
                 quant_mode=1,
             )

@@ -34,15 +34,15 @@ def quant_lightning_indexer_metadata(
 
 | 参数名 | 参数类型 | 可选/必选 | 描述 | 数据类型 | 维度(shape) |
 |:---|:---|:---|:---|:---|:---|
-| `cu_seqlens_q / cu_seqlens_k` | Tensor | 可选 | 带前导零的 token 前缀和；TND 用于定位序列。 | int32 | `[B + 1]` |
+| `cu_seqlens_q / cu_seqlens_k` | Tensor | 可选 | 带前导零的 token 前缀和。TND Q/K 分别需要对应前缀和。 | int32 | `[B + 1]` |
 | `seqused_q / seqused_k` | Tensor | 可选 | 各 batch 的实际有效长度，提供时优先使用。 | int32 | `[B]` |
 | `cmp_residual_k` | Tensor | 可选 | causal 压缩场景的长度残差。 | int32 | `[B]` |
 | `batch_size` | int | 可选 | 默认 `None`；PA 可显式传入并须与长度输入一致；TND 保持 `None`。 | - | - |
 | `max_seqlen_q / max_seqlen_k` | int | 可选 | 最大单 batch 长度，默认 `-1`；需有足够的序列输入推导缺省长度。 | - | - |
-| `num_heads_q / num_heads_k / head_dim` | int | 必选 | 固定为 `32 / 1 / 128`，D 为逻辑维度。 | - | - |
+| `num_heads_q / num_heads_k / head_dim` | int | 必选 | Q 头数为 1 到 32，K 头数为 1，逻辑 D 为 128。 | - | - |
 | `topk` | int | 必选 | 与主算子一致，范围 `[1,8192]`。 | - | - |
 | `mask_mode / cmp_ratio` | int | 可选 | 默认 `0 / 1`；支持 mask `0/3`，压缩比例 `[1,128]`。 | - | - |
-| `layout_q / layout_k` | str | 可选 | 默认 `TND / TND`；Q 为 TND，K 为 TND 或 PA_BBND。 | - | - |
+| `layout_q / layout_k` | str | 可选 | 默认 `TND / TND`，也支持 `TND / PA_BBND`、`BSND / BSND`、`BSND / PA_BBND`。 | - | - |
 | `candidate_topk_blocks / candidate_block_size` | int | 可选 | 默认 `-1 / -1`，不输出候选；开启候选时与主算子使用相同正容量及块大小 `8`。 | - | - |
 
 ## 返回值说明
@@ -51,12 +51,13 @@ def quant_lightning_indexer_metadata(
 |:---|:---|:---|:---|:---|:---|
 | `metadata` | Tensor | 必选 | 当前 NPU 上连续的 LI/LD 调度信息。 | int32 | `[1024]` |
 
-每条记录有 8 个字段：第 0–31 条为 LI，第 32–35 条保留，第 36 条起为 LD/FD 归并记录，未使用区域清零。记录号从 0 开始；调用方应将输出原样传给主算子，不手工构造或修改私有布局。
+每条记录有 8 个字段。LI 调度位于前 36 条，第 36 条起为 LD/FD 归并记录，末尾三个字段记录调度模式。调用方应将输出原样传给主算子。
 
 ## 约束说明
 
 - 长度 Tensor 为同一 NPU 上连续的一维 int32 数据；有效长度非负且不超过输入容量，前缀和从零开始。
-- PA 多 batch 必须提供 `cu_seqlens_q`，并提供 `max_seqlen_k` 或 `seqused_k`；TND 多 batch 还需 `cu_seqlens_k`。
+- TND Q 必须提供 `cu_seqlens_q`，TND K 必须提供 `cu_seqlens_k`。PA K 必须提供 `seqused_k`。
+- BSND 省略前缀和，`max_seqlen_q` 填 Q 的物理 S1；K 为 BSND 时，`max_seqlen_k` 填 K 的物理 S2。
 - 仅当 `mask_mode=3` 且 `cmp_ratio!=1` 时提供 `cmp_residual_k`，其他情况传 `None`。
 - `cu_seqlens_q` 表示存储分段，`seqused_q` 可小于分段长度；超出有效 Query 长度的行由主算子输出无效项。
 - 配套主算子使用 32 个 Cube worker。布局、长度、TopK、mask、压缩参数及候选配置必须一致；这里的调用契约不表示 Host 会检查所有非法设备数据。

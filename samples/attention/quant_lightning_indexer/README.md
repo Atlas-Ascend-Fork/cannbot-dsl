@@ -14,7 +14,7 @@ QLI 用于推理场景中稀疏 Attention 的前处理：对当前 Query 与上�
 
 计算公式：
 
-对一个 batch 内的 Query token $t$，设 Query 头数 $g=32$、Key 头数为 1、逻辑维度 $D=128$。
+对一个 batch 内的 Query token $t$，设 Query 头数 $1\le g\le32$、Key 头数为 1、逻辑维度 $D=128$。
 令 $Q^{(4)}_{t,h,d}$、$K^{(4)}_{j,d}$ 为解码后的 FP4 E2M1 数值，
 $S^Q_{t,h,a}$、$S^K_{j,a}$ 为第 $a$ 个 32 元素分组的 E8M0 scale，则：
 
@@ -22,7 +22,7 @@ $$
 R_{t,h,j}=\sum_{a=0}^{3}S^Q_{t,h,a}S^K_{j,a}
 \sum_{d=32a}^{32a+31}Q^{(4)}_{t,h,d}K^{(4)}_{j,d},
 \qquad
-s_{t,j}=\sum_{h=0}^{31}w_{t,h}\operatorname{ReLU}(R_{t,h,j}),
+s_{t,j}=\sum_{h=0}^{g-1}w_{t,h}\operatorname{ReLU}(R_{t,h,j}),
 $$
 
 $$
@@ -70,13 +70,13 @@ $$
 
 [QLI Metadata](../quant_lightning_indexer_metadata/README.md) 在 AICPU 上生成分核边界。
 主 kernel 完成 QK、权重归约和分片 TopK；同一 Query 被多个核处理时，再在融合 kernel 内归并各分片结果。
-本 DSL 接口使用 `quant_mode=1` 表示 MXFP4，编号不等同于原生 QuantLightningIndexerV2 接口的量化模式枚举。
+本 DSL 接口使用 `quant_mode=1` 表示 MXFP4。
 
 | 特性与约束 | 说明 |
 | :--- | :--- |
-| 量化 | `quant_mode=1`；MXFP4 E2M1，2 个逻辑元素打包为 1 字节；scale 为 E8M0 字节 |
-| 固定轴 | `Nq=32`、`Nk=1`、逻辑 `D=128`，打包后末轴为 64 |
-| Layout | Q 为 `TND`；K 为 `PA_BBND` 或 `TND` |
+| 量化 | `quant_mode=1`；MXFP4 E2M1，2 个逻辑元素打包为 1 字节；scale 接受 UINT8 或原生 E8M0 |
+| 头数和维度 | `Nq` 为 1 到 32，`Nk=1`、逻辑 `D=128`，打包后末轴为 64 |
+| Layout | Q/K 支持 `TND/TND`、`TND/PA_BBND`、`BSND/BSND` 和 `BSND/PA_BBND` |
 | PA 页大小 | 16 的倍数，范围 `(0,1024]`；典型验证为 64/128 |
 | TopK | `1 <= topk <= 8192` |
 | Mask | `mask_mode=0` 无 mask；`3` 为右下对齐 causal；`cmp_ratio` 范围 `[1,128]` |
@@ -142,12 +142,12 @@ assert candidates.numel() == candidate_length.numel() == 0
 
 | 参数 | 类型 / shape | 说明 |
 | :--- | :--- | :--- |
-| `q` | UINT8 `[T1,32,64]` | 连续的打包 MXFP4 Query |
+| `q` | UINT8 `[T1,Nq,64]` | 连续的打包 MXFP4 Query |
 | `k` | UINT8；PA `[P,page_size,1,64]`，TND `[T2,1,64]` | 打包 MXFP4 Key |
-| `w` | FP32 `[T1,32]` | 逐 Query/head 权重 |
-| `descale_q` | UINT8 `[T1,32,2,2]` | 每 32 个逻辑元素一个 E8M0 scale |
-| `descale_k` | UINT8；PA `[P,page_size,1,2,2]`，TND `[T2,1,2,2]` | 与 K 对应的 E8M0 scale |
-| `cu_seqlens_q / cu_seqlens_k` | INT32 `[B+1]` | 带前导零的 token 前缀和；K 前缀和用于 TND |
+| `w` | FP32 `[T1,Nq]` | 逐 Query/head 权重 |
+| `descale_q` | E8M0 或 UINT8 `[T1,Nq,2,2]` | 每 32 个逻辑元素一个 E8M0 scale |
+| `descale_k` | E8M0 或 UINT8；PA `[P,page_size,1,2,2]`，TND `[T2,1,2,2]` | 与 K 对应的 E8M0 scale |
+| `cu_seqlens_q / cu_seqlens_k` | INT32 `[B+1]` | 带前导零的 token 前缀和。TND Q/K 分别需要对应前缀和 |
 | `seqused_q / seqused_k` | INT32 `[B]` | 每个 batch 的实际可用 token 数，不是前缀和 |
 | `cmp_residual_k` | INT32 `[B]` 或 `None` | 仅在 `mask_mode=3` 且 `cmp_ratio!=1` 时提供压缩残差 |
 | `block_table` | INT32 `[B,max_pages]` 或 `None` | PA 逻辑页到物理页映射；PA 多 batch 必填，TND 必须为 `None` |
@@ -161,8 +161,9 @@ assert candidates.numel() == candidate_length.numel() == 0
 索引相对于各 batch 的逻辑 K 序列，不是物理 PA 地址；TopK 不保证按分数排序或同分顺序。
 候选输出覆盖与 QSLI 配套的 `candidate_topk_blocks=2048`、`candidate_block_size=8`，
 另以容量 16 的 PA64 causal 用例回归 LD 归并不足 64 项的尾部处理。
-各 Tensor 应位于同一 NPU，常规输入使用连续存储；K 与 descale_k 允许第 0 轴带 padding，内部轴必须连续且各行不重叠。
-TND 多 batch 需同时提供 Q/K 前缀和；metadata 与主算子必须采用相同布局、长度、TopK、mask、压缩和候选配置。
+各 Tensor 应位于同一 NPU，常规输入使用连续存储；TND K 与 descale_k 必须连续。PA K 及 descale_k 的内部轴必须连续，第 0 轴允许不重叠的行间距。PA K 必须提供 `block_table` 和 `seqused_k`。
+TND/TND 多 batch 需同时提供 Q/K 前缀和。BSND 的 Q 形状为 `[B,S1,Nq,64]`，BSND K 为 `[B,S2,1,64]`。Q 相关输入和返回值用 `[B,S1]` 替换 TND 的 `[T1]` 首轴，BSND K 的 scale 用 `[B,S2]` 替换 `[T2]`。BSND 调用省略 Q/K 前缀和。
+metadata 与主算子必须采用相同布局、长度、TopK、mask、压缩和候选配置，切换代码版本后应重新生成。
 
 ## 精度测试
 

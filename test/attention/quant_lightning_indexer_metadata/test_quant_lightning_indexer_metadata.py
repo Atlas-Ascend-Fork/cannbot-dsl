@@ -56,7 +56,12 @@ def _assert_schedule(metadata, tasks, group_rows, workers=32):
     records = metadata.reshape(128, 8).tolist()
     assert not metadata.reshape(128, 8)[workers:36].any()
     assert not metadata.reshape(128, 8)[36 + 2 * workers : 108].any()
-    assert not metadata.reshape(128, 8)[108:].any()
+    unused_start = 108 * 8
+    assert not metadata[unused_start:-3].any()
+    paired_rows, complete_rows, owner_width = records[-1][-3:]
+    assert paired_rows == 0
+    assert complete_rows in (0, 1)
+    assert owner_width in (0, -2, -4, -8)
     coverage = Counter()
     owners = defaultdict(set)
     for core, record in enumerate(records[:workers]):
@@ -132,19 +137,25 @@ def _check_metadata(
     )
     metadata = make_metadata(**sequence, **attributes).cpu()
     tasks, group_rows = [], {}
-    group_size, tile_size = QUERY_GROUP_SIZE, KEY_TILE_SIZE
+    owner_width = -int(metadata[-1])
+    assert owner_width in (0, 2, 4, 8)
+    tile_stride = 2 if owner_width else 1
+    tile_size = KEY_TILE_SIZE * tile_stride
     for batch, used in enumerate(used_queries):
+        group_size = QUERY_GROUP_SIZE
+        if owner_width:
+            groups = max(1, (used + owner_width - 1) // owner_width)
+            group_size = 2 * max(1, (used + 2 * groups - 1) // (2 * groups))
         for start in range(0, used, group_size):
             active = min(group_size, used - start)
             visible = _visible_tokens(
                 key_lengths[batch], used, start + active - 1, mask, cmp_ratio, 0
             )
-            length = visible
-            group = start // group_size
+            group = start if owner_width else start // group_size
             group_rows[batch, group] = active
             tasks.extend(
-                (batch, group, tile)
-                for tile in range((length + tile_size - 1) // tile_size)
+                (batch, group, tile * tile_stride)
+                for tile in range((visible + tile_size - 1) // tile_size)
             )
     workers = int(torch.npu.get_device_properties(device).cube_core_num)
     _assert_schedule(metadata, tasks, group_rows, workers)

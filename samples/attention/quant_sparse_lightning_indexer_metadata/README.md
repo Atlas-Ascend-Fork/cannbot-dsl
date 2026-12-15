@@ -35,15 +35,15 @@ def quant_sparse_lightning_indexer_metadata(
 | 参数名 | 参数类型 | 可选/必选 | 描述 | 数据类型 | 维度(shape) |
 |:---|:---|:---|:---|:---|:---|
 | `candidate_block_length` | Tensor | 必选 | 每个 Query 的有效候选块数量；PA 也接受 `[T1]`。 | int32 | `[T1, 1]` |
-| `cu_seqlens_q / cu_seqlens_k` | Tensor | 可选 | 带前导零的 token 前缀和，TND 必须同时提供。 | int32 | `[B + 1]` |
+| `cu_seqlens_q / cu_seqlens_k` | Tensor | 可选 | 带前导零的 token 前缀和，TND Q/K 分别需要对应前缀和。 | int32 | `[B + 1]` |
 | `seqused_q / seqused_k` | Tensor | 可选 | 各 batch 的实际有效长度。 | int32 | `[B]` |
 | `cmp_residual_k` | Tensor | 可选 | causal 压缩场景的长度残差。 | int32 | `[B]` |
 | `batch_size` | int | 可选 | 默认 `None`；PA 可显式传入并须与长度输入一致；TND 保持 `None`。 | - | - |
 | `max_seqlen_q / max_seqlen_k` | int | 可选 | 最大单 batch 长度，默认 `-1`；K 长度是逻辑上下文上界，不是候选 token 数。 | - | - |
-| `num_heads_q / num_heads_k / head_dim` | int | 必选 | 固定为 `32 / 1 / 128`。 | - | - |
-| `topk / quant_mode / candidate_block_size` | int | 必选 | 与主算子一致：TopK `[1,8192]`、量化模式 `1`、块大小 `8`。 | - | - |
+| `num_heads_q / num_heads_k / head_dim` | int | 必选 | Q 头数为 1 到 32，K 头数为 1，逻辑 D 为 128。 | - | - |
+| `topk / quant_mode / candidate_block_size` | int | 必选 | 与主算子一致，TopK 为 `[1,8192]`，量化模式为 `1`，块大小为 `8`。 | - | - |
 | `mask_mode / cmp_ratio` | int | 可选 | 默认 `0 / 1`；支持 mask `0/3`，压缩比例 `[1,128]`。 | - | - |
-| `layout_q / layout_k` | str | 可选 | 默认 `TND / TND`；Q 为 TND，K 为 TND 或 PA_BBND。 | - | - |
+| `layout_q / layout_k` | str | 可选 | 默认 `TND / TND`，也支持 `TND / PA_BBND`、`BSND / BSND`、`BSND / PA_BBND`。 | - | - |
 
 ## 返回值说明
 
@@ -57,7 +57,8 @@ def quant_sparse_lightning_indexer_metadata(
 
 - 候选长度范围为 `[0,2048]`，表示候选数组的有效前缀，不是 token 数或 PA 页数。
 - 各 Tensor 为同一 NPU 上的连续 int32 数据；序列长度非负，前缀和从零开始，有效长度不超过输入容量。
-- PA 多 batch 需要 `cu_seqlens_q`，并提供 `max_seqlen_k` 或 `seqused_k`；TND 需要 Q/K 前缀和。
+- PA K 需要 `seqused_k`。TND Q 必须提供 `cu_seqlens_q`，TND K 必须提供 `cu_seqlens_k`。
+- BSND 的 `candidate_block_length` 形状为 `[B,S1,1]`，省略 Q/K 前缀和。K 为 BSND 时，`max_seqlen_k` 填 K 的物理 S2。
 - 仅当 `mask_mode=3` 且 `cmp_ratio!=1` 时提供 `cmp_residual_k`，其他情况传 `None`。
 - 配套主算子使用 32 个 Cube worker。候选长度、序列长度、布局、TopK、mask 和压缩参数必须一致。
 - metadata 不读取候选块索引，不能替代调用方对候选索引合法性、唯一性和页表的保证；逐 token 的 causal 过滤由主算子执行。
