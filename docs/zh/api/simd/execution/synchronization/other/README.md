@@ -1,6 +1,10 @@
 # 其他同步接口
 
 - [概述](./overview.md)
+- [cube_sync_pipe](../cube-sync-pipe.md)
+- [cube_sync_all](../cube-sync-all.md)
+- [vec_sync_pipe](../vec-sync-pipe.md)
+- [vec_sync_all](../vec-sync-all.md)
 - [cube_sync_block_arrive](../cube-sync-block-arrive.md)
 - [cube_sync_block_wait](../cube-sync-block-wait.md)
 - [cube_sync_intra_arrive](../cube-sync-intra-arrive.md)

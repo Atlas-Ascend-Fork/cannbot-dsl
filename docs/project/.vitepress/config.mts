@@ -376,6 +376,10 @@ const apiSidebar = [
           ] },
           { text: "其他同步接口", link: "/zh/api/simd/execution/synchronization/other/", collapsed: true, items: [
             { text: "概述", link: "/zh/api/simd/execution/synchronization/other/overview" },
+            { text: "cube_sync_pipe", link: "/zh/api/simd/execution/synchronization/cube-sync-pipe" },
+            { text: "cube_sync_all", link: "/zh/api/simd/execution/synchronization/cube-sync-all" },
+            { text: "vec_sync_pipe", link: "/zh/api/simd/execution/synchronization/vec-sync-pipe" },
+            { text: "vec_sync_all", link: "/zh/api/simd/execution/synchronization/vec-sync-all" },
             { text: "cube_sync_block_arrive", link: "/zh/api/simd/execution/synchronization/cube-sync-block-arrive" },
             { text: "cube_sync_block_wait", link: "/zh/api/simd/execution/synchronization/cube-sync-block-wait" },
             { text: "cube_sync_intra_arrive", link: "/zh/api/simd/execution/synchronization/cube-sync-intra-arrive" },

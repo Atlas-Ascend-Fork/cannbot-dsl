@@ -9,10 +9,10 @@
 
 | 原调用 | 推荐写法 | 等待范围 |
 | --- | --- | --- |
-| `cbd.vec_sync_pipe(pipe)` | [cbd.vec_pipe_barrier(pipe)](../vec-pipe-barrier.md) | 本 AIV 的指定流水 |
-| `cbd.vec_sync_all()` | [cbd.vec_pipe_barrier(cbd.PIPE.ALL)](../vec-pipe-barrier.md) | 本 AIV 的所有流水 |
-| `cbd.cube_sync_pipe(pipe)` | [cbd.cube_pipe_barrier(pipe)](../cube-pipe-barrier.md) | 本 AIC 的指定流水 |
-| `cbd.cube_sync_all()` | [cbd.cube_pipe_barrier(cbd.PIPE.ALL)](../cube-pipe-barrier.md) | 本 AIC 的所有流水 |
+| [`cbd.vec_sync_pipe(pipe)`](../vec-sync-pipe.md) | [cbd.vec_pipe_barrier(pipe)](../vec-pipe-barrier.md) | 本 AIV 的指定流水 |
+| [`cbd.vec_sync_all()`](../vec-sync-all.md) | [cbd.vec_pipe_barrier(cbd.PIPE.ALL)](../vec-pipe-barrier.md) | 本 AIV 的所有流水 |
+| [`cbd.cube_sync_pipe(pipe)`](../cube-sync-pipe.md) | [cbd.cube_pipe_barrier(pipe)](../cube-pipe-barrier.md) | 本 AIC 的指定流水 |
+| [`cbd.cube_sync_all()`](../cube-sync-all.md) | [cbd.cube_pipe_barrier(cbd.PIPE.ALL)](../cube-pipe-barrier.md) | 本 AIC 的所有流水 |
 
 ### 核间同步
 

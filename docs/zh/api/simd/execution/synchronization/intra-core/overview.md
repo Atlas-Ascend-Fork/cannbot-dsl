@@ -1,27 +1,26 @@
 # 概述
 
-同一核内的搬运和计算可以并行执行。两条流水读写同一块由 `Buffer` 或 `RingBuffer` 管理的片上缓冲区时，框架自动保证写完后再读、读完后再覆盖。
+在同一个矩阵计算核（AIC）或矢量计算核（AIV）内，不同流水可以并行执行。核内同步用于保证有数据依赖的指令按要求的顺序读写数据。
 
-## 数据搬运与同步
+## 何时需要手动同步
 
-在[同一个 AIV 上的连续搬运示例](../vec-sync-notify.md#调用示例)中，数据依次经过 UB 缓冲区和 GM 工作区。
+使用 `Buffer` 或 `RingBuffer` 管理片上缓冲区时，CANNBot-DSL 默认根据读写依赖自动插入同步指令，保证写完后再读、读完后再覆盖。详见[缓冲区自动同步](../../../../../guide/programming/model/memory-model.md#自动同步原理)。
 
-- **通过 UB 缓冲区传递数据**。MTE2 将输入写入 UB 缓冲区 `send`，MTE3 从 `send` 读取数据并写入 GM 工作区 `workspace`。框架自动保证 MTE3 在 MTE2 写完 `send` 后再读取。
-- **通过 GM 工作区传递数据**。接下来，MTE2 要读回 MTE3 刚写入的 `workspace`。这两次搬运依赖的是 GM 中的数据，需用 [vec_sync_notify](../vec-sync-notify.md) 和 [vec_sync_wait](../vec-sync-wait.md) 使 MTE2 等待 MTE3 写完。
+核内需要手动同步的常见场景包括以下三种。
 
-[AIC 上的搬运](../cube-sync-notify.md#调用示例)遵循相同原则。FIXPIPE 将计算结果写入 GM 工作区后，MTE2 读回前需要等待 FIXPIPE 写入完成。
+- **不同流水通过 GM 传递数据**。一条流水将数据写入全局内存（GM）工作区，另一条流水[从同一工作区读回数据](../vec-sync-notify.md#调用示例)前，需等待写入完成。
+- **读取其他执行单元更新的特殊寄存器**。例如，标量单元调用 [get_squeeze_status](../../special-registers/get-squeeze-status.md#调用示例) 前，需等待矢量单元更新寄存器。
+- **同一流水的写后写依赖**。两次写入的区域重叠，且都不读取原值时，框架不会自动保证写入顺序。若需保留后一次写入的结果，例如[先将缓冲区清零，再写入有效数据](../vec-pipe-barrier.md#单流水同步)，需在两次写入之间进行单流水同步。
 
-> [!CAUTION]同一流水连续写入
-> 同一流水中的搬运指令按顺序发射、异步执行。第二次搬运开始时，第一次搬运可能还未写完。
->
-> 当 MTE2 连续两次从 GM 搬入数据，且两次写入的区域重叠时，框架不会自动在两次搬运之间插入同步。要让重叠区域保留第二次写入的数据，需在两次搬运之间手动进行[单流水同步](../vec-pipe-barrier.md#单流水同步)。
+## 如何选择核内同步方式
 
-## Scalar 读取 VF 的结果
+| 同步方式 | 适用场景 | AIC 接口 | AIV 接口 |
+| --- | --- | --- | --- |
+| 多流水同步 | 一条流水需要等待另一条流水完成操作 | [cube_sync_notify](../cube-sync-notify.md#调用示例) 与 [cube_sync_wait](../cube-sync-wait.md) | [vec_sync_notify](../vec-sync-notify.md) 与 [vec_sync_wait](../vec-sync-wait.md) |
+| 单流水同步 | 同一流水的后续指令必须等待前序指令完成，`pipe` 设为该流水 | [cube_pipe_barrier](../cube-pipe-barrier.md#调用示例) | [vec_pipe_barrier](../vec-pipe-barrier.md) |
+| 全流水同步 | 需要等待本核所有流水的前序指令完成，`pipe` 设为 `cbd.PIPE.ALL` | [cube_pipe_barrier](../cube-pipe-barrier.md) | [vec_pipe_barrier](../vec-pipe-barrier.md#全流水同步) |
 
-矢量函数（VF）执行后，标量单元（Scalar）可以从 UB 读取计算结果，也可以从特殊寄存器读取指令的执行状态。
+以下两类访存操作有专门的同步接口。
 
-- **读取 UB 中的数据**。在 [vstore_first 示例](../../../compute/vector/store/vstore-first.md#scalar-读取-ub-中的元素)中，VF 写入 `ub[0]`，Scalar 随后读取 `ub[0]`。框架根据对同一 UB 缓冲区的读写自动同步。
-- **读取特殊寄存器中的状态**。在 [get_squeeze_status 示例](../../special-registers/get-squeeze-status.md#调用示例)中，VF 将筛选出的元素写入 UB，地址寄存器（AR）记录写入的有效字节数。Scalar 通过 `get_squeeze_status()` 查询这个字节数。
-
-> [!NOTE]说明
-> UB 缓冲区的自动同步不包括对 AR 的访问。调用 `get_squeeze_status()` 前，需使用 [vec_sync_notify](../vec-sync-notify.md) 和 [vec_sync_wait](../vec-sync-wait.md) 使 Scalar 等待 Vector 更新 AR。
+- **标量访存**。需要等待标量单元完成对指定存储空间的访问时，使用 [data_barrier](../data-barrier.md)。
+- **矢量访存**。同一矢量函数（VF）内的指令读写重叠的 UB 区域，且寄存器依赖无法保证读写顺序时，使用 [vmem_bar](../../../compute/vector/synchronization/vmem-bar.md)。
