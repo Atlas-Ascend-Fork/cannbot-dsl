@@ -23,8 +23,8 @@ python3 packaging/native/build.py
 | 参数 | 用途 | 示例或默认值 |
 | --- | --- | --- |
 | `--group` | 构建指定[网络算子组](net/README.md) | `--group=xxx` |
-| `--ops` | 构建指定算子，多个算子名用逗号分隔 | 单个 `--ops=xxx`，多个 `--ops=xxx,xxx2,xxx3` |
-| `--list` | 列出已登记的算子和组 | `--list` |
+| `--ops` | 按导出名构建指定算子，多个导出名用逗号分隔 | 单个 `--ops=xxx`，多个 `--ops=xxx,xxx2,xxx3` |
+| `--list` | 列出算子导出名和组名 | `--list` |
 | `--soc` | 指定目标 SoC | `--soc=ascend950`（默认） |
 | `-j`、`--jobs` | 设置编译并发上限 | `--jobs=32`（默认） |
 | `-v`、`--verbose` | 输出详细编译日志 | `--verbose` |
@@ -32,7 +32,15 @@ python3 packaging/native/build.py
 | `--work-dir` | 指定缓存和临时文件目录 | `--work-dir=packaging/native/.build/`（默认） |
 | `-h`、`--help` | 查看帮助 | `--help` |
 
-将示例中的 `xxx`、`xxx2` 和 `xxx3` 替换为已登记的算子名或组名。
+在仓库根目录运行以下命令查看可用名称。
+
+```bash
+python3 packaging/native/build.py --list
+```
+
+用 `--ops` 选择单个或多个算子时，填写 `Operators:` 下每行冒号前的导出名。用 `--group` 构建一组算子时，填写 `Groups:` 下的组名。
+
+[算子清单](native/operators.json)中，`operators` 对象的键是登记 ID，条目的 `export` 字段是导出名。[网络算子组配置](net/network.json)使用登记 ID 引用组内成员。如果一个算子的登记 ID 和导出名不同，使用 `--ops` 时以 `export` 字段为准。
 
 ### 获取编译日志
 
