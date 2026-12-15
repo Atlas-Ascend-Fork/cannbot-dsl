@@ -79,6 +79,44 @@ _CASES = [
     # 32 rows are fully masked, so the scaled NEG_MAX sentinel saturates to
     # -inf while the invalid-row threshold must still clear those rows.
     pytest.param(1, 1, 1, 160, 128, True, 4.0, "BNSD", None, id="qk_scale_gt_one"),
+    # Network shapes: production MHA prefill and 8:1 GQA chunked prefill.
+    pytest.param(
+        1,
+        128,
+        128,
+        1024,
+        2048,
+        False,
+        1.0,
+        "BNSD",
+        None,
+        id="network_prefill_mha_q1024_kv2048",
+    ),
+    pytest.param(
+        1,
+        64,
+        8,
+        1024,
+        2048,
+        True,
+        1.0,
+        "TND",
+        None,
+        id="network_prefill_gqa_q1024_kv2048",
+    ),
+    # Performance shape: long prefill.
+    pytest.param(
+        1,
+        20,
+        2,
+        1024,
+        8192,
+        True,
+        1.0,
+        "TND",
+        None,
+        id="perf_prefill_q1024_kv8192",
+    ),
 ]
 
 # id -> (descale_q, descale_k, descale_v, softmax_scale)
@@ -325,6 +363,97 @@ def test_hif8_fullquant_precision(
         assert float((~lse_ok).float().mean()) < 0.02, (
             f"LSE mismatch {float((~lse_ok).float().mean()):.4%}"
         )
+
+
+def _sampled_q_positions(q_len):
+    return sorted({0, min(127, q_len - 1), min(128, q_len - 1), q_len // 2, q_len - 1})
+
+
+@pytest.mark.npu
+@pytest.mark.parametrize(
+    "batch,q_heads,kv_heads,q_len,kv_len,causal",
+    [
+        pytest.param(
+            1, 128, 128, 4096, 4096, True, id="network_prefill_mha_q4096_kv4096"
+        ),
+        pytest.param(1, 20, 2, 2048, 16384, True, id="perf_prefill_gqa_q2048_kv16384"),
+    ],
+)
+def test_hif8_sampled_prefill(batch, q_heads, kv_heads, q_len, kv_len, causal):
+    """Network/perf prefill validated on sampled Q rows.
+
+    Full golden is O(heads * q_len * kv_len); only the selected rows are
+    materialized, mirroring the FP8 fullquant sample_reference path.
+    """
+    pytest.importorskip("torch_npu")
+    if not os.environ.get("ASCEND_HOME_PATH"):
+        pytest.skip("ASCEND_HOME_PATH not set")
+    if torch.npu.device_count() == 0:
+        pytest.skip("no NPU device is available")
+    if "Ascend950" not in torch.npu.get_device_name(0):
+        pytest.skip("HIF8 attention requires Ascend950")
+
+    conv = _converter()
+    gen = torch.Generator(device="cpu").manual_seed(11)
+    q = _to_hif8(conv, torch.randn((batch, q_heads, q_len, 128), generator=gen) * 0.3)
+    k = _to_hif8(conv, torch.randn((batch, kv_heads, kv_len, 128), generator=gen) * 0.3)
+    v = _to_hif8(conv, torch.randn((batch, kv_heads, kv_len, 128), generator=gen) * 0.3)
+    dq_value, dk_value, dv_value = 0.5, 0.25, 2.0
+    softmax_value = 128**-0.5
+    dq = torch.tensor([dq_value], dtype=torch.float32).npu()
+    dk = torch.tensor([dk_value], dtype=torch.float32).npu()
+    dv = torch.tensor([dv_value], dtype=torch.float32).npu()
+    out, _ = npu_flash_atten_hif8_fullquant(
+        q,
+        k,
+        v,
+        dq,
+        dk,
+        dv,
+        softmax_scale=softmax_value,
+        mask_mode=3 if causal else 0,
+        layout="BNSD",
+    )
+    torch.npu.synchronize()
+
+    qf = _from_hif8(conv, q).float() * dq_value
+    kf = _from_hif8(conv, k).float() * dk_value
+    vf = _from_hif8(conv, v).float() * dv_value
+    positions = _sampled_q_positions(q_len)
+    pos_t = torch.tensor(positions)
+    group = q_heads // kv_heads
+    ref = torch.empty((batch, q_heads, len(positions), 128))
+    for b in range(batch):
+        for qh in range(q_heads):
+            kvh = qh // group
+            scores = torch.matmul(qf[b, qh, positions], kf[b, kvh].t()) * softmax_value
+            if causal:
+                visible = torch.arange(kv_len)[None, :] <= (
+                    pos_t[:, None] + kv_len - q_len
+                )
+                scores = scores.masked_fill(~visible, float("-inf"))
+            seen = torch.isfinite(scores).any(dim=-1, keepdim=True)
+            probs = torch.softmax(scores, dim=-1)
+            probs = torch.where(seen, probs, torch.zeros_like(probs))
+            pb = torch.empty(probs.numel(), dtype=torch.uint8, device="npu")
+            conv.cast_to_fp8_noalloc(
+                probs.reshape(1, -1).npu(), pb.view(1, -1), conv.DType.hifloat8
+            )
+            p_dec = (
+                conv.cast_from_fp8(
+                    pb.view(1, -1), conv.DType.hifloat8, conv.DType.float32
+                )
+                .view(probs.shape)
+                .cpu()
+            )
+            ref[b, qh] = torch.matmul(p_dec, vf[b, kvh])
+    got = out.cpu().float()[:, :, positions, :]
+    ok = torch.isclose(got, ref, atol=0.08, rtol=0.15)
+    mismatch = float((~ok).float().mean())
+    assert mismatch < 0.02, (
+        f"HIF8 sampled prefill mismatch {mismatch:.4%}, max_err="
+        f"{float((got - ref).abs().max()):.4e}"
+    )
 
 
 # ---------------------------------------------------------------------------

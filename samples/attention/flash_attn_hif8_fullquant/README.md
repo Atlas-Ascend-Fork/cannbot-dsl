@@ -140,13 +140,14 @@ output, lse = npu_flash_atten_hif8_fullquant(
 python -m pytest test/attention/flash_attn_hif8_fullquant/test_flash_atten_hif8_fullquant.py -v
 ```
 
-- **21 条 NPU 精度用例**：BNSD/BSND/TND、MHA/GQA（含 10:1）、causal、`p_scale`、LSE、ragged varlen、BSND 多 batch 变长 KV、合成 QK scale>1（含全 mask 行）、尾块与 Flash Decode。输出与 CPU golden 比对（HIF8 P 量化、BF16 容差 0.08/0.15，允许 2% 元素超差），LSE 容差 5e-2。
+- **26 条 NPU 精度用例**：BNSD/BSND/TND、MHA/GQA（含 10:1）、causal、`p_scale`、LSE、ragged varlen、BSND 多 batch 变长 KV、合成 QK scale>1（含全 mask 行）、尾块与 Flash Decode；新增网络/性能档覆盖 MHA/GQA prefill、q4096/kv4096 MHA 与 q2048/kv16384 GQA 采样 prefill。输出与 CPU golden 比对（HIF8 P 量化、BF16 容差 0.08/0.15，允许 2% 元素超差），LSE 容差 5e-2。
 - **29 条 CPU 契约用例**：dtype、layout、mask、D=128、GQA 整除、K/V 形状、batch 一致、`seqused` 越界、scale 合法性以及合成 QK scale 的正值边界，无需 NPU 即可运行。
 
 ## 性能对比
 
 ![HIF8 FlashAttention 性能对比](../../../docs/figures/flash_attn_hif8_fullquant.png)
 
-图中展示 8 个用例的单次调用性能，按 CANN 主线耗时从小到大排列。
+图中展示 8 个 prefill 用例的单次调用耗时，按 CANN 内置 ASC 耗时从小到大排列，覆盖 MHA / GQA、
+Q 1024~65336、KV 2048~65336；其中 Q1024 / KV2048、Q1024 / KV8192 为网络档，Q2048 / KV16384 为性能档。
 加速比为 CANN built-in ASC / DSL，大于 1 表示 DSL 更快；
-耗时单位为 μs（设备事件计时，best of N，含 host 启动，不含 H2D）。
+耗时单位为 μs（msprof `task_time` 中位数，metadata 预计算，LSE 关；DSL 侧触发 Flash Decode 时包含 combine kernel 的设备耗时）。

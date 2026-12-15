@@ -208,7 +208,7 @@ LSE: abs(err) <= 0.05
 全掩码行: out = 0, LSE = +inf
 ```
 
-- **46 条官方接口用例（FP8 36 + HIF8 10）**：decode、页表重排、page tail、多 batch 变长 KV、多 head / 多 token、causal、四种 Q layout、FD 分片、LSE 开关、metadata 复用、scale 合同与参数校验，全部通过。
+- **58 条官方接口用例（FP8 38 + HIF8 20）**：decode、页表重排、page tail、多 batch 变长 KV、多 head / 多 token、causal、四种 Q layout、FD 分片、LSE 开关、metadata 复用、scale 合同与参数校验，全部通过；HIF8 新增网络/典型/性能档：KV 4096~131072 的 16/32 片 FD、B4/B8 MTP、BSND/BNSD/PA_BNBD/NTD 布局档。
 - **随机泛化 5000/5000**（FP8 与 HIF8 各 5000 例）：flat / causal / layout / large 四类；FP8 worst max_err 4.60e-04，HIF8 worst max_err 5.51e-03，bad 全为 0。
 - **高风险泛化 48/48**：KV 2049~65536、FD 16/32 片、宽 tile、causal、LSE 关闭、多 layout、页乱序。
 
@@ -218,10 +218,10 @@ LSE: abs(err) <= 0.05
 
 ![Flash MLA FullQuant(DSL) 与 Flash MLA FullQuant(CANN built-in ASC) 性能对比](../../../docs/figures/flash_mla_fullquant.png)
 
-图中展示 4 个 decode 用例的主 kernel 耗时，按 CANN 主线耗时从小到大排列。
+图中展示 5 个 decode 用例的主 kernel 耗时，按 CANN 内置 ASC 耗时从小到大排列，覆盖
+FP8（KV 10240~65536）、FP8 MTP（Q=2）与 HIF8 32 片 FD。
 加速比为 CANN built-in ASC / DSL，大于 1 表示 DSL 更快；
-耗时单位为 μs（msprof `task_time` 中位数，tokens=1、96 heads、PA_BBND、no-mask、LSE 关），
-不含 `FdMergeKernel` 与端到端开销。端到端在 64K 约为 AscendC 的 1.09~1.12x。
+耗时单位为 μs（msprof `task_time` 中位数，metadata 预计算，LSE 关，不含 `FdMergeKernel` 与端到端开销）。
 
 ## 文件说明
 

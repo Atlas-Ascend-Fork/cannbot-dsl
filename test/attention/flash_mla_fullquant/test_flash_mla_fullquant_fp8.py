@@ -132,15 +132,22 @@ def test_p0_fp8_decode_1024():
     _run_case(c)
 
 
-@pytest.mark.parametrize("kv", [4096, 16384])
-def test_large_kv_fd_split(kv):
+@pytest.mark.parametrize("kv,heads", [(4096, 96), (16384, 96), (65536, 128)])
+def test_large_kv_fd_split(kv, heads):
     """KV >= 4096 drives the full flash-decode split (n_slices=16).
 
     Everything else in this file stops at 1024 (n_slices=4), so this is the
     only coverage of the 16-way partial split + merge, including the
-    1-block-per-slice edge (4096) and the multi-block case (16384).
+    1-block-per-slice edge (4096), the multi-block case (16384) and the
+    128-head 64K production long-context point.
     """
-    c = make_case(tokens=1, cache_len=kv, heads=96, seed=7)
+    c = make_case(tokens=1, cache_len=kv, heads=heads, seed=7)
+    _run_case(c, lse=True)
+
+
+def test_mtp_decode_128h():
+    """Two-token MTP decode at 128 heads: 32 tasks with FD merge."""
+    c = make_case(tokens=2, cache_len=32768, heads=128, seed=7)
     _run_case(c, lse=True)
 
 

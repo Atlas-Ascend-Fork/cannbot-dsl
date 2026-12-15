@@ -158,6 +158,94 @@ def test_hif8_lse():
     _assert_lse(lse, lse_ref)
 
 
+@pytest.mark.parametrize("kv", [4096, 65536])
+def test_hif8_large_kv_fd_split(kv):
+    """KV >= 4096 drives the full 16-way flash-decode split and merge.
+
+    The small decode cases only reach 1-4 slices. 4096 is the
+    one-block-per-slice edge; 65536 is the production long-context point.
+    """
+    c = make_case(tokens=1, cache_len=kv, heads=128, seed=7, quant_mode=0)
+    attn, ref, lse, lse_ref = _run(c, lse=True)
+    _assert_loose(attn, ref)
+    _assert_lse(lse, lse_ref)
+
+
+def test_hif8_multi_batch_mtp():
+    """Four 2-token MTP requests saturate all cores with FD + merge."""
+    c = make_case(
+        q_len_list=[2] * 4,
+        kv_len_list=[32768] * 4,
+        heads=128,
+        seed=7,
+        quant_mode=0,
+    )
+    attn, ref, lse, lse_ref = _run(c, cu=c["cu_seqlens_q"], lse=True)
+    _assert_loose(attn, ref)
+    _assert_lse(lse, lse_ref)
+
+
+@pytest.mark.parametrize(
+    "layout_q,layout_kv,layout_out",
+    [
+        ("BSND", "PA_BBND", "BSND"),
+        ("BNSD", "PA_BBND", "NTD"),
+        ("TND", "PA_BNBD", "TND"),
+    ],
+)
+def test_hif8_typical_layouts(layout_q, layout_kv, layout_out):
+    c = make_case(tokens=2, cache_len=4096, heads=128, seed=7, quant_mode=0)
+    if layout_kv == "PA_BNBD":
+        c = dict(c, k_cache=c["k_cache"].permute(0, 2, 1, 3).contiguous())
+    attn, ref, _, _ = _run(
+        c, layout_q=layout_q, layout_kv=layout_kv, layout_out=layout_out
+    )
+    _assert_loose(attn, ref)
+
+
+def test_hif8_mtp_prefill():
+    """16-token MTP/prefill: 32 head tiles, no flash-decode split."""
+    c = make_case(tokens=16, cache_len=4096, heads=128, seed=7, quant_mode=0)
+    attn, ref, _, _ = _run(c)
+    _assert_loose(attn, ref)
+
+
+def test_hif8_multi_batch_b8():
+    """Eight single-token requests at 32K KV: FD merge across batches."""
+    c = make_case(
+        q_len_list=[1] * 8,
+        kv_len_list=[32768] * 8,
+        heads=128,
+        seed=7,
+        quant_mode=0,
+    )
+    attn, ref, lse, lse_ref = _run(c, cu=c["cu_seqlens_q"], lse=True)
+    _assert_loose(attn, ref)
+    _assert_lse(lse, lse_ref)
+
+
+def test_hif8_long_kv_128k():
+    """Four 128K-context decode requests at 128 heads."""
+    c = make_case(
+        q_len_list=[1] * 4,
+        kv_len_list=[131072] * 4,
+        heads=128,
+        seed=7,
+        quant_mode=0,
+    )
+    attn, ref, lse, lse_ref = _run(c, cu=c["cu_seqlens_q"], lse=True)
+    _assert_loose(attn, ref)
+    _assert_lse(lse, lse_ref)
+
+
+def test_hif8_fd_32slices():
+    """One head tile over 32 KV blocks drives the 32-way FD split."""
+    c = make_case(tokens=1, cache_len=8192, heads=32, seed=7, quant_mode=0)
+    attn, ref, lse, lse_ref = _run(c, lse=True)
+    _assert_loose(attn, ref)
+    _assert_lse(lse, lse_ref)
+
+
 def test_hif8_wrong_quant_mode():
     c = make_case(tokens=1, cache_len=128, heads=8, seed=7, quant_mode=0)
     with pytest.raises(ValueError):
