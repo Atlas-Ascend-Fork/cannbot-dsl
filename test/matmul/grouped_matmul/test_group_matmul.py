@@ -334,7 +334,13 @@ def _sizes_from_group_list(group_list, group_list_type, total):
 
 
 def assert_isclose(actual: np.ndarray, golden: np.ndarray, case_id: str) -> None:
-    """Precision-tolerant comparison: allows a small fraction (ptol) of mismatches."""
+    """Precision-tolerant comparison: allows a small fraction (ptol) of mismatches.
+
+    Non-finite elements are never silently ignored: NaN matches NaN and Inf
+    matches an identical signed Inf; every other non-finite pair counts as a
+    mismatch (IEEE comparisons return False for NaN, which would otherwise
+    drop the elements from the failure ratio).
+    """
     actual = actual.reshape(-1).astype(np.float32, copy=False)
     golden = golden.reshape(-1).astype(np.float32, copy=False)
     if actual.size != golden.size:
@@ -343,9 +349,16 @@ def assert_isclose(actual: np.ndarray, golden: np.ndarray, case_id: str) -> None
         )
     if actual.size == 0:
         return
-    diff = np.abs(actual - golden)
-    rel = diff / (np.abs(golden) + 1e-30)
-    fail = (rel > _RTOL) & (diff > _ATOL)
+    with np.errstate(invalid="ignore"):
+        diff = np.abs(actual - golden)
+        rel = diff / (np.abs(golden) + 1e-30)
+        finite = np.isfinite(actual) & np.isfinite(golden)
+        nan_match = np.isnan(actual) & np.isnan(golden)
+        inf_match = (
+            np.isinf(actual) & np.isinf(golden) & (np.sign(actual) == np.sign(golden))
+        )
+        fail = (rel > _RTOL) & (diff > _ATOL) & finite
+        fail |= ~finite & ~(nan_match | inf_match)
     if fail.sum() / actual.size > _PTOL:
         first = int(np.where(fail)[0][0])
         raise AssertionError(
@@ -357,6 +370,145 @@ def assert_isclose(actual: np.ndarray, golden: np.ndarray, case_id: str) -> None
     logging.info(
         "[%s] PASS: max|err|=%.4e, elements=%d", case_id, diff.max(), actual.size
     )
+
+
+# ---------------------------------------------------------------------------
+# CPU judge regressions (no NPU required)
+# ---------------------------------------------------------------------------
+
+
+def test_assert_isclose_rejects_nan_mismatch() -> None:
+    with pytest.raises(AssertionError, match="precision FAIL"):
+        assert_isclose(
+            np.array([np.nan], dtype=np.float32),
+            np.array([0.0], dtype=np.float32),
+            "nan-mismatch",
+        )
+
+
+def test_assert_isclose_rejects_golden_nan_mismatch() -> None:
+    with pytest.raises(AssertionError, match="precision FAIL"):
+        assert_isclose(
+            np.array([0.0], dtype=np.float32),
+            np.array([np.nan], dtype=np.float32),
+            "golden-nan-mismatch",
+        )
+
+
+def test_assert_isclose_accepts_matching_nan() -> None:
+    assert_isclose(
+        np.array([np.nan], dtype=np.float32),
+        np.array([np.nan], dtype=np.float32),
+        "nan-match",
+    )
+
+
+def test_assert_isclose_rejects_inf_mismatch() -> None:
+    with pytest.raises(AssertionError, match="precision FAIL"):
+        assert_isclose(
+            np.array([np.inf], dtype=np.float32),
+            np.array([0.0], dtype=np.float32),
+            "inf-mismatch",
+        )
+
+
+def test_assert_isclose_accepts_matching_inf() -> None:
+    assert_isclose(
+        np.array([np.inf, -np.inf], dtype=np.float32),
+        np.array([np.inf, -np.inf], dtype=np.float32),
+        "inf-match",
+    )
+
+
+def test_assert_isclose_accepts_finite_within_tolerance() -> None:
+    assert_isclose(
+        np.array([1.0 + 1e-4, 2.0], dtype=np.float32),
+        np.array([1.0, 2.0], dtype=np.float32),
+        "finite-ok",
+    )
+
+
+# ---------------------------------------------------------------------------
+# CPU host-validation regressions for S5 group_list boundaries
+# ---------------------------------------------------------------------------
+
+
+def _s5_inputs(k: int, m: int = 2, n: int = 3):
+    gen = torch.Generator(device="cpu").manual_seed(0)
+    x = [torch.randn(k, m, generator=gen, dtype=torch.float16).transpose(0, 1)]
+    w = [torch.randn(k, n, generator=gen, dtype=torch.float16)]
+    return x, w
+
+
+@pytest.mark.parametrize(
+    ("group_list_type", "values"),
+    [
+        (1, [1, 2]),  # count total < K
+        (1, [-1, 9]),  # negative count
+        (1, [3, 5, 1]),  # count total > K
+        (0, [10, 8]),  # decreasing cumsum
+        (0, [3, 7]),  # cumsum total != K
+    ],
+)
+def test_s5_rejects_invalid_group_list(group_list_type, values) -> None:
+    x, w = _s5_inputs(8)
+    with pytest.raises(ValueError, match="group_list"):
+        group_matmul(
+            x,
+            w,
+            group_list=torch.tensor(values, dtype=torch.int64),
+            group_list_type=group_list_type,
+            group_type=SPLIT_K,
+            split_item=3,
+        )
+
+
+@pytest.fixture
+def stub_kernel(monkeypatch):
+    """Replace tiling/kernel so CPU tests can reach the host contract checks."""
+    import group_matmul as impl
+
+    launches = []
+
+    class _Tiling:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def _optimize_base_m_and_a_full_load(self, *args, **kwargs):
+            pass
+
+    class _Kernel:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def run(self, *args, **kwargs):
+            launches.append(args)
+
+    monkeypatch.setattr(impl, "GmmTiling", _Tiling)
+    monkeypatch.setattr(impl, "GmmKernel", _Kernel)
+    return launches
+
+
+@pytest.mark.parametrize(
+    ("group_list_type", "values"),
+    [
+        (1, [3, 5]),  # valid count
+        (0, [3, 8]),  # valid cumsum
+        (0, [0, 8]),  # zero-length leading group stays legal
+    ],
+)
+def test_s5_accepts_valid_group_list(stub_kernel, group_list_type, values) -> None:
+    x, w = _s5_inputs(8)
+    y = group_matmul(
+        x,
+        w,
+        group_list=torch.tensor(values, dtype=torch.int64),
+        group_list_type=group_list_type,
+        group_type=SPLIT_K,
+        split_item=3,
+    )
+    assert len(stub_kernel) == 1
+    assert [tuple(t.shape) for t in y] == [(2, 2, 3)]
 
 
 # ---------------------------------------------------------------------------

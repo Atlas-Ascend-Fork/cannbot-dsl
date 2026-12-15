@@ -141,12 +141,12 @@ def matmul_golden(inputs: MatmulInputs) -> MatmulGolden:
 
 def assert_isclose(actual: np.ndarray, golden: np.ndarray, dtype: torch.dtype) -> None:
     """Precision-tolerant comparison: allows a small fraction (ptol) of mismatches."""
+    if actual.shape != golden.shape:
+        raise AssertionError(
+            f"Output shape mismatch: actual={actual.shape}, golden={golden.shape}"
+        )
     actual = actual.reshape(-1)
     golden = golden.reshape(-1)
-    if actual.size != golden.size:
-        raise AssertionError(
-            f"Output size mismatch: actual={actual.size}, golden={golden.size}"
-        )
 
     rtol, ptol = _dtype_tolerances(dtype)
     atol = _DEFAULT_ATOL
@@ -170,6 +170,28 @@ def assert_isclose(actual: np.ndarray, golden: np.ndarray, dtype: torch.dtype) -
         f"rtol={rtol:.6e}, atol={atol:.6e}, first_index={first}, "
         f"actual={actual[first]}, golden={golden[first]}"
     )
+
+
+# ---------------------------------------------------------------------------
+# CPU judge regressions (no NPU required)
+# ---------------------------------------------------------------------------
+
+
+def test_assert_isclose_rejects_shape_mismatch() -> None:
+    golden = np.arange(6, dtype=np.float32).reshape(2, 3)
+    actual = np.arange(6, dtype=np.float32).reshape(3, 2)
+    with pytest.raises(AssertionError, match="shape mismatch"):
+        assert_isclose(actual, golden, torch.float32)
+
+
+def test_assert_isclose_accepts_matching_shape() -> None:
+    golden = np.arange(6, dtype=np.float32).reshape(2, 3)
+    assert_isclose(golden.copy(), golden, torch.float32)
+
+
+def test_assert_isclose_accepts_finite_within_tolerance() -> None:
+    golden = np.ones((2, 3), dtype=np.float32)
+    assert_isclose(golden + np.float32(1e-4), golden, torch.float16)
 
 
 def torch_tensor_to_numpy(tensor: torch.Tensor) -> np.ndarray:

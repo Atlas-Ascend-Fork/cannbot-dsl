@@ -1273,13 +1273,10 @@ def _resolve_scenario(
                 raise ValueError(f"weight K {w0.shape[-2]} != x K ({k_total})")
             if group_num is None:
                 raise ValueError("SPLIT_K single-weight requires group_list")
-            if (
-                group_list_type == GROUPLIST_TYPE_CUMSUM
-                and int(group_list[-1].item()) != k_total
-            ):
-                raise ValueError(
-                    f"group_list total K ({int(group_list[-1].item())}) != x K ({k_total})"
-                )
+            # group_list carries the K-axis partition: cumsum must be
+            # non-decreasing and end at K; count must be non-negative and
+            # sum to K.
+            gl_total_ok(k_total, "K")
             m_, n_, k_ = single_m, n_dim, k_total
     elif single_x:
         single_m = x0.shape[0]
