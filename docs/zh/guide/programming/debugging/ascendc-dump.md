@@ -13,7 +13,9 @@ python add_simd.py
 find "$CANNBOTDSL_DUMP_DIR/asc" -name kernel.asc
 ```
 
-未设置`CANNBOTDSL_DUMP_DIR`时，源码保存在当前目录的`.dump/asc/`下。使用[离线编译](../compilation/aot-packaging.md)时，在构建算子包前开启归档，并在构建环境中查找源码。
+未设置`CANNBOTDSL_DUMP_DIR`时，示例的`kernel.asc`保存在当前目录的`.dump/asc/`下。使用[离线编译](../compilation/aot-packaging.md)时，在构建算子包前开启归档，并在构建环境中查找源码。
+
+使用OpKit分离生成Host和设备端源码时，在`kernel.asc`同目录查看`host.cpp`。单独编译AI CPU核函数时，在归档根目录查看`<符号名>.aicpu.cpp`。具体生成条件见[不同编译场景的归档文件](../../appendix/env_vars/CANNBOTDSL_DUMP_ASCENDC.md#不同编译场景的归档文件)。
 
 ## 按输入规格查找源码
 
