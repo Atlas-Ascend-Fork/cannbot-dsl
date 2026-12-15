@@ -673,6 +673,7 @@
     - [dump_tensor](utils/diagnostics/dump_tensor.md)
     - [dump_reg](utils/diagnostics/dump_reg.md)
     - [print_time_stamp](utils/diagnostics/print_time_stamp.md)
+    - [profile.trace_start / profile.trace_end](utils/diagnostics/profile_trace.md)
     - [ProfileSpec](utils/diagnostics/profiling.md)
 - [AI CPU API](aicpu/index.md)
   - [概述](aicpu/overview.md)

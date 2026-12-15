@@ -12,3 +12,4 @@ The following debugging pages are maintained in Chinese; English translations ar
 - [dump_reg](../../zh/api/utils/diagnostics/dump_reg.md)
 - [print](../../zh/api/utils/diagnostics/print.md)
 - [Device timestamp markers](../../zh/api/utils/diagnostics/print_time_stamp.md)
+- [profile.trace_start / profile.trace_end](../../zh/api/utils/diagnostics/profile_trace.md)

@@ -770,6 +770,7 @@ const apiSidebar = [
         { text: "dump_tensor", link: "/zh/api/utils/diagnostics/dump_tensor" },
         { text: "dump_reg", link: "/zh/api/utils/diagnostics/dump_reg" },
         { text: "print_time_stamp", link: "/zh/api/utils/diagnostics/print_time_stamp" },
+        { text: "profile.trace_start / profile.trace_end", link: "/zh/api/utils/diagnostics/profile_trace" },
         { text: "ProfileSpec", link: "/zh/api/utils/diagnostics/profiling" },
       ] },
     ] },

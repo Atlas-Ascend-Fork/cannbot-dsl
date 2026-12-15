@@ -7,6 +7,7 @@
 - 记录参数、分支和错误原因：使用[log日志打印](./log/index.md)。
 - 查看标量或字符串：使用[print](./print.md)。
 - 查看Tensor或矢量寄存器：分别使用[dump_tensor](./dump_tensor.md)和[dump_reg](./dump_reg.md)。
+- 在流水图中定位Kernel内部阶段：使用 [profile.trace_start / profile.trace_end](./profile_trace.md)。
 - 比较同一核执行到两处代码时的周期计数：使用 [print_time_stamp](./print_time_stamp.md)。
 - 设置性能报告中的核函数名称、任务类型和参数信息：通过核函数装饰器的 `profile` 参数传入 [ProfileSpec](./profiling.md)。
 
@@ -20,4 +21,5 @@
 | [dump_tensor](./dump_tensor.md) | 将GM或支持的片上存储区间写入CANN调试流。 |
 | [dump_reg](./dump_reg.md) | 打印SIMD VF中的一个矢量寄存器。 |
 | [print_time_stamp](./print_time_stamp.md) | 记录设备周期和PC，并识别执行打点的核。 |
+| [profile.trace_start / profile.trace_end](./profile_trace.md) | 标记命名区间的起点和终点，在流水图中定位Kernel内部阶段。 |
 | [ProfileSpec](./profiling.md) | 配置性能分析中的Kernel名称、类型和参数信息。 |

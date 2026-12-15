@@ -78,7 +78,7 @@ msprof --application="python profile_copy.py" --task-time=on --ai-core=on --outp
 | 计算是否在等待输入 | 在流水图中对照搬入和计算区间，查看计算开始前的空档 | 检查下一块的搬入时机，以及输入缓冲区何时可以复用 |
 | 是否有重复搬运 | 对照存储通路的带宽与程序中重复读取的数据块 | 尝试调整块的遍历顺序或复用片上数据，再比较任务耗时 |
 
-框架在核函数提交时向CANN上报核函数及Tensor参数信息，性能数据由采集工具记录。如果只需比较核函数内两个位置之间的设备周期，可以使用`get_system_cycle`或`print_time_stamp`。解释周期差时要结合程序中的同步关系，标量单元到达打点位置时，先前提交的搬运或计算仍在执行。
+框架在核函数提交时向CANN上报核函数及Tensor参数信息，性能数据由采集工具记录。如果只需比较核函数内两个位置之间的设备周期，可以使用`get_system_cycle`或`print_time_stamp`；如果需要在Ascend 950PR&950DT的硬件流水图中按命名阶段定位搬运与计算区间，可以使用`profile.trace_start`和`profile.trace_end`（见下文[核内区间打点与流水图分析](#核内区间打点与流水图分析)）。解释周期差时要结合程序中的同步关系，标量单元到达打点位置时，先前提交的搬运或计算仍在执行。
 
 ## 按核采集与解析时间戳
 
@@ -155,3 +155,14 @@ TIME_STAMP_WRAP_FIRST,7817693849148,7817693849148,19792505342748
 比较打点时，选取同一核、同一次Kernel执行中的两条记录。例如，上表中两个打点的PC相同，可用编号`71001`和`71002`区分代码位置。用两条记录的`Cycle`之差除以系统计数频率（MHz），即可得到间隔时间（微秒）。
 
 对照终端输出时，`coreType`和`coreIndex`标识核类型和核索引，`blockIdx`是逻辑Block索引。在 Mix 算子中，AIC 和 AIV 可能输出相同的打点编号。`entry`是本次Kernel在该核开始执行时的周期计数，`timeStamp - entry`是从该核入口到打点的周期数。
+
+## 核内区间打点与流水图分析
+
+在Ascend 950PR&950DT系列产品上，如果希望直接在硬件BIU流水图（`PipeTrace.json`）中识别核函数内部的数据搬运、矩阵乘、向量计算等阶段，可以在Kernel中使用`profile.trace_start(name)`与`profile.trace_end()`标记命名区间，并配合`npu-compute --section Pipeline`采集：
+
+```bash
+mkdir -p ./out_pipeline
+npu-compute --section Pipeline --no-pack --export ./out_pipeline -- python trace_range_demo.py
+```
+
+完整的接口原型、约束说明与可运行示例见[profile.trace_start和profile.trace_end](../../../api/utils/diagnostics/profile_trace.md)。
