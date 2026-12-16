@@ -12,7 +12,7 @@
 
 ![多核数据随机覆盖问题示意图](../../../figures/write_gm_bypass_dcache.svg)
 
-在 Mix 算子中，本接口由 AIV 执行。
+在Mix算子中，本接口由AIV执行。
 
 ## 函数原型
 
@@ -44,8 +44,8 @@ vec_store_bypass(ptr: Pointer, value: int | ScalarValue, *, atomic_add: bool = F
 - **地址要求**：`ptr`须落在GM可访问地址空间内，起始地址须按所指元素的字节数对齐。
 - **访存同步**：后续指令若依赖本次写入结果，须通过同步指令建立访存依赖顺序。同一标量流水的顺序执行不保证后续访存指令能观察到写入结果。
 - **缓存一致性**：本接口写入GM时绕过DCache，不维护缓存一致性。若其他核或其他通路通过缓存访问同一GM地址，调用方需使用[`dcci_single`](../../execution/cache/dcci-single.md) / [`dci`](../../execution/cache/dci.md)清理或失效对应Cache Line，并保证相关访存操作的执行顺序和数据可见性。
-- **子核选择**：在 Mix 算子中，同一 Block 的两个 AIV 默认都会执行本接口。若只需其中一个子核写入，可通过[`get_subblock_id()`](../../execution/system-variables/get-subblock-id.md)判断，仅在返回值为0的子核上调用本接口。
-- **原子累加**：如果两个 AIV 对同一地址执行原子累加，目标值会累加两次。
+- **子核选择**：在Mix算子中，同一Block的两个AIV默认都会执行本接口。若只需其中一个子核写入，可通过[`get_subblock_id()`](../../execution/system-variables/get-subblock-id.md)判断，仅在返回值为0的子核上调用本接口。
+- **原子累加**：如果两个AIV对同一地址执行原子累加，目标值会累加两次。
 
 ## 调用示例
 

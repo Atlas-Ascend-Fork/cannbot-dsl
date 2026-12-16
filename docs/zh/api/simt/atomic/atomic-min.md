@@ -35,7 +35,7 @@ simt.atomic_min(
 | `int32`、`uint32`、`float32`、`float16`、`bfloat16` | Unified Buffer、Global Memory |
 | `int64`、`uint64` | Global Memory |
 
-双分量类型`float16x2`、`bfloat16x2`使用 [simt.vatomic_min](./vatomic-min.md)。
+双分量类型`float16x2`、`bfloat16x2`使用[simt.vatomic_min](./vatomic-min.md)。
 
 ## 返回值说明
 

@@ -6,11 +6,11 @@
 
 ## 功能说明
 
-按 `mask` 筛选源向量 `src` 中的元素，保持原顺序，连续写入 UB。硬件用一个特殊的地址寄存器（AR）记录选中元素的累计字节数，用于确定下一次写入的位置。
+按`mask`筛选源向量`src`中的元素，保持原顺序，连续写入UB。硬件用一个特殊的地址寄存器（AR）记录选中元素的累计字节数，用于确定下一次写入的位置。
 
-1. 调用 [vsqueeze_and_storeunalign_init](./vsqueeze-and-storeunalign-init.md) 初始化，默认将 AR 清零。
-2. 调用一次或多次 `vsqueeze_and_storeunalign`，每次使用相同的目标张量 `tensor`、元素偏移 `offset` 和非对齐寄存器 `ureg`。
-3. 调用 [vsqueeze_and_storeunalign_finalize](./vsqueeze-and-storeunalign-finalize.md)，将 `ureg` 中暂存的数据写入 UB。
+1. 调用[vsqueeze_and_storeunalign_init](./vsqueeze-and-storeunalign-init.md)初始化，默认将AR清零。
+2. 调用一次或多次`vsqueeze_and_storeunalign`，每次使用相同的目标张量`tensor`、元素偏移`offset`和非对齐寄存器`ureg`。
+3. 调用[vsqueeze_and_storeunalign_finalize](./vsqueeze-and-storeunalign-finalize.md)，将`ureg`中暂存的数据写入UB。
 
 ## 函数原型
 
@@ -43,7 +43,7 @@ vsqueeze_and_storeunalign(tensor: Tensor, offset: int | ScalarValue, src: RawVRe
 
 ### 通用约束
 
-- UB 容量上限为 256 KB，实际可用容量随编译选项和编程场景变化。需确保从 `tensor` 的指定偏移开始，有足够的空间容纳 AR 记录的累计字节数，否则会发生写越界。
+- UB容量上限为256 KB，实际可用容量随编译选项和编程场景变化。需确保从`tensor`的指定偏移开始，有足够的空间容纳AR记录的累计字节数，否则会发生写越界。
 - 如果本接口与其他指令存在UB地址重叠，需要插入同步指令[`vmem_bar`](../synchronization/vmem-bar.md)，保证多个指令串行化。
 
 ### 指令约束

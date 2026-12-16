@@ -1,5 +1,7 @@
 # 算子测试
 
+简体中文 | [English](./README_en.md)
+
 测试按 `attention`、`matmul`、`vector`、`mc2` 分类，与
 [算子样例](../samples/README.md)对应。每个目录包含算子测试、参考结果计算及参数集。
 

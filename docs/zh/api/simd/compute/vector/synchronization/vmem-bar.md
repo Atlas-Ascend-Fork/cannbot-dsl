@@ -6,11 +6,11 @@
 
 ## 功能说明
 
-在同一个矢量函数（VF）中，加载和存储指令可以并行执行。两条指令访问的 UB 区域有重叠且存在先后依赖时，可以用 `cbd.reg.vmem_bar` 指定哪一类指令需要等待。例如，先向 UB 写入数据，再从同一地址加载到另一个寄存器，需要保证写入完成后才能加载。
+在同一个矢量函数（VF）中，加载和存储指令可以并行执行。两条指令访问的UB区域有重叠且存在先后依赖时，可以用`cbd.reg.vmem_bar`指定哪一类指令需要等待。例如，先向UB写入数据，再从同一地址加载到另一个寄存器，需要保证写入完成后才能加载。
 
 ![vf作用域内流水线等待示意图](../../../../figures/vf_pipeline_wait_diagram.svg)
 
-图中的 `VEC_LOAD` 表示从 UB 加载到寄存器，例如 [vload](../load/vload.md)。`VEC_STORE` 表示从寄存器写入 UB，例如 [vstore](../store/vstore.md)。
+图中的`VEC_LOAD`表示从UB加载到寄存器，例如[vload](../load/vload.md)。`VEC_STORE`表示从寄存器写入UB，例如[vstore](../store/vstore.md)。
 
 下表列出了各同步模式下两类访存指令的执行顺序。
 
@@ -30,7 +30,7 @@ cbd.reg.vmem_bar(mode: str = "vst_vld") -> None
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `mode` | 输入 | 指定访存指令的同步模式，默认为 `"vst_vld"`（先写后读）。各模式的执行顺序见[功能说明](#功能说明)。 |
+| `mode` | 输入 | 指定访存指令的同步模式，默认为`"vst_vld"`（先写后读）。各模式的执行顺序见[功能说明](#功能说明)。 |
 
 ## 返回值说明
 
@@ -38,13 +38,13 @@ cbd.reg.vmem_bar(mode: str = "vst_vld") -> None
 
 ## 约束说明
 
-- 在 `with cbd.vf(mode="simd")` 内调用。VF 与外部搬运之间的缓冲区依赖见[自动同步与手动同步](../../../execution/synchronization/system-sync-overview.md#自动同步与手动同步)。
-- 若两次访存不重叠，或寄存器依赖已保证指令顺序，无需调用 `cbd.reg.vmem_bar`。判断访问范围时应考虑实际的加载和存储方式。
-- [vgather](../ub-gather/vgather.md)、[vscatter](../scatter/vscatter.md) 和 [vgather_datablock](../ub-gather/vgather-datablock.md) 的访问范围由索引决定。[vload_broadcast](../load/vload-broadcast.md) 的读取量取决于广播模式。
+- 在`with cbd.vf(mode="simd")`内调用。VF与外部搬运之间的缓冲区依赖见[自动同步与手动同步](../../../execution/synchronization/system-sync-overview.md#自动同步与手动同步)。
+- 若两次访存不重叠，或寄存器依赖已保证指令顺序，无需调用`cbd.reg.vmem_bar`。判断访问范围时应考虑实际的加载和存储方式。
+- [vgather](../ub-gather/vgather.md)、[vscatter](../scatter/vscatter.md)和[vgather_datablock](../ub-gather/vgather-datablock.md)的访问范围由索引决定。[vload_broadcast](../load/vload-broadcast.md)的读取量取决于广播模式。
 
 ## 调用示例
 
-先把 64 个 `float32` 元素写入 UB 缓冲区 `tmp`，再从 `tmp` 读回并写入 `out`。两次访问之间使用 `"vst_vld"`，确保 `vload` 读到刚写入的值。
+先把64个`float32`元素写入UB缓冲区`tmp`，再从`tmp`读回并写入`out`。两次访问之间使用`"vst_vld"`，确保`vload`读到刚写入的值。
 
 ```python
 import torch

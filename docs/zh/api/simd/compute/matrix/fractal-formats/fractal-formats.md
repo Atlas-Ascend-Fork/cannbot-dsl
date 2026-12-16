@@ -43,15 +43,15 @@
 
 Zz格式也称为`FRACTAL_Zz`。
 
-- **定义：** 大Z外部row major（行主序）+ 小z内部row major（行主序），见下图。
+- **定义：**大Z外部row major（行主序）+ 小z内部row major（行主序），见下图。
 
   ![float16类型的Zz格式](../../../../figures/zz_fractals_of_half.svg)
 
-- **物理位置：** 在采用Zz左矩阵布局的计算场景中，通常位于L0A Buffer，作为左矩阵。950产品的输入矩阵及量化系数适用情况见本节末说明。
+- **物理位置：**在采用Zz左矩阵布局的计算场景中，通常位于L0A Buffer，作为左矩阵。950产品的输入矩阵及量化系数适用情况见本节末说明。
 - **设计原理：**
-  - **行读取需求：** 在A×B中，A矩阵需要按行读取。
-  - **内存一致性：** Zz格式在分形内部按行存储，同一行的相邻元素在物理地址上连续，便于计算单元连续读取，无需在分形内跨步访问。
-- **格式转换过程：** 对Tensor的最低两维进行填充（pad）、拆分（reshape）和转置（transpose）。$(M, K)$大小的矩阵被分为$M_1 \times K_1$个分形，按照row major（行主序）排布，形状如Z字形；每个分形内部有$M_0 \times K_0$个元素，也按row major排布，因此称为Zz格式。其中$(M_0, K_0)$表示一个分形的大小。对普通输入矩阵，$M_0=16$，分形大小为$16\times K_0$，占用512字节。
+  - **行读取需求：**在A×B中，A矩阵需要按行读取。
+  - **内存一致性：**Zz格式在分形内部按行存储，同一行的相邻元素在物理地址上连续，便于计算单元连续读取，无需在分形内跨步访问。
+- **格式转换过程：**对Tensor的最低两维进行填充（pad）、拆分（reshape）和转置（transpose）。$(M, K)$大小的矩阵被分为$M_1 \times K_1$个分形，按照row major（行主序）排布，形状如Z字形；每个分形内部有$M_0 \times K_0$个元素，也按row major排布，因此称为Zz格式。其中$(M_0, K_0)$表示一个分形的大小。对普通输入矩阵，$M_0=16$，分形大小为$16\times K_0$，占用512字节。
 
 通过公式表达转换过程如下：
 
@@ -62,27 +62,27 @@ Zz格式也称为`FRACTAL_Zz`。
   → transpose → (…, B, M1, K1, M0, K0)
 ```
 
-- **分形大小约束：** 对普通输入矩阵，$M_0=16$，K0由元素位宽决定。若元素位宽为b bits，则$K_0=256/b$：
+- **分形大小约束：**对普通输入矩阵，$M_0=16$，K0由元素位宽决定。若元素位宽为b bits，则$K_0=256/b$：
   - 32-bit（`dtypes.float32`/`dtypes.int32`）：$K_0=8$，分形为$16\times8$。
   - 16-bit（`dtypes.float16`）：$K_0=16$，分形为$16\times16$。
   - 8-bit（`dtypes.int8`）：$K_0=32$，分形为$16\times32$。
   - 4-bit：$K_0=64$，分形为$16\times64$。
 
-> **950适用说明：** 上图和512字节分形规则说明的是普通输入矩阵的Zz排布。当前DSL支持的950系列中，左输入矩阵A在L0A Buffer中使用Nz；左量化系数矩阵ScaleA使用Zz，但其分形为16×2个`dtypes.float8_e8m0`元素，占32字节，不能套用普通输入矩阵的512字节规则。ScaleA的排布及搬运要求见[辅助矩阵分形格式详解](./aux-fractal-formats.md#mx-scalea系数矩阵分形介绍)。
+> **950适用说明：**上图和512字节分形规则说明的是普通输入矩阵的Zz排布。当前DSL支持的950系列中，左输入矩阵A在L0A Buffer中使用Nz；左量化系数矩阵ScaleA使用Zz，但其分形为16×2个`dtypes.float8_e8m0`元素，占32字节，不能套用普通输入矩阵的512字节规则。ScaleA的排布及搬运要求见[辅助矩阵分形格式详解](./aux-fractal-formats.md#mx-scalea系数矩阵分形介绍)。
 
 ## Zn格式（FRACTAL_Zn）
 
-- **定义：** 大Z外部row major（行主序）+ 小n内部column major（列主序），见下图。
+- **定义：**大Z外部row major（行主序）+ 小n内部column major（列主序），见下图。
 
     ![zn fractals of half示意图](../../../../figures/zn_fractals_of_half.svg)
 
 - **物理位置：**
-    - **L0B Buffer：** 作为右乘矩阵。
-    - **L1 Buffer / GM：** 数据流转使用，一般用于保存离线处理好的右乘矩阵数据。
+    - **L0B Buffer：**作为右乘矩阵。
+    - **L1 Buffer / GM：**数据流转使用，一般用于保存离线处理好的右乘矩阵数据。
 
 - **设计原理：**
-    - **列读取需求：** 矩阵乘法需要取B矩阵的一列。若B矩阵为普通row major（行主序），同一列的数据在内存中会相隔整整一行，导致地址跳跃。
-    - **Zn的作用：** Zn格式在分形内部强制按列存储。这意味着，B矩阵中逻辑上的一列数据，在L0B Buffer物理内存中被强行排在了一起，Cube单元只需线性读取即可天然获得B矩阵的列向量。
+    - **列读取需求：**矩阵乘法需要取B矩阵的一列。若B矩阵为普通row major（行主序），同一列的数据在内存中会相隔整整一行，导致地址跳跃。
+    - **Zn的作用：**Zn格式在分形内部强制按列存储。这意味着，B矩阵中逻辑上的一列数据，在L0B Buffer物理内存中被强行排在了一起，Cube单元只需线性读取即可天然获得B矩阵的列向量。
 
 - **格式转换过程**：（K, N）大小的矩阵被分为$K_1\times N_1$个分形，按照row major（行主序）排布，形状如Z字形；每个分形内部有$K_0\times N_0$个元素，按照column major（列主序）排布，形状如N字形，所以这种数据格式称为Zn格式。其中，（N0，K0）表示一个分形的大小，分形shape为$16\times(32\,\mathrm{B}/\operatorname{sizeof}(\mathrm{Datatype}))$，大小为512字节。
 
@@ -92,7 +92,7 @@ Zz格式也称为`FRACTAL_Zz`。
     (…, B, K, N)->pad->(…, B, K1 * K0, N1 * N0)->reshape->(…, B, K1, K0, N1, N0)->transpose->(…, B, K1, N1, N0, K0)
     ```
 
-- **分形大小约束：** 其中N0=16，而K0的大小取决于数据类型位宽：
+- **分形大小约束：**其中N0=16，而K0的大小取决于数据类型位宽：
     - 32-bit（`dtypes.float32`/`dtypes.int32`）：$K_0=8$（分形$16\times8$）
     - 16-bit（`dtypes.float16`）：$K_0=16$（分形$16\times16$）
     - 8-bit（`dtypes.int8`）：$K_0=32$（分形$16\times32$）
@@ -100,14 +100,14 @@ Zz格式也称为`FRACTAL_Zz`。
 
 ## Nz格式（FRACTAL_Nz）
 
-- **定义：** 大N外部column major（列主序）+ 小z内部row major（行主序），见下图。
+- **定义：**大N外部column major（列主序）+ 小z内部row major（行主序），见下图。
 
     ![nz fractals of half for cmatrix示意图](../../../../figures/nz_fractals_of_half_for_cmatrix.svg)
 
 - **物理位置：**
-    - **L0C Buffer：** 存储矩阵乘法的结果（分形固定为16x16）。
-    - **L1 Buffer / GM：** 数据流转的通用中间格式（分形为16xK0，K0的大小取决于数据类型位宽）。
-    - **L0A Buffer：** 用于存储左矩阵（分形为16xK0，K0的大小取决于数据类型位宽）。
+    - **L0C Buffer：**存储矩阵乘法的结果（分形固定为16x16）。
+    - **L1 Buffer / GM：**数据流转的通用中间格式（分形为16xK0，K0的大小取决于数据类型位宽）。
+    - **L0A Buffer：**用于存储左矩阵（分形为16xK0，K0的大小取决于数据类型位宽）。
 - **设计原理：**
     - Nz是昇腾芯片架构内部的“中间标准格式”。它是对“线性数据（ND）”和“计算专用数据（Zn）”的一种折中。
     - **大N排布**（column major（列主序）Block）的设计通常是为了配合多核并行或后续算子（如Vector向量计算）在处理通道（Channel）维度数据时的便利性。
@@ -124,7 +124,7 @@ Zz格式也称为`FRACTAL_Zz`。
 
 由于Nz格式是最常见的数据格式，我们以ND转Nz为例，详细说明数据格式转换过程。
 
-- **转换过程**：（M，N）大小的矩阵被分为M1 \* N1个分形，按照column major（列主序）排布，形状如N字形；每个分形内部有M0 \* N0个元素，按照row major（行主序）排布，形状如Z字形，所以这种数据格式称为Nz格式。其中，（M0, N0）表示一个分形的大小。
+- **转换过程**：（M，N）大小的矩阵被分为M1 \*N1个分形，按照column major（列主序）排布，形状如N字形；每个分形内部有M0 \*N0个元素，按照row major（行主序）排布，形状如Z字形，所以这种数据格式称为Nz格式。其中，（M0, N0）表示一个分形的大小。
 
 - **转换公式：**
 
@@ -132,7 +132,7 @@ Zz格式也称为`FRACTAL_Zz`。
     (…, B, M, N)->pad->(…, B, M1 * M0, N1 * N0)->reshape->(…, B, M1, M0, N1, N0)->transpose->(…, B, N1, M1, M0, N0)
     ```
 
-- **转换示例：** 下面通过一个具体的例子来了解ND格式转换为Nz格式的过程。
+- **转换示例：**下面通过一个具体的例子来了解ND格式转换为Nz格式的过程。
 
     原始Tensor的Shape为（20, 28）：
 
@@ -194,15 +194,15 @@ Zz格式也称为`FRACTAL_Zz`。
 
 ## NC1HWC0格式
 
-**定义：** NC1HWC0是一种用于卷积加速的数据格式。通过将NHWC数据在C维度进行split，变成C1份NHWC0，然后将C1份NHWC0在内存中连续排列，变成NC1HWC0。
+**定义：**NC1HWC0是一种用于卷积加速的数据格式。通过将NHWC数据在C维度进行split，变成C1份NHWC0，然后将C1份NHWC0在内存中连续排列，变成NC1HWC0。
 
 C0表示元素个数。对于这里的输入FeatureMap，$C_0=32\,\mathrm{B}/\operatorname{sizeof}(\mathrm{Datatype})$，$C_1=\lceil C/C_0\rceil$；尾块补齐到C0个元素。L0C Buffer输出分形的通道粒度固定为16个累加元素，不能沿用输入的32B规则。
 
 ![nhwc2nc1hwc0示意图](../../../../figures/nhwc2nc1hwc0.svg)
 
-- **物理位置：** 通常位于Global Memory（GM）或者L1 Buffer中，作为卷积的Feature Map输入。
+- **物理位置：**通常位于Global Memory（GM）或者L1 Buffer中，作为卷积的Feature Map输入。
 
-- **格式转换过程：** 通常使用[`mem_copy`](../../../data-movement/basic/mem-copy.md)的GMToL1随路ND2Nz转换指令来进行NHWC格式到NC1HWC0格式的转换。
+- **格式转换过程：**通常使用[`mem_copy`](../../../data-movement/basic/mem-copy.md)的GMToL1随路ND2Nz转换指令来进行NHWC格式到NC1HWC0格式的转换。
 
     通过二维数据排布变换表达格式转换过程：
 

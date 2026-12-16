@@ -1,13 +1,14 @@
-# CANNBot-DSL Documentation
+# CANNBot-DSL English Documentation
 
-English documentation is being introduced in stages. Installation and project documents are maintained in English in this release. The API and development-guide trees remain in Chinese while their human translation is organized.
+CANNBot-DSL is a domain-specific language (DSL) for operator development on Ascend NPU.
 
-- [Getting started](./install/README.md)
-- [Programming model (Chinese)](../zh/guide/programming/model/README.md)
-- [Operator samples](../../samples/README.md)
-- [Release notes](./release-notes.md)
-- [Documentation directory](../README_en.md)
-- [API reference translation status](./api/)
-- [Development-guide translation status](./guide/)
+| Document | Description |
+| --- | --- |
+| [Environment Preparation (Chinese)](../zh/guide/getting-started/environment.md) | View software and hardware compatibility, install CANNBot-DSL, and verify the environment. |
+| [Programming Model (Chinese)](../zh/guide/programming/model/README.md) | Learn about program organization, data movement, computation, and synchronization. |
+| [CANNBot-DSL Operator Development](./guide/README.md) | From quick start to operator development, compilation, debugging, and performance optimization. |
+| [Operator Samples](../../samples/README_en.md) | View operator source code, usage instructions, and test methods by category. |
+| [API](./api/README.md) | Look up interfaces for languages, data structures, computation, and device execution. |
+| [Release Notes](./release-notes.md) | View feature updates, interface changes, and bug fixes for each framework version. |
 
 [简体中文](../zh/README.md) · [License](../../LICENSE)

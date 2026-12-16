@@ -1430,7 +1430,7 @@ export default defineConfig({
           }
         }
         // Keep repository example and test links source-relative in Markdown.
-        if ((source.startsWith('zh/guide/') || (source === 'zh/install/source-build.md' || source === 'en/install/source-build.md')) && href?.startsWith('.')) {
+        if ((source.startsWith('zh/guide/') || (source === 'zh/build/source-build.md' || source === 'en/build/source-build.md')) && href?.startsWith('.')) {
           const [, file, suffix = ''] = href.match(/^([^?#]+)([?#].*)?$/)!
           const targetFile = path.resolve(path.dirname(sourceFile), file)
           const target = path.relative(path.resolve(projectRoot, '../..'), targetFile).replace(/\\/g, '/')

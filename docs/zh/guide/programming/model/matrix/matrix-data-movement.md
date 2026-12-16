@@ -245,9 +245,9 @@ cbd.mem_copy(out_relu, acc.relu())
 > [!NOTE]说明
 > 根据两端的`shape=(16, 48)`及布局，并按`relu()`的要求，框架完成ReLU和NZ→ND搬出。
 
-### L0C→UB：搬出到 AIV 的 UB
+### L0C→UB：搬出到AIV的UB
 
-矩阵结果需要继续做归一化或量化时，可以将L0C中的结果直接搬入UB，供 AIV 读取。以下示例将 `acc` 的整块结果搬入一个 AIV 的 UB。
+矩阵结果需要继续做归一化或量化时，可以将L0C中的结果直接搬入UB，供AIV读取。以下示例将`acc`的整块结果搬入一个AIV的UB。
 
 ```python
 ub_result = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((16, 48)))
@@ -269,7 +269,7 @@ cbd.mem_copy(ub_result, acc)
 > [!NOTE]说明
 > 框架根据源、目的Tensor的形状和布局生成搬运参数，由Fixpipe将NZ分形数据按行写入UB。
 
-本例省略目标子核参数，结果写入 AIV0 的 UB。两个 AIV 共同处理时，可以沿M轴或N轴划分L0C结果，UB Tensor按每个核实际接收的范围声明。按行分区的示例见[将矩阵计算结果按行分配给两个 AIV](../cube-and-mix.md#将矩阵计算结果按行分配给两个-aiv)。
+本例省略目标子核参数，结果写入AIV0的UB。两个AIV共同处理时，可以沿M轴或N轴划分L0C结果，UB Tensor按每个核实际接收的范围声明。按行分区的示例见[将矩阵计算结果按行分配给两个AIV](../cube-and-mix.md#将矩阵计算结果按行分配给两个aiv)。
 
 ### L0C→L1：为后续矩阵计算保存结果
 

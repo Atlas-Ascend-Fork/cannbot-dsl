@@ -154,7 +154,7 @@ TIME_STAMP_WRAP_FIRST,7817693849148,7817693849148,19792505342748
 
 比较打点时，选取同一核、同一次Kernel执行中的两条记录。例如，上表中两个打点的PC相同，可用编号`71001`和`71002`区分代码位置。用两条记录的`Cycle`之差除以系统计数频率（MHz），即可得到间隔时间（微秒）。
 
-对照终端输出时，`coreType`和`coreIndex`标识核类型和核索引，`blockIdx`是逻辑Block索引。在 Mix 算子中，AIC 和 AIV 可能输出相同的打点编号。`entry`是本次Kernel在该核开始执行时的周期计数，`timeStamp - entry`是从该核入口到打点的周期数。
+对照终端输出时，`coreType`和`coreIndex`标识核类型和核索引，`blockIdx`是逻辑Block索引。在Mix算子中，AIC和AIV可能输出相同的打点编号。`entry`是本次Kernel在该核开始执行时的周期计数，`timeStamp - entry`是从该核入口到打点的周期数。
 
 ## 核内区间打点与流水图分析
 

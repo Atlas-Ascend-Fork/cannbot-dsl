@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-每个参与核先等待本核所有流水的前序操作完成，再等待本次启动的其他参与核。Cube 算子只同步 AIC，Vector 算子只同步 AIV，Mix 算子同步所有参与的 AIC 和 AIV。
+每个参与核先等待本核所有流水的前序操作完成，再等待本次启动的其他参与核。Cube算子只同步AIC，Vector算子只同步AIV，Mix算子同步所有参与的AIC和AIV。
 
 ## 函数原型
 
@@ -21,9 +21,9 @@ cbd.global_sync_all(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `flag_ids` | 输入 | 仅支持关键字传参。可传入包含三个不同整数的列表或元组，取值范围为 0～15。传入 `None` 或省略时使用 `(0, 1, 2)`。 |
+| `flag_ids` | 输入 | 仅支持关键字传参。可传入包含三个不同整数的列表或元组，取值范围为0～15。传入`None`或省略时使用`(0, 1, 2)`。 |
 
-Mix 算子中，三个编号依次用于同一 Block 内的 AIV 通知 AIC、同类核跨 Block 同步、同一 Block 内的 AIC 通知 AIV。Cube 算子和 Vector 算子只使用第二个编号进行全核同步。显式传入 `flag_ids` 时，仍须提供三个不同的编号。
+Mix算子中，三个编号依次用于同一Block内的AIV通知AIC、同类核跨Block同步、同一Block内的AIC通知AIV。Cube算子和Vector算子只使用第二个编号进行全核同步。显式传入`flag_ids`时，仍须提供三个不同的编号。
 
 一次全核同步完成后可复用这些编号。若其他尚未完成的同步也占用相同的计数器，请选择不同的编号。
 
@@ -34,20 +34,20 @@ Mix 算子中，三个编号依次用于同一 Block 内的 AIV 通知 AIC、同
 ## 约束说明
 
 > [!CAUTION]注意
-> 此接口在当前版本中仍可使用。新代码建议使用 [BlockSync](./block-sync.md#选择同步场景)。
+> 此接口在当前版本中仍可使用。新代码建议使用[BlockSync](./block-sync.md#选择同步场景)。
 >
-> - 仅 AIC 参与时，各 AIC 先调用 `cbd.cube_pipe_barrier(cbd.PIPE.ALL)` 进行全流水同步，再用 `all_cube_to_cube` 进行 AIC 全核同步。
-> - 仅 AIV 参与时，各 AIV 先调用 `cbd.vec_pipe_barrier(cbd.PIPE.ALL)` 进行全流水同步，再用 `all_vec_to_vec` 进行 AIV 全核同步。
-> - Mix 算子需要同步所有 AIC 和 AIV 时，各参与核先执行全流水同步。随后，每个 AIC 通过 `block_vec_to_cube` 等待同一 Block 内的两个 AIV。所有 AIC 通过 `all_cube_to_cube` 完成全核同步后，再分别通过 `block_cube_to_vec` 通知同一 Block 内的两个 AIV。三个阶段使用不同的 `flag_id`。
+> - 仅AIC参与时，各AIC先调用`cbd.cube_pipe_barrier(cbd.PIPE.ALL)`进行全流水同步，再用`all_cube_to_cube`进行AIC全核同步。
+> - 仅AIV参与时，各AIV先调用`cbd.vec_pipe_barrier(cbd.PIPE.ALL)`进行全流水同步，再用`all_vec_to_vec`进行AIV全核同步。
+> - Mix算子需要同步所有AIC和AIV时，各参与核先执行全流水同步。随后，每个AIC通过`block_vec_to_cube`等待同一Block内的两个AIV。所有AIC通过`all_cube_to_cube`完成全核同步后，再分别通过`block_cube_to_vec`通知同一Block内的两个AIV。三个阶段使用不同的`flag_id`。
 >
-> 每个场景均使用配对的 `arrive` 和 `wait`。
+> 每个场景均使用配对的`arrive`和`wait`。
 
 - 必须由本次启动的全部参与核执行，各参与核的调用次数必须一致，不能仅在部分参与核执行的分支中调用。
-- 启动的 Block 必须能同时驻留。否则，已启动的 Block 可能一直等待尚未启动的 Block。
+- 启动的Block必须能同时驻留。否则，已启动的Block可能一直等待尚未启动的Block。
 
 ## 调用示例
 
-两个 AIV 各自将一行数据写入 GM 工作区 `workspace`。调用 `global_sync_all` 后，每个核再读出另一行并写入输出。Host 检查输出的两行是否已交换。
+两个AIV各自将一行数据写入GM工作区`workspace`。调用`global_sync_all`后，每个核再读出另一行并写入输出。Host检查输出的两行是否已交换。
 
 ```python
 import torch

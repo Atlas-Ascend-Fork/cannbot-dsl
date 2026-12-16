@@ -21,7 +21,7 @@ vmask_store(tensor: Tensor, offset: int | ScalarValue, mask: Mask, *, dist: str 
 | `tensor` | 输出 | 用于存放掩码位的UB Tensor，元素类型为8、16或32位有符号或无符号整数。 |
 | `offset` | 输入 | 相对`tensor`起始地址的偏移量，单位为目的Tensor的元素个数。实际写入地址为`tensor`起始地址加上`offset × 每个元素的字节数`。 |
 | `mask` | 输入 | 源操作数（掩码寄存器）。 |
-| `dist` | 输入 | 可选，掩码搬出模式。取值为 `"norm"` 或 `"pack"`，默认值为 `"norm"`。 |
+| `dist` | 输入 | 可选，掩码搬出模式。取值为`"norm"`或`"pack"`，默认值为`"norm"`。 |
 
 | `dist` | 实际写入量 | 实际写入地址对齐要求 |
 | --- | --- | --- |

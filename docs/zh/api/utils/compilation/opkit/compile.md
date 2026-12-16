@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-`cannbotdsl.compile`和`cannbotdsl.aot.compile`指向同一个函数，两种写法等价。该函数将 `@host`函数或绑定的 `@host`方法提前编译为可复用的调用对象。编译时传入参数规格，调用编译结果时再传入实际数据。
+`cannbotdsl.compile`和`cannbotdsl.aot.compile`指向同一个函数，两种写法等价。该函数将`@host`函数或绑定的`@host`方法提前编译为可复用的调用对象。编译时传入参数规格，调用编译结果时再传入实际数据。
 
 各类输入的声明方法见[参数与数据描述](../specs/index.md)。需要复用同一规格的程序时，可使用 [@aot.compile_cache](../../decorators/cache.md)。
 
@@ -20,8 +20,8 @@ aot.compile(func: Callable, /, *args, **kwargs) -> ProviderCallable
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `func` | 输入 | [@host](../../decorators/host.md) 函数或绑定的 `@host`方法。 |
-| `args` | 输入 | 用于描述编译时参数规格的位置参数，例如 [TensorSpec](../specs/tensor_spec.md)。使用 [Dim](../specs/dim.md) 表示动态维度时，须将其放在相应的参数规格中。 |
+| `func` | 输入 | [@host](../../decorators/host.md)函数或绑定的`@host`方法。 |
+| `args` | 输入 | 用于描述编译时参数规格的位置参数，例如[TensorSpec](../specs/tensor_spec.md)。使用[Dim](../specs/dim.md)表示动态维度时，须将其放在相应的参数规格中。 |
 | `kwargs` | 输入 | 用于描述编译时参数规格的关键字参数。 |
 
 ## 返回值说明
@@ -30,8 +30,8 @@ aot.compile(func: Callable, /, *args, **kwargs) -> ProviderCallable
 
 ## 约束说明
 
-- `compile`应在普通Python调用层使用，不能在 `@host`函数体内调用。
-- `func`必须是 `@host`函数或绑定的 `@host`方法。
+- `compile`应在普通Python调用层使用，不能在`@host`函数体内调用。
+- `func`必须是`@host`函数或绑定的`@host`方法。
 
 ## 调用示例
 

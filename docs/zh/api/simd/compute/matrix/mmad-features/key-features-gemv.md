@@ -2,12 +2,12 @@
 
 **特性说明：**
 
-当 M=1 时，左矩阵是长度为 K 的行向量。调用 [matmul](../mmad/matmul.md) 时，可通过 `disable_gemv` 选择是否启用 GEMV。
+当M=1时，左矩阵是长度为K的行向量。调用[matmul](../mmad/matmul.md)时，可通过`disable_gemv`选择是否启用GEMV。
 
-| `disable_gemv` | M=1 时的计算方式 |
+| `disable_gemv` | M=1时的计算方式 |
 | --- | --- |
-| `False` | 启用 GEMV，左操作数按 ND 格式读取。 |
-| `True`（默认值） | 关闭 GEMV，按普通矩阵乘法计算。 |
+| `False` | 启用GEMV，左操作数按ND格式读取。 |
+| `True`（默认值） | 关闭GEMV，按普通矩阵乘法计算。 |
 
 **特性约束：**
 
@@ -39,12 +39,12 @@
 
 | 矩阵 | 维度大小 | 数据类型 |
 | --- | --- | --- |
-| A | 1 * 4096 | `dtypes.float16` |
-| B | 4096 * 256 | `dtypes.float16` |
-| C | 1 * 256 | `dtypes.float32` |
+| A | 1 *4096 | `dtypes.float16` |
+| B | 4096 *256 | `dtypes.float16` |
+| C | 1 *256 | `dtypes.float32` |
 
-A矩阵为1\*4096的向量，通过[`mem_copy`](../../../data-movement/basic/mem-copy.md)搬运到L0A Buffer上；C矩阵为1\* 256的向量，共可以划分为16个1 \* 16的子向量，占用16 \* 1024B = 16384B\(f162f32\)，其中有效数据仅仅为16 \* 64B = 1024B。
+A矩阵为1\*4096的向量，通过[`mem_copy`](../../../data-movement/basic/mem-copy.md)搬运到L0A Buffer上；C矩阵为1\*256的向量，共可以划分为16个1 \*16的子向量，占用16 \*1024B = 16384B\(f162f32\)，其中有效数据仅仅为16 \*64B = 1024B。
 
 ![mmad gemv demo示意图](../../../../figures/mmad_gemv_demo.svg)
 
-普通矩阵乘法的完整示例见 [matmul](../mmad/matmul.md#调用示例)。
+普通矩阵乘法的完整示例见[matmul](../mmad/matmul.md#调用示例)。

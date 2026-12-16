@@ -9,6 +9,8 @@ venv/
 .ruff_cache/
 build/
 dist/
+!docs/zh/build/
+!docs/en/build/
 docs/node_modules/
 docs/project/node_modules/
 docs/.vitepress/.temp/

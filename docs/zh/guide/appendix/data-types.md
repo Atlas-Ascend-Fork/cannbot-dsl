@@ -57,4 +57,4 @@ FP16和BF16占用相同的存储空间。BF16的指数范围更大，FP16在同�
 ![数据和缩放因子分别从GM搬入L1，再配对搬入L0A或L0B。](../figures/mx-scale-transfer.svg)
 
 > [!NOTE]说明
-> 调用`mem_copy`时，通过`copy_options(mx_scale=...)`指定L1中配套的系数Tensor，框架根据数据和系数的布局生成搬运参数。矩阵乘加通过`mx_mode=True`启用MX计算。系数Tensor的准备、搬运及结果验证见 [matmul（MX模式）调用示例](../../api/simd/compute/matrix/mmad/matmul-mx.md#调用示例)。
+> 调用`mem_copy`时，通过`copy_options(mx_scale=...)`指定L1中配套的系数Tensor，框架根据数据和系数的布局生成搬运参数。矩阵乘加通过`mx_mode=True`启用MX计算。系数Tensor的准备、搬运及结果验证见[matmul（MX模式）调用示例](../../api/simd/compute/matrix/mmad/matmul-mx.md#调用示例)。

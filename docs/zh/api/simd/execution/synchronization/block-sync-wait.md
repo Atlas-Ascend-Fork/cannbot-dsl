@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-目的核等待 [BlockSync](./block-sync.md) 指定的所有源核通过 [BlockSync.arrive](./block-sync-arrive.md) 发出通知。收到通知后，`pipe` 才能执行后续指令。
+目的核等待[BlockSync](./block-sync.md)指定的所有源核通过[BlockSync.arrive](./block-sync-arrive.md)发出通知。收到通知后，`pipe`才能执行后续指令。
 
 ## 函数原型
 
@@ -18,18 +18,18 @@ wait(pipe: PIPE) -> None
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `pipe` | 输入 | 等待通知的目的流水，取值为 [PIPE](../../data-structures/pipeline.md) 枚举。 |
+| `pipe` | 输入 | 等待通知的目的流水，取值为[PIPE](../../data-structures/pipeline.md)枚举。 |
 
-`pipe` 指定哪条流水需要等待通知。例如，AIC 要将 AIV 写入 GM 的数据搬入 L1，应在搬入前调用 `wait(cbd.PIPE.MTE2)`，让 MTE2 等待 AIV 写入完成。
+`pipe`指定哪条流水需要等待通知。例如，AIC要将AIV写入GM的数据搬入L1，应在搬入前调用`wait(cbd.PIPE.MTE2)`，让MTE2等待AIV写入完成。
 
 下表列出各目的核在所有[同步场景](./block-sync.md#选择同步场景)下支持的全部取值。
 
-| 目的核 | `pipe` 取值 |
+| 目的核 | `pipe`取值 |
 | --- | --- |
 | AIC | `cbd.PIPE.S`、`cbd.PIPE.M`、`cbd.PIPE.MTE1`、`cbd.PIPE.MTE2`、`cbd.PIPE.FIXPIPE`、`cbd.PIPE.MTE3` |
 | AIV | `cbd.PIPE.S`、`cbd.PIPE.V`、`cbd.PIPE.MTE2`、`cbd.PIPE.MTE3` |
 
-在 AIC 上，框架将 `cbd.PIPE.MTE3` 映射为 `cbd.PIPE.FIXPIPE`，建议直接使用 `cbd.PIPE.FIXPIPE`。
+在AIC上，框架将`cbd.PIPE.MTE3`映射为`cbd.PIPE.FIXPIPE`，建议直接使用`cbd.PIPE.FIXPIPE`。
 
 ## 返回值说明
 
@@ -37,13 +37,13 @@ wait(pipe: PIPE) -> None
 
 ## 约束说明
 
-- 在核函数的 VF 区域外调用。通知和等待使用相同的 `scenario` 和 `flag_id`。
-- 在目的核访问数据之前调用。一次 `wait` 等待当前 `scenario` 指定的所有源核发出本轮通知。如果其中一个源核未发送通知，目的核可能一直等待。
-- 目的核需要等待多个 `BlockSync` 对象的通知时，须对每个对象分别调用 `wait`。
+- 在核函数的VF区域外调用。通知和等待使用相同的`scenario`和`flag_id`。
+- 在目的核访问数据之前调用。一次`wait`等待当前`scenario`指定的所有源核发出本轮通知。如果其中一个源核未发送通知，目的核可能一直等待。
+- 目的核需要等待多个`BlockSync`对象的通知时，须对每个对象分别调用`wait`。
 
 ## 调用示例
 
-本例使用 `block_vec_to_cube`（模式 2）。同一 Block 内的两个 AIV 各写入 16 行数据，各调用一次 `arrive`。AIC 调用一次 `wait`，等两个 AIV 都写完后，再将 32 行数据搬入 L1。右矩阵为单位矩阵，输出应与输入相同。
+本例使用`block_vec_to_cube`（模式2）。同一Block内的两个AIV各写入16行数据，各调用一次`arrive`。AIC调用一次`wait`，等两个AIV都写完后，再将32行数据搬入L1。右矩阵为单位矩阵，输出应与输入相同。
 
 ```python
 import torch

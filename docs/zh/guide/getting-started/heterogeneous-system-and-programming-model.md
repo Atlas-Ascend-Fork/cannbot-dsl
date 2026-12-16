@@ -40,7 +40,7 @@ Host Memory与Device Memory具有独立的内存空间，数据通过运行时�
 
 ## AI Core：NPU的核心计算单元
 
-AI Core是昇腾NPU的计算核心。NPU可通过多个计算核并行处理不同的数据块。在 Ascend 950PR&950DT系列产品上，矩阵计算核（Cube Core）简称 AIC，矢量计算核（Vector Core）简称 AIV。AI Core使用的主要计算与存储资源包括：
+AI Core是昇腾NPU的计算核心。NPU可通过多个计算核并行处理不同的数据块。在Ascend 950PR&950DT系列产品上，矩阵计算核（Cube Core）简称AIC，矢量计算核（Vector Core）简称AIV。AI Core使用的主要计算与存储资源包括：
 
 - **标量处理单元**：执行地址计算、分支与循环控制。
 - **矢量处理单元**：执行逐元素运算、归约等矢量计算，支持SIMD和SIMT编程方式。

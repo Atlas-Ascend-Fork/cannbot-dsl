@@ -25,7 +25,7 @@
 
 ## 调用示例
 
-输入列表包含两个长度为 8 的 Tensor。核函数通过 `xs[0]` 取得第一个 Tensor，将它的首个元素写入输出。复制整个 Tensor 的示例见 [TensorListSpec](../../../utils/compilation/specs/tensor_list_spec.md#调用示例)。
+输入列表包含两个长度为8的Tensor。核函数通过`xs[0]`取得第一个Tensor，将它的首个元素写入输出。复制整个Tensor的示例见[TensorListSpec](../../../utils/compilation/specs/tensor_list_spec.md#调用示例)。
 
 ```python
 import cannbotdsl as cbd

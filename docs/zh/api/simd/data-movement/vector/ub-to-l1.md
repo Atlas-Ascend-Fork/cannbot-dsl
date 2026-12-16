@@ -66,7 +66,7 @@ mem_copy(
 
 ### 单源搬运
 
-将 `(16, 16)` 的`float16`数据经UB搬入L1 Buffer，再写回校验。L1 Buffer目标显式设置`data_format="nd"`，执行ND→ND搬运。
+将`(16, 16)`的`float16`数据经UB搬入L1 Buffer，再写回校验。L1 Buffer目标显式设置`data_format="nd"`，执行ND→ND搬运。
 
 ```python
 import cannbotdsl as cbd
@@ -119,7 +119,7 @@ UB->L1 example passed
 
 ### 多源搬运
 
-从同一ND UB中选取第0～7行和第16～23行，依次写入 `(16, 32)` 的ND L1 Buffer，再写回校验拼接结果。
+从同一ND UB中选取第0～7行和第16～23行，依次写入`(16, 32)`的ND L1 Buffer，再写回校验拼接结果。
 
 ```python
 import cannbotdsl as cbd

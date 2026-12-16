@@ -2,10 +2,10 @@
 
 离线编译（Ahead-of-Time Compilation，AOT）是在部署前按指定的参数规格编译算子。以复制算子为例，应用可以加载程序文件，也可以安装算子包。
 
-- 要在另一个进程中[加载单个程序](#保存与加载单个程序)，先用 `program.save` 保存程序，另一个进程用 `cbd.load` 加载后调用 `program(x, out)`。
-- 要向应用[发布算子包](#构建与使用预编译算子包)，将 Python 接口和预编译产物打包成 wheel。应用安装后，导入并调用 `copy_tensor(x)` 即可。
+- 要在另一个进程中[加载单个程序](#保存与加载单个程序)，先用`program.save`保存程序，另一个进程用`cbd.load`加载后调用`program(x, out)`。
+- 要向应用[发布算子包](#构建与使用预编译算子包)，将Python接口和预编译产物打包成wheel。应用安装后，导入并调用`copy_tensor(x)`即可。
 
-部署环境需要安装 CANN 和 CANNBot-DSL，主机 CPU 架构和 NPU 型号应与编译目标匹配。
+部署环境需要安装CANN和CANNBot-DSL，主机CPU架构和NPU型号应与编译目标匹配。
 
 ![单个程序在构建环境保存，在部署环境加载执行。对外发布时可构建wheel，安装后调用包中的Python接口。](../../figures/offline-program-delivery.svg)
 
@@ -40,7 +40,7 @@ def compile_copy():
     return cbd.compile(run, spec, spec)
 ```
 
-**保存程序**。调用 `compile_copy()` 取得程序后，用 `program.save` 保存到文件。
+**保存程序**。调用`compile_copy()`取得程序后，用`program.save`保存到文件。
 
 ```python
 program = compile_copy()
@@ -51,7 +51,7 @@ program.save("copy_tensor_npu.so")
 > [!NOTE]说明
 > 部署时，将`copy_tensor_npu.so`和`copy_tensor_npu.so.meta.json`放在同一目录。加载时向`cbd.load`传入`.so`的路径，框架会读取与其配套的元数据文件。
 
-**加载程序**。在存放 `.so` 和元数据文件的目录中运行下面的代码。用 `cbd.load` 加载一次，再用同一个程序复制两组不同长度的输入。
+**加载程序**。在存放`.so`和元数据文件的目录中运行下面的代码。用`cbd.load`加载一次，再用同一个程序复制两组不同长度的输入。
 
 ```python
 import torch
@@ -71,13 +71,13 @@ for length in (64, 1000):
 
 ## 构建与使用预编译算子包
 
-构建 wheel 时，构建工具调用导出函数生成预编译产物。应用安装 wheel 后，直接调用包提供的 Python 接口。
+构建wheel时，构建工具调用导出函数生成预编译产物。应用安装wheel后，直接调用包提供的Python接口。
 
 ### 声明发布规格
 
-本例的源码放在项目根目录下的 `src/copy_ops/`。下面两个文件组成构建 wheel 所需的算子源码。
+本例的源码放在项目根目录下的`src/copy_ops/`。下面两个文件组成构建wheel所需的算子源码。
 
-先在 `src/copy_ops/copy_impl.py` 中实现复制算子。核函数按输入的实际长度分块，Host入口 `run` 启动核函数。
+先在`src/copy_ops/copy_impl.py`中实现复制算子。核函数按输入的实际长度分块，Host入口`run`启动核函数。
 
 ```python
 import cannbotdsl as cbd
@@ -100,7 +100,7 @@ def run(x: cbd.Tensor, out: cbd.Tensor):
     copy_kernel[1](x, out)
 ```
 
-接着在 `src/copy_ops/copy_api.py` 中声明输入规格和两个入口。本例发布一份支持长度1至1024的连续一维 `float32` Tensor的程序。
+接着在`src/copy_ops/copy_api.py`中声明输入规格和两个入口。本例发布一份支持长度1至1024的连续一维`float32` Tensor的程序。
 
 ```python
 import torch
@@ -131,13 +131,13 @@ def copy_tensor(x):
     return out
 ```
 
-构建时，`cbd.aot.build` 根据导出名 `copy` 调用 `export_copy()`，为动态长度 `N` 编译一份程序。应用调用 `copy_tensor(x)` 时，`compile_copy()` 用同一个动态规格查找程序，再由 `program(x, out)` 处理本次数据。
+构建时，`cbd.aot.build`根据导出名`copy`调用`export_copy()`，为动态长度`N`编译一份程序。应用调用`copy_tensor(x)`时，`compile_copy()`用同一个动态规格查找程序，再由`program(x, out)`处理本次数据。
 
-### 构建 wheel
+### 构建wheel
 
-下面的命令和代码都从项目根目录运行。`src/copy_ops/` 存放源码，`stage/` 是构建 wheel 用的目录，最终安装的是其中的 `copy_ops` 包。
+下面的命令和代码都从项目根目录运行。`src/copy_ops/`存放源码，`stage/`是构建wheel用的目录，最终安装的是其中的`copy_ops`包。
 
-**生成预编译产物。** 从 `src/copy_ops/` 查找发布入口，为Ascend 950PR&950DT系列产品生成预编译产物，并写入 `stage/copy_ops/_native/`。
+**生成预编译产物。**从`src/copy_ops/`查找发布入口，为Ascend 950PR&950DT系列产品生成预编译产物，并写入`stage/copy_ops/_native/`。
 
 ```python
 import cannbotdsl as cbd
@@ -151,14 +151,14 @@ cbd.aot.build(
 )
 ```
 
-**准备 wheel 中的 Python 文件。** 将算子实现 `copy_impl.py` 和应用调用接口 `copy_api.py` 复制到 `stage/copy_ops/`。
+**准备wheel中的Python文件。**将算子实现`copy_impl.py`和应用调用接口`copy_api.py`复制到`stage/copy_ops/`。
 
 ```bash
 # 将 Python 文件放到与 _native 同一层，一起打包。
 cp src/copy_ops/copy_impl.py src/copy_ops/copy_api.py stage/copy_ops/
 ```
 
-接着新建 `stage/copy_ops/__init__.py`，写入下面的代码。这个文件会随 wheel 安装。应用执行 `from copy_ops import copy_tensor` 时，Python 先执行这个文件。它将同一包目录下的 `_native/` 注册给 CANNBot-DSL，再从 `copy_api.py` 导出 `copy_tensor`。
+接着新建`stage/copy_ops/__init__.py`，写入下面的代码。这个文件会随wheel安装。应用执行`from copy_ops import copy_tensor`时，Python先执行这个文件。它将同一包目录下的`_native/`注册给CANNBot-DSL，再从`copy_api.py`导出`copy_tensor`。
 
 ```python
 from pathlib import Path
@@ -173,7 +173,7 @@ cbd.aot.register_directory(artifact_dir)
 from .copy_api import copy_tensor
 ```
 
-**生成 wheel。** 在 `stage/` 中准备项目的 Python 打包配置，例如 `pyproject.toml`。打包时应包含整个 `copy_ops`，包括 `_native/` 下的全部文件。根据产物支持的主机平台设置 wheel 的平台标签，例如 Linux x86_64 使用 `linux_x86_64`。配置完成后，在项目根目录运行下面的命令，wheel 将写入 `stage/dist/`。
+**生成wheel。**在`stage/`中准备项目的Python打包配置，例如`pyproject.toml`。打包时应包含整个`copy_ops`，包括`_native/`下的全部文件。根据产物支持的主机平台设置wheel的平台标签，例如Linux x86_64使用`linux_x86_64`。配置完成后，在项目根目录运行下面的命令，wheel将写入`stage/dist/`。
 
 ```bash
 # 读取 stage/ 中的打包配置，将 wheel 写入 stage/dist/。
@@ -182,14 +182,14 @@ python -m build --wheel --outdir stage/dist stage
 
 ### 安装并调用
 
-在部署环境中，用 `pip` 安装生成的 wheel。请将下面的示例文件名替换为实际生成的文件名。
+在部署环境中，用`pip`安装生成的wheel。请将下面的示例文件名替换为实际生成的文件名。
 
 ```bash
 # 使用实际生成的 wheel 文件名。
 python -m pip install stage/dist/copy_ops-0.1.0-py3-none-linux_x86_64.whl
 ```
 
-安装后，在应用代码中导入 `copy_tensor`。下面用一个 NPU Tensor 验证复制结果。
+安装后，在应用代码中导入`copy_tensor`。下面用一个NPU Tensor验证复制结果。
 
 ```python
 import torch
@@ -205,19 +205,19 @@ torch.testing.assert_close(out.cpu(), x.cpu())
 ```
 
 > [!NOTE]动态规格如何匹配
-> 本例的 `cbd.compile` 使用长度范围为 1～1024 的动态规格，`program(x, out)` 接收长度为 64 的实际 Tensor。若把 `compile_copy()` 中的规格改成静态长度 64，框架会查找静态长度 64 的产物。即使 64 落在动态范围内，这两种编译规格也不同。
+> 本例的`cbd.compile`使用长度范围为1～1024的动态规格，`program(x, out)`接收长度为64的实际Tensor。若把`compile_copy()`中的规格改成静态长度64，框架会查找静态长度64的产物。即使64落在动态范围内，这两种编译规格也不同。
 
-### 发布不含核函数源码的 wheel
+### 发布不含核函数源码的wheel
 
-前面的构建方式会把核函数源码和预编译产物一起打进 wheel。如果希望交付时省去核函数源码，可以用框架生成的 Host 入口替换原来的 `copy_impl.py`。
+前面的构建方式会把核函数源码和预编译产物一起打进wheel。如果希望交付时省去核函数源码，可以用框架生成的Host入口替换原来的`copy_impl.py`。
 
 | **对比项** | **包含核函数源码** | **不包含核函数源码** |
 | --- | --- | --- |
-| wheel 中的 `copy_impl.py` | 包含核函数和 Host 入口 | 由框架生成，提供加载预编译程序的 Host 入口 |
+| wheel中的`copy_impl.py` | 包含核函数和Host入口 | 由框架生成，提供加载预编译程序的Host入口 |
 | 应用调用方式 | `copy_tensor(x)` | `copy_tensor(x)` |
 | 找不到匹配的预编译产物 | 默认模式下继续查找编译缓存，未命中时在线编译 | 报错 |
 
-两种 wheel 都保留 Python 调用接口和预编译产物。要发布不含核函数源码的 wheel，在打包前从项目根目录运行以下代码。
+两种wheel都保留Python调用接口和预编译产物。要发布不含核函数源码的wheel，在打包前从项目根目录运行以下代码。
 
 ```python
 import cannbotdsl as cbd
@@ -227,7 +227,7 @@ import cannbotdsl as cbd
 cbd.aot.generate_entry_modules("stage/copy_ops/_native", "generated", package="copy_ops")
 ```
 
-将生成的入口复制到 `stage/copy_ops/`，替换其中的 `copy_impl.py`。接着用前面的命令生成 wheel。
+将生成的入口复制到`stage/copy_ops/`，替换其中的`copy_impl.py`。接着用前面的命令生成wheel。
 
 ```bash
 # 用生成的 Host 入口替换打包目录中的核函数源码文件。

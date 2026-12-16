@@ -45,7 +45,7 @@ vsubbo(src0: RawVReg, src1: RawVReg, *, mask: Mask) -> tuple[Mask, RawVReg]
 ## 约束说明
 
 - `mask`按32位数据元素的位置解释，输出借位标志也按该元素位宽组织。建议使用`elem_bits=32`创建掩码，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。
-- 本接口需在`vf(mode="simd")` 作用域内调用。
+- 本接口需在`vf(mode="simd")`作用域内调用。
 
 - 运算输出完整计算结果（包含借位标志），硬件不会对输出进行饱和或截断。
 

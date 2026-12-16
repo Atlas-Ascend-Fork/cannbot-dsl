@@ -24,7 +24,7 @@ simt.vatomic_min(
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | ptr | 输入/输出 | Unified Buffer或Global Memory的地址。通过`tensor.ptr(...)`获取有类型指针，指向两个连续有效元素；指针元素类型须与`value`的分量类型一致。 |
-| value | 输入 | 源操作数。必须是双分量短向量，不接受普通标量或Python数值字面量；可通过 [simt.make_short_vector](../conversion/make-short-vector.md) 构造。 |
+| value | 输入 | 源操作数。必须是双分量短向量，不接受普通标量或Python数值字面量；可通过[simt.make_short_vector](../conversion/make-short-vector.md)构造。 |
 
 不同数据类型支持的内存范围说明如下：
 
@@ -32,7 +32,7 @@ simt.vatomic_min(
 | --- | --- |
 | `float16x2`、`bfloat16x2` | Unified Buffer、Global Memory |
 
-标量类型使用 [simt.atomic_min](./atomic-min.md)。
+标量类型使用[simt.atomic_min](./atomic-min.md)。
 
 ## 返回值说明
 

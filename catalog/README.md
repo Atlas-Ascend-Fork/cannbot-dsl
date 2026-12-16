@@ -1,5 +1,7 @@
 # CI 算子清单
 
+简体中文 | [English](./README_en.md)
+
 [operators.json](operators.json) 定义 CI 使用的算子 ID、源码路径、测试路径和测试路由。
 
 | 字段 | 含义 |

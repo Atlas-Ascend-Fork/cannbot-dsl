@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-`StructSpec`用于描述结构体参数，供`cannbotdsl.compile(...)` 提前编译使用。
+`StructSpec`用于描述结构体参数，供`cannbotdsl.compile(...)`提前编译使用。
 
 ## 函数原型
 
@@ -18,7 +18,7 @@ StructSpec(schema: StructSchema) -> StructSpec
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `schema` | 输入 | 结构体的字段名称和类型定义，使用 [StructSchema](./struct_schema.md) 描述。 |
+| `schema` | 输入 | 结构体的字段名称和类型定义，使用[StructSchema](./struct_schema.md)描述。 |
 
 ## 返回值说明
 

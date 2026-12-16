@@ -1,10 +1,10 @@
 # 算子接口与调用
 
-可以将算子封装成 Python 函数。调用方传入 PyTorch Tensor，函数负责分配输出、调用 Host 入口并返回计算结果。
+可以将算子封装成Python函数。调用方传入PyTorch Tensor，函数负责分配输出、调用Host入口并返回计算结果。
 
 ## 组织算子接口
 
-下面的复制算子接收一个长度为 64 的一维 `float32` NPU Tensor。调用方只需传入 `x`，由 `copy_tensor` 分配输出 `out`，并将输入和输出一起传给 Host 入口 `run`。
+下面的复制算子接收一个长度为64的一维`float32` NPU Tensor。调用方只需传入`x`，由`copy_tensor`分配输出`out`，并将输入和输出一起传给Host入口`run`。
 
 ```python
 import torch
@@ -30,7 +30,7 @@ def copy_tensor(x):
     return out
 ```
 
-核函数把结果写入 `out`。`copy_tensor` 返回的就是这个 Tensor。需要临时保存中间结果时，也可以由 Python 函数分配工作空间，再通过 Host 入口传给核函数。
+核函数把结果写入`out`。`copy_tensor`返回的就是这个Tensor。需要临时保存中间结果时，也可以由Python函数分配工作空间，再通过Host入口传给核函数。
 
 ## Tensor参数与数据类型
 
@@ -68,9 +68,9 @@ Tensor列表可使用[TensorListSpec](../../../api/utils/compilation/specs/tenso
 
 ## 执行流与结果读取
 
-在同一执行流（Stream）上，后续算子可以直接使用前一个算子返回的 Tensor。
+在同一执行流（Stream）上，后续算子可以直接使用前一个算子返回的Tensor。
 
-下面的代码在同一执行流上先复制 `x`，再给复制结果的每个元素加 1。
+下面的代码在同一执行流上先复制`x`，再给复制结果的每个元素加1。
 
 ```python
 x = torch.arange(64, dtype=torch.float32, device="npu")
@@ -83,7 +83,7 @@ result = z.cpu()  # 默认阻塞复制，返回后 CPU 可读取结果。
 | --- | --- |
 | 同一流上的设备计算 | 按流内顺序提交，不必在每个算子后等待设备完成 |
 | 不同流访问同一数据 | 使用事件或流同步建立依赖 |
-| 复制到 CPU | 默认情况下，`z.cpu()` 返回后即可在 CPU 上读取结果 |
+| 复制到CPU | 默认情况下，`z.cpu()`返回后即可在CPU上读取结果 |
 | 设备调试输出回读 | 按相应调试接口要求等待完成 |
 
 含NPU Tensor的DSL调用可根据Tensor确定设备，并使用对应的当前执行流。AI CPU显式启动所需的流句柄在[AI CPU编译与调用](../model/aicpu-runtime.md)中介绍。

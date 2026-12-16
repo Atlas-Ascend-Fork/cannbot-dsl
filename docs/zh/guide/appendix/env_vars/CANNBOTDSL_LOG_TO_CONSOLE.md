@@ -4,8 +4,8 @@
 
 控制是否将框架侧日志输出到终端，适用于本地调试和查看编译、工具链调用、缓存等过程中的日志。
 
-- **类型：** 布尔开关（通过字符串解析）。
-- **默认行为：** 不启用终端日志输出。
+- **类型：**布尔开关（通过字符串解析）。
+- **默认行为：**不启用终端日志输出。
 
 ## 取值说明
 
@@ -16,7 +16,7 @@
 
 ## 配置示例
 
-以下命令使用 Linux Bash，开启终端日志并显示 DEBUG 及以上等级的框架日志。
+以下命令使用Linux Bash，开启终端日志并显示DEBUG及以上等级的框架日志。
 
 ```bash
 export CANNBOTDSL_LOG_TO_CONSOLE=1
@@ -26,9 +26,9 @@ python your_script.py
 
 ## 使用约束
 
-- 输出等级由 [`CANNBOTDSL_LOG_LEVEL`](./CANNBOTDSL_LOG_LEVEL.md) 控制，默认只输出 WARNING 及以上等级。
-- 可以与 [`CANNBOTDSL_LOG_TO_FILE`](./CANNBOTDSL_LOG_TO_FILE.md) 同时开启，同一条日志可同时输出到终端和文件。
-- 本变量不控制算子设备侧打印或底层 CANN Runtime 日志。
+- 输出等级由[`CANNBOTDSL_LOG_LEVEL`](./CANNBOTDSL_LOG_LEVEL.md)控制，默认只输出WARNING及以上等级。
+- 可以与[`CANNBOTDSL_LOG_TO_FILE`](./CANNBOTDSL_LOG_TO_FILE.md)同时开启，同一条日志可同时输出到终端和文件。
+- 本变量不控制算子设备侧打印或底层CANN Runtime日志。
 
 ## 产品支持情况
 

@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-与 [cube_sync_wait](./cube-sync-wait.md) 配对使用，实现同一 AIC 内的多流水同步。源流水完成前序指令的全部读写后，将对应的硬件标志位设为 1。源流水可以继续执行后续指令。
+与[cube_sync_wait](./cube-sync-wait.md)配对使用，实现同一AIC内的多流水同步。源流水完成前序指令的全部读写后，将对应的硬件标志位设为1。源流水可以继续执行后续指令。
 
 ## 函数原型
 
@@ -18,9 +18,9 @@ cbd.ops.sync.cube_sync_notify(src_pipe: PIPE, dst_pipe: PIPE, event_id: int) -> 
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `src_pipe` | 输入 | 设置标志位的源流水，使用编译期确定的 [PIPE](../../data-structures/pipeline.md) 值 |
-| `dst_pipe` | 输入 | 等待标志位变为 1 的目的流水，使用编译期确定的 `PIPE` 值 |
-| `event_id` | 输入 | 同步事件 ID，使用编译期确定的整数。本例使用 0 |
+| `src_pipe` | 输入 | 设置标志位的源流水，使用编译期确定的[PIPE](../../data-structures/pipeline.md)值 |
+| `dst_pipe` | 输入 | 等待标志位变为1的目的流水，使用编译期确定的`PIPE`值 |
+| `event_id` | 输入 | 同步事件ID，使用编译期确定的整数。本例使用0 |
 
 ## 返回值说明
 
@@ -28,13 +28,13 @@ cbd.ops.sync.cube_sync_notify(src_pipe: PIPE, dst_pipe: PIPE, event_id: int) -> 
 
 ## 约束说明
 
-- 在源流水的读写指令之后调用 `cube_sync_notify`，在目的流水依赖该读写结果的指令之前调用 `cube_sync_wait`。
-- 两次调用的 `src_pipe`、`dst_pipe` 和 `event_id` 必须相同。
-- 同一对流水上，前一次 `cube_sync_wait` 清除标志位后才能复用该同步事件 ID。
+- 在源流水的读写指令之后调用`cube_sync_notify`，在目的流水依赖该读写结果的指令之前调用`cube_sync_wait`。
+- 两次调用的`src_pipe`、`dst_pipe`和`event_id`必须相同。
+- 同一对流水上，前一次`cube_sync_wait`清除标志位后才能复用该同步事件ID。
 
 ## 调用示例
 
-同一 AIC 连续计算两次矩阵乘法。右矩阵 `b` 是单位矩阵的 2 倍，第一次计算得到 `2 * a`，写入 GM 工作区 `workspace`。第二次从该工作区读回左矩阵，计算得到 `4 * a`。FIXPIPE 写回第一次计算结果后，通过事件 0 通知 MTE2。
+同一AIC连续计算两次矩阵乘法。右矩阵`b`是单位矩阵的2倍，第一次计算得到`2 * a`，写入GM工作区`workspace`。第二次从该工作区读回左矩阵，计算得到`4 * a`。FIXPIPE写回第一次计算结果后，通过事件0通知MTE2。
 
 ```python
 import torch

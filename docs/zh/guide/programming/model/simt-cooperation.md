@@ -99,7 +99,7 @@ def run_block_sum(src: cbd.Tensor, dst: cbd.Tensor):
 输入全为1时，每个Warp的部分和为32，4个部分和写入`partials[0:4]`。128个线程都到达屏障后，第一个Warp读取这4个值，其余Lane提供0，再归约得到128。
 
 > [!NOTE]说明
-> 同一 SIMT 区域内，框架不会为通过 `Buffer` 交换数据的线程自动插入线程块屏障。本例显式调用 `cbd.simt.syncthreads()`，确保 4 个 Warp 都写完 `partials` 后，第一个 Warp 再读取。
+> 同一SIMT区域内，框架不会为通过`Buffer`交换数据的线程自动插入线程块屏障。本例显式调用`cbd.simt.syncthreads()`，确保4个Warp都写完`partials`后，第一个Warp再读取。
 
 ## 内存访问顺序
 
@@ -108,12 +108,12 @@ def run_block_sum(src: cbd.Tensor, dst: cbd.Tensor):
 | 接口 | 作用范围与用途 |
 | --- | --- |
 | `simt.threadfence_block()` | 在当前线程块范围内约束调用线程的内存访问顺序 |
-| `simt.threadfence()` | 不同线程块通过 GM 共享数据时，约束调用线程的内存访问顺序 |
+| `simt.threadfence()` | 不同线程块通过GM共享数据时，约束调用线程的内存访问顺序 |
 
-内存栅栏不等待其他线程到达。通过 GM 共享数据时，写入方还需发出完成通知，读取方需确认写入已完成并保证缓存一致性。示例见[threadfence](../../../api/simt/synchronization/threadfence.md#调用示例)。
+内存栅栏不等待其他线程到达。通过GM共享数据时，写入方还需发出完成通知，读取方需确认写入已完成并保证缓存一致性。示例见[threadfence](../../../api/simt/synchronization/threadfence.md#调用示例)。
 
 > [!CAUTION]注意
-> 线程块屏障只能同步同一线程块内的线程。多个计算核通过 GM 共享数据时，如何安排写入、通知与读取，见[核间同步与数据共享](../advanced/synchronization.md)。
+> 线程块屏障只能同步同一线程块内的线程。多个计算核通过GM共享数据时，如何安排写入、通知与读取，见[核间同步与数据共享](../advanced/synchronization.md)。
 
 ## 并发更新与原子操作
 

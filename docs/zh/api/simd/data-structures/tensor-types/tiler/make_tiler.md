@@ -21,13 +21,13 @@ make_tiler(tiler: Tiler, *, alignment: int | tuple[int, ...] | list[int] | None 
 | `tiler` | 输入 | 必填。可嵌套的切块大小。 |
 | `alignment` | 输入 | 可选，指定块长的对齐要求。默认值为`None`。 |
 
-**`tiler`** 可以是以下类型：
+**`tiler`**可以是以下类型：
 
 - `int`：一维静态正整数块长。
 - `核函数中计算得到的整数值`：例如输入Tensor的某一维长度；作为块长时须为64位正整数。
 - `tuple 或 list`：组合各维块长，可嵌套；保留各维的嵌套分组，维度顺序见下例。
 
-**`alignment`** 可以是以下类型：
+**`alignment`**可以是以下类型：
 
 - `None`：默认值，不额外声明对齐条件。
 - `int`：编译期正整数，对所有最内层维度采用同一对齐要求。

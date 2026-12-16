@@ -6,7 +6,7 @@ AI CPU位于Device侧，可读写全局内存（GM），执行标量运算和条
 
 [`@aicpu_kernel`](../utils/decorators/aicpu-kernel.md)修饰的核函数接收一个参数，使用普通Python类作为类型注解。参数类用字段注解声明GM输入、GM输出和按值传入的标量。
 
-下面定义一个复制整数的核函数，在 Host 上用 [run_host](./run-host.md) 校验结果。
+下面定义一个复制整数的核函数，在Host上用[run_host](./run-host.md)校验结果。
 
 ```python
 import numpy as np

@@ -35,7 +35,7 @@
 | FBUF | 4 |
 | FBUF_ACT | 2 |
 
-AIC 和 AIV 协同执行 Mix 算子时，内核运行在 MIX 模式下。同一 Block 内的一个 AIC 和两个 AIV 共享 3 KiB 的 SSBUF。非 MIX 模式下，各核独立使用 1 KiB。分配 SSBUF 时，地址范围须在对应的可用容量内。
+AIC和AIV协同执行Mix算子时，内核运行在MIX模式下。同一Block内的一个AIC和两个AIV共享3 KiB的SSBUF。非MIX模式下，各核独立使用1 KiB。分配SSBUF时，地址范围须在对应的可用容量内。
 
 单次搬运的源端读取范围和目标端写入范围均不得超出各自已分配的存储空间。确定访问范围时，应计入对应搬运通路要求的对齐补齐或布局间隔。
 

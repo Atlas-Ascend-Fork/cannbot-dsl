@@ -34,7 +34,7 @@ Load3DFeatureMap(
 
 ## 返回值说明
 
-返回不可变的`Load3DFeatureMap`配置对象，作为`load3d(feature=...)` 的参数。
+返回不可变的`Load3DFeatureMap`配置对象，作为`load3d(feature=...)`的参数。
 
 ## 约束说明
 
@@ -64,4 +64,4 @@ if __name__ == "__main__":
 configuration verified
 ```
 
-见 [load3d调用示例](./load3d.md#调用示例)。
+见[load3d调用示例](./load3d.md#调用示例)。

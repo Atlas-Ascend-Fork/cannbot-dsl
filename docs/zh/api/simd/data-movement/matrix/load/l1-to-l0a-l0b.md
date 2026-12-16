@@ -134,7 +134,7 @@ if __name__ == "__main__":
 L1->L0A/L0B transpose matmul with bias passed
 ```
 
-输出与`a_t_cpu.float().t() @ b_cpu.float() + bias_cpu.float()` 完全一致。
+输出与`a_t_cpu.float().t() @ b_cpu.float() + bias_cpu.float()`完全一致。
 
 <a id="mx-缩放因子示例"></a>
 

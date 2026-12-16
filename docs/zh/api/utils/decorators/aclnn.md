@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-`@opkit.aclnn(name)` 根据函数的参数注解和显式返回值声明ACLNN Host入口。[opkit.build](../compilation/opkit/aclnn-build.md) 收集该入口并编译为ACLNN Host C++ 源码。普通Python调用执行原函数。
+`@opkit.aclnn(name)`根据函数的参数注解和显式返回值声明ACLNN Host入口。[opkit.build](../compilation/opkit/aclnn-build.md)收集该入口并编译为ACLNN Host C++ 源码。普通Python调用执行原函数。
 
 ## 函数原型
 
@@ -28,12 +28,12 @@ opkit.aclnn(name: str) -> Callable
 
 - 每个输入都必须有类型注解，例如`torch.Tensor`。Tensor的形状和数据类型要求可在函数体中用`assert`声明。
 - 须显式返回一个或多个局部Tensor；各分支返回的输出数量须一致，输出不能直接引用输入参数或重复使用同一局部变量。
-- 同一次扫描中，两个不同的 `@opkit.aclnn`入口不能使用相同的发布名称。
-- 普通ACLNN源码构建可与同名 [@aot.export](./export.md) 配对。OpKit会先执行该编译任务，再处理ACLNN入口。
+- 同一次扫描中，两个不同的`@opkit.aclnn`入口不能使用相同的发布名称。
+- 普通ACLNN源码构建可与同名 [@aot.export](./export.md)配对。OpKit会先执行该编译任务，再处理ACLNN入口。
 
 ## 调用示例
 
-将脚本保存为`build_copy.py`。`CopyTile`的两个同名入口分别提供设备编译任务和ACLNN Host声明。使用`mode="host"` 生成Host源码并检查算子目录中的C++ 文件。
+将脚本保存为`build_copy.py`。`CopyTile`的两个同名入口分别提供设备编译任务和ACLNN Host声明。使用`mode="host"`生成Host源码并检查算子目录中的C++ 文件。
 
 ```python
 from pathlib import Path

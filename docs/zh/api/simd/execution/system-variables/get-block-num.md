@@ -22,7 +22,7 @@ get_block_num() -> Int64
 
 返回本次Kernel启动时指定的逻辑核数，类型为`Int64`。
 
-例如，Mix 算子启动 8 个 Block，每个 Block 包含一个 AIC 和两个 AIV。所有 AIC 和 AIV 调用本接口时均返回 `8`。
+例如，Mix算子启动8个Block，每个Block包含一个AIC和两个AIV。所有AIC和AIV调用本接口时均返回`8`。
 
 ## 约束说明
 

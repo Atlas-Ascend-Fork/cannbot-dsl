@@ -29,7 +29,7 @@
 | 矢量数据搬运 | [UB→GM](./vector/ub-to-gm.md) | 将矢量处理结果写回GM。 |
 | 矢量数据搬运 | [UB→UB](./vector/ub-to-ub.md) | 在UB内复制数据。 |
 | 矢量数据搬运 | [UB→L1 Buffer](./vector/ub-to-l1.md) | 将矢量侧准备的数据交给矩阵侧。 |
-| 矢量数据搬运 | [L1 Buffer→UB](./vector/l1-to-ub.md) | 将L1 Buffer中的数据搬到指定 AIV 的UB。 |
+| 矢量数据搬运 | [L1 Buffer→UB](./vector/l1-to-ub.md) | 将L1 Buffer中的数据搬到指定AIV的UB。 |
 | 矩阵数据搬入 | [GM→L1 Buffer](./matrix/load/gm-to-l1.md) | 将矩阵输入搬到L1 Buffer，可按需要转换排布。 |
 | 矩阵数据搬入 | [L1 Buffer→L0A Buffer/L0B Buffer](./matrix/load/l1-to-l0a-l0b.md) | 为矩阵乘准备左、右操作数。 |
 | 矩阵数据搬入 | [L1 Buffer→BIAS](./matrix/load/l1-to-bias.md) | 搬入矩阵乘使用的偏置。 |

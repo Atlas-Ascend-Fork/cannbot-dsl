@@ -18,7 +18,7 @@ cbd.data_barrier(*, scope: str = "all") -> None
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `scope` | 输入 | 指定需要等待哪些标量访存操作完成。`"gm"` 表示 GM，`"ub"` 表示 UB，`"all"`（默认值）表示 GM 和 UB。 |
+| `scope` | 输入 | 指定需要等待哪些标量访存操作完成。`"gm"`表示GM，`"ub"`表示UB，`"all"`（默认值）表示GM和UB。 |
 
 ## 返回值说明
 
@@ -26,12 +26,12 @@ cbd.data_barrier(*, scope: str = "all") -> None
 
 ## 约束说明
 
-- 在核函数的 VF 区域外调用。在 Mix 算子中，执行到该语句的 AIC 和 AIV 分别等待本核的内存访问完成。
-- `scope="all"` 包括 GM 和 UB，不包括 L1、L0C。该接口不等待 DMA 搬运或矢量计算完成，也不会使数据缓存失效。涉及共享 GM 的缓存维护，见[标量 GM 访问与缓存控制](../../../../guide/programming/advanced/synchronization.md#标量gm访问与缓存控制)。
+- 在核函数的VF区域外调用。在Mix算子中，执行到该语句的AIC和AIV分别等待本核的内存访问完成。
+- `scope="all"`包括GM和UB，不包括L1、L0C。该接口不等待DMA搬运或矢量计算完成，也不会使数据缓存失效。涉及共享GM的缓存维护，见[标量GM访问与缓存控制](../../../../guide/programming/advanced/synchronization.md#标量gm访问与缓存控制)。
 
 ## 调用示例
 
-Scalar 先将 GM 中的计数值设为 0，再更新为 4。在两次写入之间调用 `data_barrier(scope="gm")`，等待第一次写入完成。
+Scalar先将GM中的计数值设为0，再更新为4。在两次写入之间调用`data_barrier(scope="gm")`，等待第一次写入完成。
 
 ```python
 import torch

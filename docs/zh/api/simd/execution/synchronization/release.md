@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-读取方完成一次读取后调用 `release`，将本轮的读取完成次数加 1。达到 `consumers` 指定的次数后，写入方就可以复用这块缓冲区。
+读取方完成一次读取后调用`release`，将本轮的读取完成次数加1。达到`consumers`指定的次数后，写入方就可以复用这块缓冲区。
 
 ## 函数原型
 
@@ -18,7 +18,7 @@ release(ticket: GroupSyncTicket) -> None
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `ticket` | 输入 | 同一 [GroupSync](./group-sync.md) 对象的 [wait](./wait.md) 返回的 `GroupSyncTicket` 对象。`ticket.slot` 指定缓冲区编号，`ticket.round` 指定轮次。 |
+| `ticket` | 输入 | 同一[GroupSync](./group-sync.md)对象的[wait](./wait.md)返回的`GroupSyncTicket`对象。`ticket.slot`指定缓冲区编号，`ticket.round`指定轮次。 |
 
 ## 返回值说明
 
@@ -26,15 +26,15 @@ release(ticket: GroupSyncTicket) -> None
 
 ## 约束说明
 
-- 在核函数的 VF 区域外调用。调用 `release` 前，须保证本轮对这块缓冲区的读取已完成。
-- `wait` 和 `release` 一一对应。不要对同一个 `ticket` 重复调用 `release`。
-- 如果使用 `ready, ticket = sync.wait(q, blocking=False)`，只有 `ready` 为真时，才能读取数据并调用 `sync.release(ticket)`。
+- 在核函数的VF区域外调用。调用`release`前，须保证本轮对这块缓冲区的读取已完成。
+- `wait`和`release`一一对应。不要对同一个`ticket`重复调用`release`。
+- 如果使用`ready, ticket = sync.wait(q, blocking=False)`，只有`ready`为真时，才能读取数据并调用`sync.release(ticket)`。
 
 ## 调用示例
 
-本例只使用一块缓冲区，每轮只需一次 `release`。读取方调用 `wait(0)` 后，写入方仍不能覆盖第 0 轮的数据。读取方调用 `release` 后，写入方才可以写入第 1 轮的数据。
+本例只使用一块缓冲区，每轮只需一次`release`。读取方调用`wait(0)`后，写入方仍不能覆盖第0轮的数据。读取方调用`release`后，写入方才可以写入第1轮的数据。
 
-为演示两次检查的区别，本例在一个核上依次执行双方的同步操作。`workspace` 是保存同步计数器的 GM 工作空间。`result` 记录两次检查的结果，预期为 `[0, 1]`，表示第一次还不能写入第 1 轮的数据，第二次可以。
+为演示两次检查的区别，本例在一个核上依次执行双方的同步操作。`workspace`是保存同步计数器的GM工作空间。`result`记录两次检查的结果，预期为`[0, 1]`，表示第一次还不能写入第1轮的数据，第二次可以。
 
 ```python
 import torch

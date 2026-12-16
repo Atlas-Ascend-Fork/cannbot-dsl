@@ -1,6 +1,8 @@
 
 # CANNBot-DSL 文档目录
 
+简体中文 | [English](./README_en.md)
+
 本目录保存 CANNBot-DSL 的中文、英文文档和文档站构建资源：
 
 ```text
@@ -12,14 +14,14 @@ docs/
 │   │   └── figures/      # API公共图片
 │   ├── guide/            # 开发指南与编程模型
 │   │   └── README.md     # 开发指南目录
-│   ├── install/          # 样例运行与测试
+│   ├── build/            # 样例运行与测试
 │   ├── release-notes/    # 各版本说明
 │   └── release-notes.md  # 版本说明入口
 ├── en/                   # 英文文档
 │   ├── README.md         # 文档入口
 │   ├── api/              # API参考
 │   ├── guide/            # 开发指南与编程模型
-│   ├── install/          # 样例运行与测试
+│   ├── build/            # 样例运行与测试
 │   ├── release-notes/    # 各版本说明
 │   └── release-notes.md  # 版本说明入口
 ├── samples/              # 算子样例索引
@@ -31,6 +33,7 @@ docs/
 └── README_en.md          # 英文目录说明和构建方法
 ```
 
+[docs/en](./en/)目录中的英文文档由专业团队根据[docs/zh](./zh/)目录翻译和审校后发布，受翻译与发布周期影响，可能滞后于中文版本。如中英文版本存在差异，请以中文版本为准。
 ## 文档本地构建
 
 文档站使用 VitePress 构建，构建工程位于 `docs/project/`。本地构建前请安装 Node.js 18 或更高版本，并进入构建工程目录：

@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-源核在 `pipe` 上完成前序操作后，向 [BlockSync](./block-sync.md) 指定的目的核发送通知。目的核用 [BlockSync.wait](./block-sync-wait.md) 等待该通知。
+源核在`pipe`上完成前序操作后，向[BlockSync](./block-sync.md)指定的目的核发送通知。目的核用[BlockSync.wait](./block-sync-wait.md)等待该通知。
 
 ## 函数原型
 
@@ -18,23 +18,23 @@ arrive(pipe: PIPE) -> None
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `pipe` | 输入 | 发送通知的源流水，取值为 [PIPE](../../data-structures/pipeline.md) 枚举。 |
+| `pipe` | 输入 | 发送通知的源流水，取值为[PIPE](../../data-structures/pipeline.md)枚举。 |
 
-`pipe` 指定哪条流水完成操作后发送通知。例如，AIC 通过 FIXPIPE 将矩阵计算结果从 L0C 写入 GM，应调用 `arrive(cbd.PIPE.FIXPIPE)`，在写入完成后通知接收方。
+`pipe`指定哪条流水完成操作后发送通知。例如，AIC通过FIXPIPE将矩阵计算结果从L0C写入GM，应调用`arrive(cbd.PIPE.FIXPIPE)`，在写入完成后通知接收方。
 
 下表列出各源核在所有[同步场景](./block-sync.md#选择同步场景)下均支持的取值。
 
-| 源核 | `pipe` 取值 |
+| 源核 | `pipe`取值 |
 | --- | --- |
 | AIC | `cbd.PIPE.M`、`cbd.PIPE.MTE1`、`cbd.PIPE.MTE2`、`cbd.PIPE.FIXPIPE`、`cbd.PIPE.MTE3` |
 | AIV | `cbd.PIPE.V`、`cbd.PIPE.MTE2`、`cbd.PIPE.MTE3` |
 
-仅在以下场景中，`pipe` 还可以取 `cbd.PIPE.S`，由标量流水发送通知。
+仅在以下场景中，`pipe`还可以取`cbd.PIPE.S`，由标量流水发送通知。
 
-- AIC 发送通知时，支持 `block_cube_to_vec0`、`block_cube_to_vec1`。
-- AIV 发送通知时，支持 `block_vec0_to_cube`、`block_vec1_to_cube`、`all_vec0_to_cube`、`all_vec1_to_cube`。
+- AIC发送通知时，支持`block_cube_to_vec0`、`block_cube_to_vec1`。
+- AIV发送通知时，支持`block_vec0_to_cube`、`block_vec1_to_cube`、`all_vec0_to_cube`、`all_vec1_to_cube`。
 
-在 AIC 上，框架将 `cbd.PIPE.MTE3` 映射为 `cbd.PIPE.FIXPIPE`，建议直接使用 `cbd.PIPE.FIXPIPE`。
+在AIC上，框架将`cbd.PIPE.MTE3`映射为`cbd.PIPE.FIXPIPE`，建议直接使用`cbd.PIPE.FIXPIPE`。
 
 ## 返回值说明
 
@@ -42,12 +42,12 @@ arrive(pipe: PIPE) -> None
 
 ## 约束说明
 
-- 在核函数的 VF 区域外调用。通知和等待使用相同的 `scenario` 和 `flag_id`。
-- 在源核需要同步的操作之后调用。每轮同步中，`scenario` 指定的每个源核各调用一次 `arrive`。
+- 在核函数的VF区域外调用。通知和等待使用相同的`scenario`和`flag_id`。
+- 在源核需要同步的操作之后调用。每轮同步中，`scenario`指定的每个源核各调用一次`arrive`。
 
 ## 调用示例
 
-一个 AIC 计算 32 行矩阵乘积，通过 FIXPIPE 将结果写入 GM 工作区。本例使用 `block_cube_to_vec`（模式 2）。AIC 调用一次 `arrive`，同一 Block 内的两个 AIV 各调用一次 `wait`，随后分别读取前 16 行和后 16 行。
+一个AIC计算32行矩阵乘积，通过FIXPIPE将结果写入GM工作区。本例使用`block_cube_to_vec`（模式2）。AIC调用一次`arrive`，同一Block内的两个AIV各调用一次`wait`，随后分别读取前16行和后16行。
 
 ```python
 import torch

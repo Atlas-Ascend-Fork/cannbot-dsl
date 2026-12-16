@@ -18,13 +18,13 @@ make_ring_buffer(tensors: list[Tensor] | tuple[Tensor, ...]) -> RingBuffer
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `tensors` | 输入 | 槽位Tensor序列。必填，为非空`list[Tensor]` 或`tuple[Tensor, ...]`。各Tensor必须来自[片上存储空间](../tensor/view.md#约束说明)，具有相同存储层级、元素类型、形状和逻辑/物理布局；形状及物理跨度须为静态正整数。 |
+| `tensors` | 输入 | 槽位Tensor序列。必填，为非空`list[Tensor]`或`tuple[Tensor, ...]`。各Tensor必须来自[片上存储空间](../tensor/view.md#约束说明)，具有相同存储层级、元素类型、形状和逻辑/物理布局；形状及物理跨度须为静态正整数。 |
 
 ## 返回值说明
 
 返回RingBuffer，`depth`为传入Tensor的数量；槽位保留各自的地址，并采用输入Tensor的元素类型和布局。
 
-公开属性参见 [RingBuffer属性](./RingBuffer.md#属性)。
+公开属性参见[RingBuffer属性](./RingBuffer.md#属性)。
 
 ## 约束说明
 

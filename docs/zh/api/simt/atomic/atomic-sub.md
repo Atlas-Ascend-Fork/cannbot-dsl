@@ -33,7 +33,7 @@ simt.atomic_sub(
 | `int32`、`uint32`、`float32` | Unified Buffer、Global Memory |
 | `int64`、`uint64` | Global Memory |
 
-双分量类型`float16x2`、`bfloat16x2`使用 [simt.vatomic_sub](./vatomic-sub.md)。
+双分量类型`float16x2`、`bfloat16x2`使用[simt.vatomic_sub](./vatomic-sub.md)。
 
 ## 返回值说明
 

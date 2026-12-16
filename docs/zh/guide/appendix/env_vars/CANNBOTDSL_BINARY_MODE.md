@@ -2,15 +2,15 @@
 
 ## 功能描述
 
-配置二进制缓存匹配模式，针对以下来源的二进制缓存。两边都有匹配产物时，注册的 AOT 产物目录优先于 OPP。
+配置二进制缓存匹配模式，针对以下来源的二进制缓存。两边都有匹配产物时，注册的AOT产物目录优先于OPP。
 
 | 产物来源 | 框架如何找到 |
 | --- | --- |
-| OpKit 构建并安装的 OPP 算子包 | 从配置的 OPP 路径查找 |
-| `cannbotdsl.aot.build()` 生成的二进制产物目录 | 用 `cannbotdsl.aot.register_directory()` 注册后查找 |
+| OpKit构建并安装的OPP算子包 | 从配置的OPP路径查找 |
+| `cannbotdsl.aot.build()`生成的二进制产物目录 | 用`cannbotdsl.aot.register_directory()`注册后查找 |
 
-- **类型：** 字符串（枚举值）。
-- **默认行为：** 先查匹配的二进制产物，未找到时允许继续查普通进程、磁盘缓存或执行编译。
+- **类型：**字符串（枚举值）。
+- **默认行为：**先查匹配的二进制产物，未找到时允许继续查普通进程、磁盘缓存或执行编译。
 
 ## 取值说明
 
@@ -26,7 +26,7 @@
 
 ## 配置示例
 
-以下命令使用 Linux Bash。
+以下命令使用Linux Bash。
 
 ```bash
 export CANNBOTDSL_BINARY_MODE=require
@@ -34,7 +34,7 @@ export CANNBOTDSL_BINARY_MODE=require
 
 ## 使用约束
 
-- 显式启用 `force_jit` 时，会跳过二进制产物查找。
+- 显式启用`force_jit`时，会跳过二进制产物查找。
 
 ## 产品支持情况
 

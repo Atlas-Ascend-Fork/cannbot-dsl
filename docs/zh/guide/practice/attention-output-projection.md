@@ -1,6 +1,6 @@
 # Attention输出投影融合算子
 
-本节以 Attention 输出投影融合算子为例，介绍矢量计算核（AIV）与矩阵计算核（AIC）如何协同完成逆旋转位置编码（逆 RoPE）、量化和两次投影。
+本节以Attention输出投影融合算子为例，介绍矢量计算核（AIV）与矩阵计算核（AIC）如何协同完成逆旋转位置编码（逆RoPE）、量化和两次投影。
 
 ## 算子概述
 
@@ -8,11 +8,11 @@ Attention输出中，每个Token都有多个注意力头（Head）。本算子�
 
 以17个Token、两个本地分组为例。每个Token有16个Head，每个Head有512个元素。每组的8个Head合起来是4096个元素，第一次投影把它们变成1024个元素。第二次投影读取两个组共2048个元素，得到5120个输出。因此，整个算子接收形状为`(17, 16, 512)`的BF16激活，返回形状为`(17, 5120)`的BF16结果。
 
-AIV 负责逆 RoPE 和量化，AIC 负责矩阵乘法。第一次投影完成后，AIC 将结果从 L0C 直接搬入 AIV 的 UB。AIV 在片上完成舍入和量化，省去将完整中间结果写回 GM 再读入的搬运。
+AIV负责逆RoPE和量化，AIC负责矩阵乘法。第一次投影完成后，AIC将结果从L0C直接搬入AIV的UB。AIV在片上完成舍入和量化，省去将完整中间结果写回GM再读入的搬运。
 
 下图以一个输出块为例。两次矩阵乘法共用同一套核内分块乘加逻辑。
 
-![AIV 量化输入，AIC 完成组内投影，AIV 再次量化，最后由 AIC 合并各组并输出。](../figures/attention-output-projection.svg)
+![AIV量化输入，AIC完成组内投影，AIV再次量化，最后由AIC合并各组并输出。](../figures/attention-output-projection.svg)
 
 实现分为三个文件。可以从Python接口开始读，先看它需要什么程序，再看Host怎样为这个程序划分任务，最后看设备怎样执行这些任务。
 
@@ -45,20 +45,20 @@ out = attn_epilogue(x, woa, wob, descale_woa, descale_wob, rope_sin, rope_cos)
 
 ### 准备程序与工作空间
 
-`_attn_epilogue`从实际输入读取shape、元素类型和存储格式，并查询当前执行流可用的 AIC 数量。它用这些信息向`_compile`取得两项结果：可调用程序`launch`，以及分配四个GM工作空间和最终输出所需的规格`gm_specs`。
+`_attn_epilogue`从实际输入读取shape、元素类型和存储格式，并查询当前执行流可用的AIC数量。它用这些信息向`_compile`取得两项结果：可调用程序`launch`，以及分配四个GM工作空间和最终输出所需的规格`gm_specs`。
 
 ![准备程序时，输入规格经Tiling和编译得到可调用程序。每次执行时，程序接收七个输入、四块工作空间和一个输出。](../figures/attention-projection-calls.svg)
 
 `_compile`先调用`Tiling.select_kernel(shapes, dtypes, formats, block_num)`取得核函数类和分块参数，再为输入、工作空间及输出构造`TensorSpec`。随后，`cbd.compile(kernel_type(tiling).__call__, *specs)`返回针对这些规格的程序。执行时，接口按`gm_specs`分配两对工作空间。`gm_aq`和`gm_asc`保存第一次投影的量化激活及其缩放因子，`gm_yq`和`gm_ysc`为第二次投影保存相应的数据。最终输出单独分配在`gm_out`中。
 
 > [!NOTE]哪些工作可以复用
-> `_compile`使用Python标准库的`@cache`。输入规格、设备和可用的 AIC 数量相同时，再次调用可以直接取回`launch`和`gm_specs`，跳过Tiling计算和`cbd.compile`。每次执行仍使用本次分配的工作空间和输出。
+> `_compile`使用Python标准库的`@cache`。输入规格、设备和可用的AIC数量相同时，再次调用可以直接取回`launch`和`gm_specs`，跳过Tiling计算和`cbd.compile`。每次执行仍使用本次分配的工作空间和输出。
 
 ### 注册算子与图模式调用
 
 同一个Python接口既可以直接调用，也可以放进`torch.compile`编译的图中。以本节的17个Token为例，两种方式都返回形状为`(17, 5120)`的BF16 Tensor。区别在于，构图时PyTorch需要先知道这个输出的规格，才能继续处理使用它的下一步计算。
 
-**导入模块时，注册自定义算子。** 下面摘出本例ND权重对应的实现。可以从装饰器一直读到返回计算结果的语句。
+**导入模块时，注册自定义算子。**下面摘出本例ND权重对应的实现。可以从装饰器一直读到返回计算结果的语句。
 
 ```python
 @torch.library.custom_op("cannbotdsl::attn_epilogue", mutates_args=(), device_types="npu")
@@ -84,9 +84,9 @@ def _attn_epilogue(
 
 `cannbotdsl::attn_epilogue`是PyTorch识别这个算子的名称。`device_types="npu"`将NPU输入关联到此实现，`mutates_args=()`声明七个输入均保持原值，结果写入新分配的输出。导入模块使这个算子可被调用，实际计算发生在传入Tensor之后。
 
-**直接调用时，执行NPU实现。** 调用方写`attn_epilogue(x, ...)`。这个公开函数把七个参数原样传给已注册的`_attn_epilogue`。PyTorch根据输入设备进入上面的NPU实现，由`launch`启动核函数，返回包含投影数值的`gm_out`。
+**直接调用时，执行NPU实现。**调用方写`attn_epilogue(x, ...)`。这个公开函数把七个参数原样传给已注册的`_attn_epilogue`。PyTorch根据输入设备进入上面的NPU实现，由`launch`启动核函数，返回包含投影数值的`gm_out`。
 
-**构图时，推导输出规格。** PyTorch跟踪公开函数时，在图中保留一次对`cannbotdsl::attn_epilogue`的调用。为了让后续节点知道会收到什么样的Tensor，样例在同一个算子上注册了下面的FakeTensor实现：
+**构图时，推导输出规格。**PyTorch跟踪公开函数时，在图中保留一次对`cannbotdsl::attn_epilogue`的调用。为了让后续节点知道会收到什么样的Tensor，样例在同一个算子上注册了下面的FakeTensor实现：
 
 ```python
 @_attn_epilogue.register_fake
@@ -96,7 +96,7 @@ def _attn_epilogue_fake(x, woa, wob, descale_woa, descale_wob, rope_sin, rope_co
 
 行数取自输入`x.shape[0]`，列数取自算子定义的`OUTPUT_DIM=5120`，输出设备沿用`x`的设备。这些信息足以描述输出。构图时无需读取权重的数值，也无需执行两次矩阵乘法。[PyTorch自定义算子的图模式支持](https://docs.pytorch.org/tutorials/advanced/python_custom_ops.html)
 
-**执行图时，计算真实结果。** 样例测试将同一公开接口传给`torch.compile`。下面的`args`是调用方准备好的七个NPU Tensor：
+**执行图时，计算真实结果。**样例测试将同一公开接口传给`torch.compile`。下面的`args`是调用方准备好的七个NPU Tensor：
 
 ```python
 compiled = torch.compile(
@@ -124,7 +124,7 @@ result = compiled(*args)
 
 Tiling选择行块大小`bm`和列块大小`bn`，使一个任务计算一个输出块。然后确定沿K每次把多少数据搬入L1，以及从L1取多大一段送入L0做乘加。列块越宽，同一段K对应的权重越多，选择K分块时也要考虑L0B的容量。
 
-### 为各个 AIC 分配输出块
+### 为各个AIC分配输出块
 
 第一次投影要为每个组分别安排任务。`mm1_bns`保存各组的列块大小。每组的任务数等于行块数乘以列块数，依次累加便得到各组的任务编号范围：
 
@@ -138,20 +138,20 @@ for bn in mm1_bns:
 
 例如，组1的第一个任务编号是`mm1_tile_offsets[1]`，结束边界是`mm1_tile_offsets[2]`。Tiling将这些边界与Block的任务范围一起交给核函数。核函数中的`_mm1_get_tile_position`用任务编号得到组号、起始行和起始列，从而找到属于该任务的数据。[多核并行与数据分块](../programming/model/tiling.md)
 
-### 确定工作空间大小和每个 AIV 接收的行数
+### 确定工作空间大小和每个AIV接收的行数
 
-同一份Tiling参数由两个文件使用。接口文件用`m_align16`确定GM工作空间的容量，核函数用`quant_y_recv_rows`确定第一次投影时每个 AIV 从 AIC 接收多少行。
+同一份Tiling参数由两个文件使用。接口文件用`m_align16`确定GM工作空间的容量，核函数用`quant_y_recv_rows`确定第一次投影时每个AIV从AIC接收多少行。
 
 | 参数 | 如何确定 | 在哪里使用 |
 | --- | --- | --- |
 | `m_align16` | 将Token数向上补齐到16的整数倍，本例为32 | 第一次量化时，每组在GM中预留32行。组0从第0行写起，组1从第32行写起，各写17行有效数据 |
-| `quant_y_recv_rows` | 将第一次投影的行块`bm`平分给配对的两个 AIV | 每个 AIV 根据自己的编号确定起始行，再用实际Token数裁剪尾块 |
+| `quant_y_recv_rows` | 将第一次投影的行块`bm`平分给配对的两个AIV | 每个AIV根据自己的编号确定起始行，再用实际Token数裁剪尾块 |
 
 ## 核函数实现
 
-### 从 Host 入口启动核函数
+### 从Host入口启动核函数
 
-`AttnEpilogueKernel` 在构造时保存 Tiling 参数。Host 入口 `__call__` 接收算子接口传入的 Tensor，通过 `self.run[self.block_num]` 启动核函数 `run`。本例是 Mix 算子，`self.block_num` 指定 Block 数量，每个 Block 包含一个 AIC 和两个 AIV。
+`AttnEpilogueKernel`在构造时保存Tiling参数。Host入口`__call__`接收算子接口传入的Tensor，通过`self.run[self.block_num]`启动核函数`run`。本例是Mix算子，`self.block_num`指定Block数量，每个Block包含一个AIC和两个AIV。
 
 ```python
 @cbd.host
@@ -204,7 +204,7 @@ cbd.matmul(
 
 第一次处理这个输出块时，两个K分块编号均为0，`init=True`，乘积成为累加的起始值。后续K分块的乘积继续加到同一块L0C中，直到`last`标记的最后一次乘加。
 
-第一次投影的FP32结果仍需量化。核函数通过Fixpipe将L0C的结果按行分给配对的两个 AIV，直接搬入各自的UB。每个 AIV 根据子核编号计算起始行，再确定本次需要处理的行数。
+第一次投影的FP32结果仍需量化。核函数通过Fixpipe将L0C的结果按行分给配对的两个AIV，直接搬入各自的UB。每个AIV根据子核编号计算起始行，再确定本次需要处理的行数。
 
 ```python
 cbd.mem_copy(ub_y, l0c.partition(dim=0), options=cbd.copy_options(unit_flag=3))
@@ -213,14 +213,14 @@ row += cbd.get_subblock_id() * self.quant_y_recv_rows
 valid_rows = max(0, min(self.quant_y_recv_rows, self.t - row))
 ```
 
-每个 AIV 按自己的起始行`row`和实际Token数`self.t`确定有效行数。它先将接收的结果舍入为BF16，再进行MX量化，将有效数据和缩放因子分别写入`gm_yq`和`gm_ysc`。组0写入第0～1023列，组1写入第1024～2047列。写完后，同一个Token的两个组已经排列在同一行。
+每个AIV按自己的起始行`row`和实际Token数`self.t`确定有效行数。它先将接收的结果舍入为BF16，再进行MX量化，将有效数据和缩放因子分别写入`gm_yq`和`gm_ysc`。组0写入第0～1023列，组1写入第1024～2047列。写完后，同一个Token的两个组已经排列在同一行。
 
 > [!NOTE]尾块的有效行数
-> 处理最后一个行块时，两个 AIV 都调用 `next_read()` 取得各自的 UB 缓冲区。如果某个核的起始行已超出本例 17 个 Token 的范围，该核的 `valid_rows` 为 0，跳过本次 GM 写回。
+> 处理最后一个行块时，两个AIV都调用`next_read()`取得各自的UB缓冲区。如果某个核的起始行已超出本例17个Token的范围，该核的`valid_rows`为0，跳过本次GM写回。
 
 ### 第二次投影与结果写回
 
-`_mm2_run`需要读取同一个Token的两个组。AIV 完成`gm_yq`和`gm_ysc`的写入后，核函数通过核间同步通知 AIC 开始第二次投影。AIC 沿2048个元素的K维执行分块乘加，复用第一次投影的计算函数。此时结果已是最终输出，可以直接从L0C写到GM。
+`_mm2_run`需要读取同一个Token的两个组。AIV完成`gm_yq`和`gm_ysc`的写入后，核函数通过核间同步通知AIC开始第二次投影。AIC沿2048个元素的K维执行分块乘加，复用第一次投影的计算函数。此时结果已是最终输出，可以直接从L0C写到GM。
 
 下面的`out_tile`是本次任务负责的输出切片。`l0c`的逻辑形状取自该切片，因此最后一个输出块也只写回有效范围。
 
@@ -234,7 +234,7 @@ self._mm_run_tile(
 cbd.mem_copy(out_tile, l0c, options=cbd.copy_options(unit_flag=3))
 ```
 
-搬出时，L0C的FP32累加结果转换为目标Tensor的BF16。各个 AIC 写完自己的切片，就得到了应用接收的`(17, 5120)`输出。
+搬出时，L0C的FP32累加结果转换为目标Tensor的BF16。各个AIC写完自己的切片，就得到了应用接收的`(17, 5120)`输出。
 
 ## 验证与交付
 
@@ -252,13 +252,13 @@ python3 -m pytest -q 'test/attention/attn_epilogue/test_attn_epilogue.py::test_a
 
 向PyTorch注册算子后，应用就可以从源码调用它。要把某些输入规格的设备程序预先编译进wheel，还需要为CANNBot-DSL的打包工具提供一个导出入口。
 
-**选择导出入口。** 算子在`packaging/native/operators.json`中登记的`export`值是`"attn_epilogue"`。`cbd.aot.export("attn_epilogue")`将`export_attn_epilogue()`注册为同名的导出函数。构建时，打包工具按该名称调用此函数。[算子构建清单](../../../../packaging/native/operators.json)
+**选择导出入口。**算子在`packaging/native/operators.json`中登记的`export`值是`"attn_epilogue"`。`cbd.aot.export("attn_epilogue")`将`export_attn_epilogue()`注册为同名的导出函数。构建时，打包工具按该名称调用此函数。[算子构建清单](../../../../packaging/native/operators.json)
 
-**按发布规格准备程序。** 以两个分组、17个Token、ND格式的FP8权重为例。导出函数根据配置得出激活的shape为`(17, 16, 512)`，再构造两次投影的权重、缩放因子和位置编码表的规格。它把七个输入的shape、类型、格式以及目标核数传给与运行时共用的`_compile`。这一步只需规格，无需创建真实输入或执行投影。导出函数在开始时清空`_compile`的Python缓存，使每种待发布规格都向构建工具提交编译请求。
+**按发布规格准备程序。**以两个分组、17个Token、ND格式的FP8权重为例。导出函数根据配置得出激活的shape为`(17, 16, 512)`，再构造两次投影的权重、缩放因子和位置编码表的规格。它把七个输入的shape、类型、格式以及目标核数传给与运行时共用的`_compile`。这一步只需规格，无需创建真实输入或执行投影。导出函数在开始时清空`_compile`的Python缓存，使每种待发布规格都向构建工具提交编译请求。
 
 ### 构建并使用预编译算子包
 
-默认导出规格没有包含本节的17个Token用例。要复现这次部署，可在算子仓根目录准备以下JSON配置`profiles.json`。示例中的28是验证设备可用的 AIC 数量，部署到其他设备时，取目标执行流的`cbd.get_platform_info(stream=torch.npu.current_stream()).cube_core_num`。
+默认导出规格没有包含本节的17个Token用例。要复现这次部署，可在算子仓根目录准备以下JSON配置`profiles.json`。示例中的28是验证设备可用的AIC数量，部署到其他设备时，取目标执行流的`cbd.get_platform_info(stream=torch.npu.current_stream()).cube_core_num`。
 
 ```json
 {
@@ -274,7 +274,7 @@ python3 -m pytest -q 'test/attention/attn_epilogue/test_attn_epilogue.py::test_a
 CANNBOTDSL_DS41_PROFILES="$PWD/profiles.json" python3 packaging/native/build.py --ops=attn_epilogue
 ```
 
-**安装后执行。** 应用从`ops`导入公开函数，仍传入相同的七个Tensor。对于wheel已包含的规格，启用预编译二进制产物查找后，运行时的`_compile`可以取得预编译程序，再由`launch`使用本次数据执行投影。部署验证可设置`CANNBOTDSL_BINARY_MODE=require`，确保本例匹配到wheel中的产物。
+**安装后执行。**应用从`ops`导入公开函数，仍传入相同的七个Tensor。对于wheel已包含的规格，启用预编译二进制产物查找后，运行时的`_compile`可以取得预编译程序，再由`launch`使用本次数据执行投影。部署验证可设置`CANNBOTDSL_BINARY_MODE=require`，确保本例匹配到wheel中的产物。
 
 ```python
 from ops.attn_epilogue import attn_epilogue

@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-定义结构体的名称、字段和字段类型，可用于创建 [StructSpec](./struct_spec.md)，或通过 [@datastruct](../../decorators/datastruct.md) 的`schema`参数定义对应的Python结构体类型。
+定义结构体的名称、字段和字段类型，可用于创建[StructSpec](./struct_spec.md)，或通过 [@datastruct](../../decorators/datastruct.md)的`schema`参数定义对应的Python结构体类型。
 
 ## 函数原型
 
@@ -19,7 +19,7 @@ StructSchema(name: str, fields: tuple[StructField, ...]) -> StructSchema
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `name` | 输入 | 结构体名称，须以英文字母开头，只包含字母、数字和下划线，不能使用`class`、`if`、`return`等语言关键字。 |
-| `fields` | 输入 | 结构体的字段列表，每个字段使用 [StructField](#structfield) 定义。至少包含一个字段，字段名称不能重复，按传入顺序排列。 |
+| `fields` | 输入 | 结构体的字段列表，每个字段使用[StructField](#structfield)定义。至少包含一个字段，字段名称不能重复，按传入顺序排列。 |
 
 <a id="structfield"></a>
 
@@ -32,7 +32,7 @@ StructField(name: str, dtype) -> StructField
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `name` | 输入 | 字段名称，须以英文字母开头，只包含字母、数字和下划线，不能使用`class`、`if`、`return`等语言关键字。 |
-| `dtype` | 输入 | 字段保存的数据类型，可以是标量类型（如`dtypes.int32`）、固定长度数组（`CArray`）或结构体。支持的具体类型见 [支持的字段类型](#支持的字段类型)。 |
+| `dtype` | 输入 | 字段保存的数据类型，可以是标量类型（如`dtypes.int32`）、固定长度数组（`CArray`）或结构体。支持的具体类型见[支持的字段类型](#支持的字段类型)。 |
 
 ### 支持的字段类型
 
@@ -43,7 +43,7 @@ StructField(name: str, dtype) -> StructField
 | 无符号整数 | `dtypes.uint8`、`dtypes.uint16`、`dtypes.uint32`、`dtypes.uint64` |
 | 布尔值 | `dtypes.bool` |
 | 固定长度数组 | 以上述标量类型为元素的`CArray` |
-| 结构体 | `StructSchema`或由 `@datastruct`定义的结构体类型 |
+| 结构体 | `StructSchema`或由`@datastruct`定义的结构体类型 |
 
 ## 返回值说明
 
@@ -55,7 +55,7 @@ StructField(name: str, dtype) -> StructField
 
 ## 调用示例
 
-以下示例定义包含一个整数字段的结构体，并打印结构体名称和字段名称。完整的编译与运行流程见 [StructSpec](./struct_spec.md)。
+以下示例定义包含一个整数字段的结构体，并打印结构体名称和字段名称。完整的编译与运行流程见[StructSpec](./struct_spec.md)。
 
 ```python
 import cannbotdsl as cbd

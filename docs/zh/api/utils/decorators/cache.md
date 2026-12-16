@@ -18,7 +18,7 @@ aot.compile_cache(fn: Callable) -> Callable
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `fn` | 输入 | 调用 [aot.compile](../compilation/opkit/compile.md) 并返回编译结果的普通Python函数。 |
+| `fn` | 输入 | 调用[aot.compile](../compilation/opkit/compile.md)并返回编译结果的普通Python函数。 |
 
 ## 返回值说明
 
@@ -26,8 +26,8 @@ aot.compile_cache(fn: Callable) -> Callable
 
 ## 约束说明
 
-- `fn`必须使用普通`def`定义，不能使用`async def`、`*args`或 `**kwargs`。
-- 每次未命中缓存时，`fn`须调用一次 [aot.compile](../compilation/opkit/compile.md) 并返回该次编译得到的、尚未关闭的对象。`cannbotdsl.compile`是同一接口。
+- `fn`必须使用普通`def`定义，不能使用`async def`、`*args`或`**kwargs`。
+- 每次未命中缓存时，`fn`须调用一次[aot.compile](../compilation/opkit/compile.md)并返回该次编译得到的、尚未关闭的对象。`cannbotdsl.compile`是同一接口。
 - 工厂参数可使用DSL或PyTorch数据类型、布尔值、64位有符号整数、有限浮点数或字符串。`TensorSpec`应在函数体内构造。
 
 ## 调用示例

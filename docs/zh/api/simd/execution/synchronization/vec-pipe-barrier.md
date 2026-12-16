@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-用于控制当前 AIV 内流水指令的执行顺序。指定流水上的前序指令完成全部数据读写后，后续指令才能开始执行。
+用于控制当前AIV内流水指令的执行顺序。指定流水上的前序指令完成全部数据读写后，后续指令才能开始执行。
 
 ## 函数原型
 
@@ -18,7 +18,7 @@ cbd.vec_pipe_barrier(pipe: PIPE) -> None
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `pipe` | 输入 | 使用 [PIPE](../../data-structures/pipeline.md) 指定同步范围。传入单条流水（如 `cbd.PIPE.MTE2`）时，仅等待该流水的前序指令完成。传入 `cbd.PIPE.ALL` 时，等待本核所有流水的前序指令完成。 |
+| `pipe` | 输入 | 使用[PIPE](../../data-structures/pipeline.md)指定同步范围。传入单条流水（如`cbd.PIPE.MTE2`）时，仅等待该流水的前序指令完成。传入`cbd.PIPE.ALL`时，等待本核所有流水的前序指令完成。 |
 
 ## 返回值说明
 
@@ -26,13 +26,13 @@ cbd.vec_pipe_barrier(pipe: PIPE) -> None
 
 ## 约束说明
 
-- 在核函数的 VF 区域外调用。
+- 在核函数的VF区域外调用。
 
 ## 调用示例
 
 ### 单流水同步
 
-MTE2 先将 128 个零搬入 UB，再用 `tail` 覆盖前 72 个位置。在两次搬运之间调用 `cbd.vec_pipe_barrier(cbd.PIPE.MTE2)`，保证清零完成后再写入 `tail`。
+MTE2先将128个零搬入UB，再用`tail`覆盖前72个位置。在两次搬运之间调用`cbd.vec_pipe_barrier(cbd.PIPE.MTE2)`，保证清零完成后再写入`tail`。
 
 ```python
 import torch
@@ -80,7 +80,7 @@ vec_pipe_barrier example passed
 
 ### 全流水同步
 
-本例通过 GM 工作区 `workspace` 交换 `x` 和 `y` 的内容。MTE3 将 `x` 的原值写入 `workspace`，同时 MTE2 将 `y` 的原值读入 UB。通过全流水同步，保证 MTE3 写完 `workspace` 后，MTE2 才能读回数据，同时保证 MTE2 读完 `y` 后，MTE3 才能覆盖 `y`。
+本例通过GM工作区`workspace`交换`x`和`y`的内容。MTE3将`x`的原值写入`workspace`，同时MTE2将`y`的原值读入UB。通过全流水同步，保证MTE3写完`workspace`后，MTE2才能读回数据，同时保证MTE2读完`y`后，MTE3才能覆盖`y`。
 
 ```python
 import torch

@@ -1,5 +1,7 @@
 # CANNBot-DSL Documentation Directory
 
+English | [简体中文](./README.md)
+
 This directory contains the Chinese and English documentation and the documentation-site build resources:
 
 ```text
@@ -11,14 +13,14 @@ docs/
 │   │   └── figures/      # Shared API figures
 │   ├── guide/            # Development guide and programming model
 │   │   └── README.md     # Development guide contents
-│   ├── install/          # Running and testing samples
+│   ├── build/            # Running and testing samples
 │   ├── release-notes/    # Release notes by version
 │   └── release-notes.md  # Release notes index
 ├── en/                   # English documentation
 │   ├── README.md         # Documentation entry point
 │   ├── api/              # API reference
 │   ├── guide/            # Development guide and programming model
-│   ├── install/          # Running and testing samples
+│   ├── build/            # Running and testing samples
 │   ├── release-notes/    # Release notes by version
 │   └── release-notes.md  # Release notes index
 ├── samples/              # Operator sample indexes

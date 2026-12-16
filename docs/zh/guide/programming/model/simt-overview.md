@@ -26,16 +26,16 @@ SIMT（Single Instruction, Multiple Threads，单指令多线程）以线程为�
 
 ## CANNBot-DSL中的两种编程方式
 
-**纯 SIMT 编程**时，Host 指定网格和线程块的维度。各线程执行 `vf(mode="simt")` 区域中的代码，可直接访问 GM。
+**纯SIMT编程**时，Host指定网格和线程块的维度。各线程执行`vf(mode="simt")`区域中的代码，可直接访问GM。
 
-**SIMD 与 SIMT 混合编程**时，在 `vf(mode="simt", thread=N)` 中指定该区域的线程数。核函数可先将数据搬入 UB，执行 SIMD 计算，再由 SIMT 线程处理结果。
+**SIMD与SIMT混合编程**时，在`vf(mode="simt", thread=N)`中指定该区域的线程数。核函数可先将数据搬入UB，执行SIMD计算，再由SIMT线程处理结果。
 
-![纯 SIMT 编程和 SIMD 与 SIMT 混合编程的线程配置](./figures/simt-programming-forms.svg)
+![纯SIMT编程和SIMD与SIMT混合编程的线程配置](./figures/simt-programming-forms.svg)
 
 | 编程方式 | Host启动形式 | SIMT区域 |
 | --- | --- | --- |
-| 纯 SIMT 编程 | `kernel[dim3(grid), dim3(block)](...)` | `vf(mode="simt")` |
-| SIMD 与 SIMT 混合编程 | `kernel[block_count](...)` | `vf(mode="simt", thread=N)` |
+| 纯SIMT编程 | `kernel[dim3(grid), dim3(block)](...)` | `vf(mode="simt")` |
+| SIMD与SIMT混合编程 | `kernel[block_count](...)` | `vf(mode="simt", thread=N)` |
 
 > [!NOTE]说明
 > 两种方式都使用Tensor描述数据。框架根据Tensor的元素类型、形状、步长及下标生成访问代码。纯SIMT区域使用Host已经启动的线程；进入该区域不会再次创建一套线程。
@@ -47,7 +47,7 @@ SIMT算子可以直接访问GM，也可以先将数据搬入UB。两种方式解
 | 数据路径 | 适用的组织方式 | 典型示例 |
 | --- | --- | --- |
 | GM → 线程计算 → GM | 线程根据输入索引访问不同位置，直接写入各自输出 | Gather |
-| GM → UB → SIMT计算 → GM | 将数据块搬入 UB，SIMT 线程从 UB 读取数据并计算 | Add |
+| GM → UB → SIMT计算 → GM | 将数据块搬入UB，SIMT线程从UB读取数据并计算 | Add |
 
 ![SIMT直接GM访问与UB分块计算](./figures/simt-data-paths.svg)
 
@@ -56,7 +56,7 @@ SIMT算子可以直接访问GM，也可以先将数据搬入UB。两种方式解
 
 ## 开发步骤
 
-1. **划分线程任务**：确定每个线程负责的元素或数据范围，在 Host 端配置 Grid 和 Block，或在 SIMT 区域入口指定线程数。
+1. **划分线程任务**：确定每个线程负责的元素或数据范围，在Host端配置Grid和Block，或在SIMT区域入口指定线程数。
 2. **组织存储与数据访问**：选择直接访问GM或经UB处理的数据路径，确定Tensor形状、缓冲区大小及有效范围。
 3. **编写计算与协作**：完成当前线程的计算；需要跨线程使用数据时，组织Warp操作、线程块屏障或原子更新。
 4. **编译与验证**：通过Host入口启动，检查输出及边界，再结合访存和资源使用情况调整线程配置。

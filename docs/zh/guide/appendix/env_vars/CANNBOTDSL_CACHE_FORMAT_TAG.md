@@ -4,8 +4,8 @@
 
 为编译缓存键增加用户自定义标记，用于使已有缓存条目不再匹配；不会删除已有缓存文件。
 
-- **类型：** 字符串。
-- **默认行为：** 未设置时使用空标记。
+- **类型：**字符串。
+- **默认行为：**未设置时使用空标记。
 
 ## 取值说明
 
@@ -18,7 +18,7 @@
 
 ## 配置示例
 
-以下命令使用 Linux Bash。
+以下命令使用Linux Bash。
 
 ```bash
 export CANNBOTDSL_CACHE_FORMAT_TAG=debug-v2
@@ -27,7 +27,7 @@ export CANNBOTDSL_CACHE_FORMAT_TAG=debug-v2
 ## 使用约束
 
 - 修改标记只影响后续计算的缓存键，不清理原有缓存条目。
-- 该环境变量在后续版本中可能变更，暂不支持在生产环境中使用。需要隔离磁盘缓存时，建议通过 [CANNBOTDSL_CACHE_DIR](./CANNBOTDSL_CACHE_DIR.md) 指定新目录。需要清理已存在的缓存时，见[清理缓存](../../programming/compilation/compilation-cache.md#清理缓存)。
+- 该环境变量在后续版本中可能变更，暂不支持在生产环境中使用。需要隔离磁盘缓存时，建议通过[CANNBOTDSL_CACHE_DIR](./CANNBOTDSL_CACHE_DIR.md)指定新目录。需要清理已存在的缓存时，见[清理缓存](../../programming/compilation/compilation-cache.md#清理缓存)。
 
 ## 产品支持情况
 

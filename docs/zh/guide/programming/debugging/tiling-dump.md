@@ -65,9 +65,9 @@ find "$CANNBOTDSL_DUMP_DIR/tiling" -name '*.json'
 
 ## 核对启动参数与片上缓冲
 
-- **这条记录属于哪个核函数？** `operator`和`kernel`标出Host入口与核函数。`launch`描述启动配置，`arguments`可用于核对实际Tensor的shape、dtype、布局、用途和可解码的标量值。参数名来自核函数形参，嵌套参数保留元素路径。
-- **循环中声明了几组buffer？** 查看`tiling.buffers.rings`中的RingBuffer深度和槽布局。`occurrences`统计相同规格的声明出现了几次。判断一次执行用了多少个槽，应看深度和槽布局。
-- **每种存储空间规划了多少字节？** `tiling.buffers.allocations`保留各次分配的偏移。`planned_address_span_bytes`给出每种空间最大的规划结束地址，地址复用时无需将每笔分配大小相加。实际运行峰值需另行测量。
+- **这条记录属于哪个核函数？**`operator`和`kernel`标出Host入口与核函数。`launch`描述启动配置，`arguments`可用于核对实际Tensor的shape、dtype、布局、用途和可解码的标量值。参数名来自核函数形参，嵌套参数保留元素路径。
+- **循环中声明了几组buffer？**查看`tiling.buffers.rings`中的RingBuffer深度和槽布局。`occurrences`统计相同规格的声明出现了几次。判断一次执行用了多少个槽，应看深度和槽布局。
+- **每种存储空间规划了多少字节？**`tiling.buffers.allocations`保留各次分配的偏移。`planned_address_span_bytes`给出每种空间最大的规划结束地址，地址复用时无需将每笔分配大小相加。实际运行峰值需另行测量。
 
 ## 分配结果缺失时
 

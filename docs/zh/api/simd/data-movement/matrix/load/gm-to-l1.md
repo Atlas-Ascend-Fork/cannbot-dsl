@@ -211,7 +211,7 @@ ND-to-ND copy passed
 
 ### ND→NZ搬运
 
-将 `(32, 48)` 的ND GM矩阵搬入NZ L1 Buffer，再写回原始物理数据并校验NZ排布。
+将`(32, 48)`的ND GM矩阵搬入NZ L1 Buffer，再写回原始物理数据并校验NZ排布。
 
 ```python
 import cannbotdsl as cbd
@@ -267,7 +267,7 @@ ND->NZ example passed
 
 ### DN→NZ搬运
 
-采用等价的ND→ZN写法：对 `(48, 32)` 的NZ L1 Buffer目标调用`permute(1, 0)`，接收 `(32, 48)` 的ND GM输入，写回后校验物理排布。
+采用等价的ND→ZN写法：对`(48, 32)`的NZ L1 Buffer目标调用`permute(1, 0)`，接收`(32, 48)`的ND GM输入，写回后校验物理排布。
 
 ```python
 import cannbotdsl as cbd
@@ -370,7 +370,7 @@ multi-source GM->l1_nz passed
 
 ### 多目标搬运（NZ目标）
 
-将同一个 `(16, 32)` GM矩阵复制到同一底层存储的两个目标视图，分别写回并校验。NZ目标通过`from_tensor`声明，`offset`以字节为单位；写回结果按原始NZ排布校验。
+将同一个`(16, 32)` GM矩阵复制到同一底层存储的两个目标视图，分别写回并校验。NZ目标通过`from_tensor`声明，`offset`以字节为单位；写回结果按原始NZ排布校验。
 
 ```python
 import cannbotdsl as cbd

@@ -1,4 +1,4 @@
-# Warp 函数
+# Warp函数
 
 - [Warp Vote类函数](./vote/index.md)
 - [Warp Shfl类函数](./shuffle/index.md)

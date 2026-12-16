@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-`TensorSpec`用于描述Tensor参数的形状、数据类型、步长、存储格式和只读属性，供`cannbotdsl.compile(...)` 提前编译使用。
+`TensorSpec`用于描述Tensor参数的形状、数据类型、步长、存储格式和只读属性，供`cannbotdsl.compile(...)`提前编译使用。
 
 ## 函数原型
 
@@ -25,10 +25,10 @@ TensorSpec(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `shape` | 输入 | Tensor各维的长度，使用元组或列表按顺序指定，例如`(16, 32)`。每一项支持整数、[Dim](./dim.md) 或维度表达式。静态长度的取值范围为 $[0,2^{63}-1]$。 |
-| `dtype` | 输入 | Tensor的元素类型，支持的取值见 [dtype支持类型](#dtype支持类型)。 类型见[DType](../../../simd/data-structures/data-types.md)。 |
+| `shape` | 输入 | Tensor各维的长度，使用元组或列表按顺序指定，例如`(16, 32)`。每一项支持整数、[Dim](./dim.md)或维度表达式。静态长度的取值范围为 $[0,2^{63}-1]$。 |
+| `dtype` | 输入 | Tensor的元素类型，支持的取值见[dtype支持类型](#dtype支持类型)。 类型见[DType](../../../simd/data-structures/data-types.md)。 |
 | `stride` | 输入 | 可选，沿各维移动一个位置时跨过的元素数，使用元组或列表指定，例如二维行主序Tensor的`(32, 1)`。项数须与`shape`一致。支持整数、`Dim`或维度表达式；静态值的取值范围为 $[0,2^{63}-1]$。默认值为`None`，根据`shape`自动推导紧凑行主序步长。 |
-| `storage_format` | 输入 | 可选，Tensor的存储格式，可选 `"nd"`、`"nz"`，分别表示ND格式和NZ分形格式。默认值为 `"nd"`。 |
+| `storage_format` | 输入 | 可选，Tensor的存储格式，可选`"nd"`、`"nz"`，分别表示ND格式和NZ分形格式。默认值为`"nd"`。 |
 | `readonly` | 输入 | 可选，指定Tensor是否只读，类型为`bool`。`True`表示只读，`False`表示允许写入。默认值为`False`。 |
 
 ### dtype支持类型
@@ -44,7 +44,7 @@ TensorSpec(
 
 ## 约束说明
 
-当`storage_format="nz"` 时，还须满足以下要求：
+当`storage_format="nz"`时，还须满足以下要求：
 
 | 项目 | 要求 |
 | --- | --- |

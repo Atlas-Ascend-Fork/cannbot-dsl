@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-`BlockSync` 在参与核之间传递硬件通知。源核通过 `arrive` 在指定流水的前序操作完成后发送通知，目的核通过 `wait` 等待通知，再继续执行指定流水的后续操作。框架根据场景将收发操作安排到对应的核。
+`BlockSync`在参与核之间传递硬件通知。源核通过`arrive`在指定流水的前序操作完成后发送通知，目的核通过`wait`等待通知，再继续执行指定流水的后续操作。框架根据场景将收发操作安排到对应的核。
 
 | 成员方法 | 功能 |
 | --- | --- |
@@ -24,56 +24,56 @@ cbd.BlockSync(scenario: str, *, flag_id: int | ScalarValue, depth: int | None = 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `scenario` | 输入 | 同步范围及通知方向，取值见[选择同步场景](#选择同步场景) |
-| `flag_id` | 输入 | 收发双方共用的逻辑通知编号，取值范围为 0～15。支持整数常量和设备端整数表达式。指定 `vec0` 或 `vec1` 时，框架自动计算两端的硬件编号 |
-| `depth` | 输入 | 可选的编译期整数，取值范围为 1～`2**63 - 1`，用于提示已发送但尚未接收的通知数量。设置该值不会预先发送通知，也不会限制发送次数 |
+| `flag_id` | 输入 | 收发双方共用的逻辑通知编号，取值范围为0～15。支持整数常量和设备端整数表达式。指定`vec0`或`vec1`时，框架自动计算两端的硬件编号 |
+| `depth` | 输入 | 可选的编译期整数，取值范围为1～`2**63 - 1`，用于提示已发送但尚未接收的通知数量。设置该值不会预先发送通知，也不会限制发送次数 |
 
 ### 选择同步场景
 
-`scenario` 指定哪些核发送通知、哪些核等待通知。名称中，`_to_` 前为发送方，后为接收方。
+`scenario`指定哪些核发送通知、哪些核等待通知。名称中，`_to_`前为发送方，后为接收方。
 
-- `block_` 表示在同一 Block 内同步，`all_` 表示跨 Block 同步。
-- `cube` 表示矩阵计算核（AIC），`vec` 表示同步范围内的全部矢量计算核（AIV）。`vec0` 和 `vec1` 分别指定每个 Block 内的 AIV0 和 AIV1。
+- `block_`表示在同一Block内同步，`all_`表示跨Block同步。
+- `cube`表示矩阵计算核（AIC），`vec`表示同步范围内的全部矢量计算核（AIV）。`vec0`和`vec1`分别指定每个Block内的AIV0和AIV1。
 
-例如，AIC 只需等待本 Block 内的两个 AIV 写完数据时，使用 `block_vec_to_cube`。如果 AIC 要读取所有 Block 中全部 AIV 写入的数据，则使用 `all_vec_to_cube`。
+例如，AIC只需等待本Block内的两个AIV写完数据时，使用`block_vec_to_cube`。如果AIC要读取所有Block中全部AIV写入的数据，则使用`all_vec_to_cube`。
 
-下表列出 `scenario` 的全部取值及对应的[硬件同步模式](./key-features.md)。箭头表示模式的执行顺序。
+下表列出`scenario`的全部取值及对应的[硬件同步模式](./key-features.md)。箭头表示模式的执行顺序。
 
 | 同步范围 | 通知方向 | `scenario` | 硬件同步模式 |
 | --- | --- | --- | --- |
-| 同一 Block 内 | 两个 AIV 互相通知 | `block_vec_to_vec` | 模式 1 |
-| 同一 Block 内 | AIC 通知全部 AIV | `block_cube_to_vec` | 模式 2 |
-| 同一 Block 内 | 全部 AIV 通知 AIC | `block_vec_to_cube` | 模式 2 |
-| 同一 Block 内 | AIC 通知 AIV0 | `block_cube_to_vec0` | 模式 4 |
-| 同一 Block 内 | AIC 通知 AIV1 | `block_cube_to_vec1` | 模式 4 |
-| 同一 Block 内 | AIV0 通知 AIC | `block_vec0_to_cube` | 模式 4 |
-| 同一 Block 内 | AIV1 通知 AIC | `block_vec1_to_cube` | 模式 4 |
-| 跨 Block | 所有 AIC 之间的全核同步 | `all_cube_to_cube` | 模式 0 |
-| 跨 Block | 所有 AIV 之间的全核同步 | `all_vec_to_vec` | 模式 0 |
-| 跨 Block | 所有 AIC 通知所有 AIV | `all_cube_to_vec` | 模式 0 → 模式 2 |
-| 跨 Block | 所有 AIV 通知所有 AIC | `all_vec_to_cube` | 模式 0 → 模式 2 |
-| 跨 Block | 所有 AIC 通知各 Block 的 AIV0 | `all_cube_to_vec0` | 模式 0 → 模式 4 |
-| 跨 Block | 所有 AIC 通知各 Block 的 AIV1 | `all_cube_to_vec1` | 模式 0 → 模式 4 |
-| 跨 Block | 各 Block 的 AIV0 通知所有 AIC | `all_vec0_to_cube` | 模式 4 → 模式 0 |
-| 跨 Block | 各 Block 的 AIV1 通知所有 AIC | `all_vec1_to_cube` | 模式 4 → 模式 0 |
+| 同一Block内 | 两个AIV互相通知 | `block_vec_to_vec` | 模式1 |
+| 同一Block内 | AIC通知全部AIV | `block_cube_to_vec` | 模式2 |
+| 同一Block内 | 全部AIV通知AIC | `block_vec_to_cube` | 模式2 |
+| 同一Block内 | AIC通知AIV0 | `block_cube_to_vec0` | 模式4 |
+| 同一Block内 | AIC通知AIV1 | `block_cube_to_vec1` | 模式4 |
+| 同一Block内 | AIV0通知AIC | `block_vec0_to_cube` | 模式4 |
+| 同一Block内 | AIV1通知AIC | `block_vec1_to_cube` | 模式4 |
+| 跨Block | 所有AIC之间的全核同步 | `all_cube_to_cube` | 模式0 |
+| 跨Block | 所有AIV之间的全核同步 | `all_vec_to_vec` | 模式0 |
+| 跨Block | 所有AIC通知所有AIV | `all_cube_to_vec` | 模式0 → 模式2 |
+| 跨Block | 所有AIV通知所有AIC | `all_vec_to_cube` | 模式0 → 模式2 |
+| 跨Block | 所有AIC通知各Block的AIV0 | `all_cube_to_vec0` | 模式0 → 模式4 |
+| 跨Block | 所有AIC通知各Block的AIV1 | `all_cube_to_vec1` | 模式0 → 模式4 |
+| 跨Block | 各Block的AIV0通知所有AIC | `all_vec0_to_cube` | 模式4 → 模式0 |
+| 跨Block | 各Block的AIV1通知所有AIC | `all_vec1_to_cube` | 模式4 → 模式0 |
 
 > [!NOTE]说明
-> AIC 与 AIV 跨 Block 同步时，框架根据 `scenario` 自动组合两种硬件同步模式。例如，选择 `all_cube_to_vec` 时，框架先同步所有 AIC（模式 0），再由各 AIC 通知同一 Block 内的全部 AIV（模式 2）。
+> AIC与AIV跨Block同步时，框架根据`scenario`自动组合两种硬件同步模式。例如，选择`all_cube_to_vec`时，框架先同步所有AIC（模式0），再由各AIC通知同一Block内的全部AIV（模式2）。
 
 ## 返回值说明
 
-返回 `BlockSync` 对象。
+返回`BlockSync`对象。
 
 ## 约束说明
 
-- 在核函数的 VF 区域外调用。
-- `block_vec_to_vec` 和指定 `vec0` 或 `vec1` 的场景仅用于 AIC 与 AIV 配比为 1∶2 的 Mix 算子。
-- 收发双方使用相同的 `scenario` 和 `flag_id`。每轮同步中，该场景的每个源核调用一次 `arrive`，每个目的核调用一次 `wait`。不同场景的通知和等待分别配对。
-- 跨 Block 同步要求参与核能同时驻留。即使某个参与核没有分到数据，也要执行对应的通知或等待，否则其他核可能一直等待。
-- 如果两组同步同时使用同一组接收端计数器，须分配不同的 `flag_id`。使用动态 `flag_id` 时，调用方须保证收发双方取值一致、在有效范围内，并避开同时占用相应计数器的其他通知。
+- 在核函数的VF区域外调用。
+- `block_vec_to_vec`和指定`vec0`或`vec1`的场景仅用于AIC与AIV配比为1∶2的Mix算子。
+- 收发双方使用相同的`scenario`和`flag_id`。每轮同步中，该场景的每个源核调用一次`arrive`，每个目的核调用一次`wait`。不同场景的通知和等待分别配对。
+- 跨Block同步要求参与核能同时驻留。即使某个参与核没有分到数据，也要执行对应的通知或等待，否则其他核可能一直等待。
+- 如果两组同步同时使用同一组接收端计数器，须分配不同的`flag_id`。使用动态`flag_id`时，调用方须保证收发双方取值一致、在有效范围内，并避开同时占用相应计数器的其他通知。
 
 ## 调用示例
 
-两个 AIV 各将一行输入写入 GM 工作区，然后读取另一行作为输出。使用 `all_vec_to_vec` 时，两个 AIV 都完成写入后，任一 AIV 才能开始读回。输出的两行数据与输入的顺序相反。
+两个AIV各将一行输入写入GM工作区，然后读取另一行作为输出。使用`all_vec_to_vec`时，两个AIV都完成写入后，任一AIV才能开始读回。输出的两行数据与输入的顺序相反。
 
 ```python
 import torch

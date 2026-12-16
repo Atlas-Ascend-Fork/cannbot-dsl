@@ -6,9 +6,9 @@
 
 ## 功能说明
 
-将筛选出的有效元素的累计字节数写入 Unified Buffer（UB），写入的值占 32 位。
+将筛选出的有效元素的累计字节数写入Unified Buffer（UB），写入的值占32位。
 
-执行 [vsqueeze_and_storeunalign](../permute-select/vsqueeze-and-storeunalign.md) 时，硬件将累计字节数保存在一个特殊的地址寄存器（AR）中。本接口从 AR 读取该值，按 `post_update` 指定的方式写入 UB。
+执行[vsqueeze_and_storeunalign](../permute-select/vsqueeze-and-storeunalign.md)时，硬件将累计字节数保存在一个特殊的地址寄存器（AR）中。本接口从AR读取该值，按`post_update`指定的方式写入UB。
 
 - **普通偏移模式（`post_update=False`）**：写入`tensor[offset]`，`offset=0`表示写入张量起点，不自动推进地址。
 - **Post Update模式（`post_update=True`）**：先写入当前游标位置，再将游标推进`offset`个32位元素。同一目的张量的游标在VF入口从张量起点初始化，并在该VF内的后续调用和运行时循环迭代中持续推进；不会修改Python张量对象本身。
@@ -23,7 +23,7 @@ vstorealign_squeeze_status(tensor: Tensor, offset: int | ScalarValue = 0, *, pos
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `tensor` | 输出 | UB中的目的张量，元素位宽必须为32位，用于接收 AR 中的累计字节数。普通模式从指定偏移写入，Post Update模式的游标从该张量起点开始。 |
+| `tensor` | 输出 | UB中的目的张量，元素位宽必须为32位，用于接收AR中的累计字节数。普通模式从指定偏移写入，Post Update模式的游标从该张量起点开始。 |
 | `offset` | 输入 | 可选，普通模式下为相对`tensor`起点的访问偏移，Post Update模式下为每次写入后的游标推进量。可传入整数常量或整型DSL标量，单位均为32位元素，默认值为`0`。一个元素对应4字节，不是字节偏移。 |
 | `post_update` | 输入 | 可选，是否在写入后自动推进内部目的地址游标，取值为`True`或`False`，默认值为`False`。取值为`True`时每次写入后推进`offset × 4`字节；`offset=0`时不推进。 |
 

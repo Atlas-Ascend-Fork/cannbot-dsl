@@ -20,7 +20,7 @@ permute(self, *dims: int | tuple[int, ...] | list[int]) -> Tensor
 | --- | --- | --- |
 | `dims` | 输入 | 必填。输出各轴对应的输入轴顺序。 |
 
-**`dims`** 可以是以下类型：
+**`dims`**可以是以下类型：
 
 - `多个 int 位置参数`：逐个指定输入轴编号。
 - `tuple[int, ...]`：用元组指定完整轴排列。

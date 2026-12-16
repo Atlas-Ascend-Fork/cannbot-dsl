@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-`register_directory`将 [aot.build](./publication.md) 生成的产物目录加入当前进程的查找路径，使后续Host调用可以复用其中已发布的编译结果。部署时可直接注册已发布的目录。
+`register_directory`将[aot.build](./publication.md)生成的产物目录加入当前进程的查找路径，使后续Host调用可以复用其中已发布的编译结果。部署时可直接注册已发布的目录。
 
 ## 函数原型
 

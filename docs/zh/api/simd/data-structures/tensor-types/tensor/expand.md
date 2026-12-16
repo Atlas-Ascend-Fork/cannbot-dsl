@@ -23,7 +23,7 @@ expand(self, *sizes: Shape, size: Shape | None = None) -> Tensor
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `sizes` | 输入 | 目标形状，可逐维传入整数或运行时整数值，也可传入一个元组或列表。已有轴可使用 `-1`保留原长度。 |
+| `sizes` | 输入 | 目标形状，可逐维传入整数或运行时整数值，也可传入一个元组或列表。已有轴可使用`-1`保留原长度。 |
 | `size` | 输入 | 可选，使用关键字传入目标形状，与`sizes`不能同时指定。默认值为`None`。 |
 
 ## 返回值说明
@@ -37,7 +37,7 @@ expand(self, *sizes: Shape, size: Shape | None = None) -> Tensor
 - 对[NZ、ZN格式](../../../../../guide/programming/model/matrix/matrix-memory.md#关键分形格式)的Tensor，或原本不支持读取`stride`的视图执行扩展后，返回结果不支持读取`stride`和`data_format`。需要查看数据的实际存储布局时，读取`physical_layout`。
 - 不支持包含嵌套元组的形状，例如`((2, 3), 8)`。
 - 目标维数不得小于`self.rank`。
-- 新增轴不能使用 `-1`。运行时输入也必须满足形状扩展条件。
+- 新增轴不能使用`-1`。运行时输入也必须满足形状扩展条件。
 
 ## 调用示例
 

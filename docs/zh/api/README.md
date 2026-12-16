@@ -365,7 +365,7 @@
     - [simt.atomic_xor](simt/atomic/atomic-xor.md)
     - [simt.atomic_inc](simt/atomic/atomic-inc.md)
     - [simt.atomic_dec](simt/atomic/atomic-dec.md)
-  - [Warp 函数](simt/warp/index.md)
+  - [Warp函数](simt/warp/index.md)
     - [Warp Vote类函数](simt/warp/vote/index.md)
       - [simt.all](simt/warp/vote/all.md)
       - [simt.any](simt/warp/vote/any.md)

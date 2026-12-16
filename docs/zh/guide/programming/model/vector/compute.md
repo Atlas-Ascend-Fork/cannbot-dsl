@@ -21,7 +21,7 @@ SIMD矢量计算用一条指令对多个元素执行相同的运算。CANNBot-DS
 
 ### 存储与执行单元
 
-矢量计算核（AIV）内的 UB 用于保存数据块，SIMD Register File用于保存矢量操作数和中间结果。Reg矢量执行单元从寄存器读取操作数，执行运算后将结果写入寄存器；Reg搬运单元在UB与寄存器之间加载和存储数据。
+矢量计算核（AIV）内的UB用于保存数据块，SIMD Register File用于保存矢量操作数和中间结果。Reg矢量执行单元从寄存器读取操作数，执行运算后将结果写入寄存器；Reg搬运单元在UB与寄存器之间加载和存储数据。
 
 ![UB、SIMD Register File、Reg矢量执行单元与Aux Scalar之间的执行关系。](../../../figures/vector-reg-execution.svg)
 

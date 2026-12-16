@@ -24,9 +24,9 @@ MX矩阵乘法为带有量化系数X的矩阵乘法，即左矩阵和右矩阵�
 
 ### MX scaleA系数矩阵分形介绍
 
-- **物理位置：** Global Memory/L1 Buffer/Unified Buffer（UB）：保存离线或在线生成的左矩阵量化系数数据。
-- **设计原理：** MX矩阵乘法中A矩阵与scaleA矩阵的物理地址一一映射。系数从L1 Buffer搬入计算单元时需满足行读取需求，因此scaleA矩阵在L1 Buffer中按行存储，采用大Z小z排布（[Zz](./fractal-formats.md#zz格式)）。
-- **格式转换过程：** 假设原始A矩阵大小为$(M, K)$，则对应的scaleA矩阵大小为$(M, K/32)$。scaleA被分为$M_1 \times K_1$个分形，分形之间按row major（行主序）排布；每个分形内部有$M_0 \times K_0$个元素，也按row major排布，因此称为Zz格式。本节中$(M_0, K_0) = (16, 2)$，分形需与L0A_MX Buffer的物理内存排布保持一致。
+- **物理位置：**Global Memory/L1 Buffer/Unified Buffer（UB）：保存离线或在线生成的左矩阵量化系数数据。
+- **设计原理：**MX矩阵乘法中A矩阵与scaleA矩阵的物理地址一一映射。系数从L1 Buffer搬入计算单元时需满足行读取需求，因此scaleA矩阵在L1 Buffer中按行存储，采用大Z小z排布（[Zz](./fractal-formats.md#zz格式)）。
+- **格式转换过程：**假设原始A矩阵大小为$(M, K)$，则对应的scaleA矩阵大小为$(M, K/32)$。scaleA被分为$M_1 \times K_1$个分形，分形之间按row major（行主序）排布；每个分形内部有$M_0 \times K_0$个元素，也按row major排布，因此称为Zz格式。本节中$(M_0, K_0) = (16, 2)$，分形需与L0A_MX Buffer的物理内存排布保持一致。
 
 通过公式表达转换过程如下：
 
@@ -37,7 +37,7 @@ MX矩阵乘法为带有量化系数X的矩阵乘法，即左矩阵和右矩阵�
   → transpose → (…, B, M1, K1, M0, K0)
 ```
 
-- **分形大小约束：** 数据类型为`dtypes.float8_e8m0`，分形大小为`16×2`（M0，K0）。
+- **分形大小约束：**数据类型为`dtypes.float8_e8m0`，分形大小为`16×2`（M0，K0）。
 
 如下图所示，若GM上的scaleA矩阵为ND排布，搬入L1 Buffer时通过ND2Nz.b16或DN2Nz.b16格式转换，将每两个相邻K分组的量化系数作为16位数据搬运，得到满足系数加载要求的Zz分形。DSL通过[`mem_copy`](../../../data-movement/basic/mem-copy.md)及源、目标视图的布局表达这一转换。
 
@@ -45,9 +45,9 @@ MX矩阵乘法为带有量化系数X的矩阵乘法，即左矩阵和右矩阵�
 
 ### MX scaleB系数矩阵分形介绍
 
-- **物理位置：** Global Memory/L1 Buffer/UB：保存离线或在线生成的右矩阵量化系数数据。
-- **设计原理：** MX矩阵乘法中B矩阵与scaleB矩阵的物理地址一一映射。系数从L1 Buffer搬入计算单元时需满足列读取需求，因此scaleB矩阵在L1 Buffer中按列存储，采用大N小n排布（Nn）。
-- **格式转换过程：** 假设原始B矩阵大小为$(K, N)$，则对应的scaleB矩阵大小为$(K/32, N)$。scaleB被分为$K_1 \times N_1$个分形，分形之间按column major（列主序）排布；每个分形内部有$K_0 \times N_0$个元素，也按column major排布，因此称为Nn格式。本节中$(K_0, N_0) = (2, 16)$，分形需与L0B_MX Buffer的物理内存排布保持一致。
+- **物理位置：**Global Memory/L1 Buffer/UB：保存离线或在线生成的右矩阵量化系数数据。
+- **设计原理：**MX矩阵乘法中B矩阵与scaleB矩阵的物理地址一一映射。系数从L1 Buffer搬入计算单元时需满足列读取需求，因此scaleB矩阵在L1 Buffer中按列存储，采用大N小n排布（Nn）。
+- **格式转换过程：**假设原始B矩阵大小为$(K, N)$，则对应的scaleB矩阵大小为$(K/32, N)$。scaleB被分为$K_1 \times N_1$个分形，分形之间按column major（列主序）排布；每个分形内部有$K_0 \times N_0$个元素，也按column major排布，因此称为Nn格式。本节中$(K_0, N_0) = (2, 16)$，分形需与L0B_MX Buffer的物理内存排布保持一致。
 
 通过公式表达转换过程如下：
 
@@ -58,7 +58,7 @@ MX矩阵乘法为带有量化系数X的矩阵乘法，即左矩阵和右矩阵�
   → transpose → (…, B, N1, K1, N0, K0)
 ```
 
-- **分形大小约束：** 数据类型为`dtypes.float8_e8m0`，分形大小为`2×16`（K0，N0）。
+- **分形大小约束：**数据类型为`dtypes.float8_e8m0`，分形大小为`2×16`（K0，N0）。
 
 如下图所示，若GM上的scaleB矩阵为ND排布，搬入L1 Buffer时通过ND2Nz.b16或DN2Nz.b16格式转换，得到满足系数加载要求的Nn分形。DSL通过`mem_copy`及源、目标视图的布局表达这一转换。
 

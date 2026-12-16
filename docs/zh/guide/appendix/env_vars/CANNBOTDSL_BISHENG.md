@@ -2,21 +2,21 @@
 
 ## 功能描述
 
-指定设备编译器 `bisheng` 可执行文件的路径。仅在 `CANNBOTDSL_BISHENG_PATH` 未设置或为空串时作为覆盖路径使用。
+指定设备编译器`bisheng`可执行文件的路径。仅在`CANNBOTDSL_BISHENG_PATH`未设置或为空串时作为覆盖路径使用。
 
-- **类型：** 字符串（可执行文件路径）。
-- **默认行为：** 不覆盖工具链查找路径。
+- **类型：**字符串（可执行文件路径）。
+- **默认行为：**不覆盖工具链查找路径。
 
 ## 取值说明
 
 | 设置值 | 实际行为 |
 | --- | --- |
-| 未设置、空串 | 使用 `CANNBOTDSL_BISHENG_PATH`；两者都未设置时，按 SDK 路径和 `PATH` 查找。 |
-| 非空路径 | 在未设置 `CANNBOTDSL_BISHENG_PATH` 时优先检查该路径；支持 `~`，相对路径基于当前工作目录解析。文件不存在或不可执行时继续从 SDK 路径和 `PATH` 查找。 |
+| 未设置、空串 | 使用`CANNBOTDSL_BISHENG_PATH`；两者都未设置时，按SDK路径和`PATH`查找。 |
+| 非空路径 | 在未设置`CANNBOTDSL_BISHENG_PATH`时优先检查该路径；支持`~`，相对路径基于当前工作目录解析。文件不存在或不可执行时继续从SDK路径和`PATH`查找。 |
 
 ## 配置示例
 
-以下命令使用 Linux Bash。
+以下命令使用Linux Bash。
 
 ```bash
 export CANNBOTDSL_BISHENG=/usr/local/Ascend/ascend-toolkit/latest/bin/bisheng
@@ -24,8 +24,8 @@ export CANNBOTDSL_BISHENG=/usr/local/Ascend/ascend-toolkit/latest/bin/bisheng
 
 ## 使用约束
 
-- 同时设置 `CANNBOTDSL_BISHENG_PATH` 时，以其非空值为准。
-- 该环境变量在后续版本中可能变更，暂不支持在生产环境中使用。建议通过 `ASCEND_HOME_PATH` 选择 CANN 安装环境，见[工具链与目标架构](../../programming/compilation/compiler-options.md#工具链与目标架构)。
+- 同时设置`CANNBOTDSL_BISHENG_PATH`时，以其非空值为准。
+- 该环境变量在后续版本中可能变更，暂不支持在生产环境中使用。建议通过`ASCEND_HOME_PATH`选择CANN安装环境，见[工具链与目标架构](../../programming/compilation/compiler-options.md#工具链与目标架构)。
 
 ## 产品支持情况
 

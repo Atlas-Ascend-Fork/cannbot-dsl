@@ -1,5 +1,7 @@
 # CANNBot-DSL
 
+简体中文 | [English](./README_en.md)
+
 > 基于 CANNBot-DSL 的 Huawei Ascend NPU 复杂算子样例集合，配套完整的文档站与精度测试。
 
 [📖 学习路径](docs/zh/guide/overview.md#学习路径) · [💻 环境准备](docs/zh/guide/getting-started/environment.md) · [⚡️ 快速入门](docs/zh/guide/getting-started/quick-start/README.md) · [📘 编程模型](docs/zh/guide/programming/model/README.md) · [📦 算子样例](samples/README.md) · [📚 API 参考](docs/zh/api/index.md) · [📂 目录结构](#目录结构) · [🔥 更新日志](CHANGELOG.md) · [📜 许可证](LICENSE)
@@ -68,7 +70,7 @@ python -c 'import cannbotdsl as cbd; print(cbd.__version__); print(cbd.__file__)
 
 ### 3. 运行算子样例
 
-安装配套的 [PyTorch 和 TorchNPU](docs/zh/guide/getting-started/environment.md#安装-pytorch-和-torchnpu)，完成[环境验证](docs/zh/guide/getting-started/environment.md#环境验证)后，即可运行样例。
+安装配套的 [PyTorch 和 TorchNPU](docs/zh/guide/getting-started/environment.md#安装pytorch和torchnpu)，完成[环境验证](docs/zh/guide/getting-started/environment.md#环境验证)后，即可运行样例。
 
 [快速入门](docs/zh/guide/getting-started/quick-start/README.md)提供两种编程方式的完整示例。
 

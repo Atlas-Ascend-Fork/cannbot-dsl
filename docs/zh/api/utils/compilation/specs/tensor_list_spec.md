@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-`TensorListSpec`用于描述Tensor列表的元素规格和列表长度，供`cannbotdsl.compile(...)` 提前编译使用。
+`TensorListSpec`用于描述Tensor列表的元素规格和列表长度，供`cannbotdsl.compile(...)`提前编译使用。
 
 ## 函数原型
 
@@ -21,8 +21,8 @@ TensorListSpec(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `element` | 输入 | 列表中各Tensor应满足的规格，使用 [TensorSpec](./tensor_spec.md) 描述。 |
-| `length` | 输入 | 列表中的Tensor数量。固定数量使用整数，取值范围为 $[1,2^{63}-1]$；动态数量使用 [Dim](./dim.md)。 |
+| `element` | 输入 | 列表中各Tensor应满足的规格，使用[TensorSpec](./tensor_spec.md)描述。 |
+| `length` | 输入 | 列表中的Tensor数量。固定数量使用整数，取值范围为 $[1,2^{63}-1]$；动态数量使用[Dim](./dim.md)。 |
 
 ## 返回值说明
 
@@ -30,7 +30,7 @@ TensorListSpec(
 
 ## 约束说明
 
-- `element`的`storage_format`必须为 `"nd"`。
+- `element`的`storage_format`必须为`"nd"`。
 - `length`使用`Dim`时，其`min`必须大于或等于`1`。
 - `@host`函数中接收该列表的参数必须标注为`TensorList`。
 

@@ -14,6 +14,6 @@ HF32的核心功能体现为：用户在输入矩阵A、B都为fp32数据类型�
 
 ![mmad hf32 950示意图](../../../../figures/mmad_hf32_950.svg)
 
-使用 `cbd.cube.enable_hf32()` 开启 HF32 模式，再通过 `cbd.cube.set_hf32_round_mode` 指定舍入方式。若需恢复默认配置，在 HF32 模式下先将舍入方式设回 `NEAREST_EVEN`，再调用 `cbd.cube.set_fp32_mode()`。
+使用`cbd.cube.enable_hf32()`开启HF32模式，再通过`cbd.cube.set_hf32_round_mode`指定舍入方式。若需恢复默认配置，在HF32模式下先将舍入方式设回`NEAREST_EVEN`，再调用`cbd.cube.set_fp32_mode()`。
 
-完整示例见 [set_hf32_round_mode](../mmad-configuration/set-hf32-round-mode.md#调用示例)。
+完整示例见[set_hf32_round_mode](../mmad-configuration/set-hf32-round-mode.md#调用示例)。

@@ -95,10 +95,10 @@ git pc <commit>^     # 某一笔提交
 
 ## 七、检查项说明
 
-1. **pre-commit-hooks** (v4.6.0)：trailing-whitespace（md文件保留行尾双空格硬换行语法）、end-of-file-fixer（可自动修复）+ 门禁类——check-yaml（--allow-multiple-documents）、check-json、check-merge-conflict、detect-private-key；check-added-large-files **不启用**
+1. **pre-commit-hooks** (v4.6.0)：trailing-whitespace（md文件保留行尾双空格硬换行语法）、end-of-file-fixer（可自动修复）+ 门禁类——check-yaml（--allow-multiple-documents）、check-json、check-merge-conflict、detect-private-key；check-added-large-files**不启用**
 2. **C/C++ 格式化**：pre-commit未接入clang-format；批量格式化用`bash scripts/format_cpp.sh`（见Q2）
 3. **ruff** (v0.14.14)：ruff-check（`--fix`自动修复，豁免`E501,RUF001-003,E402,E701,E702,N815,F821`——F821为仓内历史问题（`*_metadata.py`框架注入命名空间为主），其余F系列真bug类规则全启用）+ ruff-format
-4. **codespell** (v2.4.1)：拼写检查，`files: \.md$` **只查markdown**（面向用户的主内容，files过滤后 --skip枚举清单废除）；CANN、ascend、`AscendC::Te`、nd格式等术语已加白名单
+4. **codespell** (v2.4.1)：拼写检查，`files: \.md$`**只查markdown**（面向用户的主内容，files过滤后 --skip枚举清单废除）；CANN、ascend、`AscendC::Te`、nd格式等术语已加白名单
 5. **OAT**：使用oat-py检查许可证头（YAML/CSV/PNG/mjs已豁免；无header的sh脚本触碰时需补齐，参照仓内文件头）、禁止二进制和归档文件。
 
 ## 八、常见问题

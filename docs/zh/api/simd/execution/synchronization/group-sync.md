@@ -6,12 +6,12 @@
 
 ## 功能说明
 
-多个核共用一块缓冲区时，`GroupSync` 用于控制读写顺序。所有写入方写完后，读取方才能读取数据。所有读取方读完后，写入方才能覆盖原有数据。
+多个核共用一块缓冲区时，`GroupSync`用于控制读写顺序。所有写入方写完后，读取方才能读取数据。所有读取方读完后，写入方才能覆盖原有数据。
 
 | 参与方 | 访问前 | 访问完成后 |
 | --- | --- | --- |
-| 写入方 | 调用 [acquire](./acquire.md) 等待缓冲区可写 | 调用 [commit](./commit.md) 通知读取方已写完 |
-| 读取方 | 调用 [wait](./wait.md) 等待数据可读 | 调用 [release](./release.md) 通知写入方已读完 |
+| 写入方 | 调用[acquire](./acquire.md)等待缓冲区可写 | 调用[commit](./commit.md)通知读取方已写完 |
+| 读取方 | 调用[wait](./wait.md)等待数据可读 | 调用[release](./release.md)通知写入方已读完 |
 
 ## 函数原型
 
@@ -23,31 +23,31 @@ cbd.GroupSync(workspace: Tensor, *, depth: int | None = None, producers: int | N
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `workspace` | 输入/输出 | 用作工作空间的 GM Tensor，只保存同步计数器。各核通过另行分配的数据缓冲区传递数据。 |
+| `workspace` | 输入/输出 | 用作工作空间的GM Tensor，只保存同步计数器。各核通过另行分配的数据缓冲区传递数据。 |
 | `depth` | 输入 | 交替使用的数据缓冲区数量。 |
-| `producers` | 输入 | 每轮写入方合计需要调用 `commit` 的次数。 |
-| `consumers` | 输入 | 每轮读取方合计需要调用 `release` 的次数。 |
+| `producers` | 输入 | 每轮写入方合计需要调用`commit`的次数。 |
+| `consumers` | 输入 | 每轮读取方合计需要调用`release`的次数。 |
 
-`depth`、`producers` 和 `consumers` 均须显式指定为编译期正整数。
+`depth`、`producers`和`consumers`均须显式指定为编译期正整数。
 
 ## 返回值说明
 
-返回 `GroupSync` 对象。
+返回`GroupSync`对象。
 
 ## 约束说明
 
-- 在核函数的 VF 区域外调用。
-- `workspace` 的起始地址须按 64 字节对齐，容量至少为 `128 * depth` 字节。调用方须在执行前将其清零，并在所有参与核完成前保留这块空间。
-- 各核按相同的轮次顺序使用同一块缓冲区。每块缓冲区的写入和读取累计次数均不得超过 `2**63 - 1`。
+- 在核函数的VF区域外调用。
+- `workspace`的起始地址须按64字节对齐，容量至少为`128 * depth`字节。调用方须在执行前将其清零，并在所有参与核完成前保留这块空间。
+- 各核按相同的轮次顺序使用同一块缓冲区。每块缓冲区的写入和读取累计次数均不得超过`2**63 - 1`。
 
 > [!CAUTION]注意
-> `commit` 和 `release` 只更新同步计数器。调用 `commit` 前，须确保写入已完成且数据对读取方可见。调用 `release` 前，须确保读取已完成。
+> `commit`和`release`只更新同步计数器。调用`commit`前，须确保写入已完成且数据对读取方可见。调用`release`前，须确保读取已完成。
 
 ## 调用示例
 
-一个 AIV 依次写入 1、2、3，另一个 AIV 按顺序读出并保存到 `out`。两个 AIV 交替使用 `data[0]` 和 `data[1]`。第三次写入要复用 `data[0]`，因此必须等读取方读完 1，才能写入 3。
+一个AIV依次写入1、2、3，另一个AIV按顺序读出并保存到`out`。两个AIV交替使用`data[0]`和`data[1]`。第三次写入要复用`data[0]`，因此必须等读取方读完1，才能写入3。
 
-本例每轮写入和读取各一次，设置 `producers=1`、`consumers=1`。两块缓冲区对应 `depth=2`，所需的 `workspace` 为 256 字节。
+本例每轮写入和读取各一次，设置`producers=1`、`consumers=1`。两块缓冲区对应`depth=2`，所需的`workspace`为256字节。
 
 ```python
 import torch

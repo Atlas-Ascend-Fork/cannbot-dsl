@@ -23,14 +23,14 @@ CompiledAicpuKernel.launch(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `stream_handle` | 输入 | 有效的NPU stream整数句柄，可通过 [current_raw_stream](./current-raw-stream.md) 获取。 |
+| `stream_handle` | 输入 | 有效的NPU stream整数句柄，可通过[current_raw_stream](./current-raw-stream.md)获取。 |
 | `kwargs` | 输入 | 按参数类字段名称传入参数。标量字段传入Python整数，`interface`模式的GM字段可传入NPU `torch.Tensor`或整数设备地址；`legacy`模式仅传入已打包参数结构的设备地址`param_addr`。字段名称及值须与所选模式和参数声明对应。 |
 
-### Tensor 参数与 profiling
+### Tensor参数与profiling
 
 以下增量能力已在Ascend 950PR验证，其他产品需按安装版本确认。
 
-在`interface`模式下，传入Tensor对象可保留shape、dtype和format，例如`source=source`。只传`source.data_ptr()` 时仅保留地址，不能推导Tensor描述。
+在`interface`模式下，传入Tensor对象可保留shape、dtype和format，例如`source=source`。只传`source.data_ptr()`时仅保留地址，不能推导Tensor描述。
 
 - Tensor必须在同一NPU上、连续且dtype与GM元素类型匹配：`I32`/`U32`/`I64`/`U64`分别对应`torch.int32`/`torch.uint32`/`torch.int64`/`torch.uint64`。
 - 提交任务时，当前NPU必须与Tensor所在设备一致，且`stream_handle`必须与该设备当前TorchNPU stream的句柄一致。

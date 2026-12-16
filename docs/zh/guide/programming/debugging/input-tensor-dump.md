@@ -65,6 +65,6 @@ src1 [64] torch.float32 [1.0, 2.0, 3.0, 4.0]
 
 ## 数据缺失或导出影响测量时
 
-- **缺少某个输入。** 如果`metadata.json`的顶层`status`为`partial`，查看相应Tensor的`status`、`error`及`format.status`。如果没有生成元数据文件，检查导出目录的写权限和运行日志。
-- **在Graph中运行。** 捕获期间跳过设备到CPU的复制，元数据记录跳过原因。回放不会重新执行Python侧导出逻辑；需要输入值时，在捕获之外执行一次相同调用。
-- **测量性能。** 设备到CPU的阻塞复制和文件写入会增加Host耗时。采集完数据后，关闭`CANNBOTDSL_DUMP_INPUTS`并重新创建或加载程序，再进行性能测量。
+- **缺少某个输入。**如果`metadata.json`的顶层`status`为`partial`，查看相应Tensor的`status`、`error`及`format.status`。如果没有生成元数据文件，检查导出目录的写权限和运行日志。
+- **在Graph中运行。**捕获期间跳过设备到CPU的复制，元数据记录跳过原因。回放不会重新执行Python侧导出逻辑；需要输入值时，在捕获之外执行一次相同调用。
+- **测量性能。**设备到CPU的阻塞复制和文件写入会增加Host耗时。采集完数据后，关闭`CANNBOTDSL_DUMP_INPUTS`并重新创建或加载程序，再进行性能测量。

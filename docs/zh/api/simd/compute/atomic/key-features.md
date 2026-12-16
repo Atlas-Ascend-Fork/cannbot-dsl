@@ -86,7 +86,7 @@
 4. cb.mem_copy(dst, data3, options=cb.copy_options(atomic_add=True)); // 带随路原子累加的搬运，期望GM数据为data0 + data1 + data2 + data3。
 ```
 
-如下伪代码所示，在纯矢量算子中，如果这些指令分别在不同的 AIV 上执行，就需要使用核间同步。
+如下伪代码所示，在纯矢量算子中，如果这些指令分别在不同的AIV上执行，就需要使用核间同步。
 
 ```text
 // 整个原子累加在4个不同核中执行，控制4个核执行的顺序为“核0→核1→核2→核3”。
@@ -110,7 +110,7 @@ else:
 
 ## 核内同步
 
-下表列出搬运指令和带随路原子累加的搬运指令所属的流水。需要手动同步时，同一流水上的指令可使用 [vec_pipe_barrier](../../execution/synchronization/vec-pipe-barrier.md) 或 [cube_pipe_barrier](../../execution/synchronization/cube-pipe-barrier.md) 实现单流水同步。不同流水之间的依赖按[多流水同步](../../execution/synchronization/system-sync-overview.md#核内同步)处理。
+下表列出搬运指令和带随路原子累加的搬运指令所属的流水。需要手动同步时，同一流水上的指令可使用[vec_pipe_barrier](../../execution/synchronization/vec-pipe-barrier.md)或[cube_pipe_barrier](../../execution/synchronization/cube-pipe-barrier.md)实现单流水同步。不同流水之间的依赖按[多流水同步](../../execution/synchronization/system-sync-overview.md#核内同步)处理。
 
 | 指令名称 | 流水类型 |
 | --- | --- |

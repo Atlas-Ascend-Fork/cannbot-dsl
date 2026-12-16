@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-AIV 等待同步模式指定的发送核发出通知。通知到达后，对应计数器减 1，指定流水的后续指令可以继续执行。各核的执行时序见[关键特性说明](./key-features.md)。
+AIV等待同步模式指定的发送核发出通知。通知到达后，对应计数器减1，指定流水的后续指令可以继续执行。各核的执行时序见[关键特性说明](./key-features.md)。
 
 ## 函数原型
 
@@ -22,9 +22,9 @@ cbd.vec_sync_block_wait(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `pipe` | 输入 | 等待通知的[流水](../../data-structures/pipeline.md)。支持 `cbd.PIPE.S`、`cbd.PIPE.V`、`cbd.PIPE.MTE2`、`cbd.PIPE.MTE3`。 |
-| `flag_id` | 输入 | 可传入整数常量或运行时整数标量。取值范围为 0～15，收发双方使用相同编号。每个编号对应一个 4 位计数器。 |
-| `mode` | 输入 | 收发双方使用相同模式，默认值为 `2`。`0` 表示 AIV 全核同步，`1` 表示同一 Block 内两个 AIV 之间的同步，`2` 表示同一 Block 内 AIC 与全部 AIV 之间的同步。模式 2 用于 Mix 算子。 |
+| `pipe` | 输入 | 等待通知的[流水](../../data-structures/pipeline.md)。支持`cbd.PIPE.S`、`cbd.PIPE.V`、`cbd.PIPE.MTE2`、`cbd.PIPE.MTE3`。 |
+| `flag_id` | 输入 | 可传入整数常量或运行时整数标量。取值范围为0～15，收发双方使用相同编号。每个编号对应一个4位计数器。 |
+| `mode` | 输入 | 收发双方使用相同模式，默认值为`2`。`0`表示AIV全核同步，`1`表示同一Block内两个AIV之间的同步，`2`表示同一Block内AIC与全部AIV之间的同步。模式2用于Mix算子。 |
 
 ## 返回值说明
 
@@ -33,21 +33,21 @@ cbd.vec_sync_block_wait(
 ## 约束说明
 
 > [!CAUTION]注意
-> 此接口在当前版本中仍可使用。新代码建议使用 [BlockSync](./block-sync.md#选择同步场景)。
+> 此接口在当前版本中仍可使用。新代码建议使用[BlockSync](./block-sync.md#选择同步场景)。
 >
-> - 模式 0 使用 `all_vec_to_vec`。
-> - 模式 1 使用 `block_vec_to_vec`。
-> - 模式 2 使用 `block_cube_to_vec`。
+> - 模式0使用`all_vec_to_vec`。
+> - 模式1使用`block_vec_to_vec`。
+> - 模式2使用`block_cube_to_vec`。
 >
-> 例如，模式 0 下先定义 `sync = cbd.BlockSync("all_vec_to_vec", flag_id=0)`，再将 `cbd.vec_sync_block_wait(cbd.PIPE.MTE2, 0, mode=0)` 改为 `sync.wait(cbd.PIPE.MTE2)`。通知端使用相同的场景和 `flag_id`。
+> 例如，模式0下先定义`sync = cbd.BlockSync("all_vec_to_vec", flag_id=0)`，再将`cbd.vec_sync_block_wait(cbd.PIPE.MTE2, 0, mode=0)`改为`sync.wait(cbd.PIPE.MTE2)`。通知端使用相同的场景和`flag_id`。
 
-- 模式 0 下，每个 AIV的本接口调用须与一次`vec_sync_block_arrive`配对，全部参与AIV均须发送对应通知。
-- 模式 1 下，同一 Block 内全部 AIV均须调用`vec_sync_block_arrive`，与各 AIV上的本接口调用配对。
-- 模式 2 下，同一 Block 内各 AIV的一次本接口调用，须对应AIC的一次`cube_sync_block_arrive`。
+- 模式0下，每个AIV的本接口调用须与一次`vec_sync_block_arrive`配对，全部参与AIV均须发送对应通知。
+- 模式1下，同一Block内全部AIV均须调用`vec_sync_block_arrive`，与各AIV上的本接口调用配对。
+- 模式2下，同一Block内各AIV的一次本接口调用，须对应AIC的一次`cube_sync_block_arrive`。
 
 ## 调用示例
 
-同一 Block 的两个 AIV 各写一行数据到 GM 工作区 `workspace`，然后读出对方写入的行。两个 AIV 都要写完才能开始读取，因此用模式 1 同步。另一个 Block 独立执行。
+同一Block的两个AIV各写一行数据到GM工作区`workspace`，然后读出对方写入的行。两个AIV都要写完才能开始读取，因此用模式1同步。另一个Block独立执行。
 
 ```python
 import torch

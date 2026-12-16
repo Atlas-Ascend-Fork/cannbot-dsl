@@ -7,8 +7,8 @@
 | 配置 | 作用 |
 | --- | --- |
 | [`CANNBOTDSL_DUMP_ASCENDC`](../../appendix/env_vars/CANNBOTDSL_DUMP_ASCENDC.md) | 在编译算子前开启，归档生成的源码。 |
-| [`CANNBOTDSL_DUMP_INPUTS`](../../appendix/env_vars/CANNBOTDSL_DUMP_INPUTS.md) | 在创建或加载程序前开启，导出每次调用的输入 Tensor。 |
-| [`CANNBOTDSL_DUMP_TILING`](../../appendix/env_vars/CANNBOTDSL_DUMP_TILING.md) | 在编译时开启以保存分块描述，在运行时开启以采集每次提交的 Tiling 结果。 |
+| [`CANNBOTDSL_DUMP_INPUTS`](../../appendix/env_vars/CANNBOTDSL_DUMP_INPUTS.md) | 在创建或加载程序前开启，导出每次调用的输入Tensor。 |
+| [`CANNBOTDSL_DUMP_TILING`](../../appendix/env_vars/CANNBOTDSL_DUMP_TILING.md) | 在编译时开启以保存分块描述，在运行时开启以采集每次提交的Tiling结果。 |
 | CANNBOTDSL_DUMP_MLIR=1 | 保存中间表示，供编译问题定位 |
 | [`CANNBOTDSL_DUMP_DIR`](../../appendix/env_vars/CANNBOTDSL_DUMP_DIR.md) | 指定普通dump保存目录，取值与默认行为见变量说明。 |
 | CANNBOTDSL_JIT_TIME_PROFILING=1 | 输出编译阶段耗时 |
@@ -19,7 +19,7 @@ export CANNBOTDSL_DUMP_DIR="$PWD/operator-dump"
 python operator.py
 ```
 
-三个导出开关默认关闭，可按需组合。如果原脚本用 `CANNBOTDSL_DUMP_ASCENDC=1` 同时保存源码、输入 Tensor 和 Tiling 结果，升级后还需设置 `CANNBOTDSL_DUMP_INPUTS=1` 和 `CANNBOTDSL_DUMP_TILING=1`。源码查找方法见[Ascend C源码归档](../debugging/ascendc-dump.md)。
+三个导出开关默认关闭，可按需组合。如果原脚本用`CANNBOTDSL_DUMP_ASCENDC=1`同时保存源码、输入Tensor和Tiling结果，升级后还需设置`CANNBOTDSL_DUMP_INPUTS=1`和`CANNBOTDSL_DUMP_TILING=1`。源码查找方法见[Ascend C源码归档](../debugging/ascendc-dump.md)。
 
 > [!CAUTION]注意
 > 源码和中间表示导出会增加文件写入开销。测量正常调用性能前应关闭诊断配置，重新完成预热。
@@ -50,7 +50,7 @@ python operator.py
 | CANNBOTDSL_CACHE_DIR | 指定磁盘缓存目录；设置非空目录且未禁用时启用磁盘缓存 |
 | CANNBOTDSL_CACHE_MEM_MAX | 进程内缓存容量，默认128；在模块导入时读取 |
 | CANNBOTDSL_CACHE_MEM_DISABLE | 临时禁用进程内缓存 |
-| CANNBOTDSL_CACHE_DISK_DISABLE | 默认不禁用；设置为 `1` 后禁用磁盘缓存 |
+| CANNBOTDSL_CACHE_DISK_DISABLE | 默认不禁用；设置为`1`后禁用磁盘缓存 |
 
 程序的复用条件及清理方式见[编译结果复用](./compilation-cache.md)。算子自己维护的Python缓存需另外管理。
 
@@ -94,6 +94,6 @@ python operator.py
 
 ## 配置生效时机
 
-日志和部分进程内缓存配置在模块导入时读取，编译配置在发起新的编译请求时生效。对于输入 Tensor 导出，在创建或加载可调用程序前设置开关即可，已有算子包可直接使用。切换已捕获设备图的编译配置后，需要重新构建图。
+日志和部分进程内缓存配置在模块导入时读取，编译配置在发起新的编译请求时生效。对于输入Tensor导出，在创建或加载可调用程序前设置开关即可，已有算子包可直接使用。切换已捕获设备图的编译配置后，需要重新构建图。
 
 SuperKernel通过Host入口的`setOpConfig`配置，使用方法集中在[SuperKernel与EarlyStart](../advanced/superkernel.md)，不与环境变量混用。

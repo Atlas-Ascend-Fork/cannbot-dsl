@@ -263,10 +263,10 @@ def collect_related_ops(routing, changed_list_path):
             if not path.exists():
                 logger.info("deleted file, skip: %s", line)
                 continue
+            if is_skippable(line):
+                continue
             if path.parent == Path("test"):
                 related.append("all")
-                continue
-            if is_skippable(line):
                 continue
             options, missing = route_changed_file(line, routing)
             if missing is not None:

@@ -7,7 +7,7 @@
 
 - API 参考统一放在 `docs/zh/api/`。
 - 开发指南统一放在 `docs/zh/guide/`。
-- 安装和构建说明放在 `docs/zh/install/`。
+- 安装和构建说明放在 `docs/zh/build/`。
 - 项目资料、样例导航和协作说明放在 `docs/project/`。
 
 ## 本地校验

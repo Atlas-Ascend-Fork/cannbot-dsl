@@ -8,7 +8,7 @@
 
 在L0C Buffer结果搬出时执行类型转换、缩放和可选激活，用法为`mem_copy(dst, src.convert(...))`。需要多个输出时，分别配置转换参数并调用`mem_copy`。
 
-支持`offset`、`negative_scale`、`relu_limit`。`negative_scale`按原累加值是否为负选择独立系数，并非先乘scale再乘一个负半轴斜率；`relu_limit`则先对原累加值做ReLU，转换后再上限截断。与`src.relu()` 不同，它还包含输出阈值。
+支持`offset`、`negative_scale`、`relu_limit`。`negative_scale`按原累加值是否为负选择独立系数，并非先乘scale再乘一个负半轴斜率；`relu_limit`则先对原累加值做ReLU，转换后再上限截断。与`src.relu()`不同，它还包含输出阈值。
 
 令x为`src`的累加元素、s为scale、a为negative_scale，负分支模式在输出转换前计算：
 
@@ -48,12 +48,12 @@ convert(
 | scale | 输入 | 可选，标量缩放系数，或逐输出通道的编码量化表；表格式见[量化参数表格式](#量化参数表格式)。不启用量化控制时省略表示普通类型转换；使用激活或偏移控制而省略scale时默认系数为1.0。默认值为`None`。 |
 | offset | 输入 | 可选，标量量化输出偏移，默认值为`0`。int4x2输出取值范围为[-16, 15]，int8/uint8输出取值范围为[-256, 255]。与量化表一起使用时不得另传非零或动态偏移，表内已含偏移。 |
 | negative_scale | 输入 | 可选，对原始值小于0的L0C Buffer结果使用的独立缩放系数；可传入标量，对所有负值使用同一系数，也可传入逐输出通道参数表，分别缩放各通道的负值。该能力不限定卷积场景。<br>默认值为`None`，不单独处理负值。支持数值或位于L1 Buffer/FBUF_ACT的`Tensor`；参数表须为连续`float32[N]`，每项对应一个输出通道，N须覆盖输出列数且为1～512。L1 Buffer表自动暂存时长度须为64B的整数倍、源起点按32B对齐；FBUF_ACT表起点须按64B对齐。表可从GM经L1 Buffer准备，或用`mem_copy`显式搬入FBUF_ACT后复用。 |
-| relu_limit | 输入 | 可选，输出上限，必须在目的类型中为正且有限；整数输出阈值必须为整数且不超过类型最大值。FP8/HIF8必须用 [storage_bits](./storage-bits.md) 提供有效单元素编码；FP16/BF16/INT4/INT8/UINT8也可使用编码。默认值为`None`。 |
+| relu_limit | 输入 | 可选，输出上限，必须在目的类型中为正且有限；整数输出阈值必须为整数且不超过类型最大值。FP8/HIF8必须用[storage_bits](./storage-bits.md)提供有效单元素编码；FP16/BF16/INT4/INT8/UINT8也可使用编码。默认值为`None`。 |
 | rounding_mode | 输入 | 可选，默认值为`None`，使用转换的默认舍入方式。支持`"half_away"`和`"hybrid"`，用于L0C Buffer的float32转换为hifloat8。 |
 
 ### 量化参数表格式
 
-`scale`传入Tensor时，使用逐输出通道的编码量化表，每个通道对应一个64位编码项，通常以`int32[2*N]` 存放，N为表项数。它不是直接存放缩放系数的`float32[N]` 数组。
+`scale`传入Tensor时，使用逐输出通道的编码量化表，每个通道对应一个64位编码项，通常以`int32[2*N]`存放，N为表项数。它不是直接存放缩放系数的`float32[N]`数组。
 
 | 编码字段 | 含义 |
 | --- | --- |

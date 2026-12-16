@@ -26,12 +26,12 @@ def add(x, y):
     return out
 ```
 
-> [!NOTE]SuperKernel 入口适配
-> 开启 SuperKernel 后，CANNBot-DSL 在编译时自动生成 SuperKernel 入口并将其与原核函数绑定，开发者无需手动编写入口函数。
+> [!NOTE]SuperKernel入口适配
+> 开启SuperKernel后，CANNBot-DSL在编译时自动生成SuperKernel入口并将其与原核函数绑定，开发者无需手动编写入口函数。
 >
-> 框架会自动适配核号和核数的获取方式。核函数中仍可使用 `cbd.get_block_idx()` 获取核号，使用 `cbd.get_block_num()` 获取核数。
+> 框架会自动适配核号和核数的获取方式。核函数中仍可使用`cbd.get_block_idx()`获取核号，使用`cbd.get_block_num()`获取核数。
 
-本例设置 `compile={"force_jit": True}`，跳过预编译二进制产物的查找，优先复用与当前配置匹配的编译缓存，未命中时再在线编译。部署时若要使用已安装的 SuperKernel 预编译产物，将 `force_jit` 设为默认值 `False`。
+本例设置`compile={"force_jit": True}`，跳过预编译二进制产物的查找，优先复用与当前配置匹配的编译缓存，未命中时再在线编译。部署时若要使用已安装的SuperKernel预编译产物，将`force_jit`设为默认值`False`。
 
 在模型中连续调用两次已注册的加法。第一个节点计算`x + y`，第二个节点用这个中间结果再加一次`y`。用融合范围标出两个节点，并在图编译时开启融合。
 
@@ -68,22 +68,22 @@ torch.testing.assert_close(result.cpu(), (x + 2 * y).cpu())
 
 ## EarlyStart
 
-在上例中，任务 A 计算 `x + y`，任务 B 读取 A 的结果 `intermediate`，再加上 `y`。开启 EarlyStart 后，B 可以在 A 执行期间先完成不依赖 `intermediate` 的准备工作。B 仍须等 A 写完 `intermediate` 后才能读取它。
+在上例中，任务A计算`x + y`，任务B读取A的结果`intermediate`，再加上`y`。开启EarlyStart后，B可以在A执行期间先完成不依赖`intermediate`的准备工作。B仍须等A写完`intermediate`后才能读取它。
 
-下图对比了开启 EarlyStart 前后任务 B 的启动时间和等待位置。
+下图对比了开启EarlyStart前后任务B的启动时间和等待位置。
 
-![未开启 EarlyStart 时，B 等待 A 完成后再开始准备。开启后，B 可以提前准备，读取 A 的结果前仍需等待。](../../figures/superkernel-early-start.svg)
+![未开启EarlyStart时，B等待A完成后再开始准备。开启后，B可以提前准备，读取A的结果前仍需等待。](../../figures/superkernel-early-start.svg)
 
 > [!NOTE]说明
-> CANNBot-DSL 自动确定任务 B 的等待位置并生成同步指令，开发者无需为 EarlyStart 手动插入通知和等待指令。
+> CANNBot-DSL自动确定任务B的等待位置并生成同步指令，开发者无需为EarlyStart手动插入通知和等待指令。
 >
-> 当核间同步与 EarlyStart 可能发生资源冲突时，框架会跳过该核函数的 EarlyStart 优化。该核函数仍可参与 SuperKernel 融合。
+> 当核间同步与EarlyStart可能发生资源冲突时，框架会跳过该核函数的EarlyStart优化。该核函数仍可参与SuperKernel融合。
 
-使用 EarlyStart 需要先开启 SuperKernel，并使用支持 EarlyStart 的图后端和运行时。以下配置适用于 Ascend 950PR&950DT系列产品。
+使用EarlyStart需要先开启SuperKernel，并使用支持EarlyStart的图后端和运行时。以下配置适用于Ascend 950PR&950DT系列产品。
 
 **配置加法算子**
 
-在 `add` 函数中调用 `run.setOpConfig`，将 `superkernel` 中的 `early_start` 设为 `True`。
+在`add`函数中调用`run.setOpConfig`，将`superkernel`中的`early_start`设为`True`。
 
 ```python
 def add(x, y):
@@ -98,7 +98,7 @@ def add(x, y):
 
 **配置图编译选项**
 
-使用 `torch.compile` 编译模型时，将 `super_kernel_optimize_options` 中的 `early_start` 设为 `1`。
+使用`torch.compile`编译模型时，将`super_kernel_optimize_options`中的`early_start`设为`1`。
 
 ```python
 compiled_model = torch.compile(
@@ -119,17 +119,17 @@ torch.testing.assert_close(result.cpu(), (x + 2 * y).cpu())
 
 | 检查项 | 验证方法 |
 | --- | --- |
-| 计算结果 | 将不同配置下的计算结果与 `x + 2 * y` 进行比较 |
-| SuperKernel 融合 | 在图后端生成的任务或性能分析记录中，确认两次加法是否融合为一个 SuperKernel 任务 |
-| EarlyStart 编译结果 | 编译前设置 [`CANNBOTDSL_DUMP_ASCENDC=1`](../../appendix/env_vars/CANNBOTDSL_DUMP_ASCENDC.md)，重新编译算子并查看导出的 Ascend C 源码 |
-| 性能收益 | 使用相同的输入和运行环境，比较开启 EarlyStart 前后模型的执行耗时 |
+| 计算结果 | 将不同配置下的计算结果与`x + 2 * y`进行比较 |
+| SuperKernel融合 | 在图后端生成的任务或性能分析记录中，确认两次加法是否融合为一个SuperKernel任务 |
+| EarlyStart编译结果 | 编译前设置[`CANNBOTDSL_DUMP_ASCENDC=1`](../../appendix/env_vars/CANNBOTDSL_DUMP_ASCENDC.md)，重新编译算子并查看导出的Ascend C源码 |
+| 性能收益 | 使用相同的输入和运行环境，比较开启EarlyStart前后模型的执行耗时 |
 
-> [!NOTE]查看 EarlyStart 编译结果
-> 本例生成的源码默认保存在 `.dump/run.asc`。如果文件中出现 `CANNBOTDSL_EARLY_START_SKIPPED`，表示编译器跳过了该标记后所列核函数的 EarlyStart 优化。
+> [!NOTE]查看EarlyStart编译结果
+> 本例生成的源码默认保存在`.dump/run.asc`。如果文件中出现`CANNBOTDSL_EARLY_START_SKIPPED`，表示编译器跳过了该标记后所列核函数的EarlyStart优化。
 
-SuperKernel 对同步与缓存一致性的要求，详见《Ascend C算子开发》中的[算子适配说明](https://gitcode.com/cann/asc-devkit/blob/master/docs/zh/guide/programming_guide/advanced_programming/super_kernel/operator_adaptation.md)。
+SuperKernel对同步与缓存一致性的要求，详见《Ascend C算子开发》中的[算子适配说明](https://gitcode.com/cann/asc-devkit/blob/master/docs/zh/guide/programming_guide/advanced_programming/super_kernel/operator_adaptation.md)。
 
-发布预编译算子包时，在导出函数中调用 `setOpConfig` 设置 SuperKernel 和 EarlyStart 选项，再调用 `cbd.compile`。调用算子时使用与构建时一致的 SuperKernel 和 EarlyStart 配置。
+发布预编译算子包时，在导出函数中调用`setOpConfig`设置SuperKernel和EarlyStart选项，再调用`cbd.compile`。调用算子时使用与构建时一致的SuperKernel和EarlyStart配置。
 
 > [!CAUTION]注意
-> AI CPU 任务不参与 SuperKernel 的 AI Core 二进制融合。
+> AI CPU任务不参与SuperKernel的AI Core二进制融合。

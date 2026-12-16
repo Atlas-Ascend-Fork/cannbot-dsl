@@ -56,9 +56,9 @@ torch.testing.assert_close(out.cpu(), x.cpu())
 
 ## 显式编译与程序复用
 
-除了直接调用 Host 入口，还可以在应用运行时用 `cbd.compile` 显式指定输入和输出的规格，取得可重复调用的程序对象 `program`。框架优先复用已有的编译产物，必要时才进行在线编译。
+除了直接调用Host入口，还可以在应用运行时用`cbd.compile`显式指定输入和输出的规格，取得可重复调用的程序对象`program`。框架优先复用已有的编译产物，必要时才进行在线编译。
 
-本例的输入 `x` 和输出 `out` 都是长度为 64 的连续一维 `float32` Tensor。下面两个 `spec` 分别对应 `run` 的参数 `x` 和 `out`。
+本例的输入`x`和输出`out`都是长度为64的连续一维`float32` Tensor。下面两个`spec`分别对应`run`的参数`x`和`out`。
 
 ```python
 spec = cbd.TensorSpec((64,), cbd.dtypes.float32)
@@ -66,9 +66,9 @@ program = cbd.compile(run, spec, spec)
 ```
 
 > [!NOTE]什么时候会触发在线编译？
-> 默认情况下，框架每次执行 `cbd.compile` 都会先查找匹配的预编译产物。找不到时，再查找编译缓存。两处都未命中时，才会在线编译。
+> 默认情况下，框架每次执行`cbd.compile`都会先查找匹配的预编译产物。找不到时，再查找编译缓存。两处都未命中时，才会在线编译。
 >
-> 本例只调用一次 `cbd.compile`。随后两次调用 `program` 都直接执行同一个程序，无需再次查找产物或编译。
+> 本例只调用一次`cbd.compile`。随后两次调用`program`都直接执行同一个程序，无需再次查找产物或编译。
 
 下面分别复制两组长度相同、数值不同的输入。
 
@@ -85,4 +85,4 @@ torch.testing.assert_close(out.cpu(), x.cpu())
 torch.testing.assert_close(out2.cpu(), x2.cpu())
 ```
 
-本例把长度固定为 64。传入长度为 128 的 Tensor 时，`program` 会报错。要支持不同长度，可以[用 `Dim` 声明动态维度](./jit-arguments.md#同一核函数如何处理静态和动态形状)，也可以[为不同长度分别保存程序对象](./compilation-cache.md#按配置复用程序对象)。
+本例把长度固定为64。传入长度为128的Tensor时，`program`会报错。要支持不同长度，可以[用`Dim`声明动态维度](./jit-arguments.md#同一核函数如何处理静态和动态形状)，也可以[为不同长度分别保存程序对象](./compilation-cache.md#按配置复用程序对象)。

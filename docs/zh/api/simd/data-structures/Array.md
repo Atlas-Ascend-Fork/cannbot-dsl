@@ -31,7 +31,7 @@ Array(dtype: DType, length: int, *, init: tuple[bool | int | float, ...] | list[
 | `length` | `int` | 数组的元素数量，与构造时传入的`length`一致。 |
 | `element_type` | 类型描述 | 数组元素的存储类型。 |
 
-假设`a`是返回的数组，`a[i]` 读取下标为`i`的元素，`a[i] = value`写入该元素，`len(a)` 获取元素数量。遍历时可以用`for i in range(len(a)):` 配合`a[i]` 访问各元素。多个变量引用同一个`Array`时，共享该数组的内容。
+假设`a`是返回的数组，`a[i]`读取下标为`i`的元素，`a[i] = value`写入该元素，`len(a)`获取元素数量。遍历时可以用`for i in range(len(a)):`配合`a[i]`访问各元素。多个变量引用同一个`Array`时，共享该数组的内容。
 
 ## 约束说明
 
@@ -39,7 +39,7 @@ Array(dtype: DType, length: int, *, init: tuple[bool | int | float, ...] | list[
 - 如果需要在分支或循环外访问数组，应在进入分支或循环前创建数组。
 - 未提供初始值时，每个元素须先写入再读取。
 - 下标`i`可以是Python整数或运行时整数，必须满足`0 ≤ i < a.length`。运行时下标不会自动检查越界。
-- 写入值可以是符合元素类型要求的Python常量，或与元素类型相同的运行时标量。运行时标量类型不同时须先转换。例如，元素类型为`dtypes.int32`时，可用`a[0] = cannbotdsl.dtypes.int32(value)` 转换后写入。
+- 写入值可以是符合元素类型要求的Python常量，或与元素类型相同的运行时标量。运行时标量类型不同时须先转换。例如，元素类型为`dtypes.int32`时，可用`a[0] = cannbotdsl.dtypes.int32(value)`转换后写入。
 
 ## 调用示例
 

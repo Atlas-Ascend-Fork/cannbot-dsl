@@ -12,7 +12,7 @@
 
 ![多核数据随机覆盖问题示意图](../../../figures/write_gm_bypass_dcache.svg)
 
-在 Mix 算子中，本接口由 AIC 执行。
+在Mix算子中，本接口由AIC执行。
 
 ## 函数原型
 

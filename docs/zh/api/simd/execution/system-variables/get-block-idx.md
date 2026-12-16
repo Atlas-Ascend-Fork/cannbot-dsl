@@ -20,9 +20,9 @@ get_block_idx() -> Int64
 
 ## 返回值说明
 
-返回当前逻辑核的索引，取值范围为 `[0, get_block_num())`，类型为`Int64`。逻辑核数见 [get_block_num](./get-block-num.md)。
+返回当前逻辑核的索引，取值范围为`[0, get_block_num())`，类型为`Int64`。逻辑核数见[get_block_num](./get-block-num.md)。
 
-在 Mix 算子中，同一 Block 内的 AIC 和两个 AIV 返回相同的 Block 编号。[get_subblock_id](./get-subblock-id.md) 返回当前核的子核编号，可用于区分这两个 AIV。结合 [get_subblock_dim](./get-subblock-dim.md) 返回的每个 Block 中的 AIV 数量，可为本次启动的所有 AIV 连续编号。
+在Mix算子中，同一Block内的AIC和两个AIV返回相同的Block编号。[get_subblock_id](./get-subblock-id.md)返回当前核的子核编号，可用于区分这两个AIV。结合[get_subblock_dim](./get-subblock-dim.md)返回的每个Block中的AIV数量，可为本次启动的所有AIV连续编号。
 
 ```python
 get_block_idx() * get_subblock_dim() + get_subblock_id()

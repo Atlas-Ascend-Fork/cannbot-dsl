@@ -114,7 +114,7 @@ AIV.MTE2  原始=1  屏蔽=1  保留=0
 AIV.MTE3  原始=1  屏蔽=1  保留=0
 ```
 
-本例在 AIV 上执行。`AIV.MTE2`负责将数据从GM搬入UB，`AIV.MTE3`负责从UB写回GM。两条流水原来各有一条搬运指令，消融后都被屏蔽。AIC 的`AIC.MTE2`未参与这次复制，因此各项均为0。
+本例在AIV上执行。`AIV.MTE2`负责将数据从GM搬入UB，`AIV.MTE3`负责从UB写回GM。两条流水原来各有一条搬运指令，消融后都被屏蔽。AIC的`AIC.MTE2`未参与这次复制，因此各项均为0。
 
 设备耗时见`profile-normal`和`profile-drop`采集目录下的`op_summary_*.csv`，其中`measured`对应行的`Task Duration(us)`表示核函数一次执行的耗时，单位为微秒。
 

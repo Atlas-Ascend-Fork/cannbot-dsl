@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-`aot.build`扫描并执行 [@aot.export](../../decorators/export.md) 标记的发布入口，将预编译的二进制产物和清单写入输出目录，供Python包分发。
+`aot.build`扫描并执行 [@aot.export](../../decorators/export.md)标记的发布入口，将预编译的二进制产物和清单写入输出目录，供Python包分发。
 
 ## 函数原型
 
@@ -27,21 +27,21 @@ aot.build(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `collectors` | 输入 | 包含 [@aot.export](../../decorators/export.md) 发布入口脚本的扫描目录。 |
+| `collectors` | 输入 | 包含 [@aot.export](../../decorators/export.md)发布入口脚本的扫描目录。 |
 | `target` | 输入 | 目标设备型号。 |
 | `output` | 输入 | 预编译二进制产物的输出目录。 |
 | `operators` | 输入 | 要构建的发布入口名称列表。默认值为`None`，构建扫描到的全部入口。 |
-| `pattern` | 输入 | Python文件名匹配模式，默认值为 `"*.py"`。 |
+| `pattern` | 输入 | Python文件名匹配模式，默认值为`"*.py"`。 |
 | `jobs` | 输入 | 并行编译任务数，取正整数，默认值为`1`。 |
 | `package` | 输入 | 可选，指定安装后用于导入的Python包名，例如`"copy_ops"`。指定包名时，构建过程会记录发布入口信息，供后续生成Python入口模块使用。默认值为`None`。 |
 
 ## 返回值说明
 
-返回生成目录的绝对路径，类型为`pathlib.Path`。部署时可通过 [aot.register_directory](./runtime-registration.md) 注册该目录。
+返回生成目录的绝对路径，类型为`pathlib.Path`。部署时可通过[aot.register_directory](./runtime-registration.md)注册该目录。
 
 ## 约束说明
 
-- 每个选中的发布入口都必须收集到编译产物。可在入口中调用 [aot.compile](./compile.md)。
+- 每个选中的发布入口都必须收集到编译产物。可在入口中调用[aot.compile](./compile.md)。
 - 输出目录必须是新的发布目录，不能覆盖已有产物。
 - 构建场景见[工程构建](./index.md)。
 

@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-获取当前核在所属 Block 内的子核编号。
+获取当前核在所属Block内的子核编号。
 
 ## 函数原型
 
@@ -20,7 +20,7 @@ get_subblock_id() -> Int64
 
 ## 返回值说明
 
-返回类型为 `Int64`，取值范围为 `[0, get_subblock_dim())`。Mix 算子中，AIC 返回 `0`，两个 AIV 分别返回 `0` 和 `1`。同类核的数量见 [get_subblock_dim](./get-subblock-dim.md)。
+返回类型为`Int64`，取值范围为`[0, get_subblock_dim())`。Mix算子中，AIC返回`0`，两个AIV分别返回`0`和`1`。同类核的数量见[get_subblock_dim](./get-subblock-dim.md)。
 
 ## 约束说明
 

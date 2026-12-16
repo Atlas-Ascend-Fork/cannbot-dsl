@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-AIC 在指定流水的前序操作完成后，向同步模式指定的接收核发送通知。各核的执行时序见[关键特性说明](./key-features.md)。
+AIC在指定流水的前序操作完成后，向同步模式指定的接收核发送通知。各核的执行时序见[关键特性说明](./key-features.md)。
 
 ## 函数原型
 
@@ -22,9 +22,9 @@ cbd.cube_sync_block_arrive(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `pipe` | 输入 | 发出通知的[流水](../../data-structures/pipeline.md)。支持 `cbd.PIPE.M`、`cbd.PIPE.MTE1`、`cbd.PIPE.MTE2`、`cbd.PIPE.FIXPIPE`。 |
-| `flag_id` | 输入 | 可传入整数常量或运行时整数标量。取值范围为 0～15，收发双方使用相同编号。每个编号对应一个 4 位计数器。 |
-| `mode` | 输入 | 收发双方使用相同模式，默认值为 `2`。`0` 表示 AIC 全核同步，`2` 表示同一 Block 内 AIC 与全部 AIV 之间的同步。模式 2 用于 Mix 算子。 |
+| `pipe` | 输入 | 发出通知的[流水](../../data-structures/pipeline.md)。支持`cbd.PIPE.M`、`cbd.PIPE.MTE1`、`cbd.PIPE.MTE2`、`cbd.PIPE.FIXPIPE`。 |
+| `flag_id` | 输入 | 可传入整数常量或运行时整数标量。取值范围为0～15，收发双方使用相同编号。每个编号对应一个4位计数器。 |
+| `mode` | 输入 | 收发双方使用相同模式，默认值为`2`。`0`表示AIC全核同步，`2`表示同一Block内AIC与全部AIV之间的同步。模式2用于Mix算子。 |
 
 ## 返回值说明
 
@@ -33,20 +33,20 @@ cbd.cube_sync_block_arrive(
 ## 约束说明
 
 > [!CAUTION]注意
-> 此接口在当前版本中仍可使用。新代码建议使用 [BlockSync](./block-sync.md#选择同步场景)。
+> 此接口在当前版本中仍可使用。新代码建议使用[BlockSync](./block-sync.md#选择同步场景)。
 >
-> - 模式 0 使用 `all_cube_to_cube`。
-> - 模式 2 使用 `block_cube_to_vec`。
+> - 模式0使用`all_cube_to_cube`。
+> - 模式2使用`block_cube_to_vec`。
 >
-> 例如，模式 0 下先定义 `sync = cbd.BlockSync("all_cube_to_cube", flag_id=0)`，再将 `cbd.cube_sync_block_arrive(cbd.PIPE.FIXPIPE, 0, mode=0)` 改为 `sync.arrive(cbd.PIPE.FIXPIPE)`。等待端使用相同的场景和 `flag_id`。
+> 例如，模式0下先定义`sync = cbd.BlockSync("all_cube_to_cube", flag_id=0)`，再将`cbd.cube_sync_block_arrive(cbd.PIPE.FIXPIPE, 0, mode=0)`改为`sync.arrive(cbd.PIPE.FIXPIPE)`。等待端使用相同的场景和`flag_id`。
 
-- 模式 0 下，本次启动的全部 AIC必须参与，每个 AIC的本接口调用须与一次`cube_sync_block_wait`配对。
-- 模式 2 下，同一 Block 内AIC的一次本接口调用，须与各 AIV上的一次`vec_sync_block_wait`配对。
-- 发送通知时，接收端对应`flag_id`计数器中尚未通过 `wait` 接收的通知数不得超过 15。
+- 模式0下，本次启动的全部AIC必须参与，每个AIC的本接口调用须与一次`cube_sync_block_wait`配对。
+- 模式2下，同一Block内AIC的一次本接口调用，须与各AIV上的一次`vec_sync_block_wait`配对。
+- 发送通知时，接收端对应`flag_id`计数器中尚未通过`wait`接收的通知数不得超过15。
 
 ## 调用示例
 
-两个 AIC 各自计算一个 16×16 的矩阵乘积 `A @ B.T`。本例要求两个 AIC 的矩阵乘加都完成后才能开始写回，因此用模式 0 同步。通知方选择执行乘加的 `cbd.PIPE.M`，等待方选择搬出结果的 `cbd.PIPE.FIXPIPE`。
+两个AIC各自计算一个16×16的矩阵乘积`A @ B.T`。本例要求两个AIC的矩阵乘加都完成后才能开始写回，因此用模式0同步。通知方选择执行乘加的`cbd.PIPE.M`，等待方选择搬出结果的`cbd.PIPE.FIXPIPE`。
 
 ```python
 import torch

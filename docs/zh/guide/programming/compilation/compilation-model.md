@@ -1,10 +1,10 @@
 # 概述
 
-调用算子时，可以直接把 Tensor 传给 Host 入口，也可以先取得一个可重复调用的程序。两种写法都能复用已有的编译结果。
+调用算子时，可以直接把Tensor传给Host入口，也可以先取得一个可重复调用的程序。两种写法都能复用已有的编译结果。
 
 ## 从Python调用算子
 
-在[矢量加法示例](../../getting-started/add-simd.md#定义host启动入口)中，`add(src0, src1)` 返回两个输入逐元素相加的结果。
+在[矢量加法示例](../../getting-started/add-simd.md#定义host启动入口)中，`add(src0, src1)`返回两个输入逐元素相加的结果。
 
 ```python
 def add(src0, src1):
@@ -13,7 +13,7 @@ def add(src0, src1):
     return dst
 ```
 
-`add` 先分配输出 Tensor `dst`，再调用 Host 入口 `run`。框架根据三个 Tensor 的规格查找可执行程序。默认情况下，找到匹配的程序就直接执行，找不到才编译。
+`add`先分配输出Tensor `dst`，再调用Host入口`run`。框架根据三个Tensor的规格查找可执行程序。默认情况下，找到匹配的程序就直接执行，找不到才编译。
 
 ![直接调用Host入口时，框架匹配程序，必要时编译，再向NPU提交任务。](../../figures/jit-and-offline-compilation.svg)
 
@@ -26,18 +26,18 @@ def add(src0, src1):
 
 ## 调用Host入口与复用程序对象
 
-如果要多次执行矢量加法，可以每次都调用 `run`，也可以先调用一次 `cbd.compile`，再反复执行它返回的程序。
+如果要多次执行矢量加法，可以每次都调用`run`，也可以先调用一次`cbd.compile`，再反复执行它返回的程序。
 
 | 调用方式 | 何时匹配编译产物 | 怎样执行加法 |
 | --- | --- | --- |
-| 直接调用 Host 入口 | 每次调用 `run` 时，框架根据实际参数匹配产物 | `run(src0, src1, dst)` |
-| 复用程序对象 | 调用 `cbd.compile` 时，框架根据指定的规格匹配产物，返回程序对象 `program` | 多次调用 `program(src0, src1, dst)`，无需再次匹配 |
+| 直接调用Host入口 | 每次调用`run`时，框架根据实际参数匹配产物 | `run(src0, src1, dst)` |
+| 复用程序对象 | 调用`cbd.compile`时，框架根据指定的规格匹配产物，返回程序对象`program` | 多次调用`program(src0, src1, dst)`，无需再次匹配 |
 
-`cbd.compile` 也可用于[离线编译](./aot-packaging.md)。例如，在构建阶段调用 `cbd.compile` 并保存程序，部署后即可用 `cbd.load` 加载。
+`cbd.compile`也可用于[离线编译](./aot-packaging.md)。例如，在构建阶段调用`cbd.compile`并保存程序，部署后即可用`cbd.load`加载。
 
 **预编译二进制产物的选择策略**
 
-直接调用 Host 入口或调用 `cbd.compile` 时，[CANNBOTDSL_BINARY_MODE](../../appendix/env_vars/CANNBOTDSL_BINARY_MODE.md) 控制框架是否使用预编译产物。下表以提供核函数源码的算子为例。
+直接调用Host入口或调用`cbd.compile`时，[CANNBOTDSL_BINARY_MODE](../../appendix/env_vars/CANNBOTDSL_BINARY_MODE.md)控制框架是否使用预编译产物。下表以提供核函数源码的算子为例。
 
 | 取值 | 如何取得程序 |
 | --- | --- |
@@ -46,7 +46,7 @@ def add(src0, src1):
 | `off` | 跳过预编译产物，直接查找编译缓存，缓存未命中时再编译 |
 
 > [!NOTE]说明
-> 如果安装的算子包[不含核函数源码](./aot-packaging.md#发布不含核函数源码的-wheel)，只能运行包中已编译的规格。使用 `prefer` 或 `require` 时，找不到对应规格就会报错。`off` 会禁用这些产物，因此无法运行这类算子。
+> 如果安装的算子包[不含核函数源码](./aot-packaging.md#发布不含核函数源码的wheel)，只能运行包中已编译的规格。使用`prefer`或`require`时，找不到对应规格就会报错。`off`会禁用这些产物，因此无法运行这类算子。
 
 ## 编译结果的匹配与复用
 

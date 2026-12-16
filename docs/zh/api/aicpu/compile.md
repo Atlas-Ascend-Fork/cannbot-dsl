@@ -32,7 +32,7 @@ compile_aicpu_kernel(
 | `workdir` | 输入 | 可选，保存编译结果的目录。默认值为`None`。省略或传入`None`时，框架会创建临时目录。指定目录不存在时会自动创建，调用方需要具有写权限。接受路径字符串或实现`os.PathLike[str]`的对象。 |
 | `launch_mode` | 输入 | 参数传递方式。默认值为`"interface"`。常规使用传入`"interface"`，启动时按参数类字段名称传入参数。`"legacy"`为保留模式，启动时通过`param_addr`传入已打包参数结构的设备地址。 |
 | `npu_arch` | 输入 | 可选，目标NPU架构，默认值为`"dav-3510"`。应与实际运行设备和编译环境匹配。 |
-| `enable_host_lib_build` | 输入 | 可选，是否额外生成用于主机CPU验证的动态库。默认值为`False`，只编译设备库。设为`True`时，还会用主机C++ 编译器生成 `<kernel名>_host.so`，可通过返回对象的`run_host_lib(...)` 调用该库。 |
+| `enable_host_lib_build` | 输入 | 可选，是否额外生成用于主机CPU验证的动态库。默认值为`False`，只编译设备库。设为`True`时，还会用主机C++ 编译器生成`<kernel名>_host.so`，可通过返回对象的`run_host_lib(...)`调用该库。 |
 | `keep_sources` | 输入 | 可选。默认值为`None`，保留生成的源文件。设为`False`时，编译完成后删除生成的源文件。 |
 
 ## 返回值说明
@@ -42,7 +42,7 @@ compile_aicpu_kernel(
 ## 约束说明
 
 编译前需安装对应版本的CANN Toolkit，并加载该安装目录的`set_env.sh`。
-`ASCEND_HOME_PATH`必须指向该CANN安装目录，`compile_aicpu_kernel()` 通过它查找Bisheng和AI CPU交叉编译工具链。
+`ASCEND_HOME_PATH`必须指向该CANN安装目录，`compile_aicpu_kernel()`通过它查找Bisheng和AI CPU交叉编译工具链。
 
 ## 调用示例
 

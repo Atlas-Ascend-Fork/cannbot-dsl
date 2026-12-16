@@ -49,7 +49,7 @@ vstore_first(tensor: Tensor, offset: int | ScalarValue, value: RawVReg, *, post_
 - 本接口需在VF作用域内调用。
 - 源操作数为矢量数据寄存器，目的操作数为UB地址，UB地址空间外的地址不可作为`tensor`传入。
 - UB容量上限：UB总容量256KB，用户可用容量随编译选项与编程场景变化（默认预留6KB SIMD VF栈+2KB框架预留，可用248KB；SIMD与SIMT混合编程时再划分32KB~128KB作Data Cache，可用容量进一步减少）。`tensor`偏移后不可超过实际可用容量。
-- 同一 VF 内，若两条指令访问的 UB 区域重叠且存在读写依赖，寄存器依赖又无法保证执行顺序，应使用 [vmem_bar](../synchronization/vmem-bar.md) 进行同步。
+- 同一VF内，若两条指令访问的UB区域重叠且存在读写依赖，寄存器依赖又无法保证执行顺序，应使用[vmem_bar](../synchronization/vmem-bar.md)进行同步。
 
 ### 指令约束
 
@@ -57,9 +57,9 @@ vstore_first(tensor: Tensor, offset: int | ScalarValue, value: RawVReg, *, post_
 
 ## 调用示例
 
-### 将首个元素搬出到 GM
+### 将首个元素搬出到GM
 
-下面将输入的首个元素写入 UB，再搬出到 GM，并在 Host 侧校验结果。
+下面将输入的首个元素写入UB，再搬出到GM，并在Host侧校验结果。
 
 ```python
 import torch
@@ -107,9 +107,9 @@ vstore_first example passed
 value=1.0000
 ```
 
-### Scalar 读取 UB 中的元素
+### Scalar读取UB中的元素
 
-矢量函数（VF）将数值 7 写入 `ub[0]`，随后 Scalar 读取 `ub[0]` 并写入 `out[0]`。两次访问使用同一个 `Buffer`，框架自动插入同步。输出 `out` 是包含一个 `uint32` 元素的 GM Tensor。
+矢量函数（VF）将数值7写入`ub[0]`，随后Scalar读取`ub[0]`并写入`out[0]`。两次访问使用同一个`Buffer`，框架自动插入同步。输出`out`是包含一个`uint32`元素的GM Tensor。
 
 ```python
 import torch

@@ -23,8 +23,8 @@ find ./profile -name 'op_summary_*.csv'
 
 打开`op_summary_*.csv`，按以下顺序查看：
 
-1. **找任务。** 筛选`Task Type`为`AI_CPU`、`Op Name`为`copy_values`的行。`Task Duration(us)`是该次任务在设备上的执行时间，单位为微秒。
-2. **核对输入和输出。** 查看该行输入、输出的Shapes、Data Types和Formats。本例两者的shape均为`[3]`，dtype为`INT64`，format为`ND`。
+1. **找任务。**筛选`Task Type`为`AI_CPU`、`Op Name`为`copy_values`的行。`Task Duration(us)`是该次任务在设备上的执行时间，单位为微秒。
+2. **核对输入和输出。**查看该行输入、输出的Shapes、Data Types和Formats。本例两者的shape均为`[3]`，dtype为`INT64`，format为`ND`。
 
 ### 自定义报告中的名称
 

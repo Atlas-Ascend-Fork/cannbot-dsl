@@ -113,7 +113,7 @@ DMA只支持在一个连续块轴上做常量填充，每侧填充量最多32字
 
 ### Compact与Normal搬运
 
-使用 `(3, 5)` 的`float16`输入，演示Compact、Normal模式及常量填充，并校验有效输出。Compact行步长为5，Normal行步长为16；左右填充使用`Tensor.pad`。
+使用`(3, 5)`的`float16`输入，演示Compact、Normal模式及常量填充，并校验有效输出。Compact行步长为5，Normal行步长为16；左右填充使用`Tensor.pad`。
 
 ```python
 import cannbotdsl as cbd
@@ -217,7 +217,7 @@ multi-source GM->ub passed
 
 ### 多目标搬运
 
-将同一个 `(16, 32)` GM矩阵复制到同一底层存储的两个目标视图，分别写回并校验。
+将同一个`(16, 32)` GM矩阵复制到同一底层存储的两个目标视图，分别写回并校验。
 
 ```python
 import cannbotdsl as cbd
@@ -270,7 +270,7 @@ multi-destination GM->ub passed
 
 **常量填充（`constant`）**
 
-输入为 `(4, 3)`，左补2列、右补1列、上补2行、下补3行，得到 `(9, 6)`。`src.pad((2, 1, 2, 3), value=88)` 中的填充宽度从最后一维开始，按左右、上下排列；绿色区域填入88。
+输入为`(4, 3)`，左补2列、右补1列、上补2行、下补3行，得到`(9, 6)`。`src.pad((2, 1, 2, 3), value=88)`中的填充宽度从最后一维开始，按左右、上下排列；绿色区域填入88。
 
 ![NDDMA二维常量填充示意图](../../../figures/nddma_2d_constant.svg)
 
@@ -282,13 +282,13 @@ multi-destination GM->ub passed
 
 **转置（`transpose`）**
 
-`src.permute(1, 0)` 将 `(4, 3)` 输入转置后写入连续的 `(3, 4)` UB。输出第一行为 `[0, 3, 6, 9]`。
+`src.permute(1, 0)`将`(4, 3)`输入转置后写入连续的`(3, 4)` UB。输出第一行为`[0, 3, 6, 9]`。
 
 ![NDDMA二维转置示意图](../../../figures/nddma_2d_transpose.svg)
 
 **切片（`slice`）**
 
-`src[0:3, 0:3]` 从 `(5, 4)` 输入中选取左上角 `(3, 3)` 区域，连续写入UB。源行步长保留为4，目标行步长为3；输出为 `[[0, 1, 2], [4, 5, 6], [8, 9, 10]]`。
+`src[0:3, 0:3]`从`(5, 4)`输入中选取左上角`(3, 3)`区域，连续写入UB。源行步长保留为4，目标行步长为3；输出为`[[0, 1, 2], [4, 5, 6], [8, 9, 10]]`。
 
 ![NDDMA二维切片示意图](../../../figures/nddma_2d_slice.svg)
 
@@ -298,7 +298,7 @@ GM中存放一行`[0, 1, 2]`。Host侧通过PyTorch的`src.expand(4, 3)`创建�
 
 ![NDDMA二维广播示意图](../../../figures/nddma_2d_broadcast.svg)
 
-以下脚本通过直接调用 `@cbd.host`依次运行五个场景，将UB结果写回GM，并逐元素校验：
+以下脚本通过直接调用`@cbd.host`依次运行五个场景，将UB结果写回GM，并逐元素校验：
 
 ```python
 import cannbotdsl as cbd

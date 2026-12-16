@@ -1,0 +1,196 @@
+# FlashKDA Fwd
+
+A Kimi Delta Attention training forward operator based on CANNBot-DSL, targeting Ascend 950. The public entry is located at [`flash_kda_fwd.py`](flash_kda_fwd.py), and the companion AICPU scheduling is located at [`flash_kda_fwd_metadata.py`](flash_kda_fwd_metadata.py). Generate the metadata first, then compute the sequence outputs, states, and caches required for backward.
+
+## Description
+
+The computation flow is the same as [FlashKDA](../flash_kda/README_en.md): fuses on demand row-level L2 normalization of Q/K, gate activation, and beta sigmoid; splits sequences into chunks of 64 tokens; constructs the causal QK matrix and the lower triangular inverse matrix within a chunk; and then recurses the FP32 state across chunks. The training API additionally returns configurable backward caches.
+
+In the following, $Q,K$ denote the inputs after normalization according to the switches, and $g,\beta$ denote the values after the corresponding activations. Each chunk independently accumulates the log decay. Let
+
+$$
+G_t=\sum_{i=0}^{t}g_i,\quad \gamma_t=\exp(G_t),\quad
+\tilde K=\gamma\odot K,\quad \bar K=\gamma^{-1}\odot K,\quad
+\tilde Q=\operatorname{scale}\cdot(\gamma\odot Q).
+$$
+
+Consistent with the inference version, the intra-block solution is
+
+$$
+T_c=\operatorname{stril}\!\left(\operatorname{diag}(\beta)\tilde K\bar K^\top\right),\quad
+A_c=(I+T_c)^{-1},\quad
+U=A_c\operatorname{diag}(\beta)V,\quad
+W=A_c\operatorname{diag}(\beta)\tilde K,
+$$
+
+$$
+M_{qk}=\operatorname{tril}(\tilde Q\bar K^\top),\quad
+K_{\mathrm{restored},t}=\exp(G_{\mathrm{last}}-G_t)\odot K_t.
+$$
+
+$\operatorname{stril}$ takes the strict lower triangle, and $\operatorname{tril}$ keeps the lower triangle and the diagonal. Let the dimensions of the chunk entry state $H_c$ be $D_v\times D_k$, consistent with the public state tensor, and let $H_0=$ `initial_state`. Then
+
+$$
+V_{\mathrm{new}}=U-WH_c^\top,\qquad
+O_c=\tilde QH_c^\top+M_{qk}V_{\mathrm{new}},
+$$
+
+$$
+H_{c+1}=H_c\operatorname{diag}(\gamma_{\mathrm{last}})
+       +V_{\mathrm{new}}^\top K_{\mathrm{restored}}.
+$$
+
+The training caches `Aqk`, `Akk`, `w`, `u`, and `v_new` correspond to $M_{qk}$, $A_c$, $W$, $U$, and $V_{\mathrm{new}}$ respectively. `qg` corresponds to $\gamma\odot Q$ without the scale multiplication, `kg` corresponds to $K_{\mathrm{restored}}$, `g_cumsum` corresponds to $G$, and `h` stores the entry state $H_c$ of each chunk. Whether the caches are returned is determined by the API switches. See Return Value for the storage types. States use FP32 recurrence.
+
+- [`flash_kda_fwd_staged.py`](flash_kda_fwd_staged.py): Staged scheduling by chunk group, exchanging stage results through the workspace.
+- [`flash_kda_fwd_persistent.py`](flash_kda_fwd_persistent.py): One core continuously processes the chunks of sequence heads, keeping the recurrent states resident.
+
+Metadata automatically selects the staged/persistent template based on the layout, valid lengths, and scheduling configuration. The two templates share the public API and cache layout.
+
+## Quick Start
+
+Set `export PYTHONPATH="$PWD/samples/attention:$PYTHONPATH"` in the repository root directory and then run:
+
+```python
+import torch
+import torch_npu
+
+from flash_kda_fwd.flash_kda_fwd import flash_kda_fwd
+from flash_kda_fwd.flash_kda_fwd_metadata import flash_kda_fwd_metadata
+
+B, Nqk, Nv, S, D = 1, 3, 3, 8192, 128
+q = torch.randn(B, Nqk, S, D, device="npu", dtype=torch.bfloat16)
+k = torch.randn_like(q)
+v = torch.randn(B, Nv, S, D, device="npu", dtype=torch.bfloat16)
+g = torch.randn_like(v)
+beta = torch.randn(B, Nv, S, device="npu", dtype=torch.bfloat16)
+initial_state = torch.zeros(B, Nv, D, D, device="npu", dtype=torch.float32)
+A_log = torch.zeros(Nv, device="npu", dtype=torch.float32)
+dt_bias = torch.zeros(Nv, D, device="npu", dtype=torch.float32)
+
+metadata = flash_kda_fwd_metadata(batch_size=B, nheads_qk=Nqk, nheads_v=Nv, seqlens=S, enable_grad=True, layout="BNSD")
+results = flash_kda_fwd(
+    q, k, v, g, beta, metadata, initial_state, A_log, dt_bias,
+    layout="BNSD", output_final_state=True,
+)
+(out, final_state, chunk_states, Aqk, Akk, w, u, qg, kg, v_new,
+ g_cumsum, q_norm, q_rstd, k_norm, k_rstd, beta_sigmoid) = results
+```
+
+## Parameters
+
+`B` is the number of logical sequences, `Nqk` and `Nv` are the numbers of Q/K and Value heads, `S` is the stored sequence length, `T` is the total number of packed tokens, and `Dk=Dv=D=128`.
+
+| Parameter | BNSD Shape / Value | Type | Description |
+|:---|:---|:---|:---|
+| `q`, `k` | `[B,Nqk,S,D]` | BF16 | Query/Key; can be normalized in the kernel or pre-processed by the caller. |
+| `v` | `[B,Nv,S,D]` | BF16 | Value. |
+| `g` | Same as `v` | BF16 / FP32 | Raw gate or pre-processed log decay; FP32 inputs are converted to BF16. |
+| `beta` | `[B,Nv,S]` | BF16 / FP32 | Raw logits or pre-processed beta; in-kernel activation uses FP32 operands. |
+| `metadata` | `[M]` | int32 | Required; generated by the companion metadata API. |
+| `initial_state` | `[B,Nv,Dv,Dk]` | FP32 | Can be None, in which case an all-zero state is used. A passed state must conform to the specifications. |
+| `A_log` | `[Nv]` | FP32 / None | Required when the kernel activates the gate; can be None for external activation. |
+| `dt_bias` | `[Nv,Dk]` | FP32 / None | Gate bias; None is treated as zero. |
+| `cu_seqlens` | `[B+1]` | int32 / None | Prefix sum of valid lengths. Required for TND; the first item is 0 and the last item is T. |
+| `seqused` | `[B]` | int32 / None | Valid length of each sequence. When cu is also provided, it must be consistent with adjacent differences. |
+| `scale` | Defaults to `D ** -0.5` | float / None | When None is passed, the scaling is computed from the head dimension. |
+| `output_final_state` | Defaults to False | bool | Controls whether to return the final state. |
+| `return_intermediate_states` | Defaults to False | bool | Returns the entry state of each chunk only in inference and when True. |
+| `use_qk_l2norm_in_kernel` | Defaults to True | bool | True executes L2Norm. In training, norm/rstd is returned regardless of disable_recompute. |
+| `use_gate_in_kernel` | Defaults to True | bool | When False, g is already activated, and `A_log`, `dt_bias`, and `lower_bound` are ignored. |
+| `use_beta_sigmoid_in_kernel` | Defaults to True | bool | True executes sigmoid. In training, beta_sigmoid is returned regardless of disable_recompute. |
+| `allow_neg_eigval` | Defaults to False | bool | When True, the sigmoid beta is multiplied by 2; requires beta sigmoid to be enabled. |
+| `disable_recompute` | Defaults to True | bool | Returns w/u/qg/kg/v_new/g_cumsum only in training and when True. |
+| `lower_bound` | Defaults to None, numeric range `[-5,0)` | int / float / None | When the gate is enabled, None uses -exp(A_log) × softplus(g + dt_bias), and a finite number uses the bounded sigmoid; ignored when the gate is disabled. |
+| `layout` | `"BNSD"` / `"BSND"` / `"TND"` | str | Defaults to `TND`. |
+
+For BSND, `q/k` is `[B,S,Nqk,D]`, `v/g` is `[B,S,Nv,D]`, and `beta` is `[B,S,Nv]`. For TND, they are `[T,Nqk,D]`, `[T,Nv,D]`, and `[T,Nv]` respectively.
+
+The metadata API receives size attributes per the detailed design and does not receive q/v/initial_state:
+
+```python
+def flash_kda_fwd_metadata(
+    cu_seqlens=None, seqused=None, *,
+    batch_size, nheads_qk, nheads_v, seqlens,
+    headdim_qk=128, headdim_v=128, enable_grad=False, layout="TND",
+): ...
+```
+
+`seqlens` must be explicitly provided at call time: the stored length S for BNSD/BSND, and the total length T for TND. TND must pass contiguous INT32 `[B+1]` `cu_seqlens`. Padded layouts can use cu or `seqused` to specify valid lengths; when neither is passed, the valid length is S. The length tensors and the generated metadata are on the current NPU. `enable_grad=False` is used for inference, and True is used for training. Regenerate the metadata after the mode or shape changes. The real forward blocks to read back the metadata and the given length tensors and validates the sequence boundaries and scheduling of the current call. Meta/FakeTensor only performs static checks. Invalid parameters such as dimensions, lengths, contiguity, and GQA raise `ValueError`.
+
+The sixth required input of the main operator is `metadata`, which can be passed by position or keyword. Attributes from `scale` onward are passed by keyword. The signature default of `scale` is `128 ** -0.5`, and explicitly passing None still uses this scaling value.
+
+## Return Value
+
+The running mode is determined only by `torch.is_inference_mode_enabled()`. `torch.no_grad()` is not equivalent to inference mode. Each call returns a fixed 16 items, and inactive positions are None:
+
+```python
+(out, final_state, chunk_states, Aqk, Akk, w, u, qg, kg, v_new,
+ g_cumsum, q_norm, q_rstd, k_norm, k_rstd, beta_sigmoid)
+```
+
+`q_rstd` follows the spelling of the detailed design and denotes the inverse norm of Q. The internal variable name is q_rstd.
+
+In inference, fused computation still executes according to the switches, and Aqk/Akk and all training intermediate variables are None. States and scratch still required by internal computation are not deleted when the public returns are disabled.
+
+Let `J=ceil(S/64)` for padded layouts, and the capacity of TND be `J=ceil(T/64)+B`:
+
+| Parameter | Type | Optional/Required | Description | Data Type | Dimensions (shape) |
+|:---|:---|:---|:---|:---|:---|
+| `out` | Tensor | Required | Sequence output with the same layout as `v`; output values are undefined outside the valid sequence range marked by metadata. | bfloat16 | Same as `v` |
+| `final_state` | Tensor or None | Optional | Returns the final recurrent state of each sequence when `output_final_state=True`, effective for both training and inference; does not modify `initial_state` in place. | float32 | `[B,Nv,Dv,Dk]` |
+| `chunk_states` | Tensor or None | Optional | Entry state of each chunk; returned only in inference and when `return_intermediate_states=True`, and None in training. | float32 | BNSD/BSND: `[B,J,Nv,Dv,Dk]`; TND: `[J,Nv,Dv,Dk]` |
+| `Aqk` | Tensor or None | Optional | chunk-major causal QK matrix with decay and scale; returned in training regardless of `disable_recompute`, and None in inference. | bfloat16 | BNSD/BSND: `[B,J,Nv,64,64]`; TND: `[J,Nv,64,64]` |
+| `Akk` | Tensor or None | Optional | chunk-major $(I+T)^{-1}$; returned in training regardless of `disable_recompute`, and None in inference. | bfloat16 | Same as `Aqk` |
+| `w`, `u` | Tensor or None | Optional | State correction weights and values before correction; returned only in training and when `disable_recompute=True`. | bfloat16 | BSND: `[B,S,Nv,D]`; BNSD: `[B,Nv,S,D]`; TND: `[T,Nv,D]` |
+| `qg`, `kg` | Tensor or None | Optional | Q with accumulated decay and K restored from the chunk end; returned only in training and when `disable_recompute=True`. | bfloat16 | Same as `w`, `u` |
+| `v_new` | Tensor or None | Optional | Value after deducting the entry state prediction; returned only in training and when `disable_recompute=True`. | bfloat16 | Same as `w`, `u` |
+| `g_cumsum` | Tensor or None | Optional | Stores the accumulated log decay in chunks by valid sequence; returned only in training and when `disable_recompute=True`. Both the internal accumulation and the public cache use FP32. | float32 | BNSD/BSND: `[B,J,Nv,64,Dk]`; TND: `[J,Nv,64,Dk]` |
+| `q_norm`, `k_norm` | Tensor or None | Optional | Normalized Query/Key; returned only in training and when `use_qk_l2norm_in_kernel=True`, regardless of `disable_recompute`. BSND inputs are also returned as BNSD, and TND remains TND. | bfloat16 | BNSD/BSND: `[B,Nqk,S,D]`; TND: `[T,Nqk,D]` |
+| `q_rstd`, `k_rstd` | Tensor or None | Optional | Inverse norms of Query/Key; use the same return conditions as the corresponding norm caches. | float32 | The corresponding norm with the last dimension removed |
+| `beta_sigmoid` | Tensor or None | Optional | Beta after in-kernel sigmoid; returned only in training and when `use_beta_sigmoid_in_kernel=True`, regardless of `disable_recompute`. When `allow_neg_eigval=True`, it contains the actual computed value after multiplying by 2. | float32 | BNSD/BSND: `[B,S,Nv]`; TND: `[T,Nv]` |
+
+Non-None tensors are on the device of the inputs. State recurrence, `initial_state`, `final_state`, and the saved `chunk_states` all use FP32.
+
+For TND, chunk caches locate the first slot of each sequence by `token_start//64 + logical_batch`, and the capacity may contain unused slots. Only valid sequences and valid chunk ranges are consumed. The invalid tail area of out is undefined. The internal out is 64-aligned, and the public out may be a non-contiguous view in unaligned scenarios.
+
+## Constraints
+
+- Supports Ascend 950, `Dk=Dv=128`, `B>=1`, and sequence lengths greater than 0. Supports BNSD, BSND, TND, and unaligned tail blocks.
+- The current implementation supports GQA and requires `1 <= Nqk <= Nv <= 96` and `Nv % Nqk == 0`.
+- Public inputs must be contiguous and on the same device. States, `A_log`, and `dt_bias` use FP32, and Q/K/V use BF16.
+- The TND prefix sum starts at 0, ends at T, and strictly increases. The valid lengths of BNSD/BSND must be within `[1,S]`.
+- Metadata must come from the companion training module. Metadata of the inference module or other ABI versions must not be reused.
+- The chunk cache of TND is allocated with the capacity `ceil(T/64)+B`, and only the chunks actually used by each sequence are valid.
+
+Custom parameter interception uniformly raises `ValueError`. Types, shapes, dtypes, devices, and contiguity of inputs that participate in computation are checked. The seven switches must strictly be bool, and `allow_neg_eigval=True` requires beta sigmoid to be enabled. `scale` can be None or a finite number, and bool is not accepted. Disabling outputs does not exempt the computation input checks.
+
+The Host checks the specifications of length tensors, and the validity of length content is handled by the device metadata production path. The main entry reads the lengths and verifies the current call consistency of ABI4 metadata, and checks the specifications and accessible ranges of internal buffers before launch. Exceptions of the underlying device, allocation, compilation, and execution keep the original diagnostics.
+
+## Accuracy Testing
+
+Run in the repository root directory:
+
+```bash
+OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 python -m pytest -q test/attention/flash_kda_fwd/
+```
+
+The default tolerance is `atol=rtol=5e-3`.
+
+## Performance Testing
+
+The following keeps the measurement records of the original version and does not represent re-measured results after this round of changes.
+
+Measurement environment: Ascend 950 PR, cannbotdsl 0.7.1, PyTorch 2.10.0, CANN 9.2.0, 32 AICs.
+
+`B=1`, `Nqk=Nv=96`, `S=16384`, `Dk=Dv=128`, BF16 inputs, FP32 states, and `template="auto"`.
+
+The training forward enabled `disable_recompute=True`, `return_intermediate_state=True`, and `output_final_state=True`. Q/K normalization, gate activation, and beta sigmoid were completed in the kernel, with `allow_neg_eigval=False`.
+
+Each round warms up 50 times and samples 40 times, 3 rounds in total. The following table shows the median of 120 device kernel Task Durations. No extra cache clearing was performed, and metadata generation, compilation, and host allocation times are not included.
+
+| Layout | Q/K/V Shape | Latency (μs) |
+|:---|:---|---:|
+| BNSD | `[1, 96, 16384, 128]` | 6114.947 |
+| BSND | `[1, 16384, 96, 128]` | 6451.615 |
+| TND | `[16384, 96, 128]` | 6435.956 |
