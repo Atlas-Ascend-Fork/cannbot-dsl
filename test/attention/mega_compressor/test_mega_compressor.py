@@ -124,14 +124,6 @@ def _replay(call, state, initial, output):
 @pytest.mark.parametrize("ratio", [1, 2])
 def test_mega_compressor_bsh(batch, seq, ratio):
     pytest.importorskip("torch_npu")
-    if seq == 8192:
-        plan = op.PrefillPlan()
-        required = plan.mg * (512 // plan.d)
-        available = op._effective_cube_cores()
-        if available < required:
-            pytest.skip(
-                f"prepared prefill requires {required} Mix blocks; current stream has {available}"
-            )
     cpu = _inputs(batch, seq)
     x, wk, wg, state, gamma, starts, _, _, table = [t.npu() for t in cpu]
     x = x.view(batch, seq, 5120)
@@ -140,6 +132,13 @@ def test_mega_compressor_bsh(batch, seq, ratio):
     )
     output = op.mega_compressor(x, wk, wg, state, norm_weight=gamma, **attrs)
     _check(output, state, cpu, ratio)
+    if seq == 8192:
+        required = op._PREFILL_MIN_BLOCKS
+        available = op._effective_cube_cores(x.device)
+        if available < required:
+            pytest.skip(
+                f"prepared prefill requires {required} Mix blocks; current stream has {available}"
+            )
     state.copy_(cpu[3])
     with op.prepare_mega_compressor(x, wk, wg, state, gamma, **attrs) as prepared:
         prepared.output.zero_()  # S1/R2/even start has no valid output.
@@ -202,7 +201,7 @@ def test_mega_compressor_int32_start_boundary(ratio):
     th_output = x.new_zeros((min(batch * seq, batch * seq // ratio + batch), 512))
     host = op.THDecodeHost(batch, batch * seq, ratio, 8, 1e-6, plan)
     args = (
-        x,
+        x.view(-1, 5120),
         packed,
         gamma.view(1, 512),
         state.view(-1, 1024),
@@ -213,7 +212,7 @@ def test_mega_compressor_int32_start_boundary(ratio):
         cu,
         used,
     )
-    program = op.compile_args(host.run, args)
+    program = host.compile()
     try:
         th_output.zero_()
         program(*args)
@@ -250,7 +249,7 @@ def test_mega_compressor_th(batch, seq, ratio):
         cu,
         used,
     )
-    program = op.compile_args(host.run, args)
+    program = host.compile()
 
     def call():
         output.zero_()
@@ -290,8 +289,119 @@ def test_mega_compressor_th(batch, seq, ratio):
 
 
 @pytest.mark.npu
+@pytest.mark.parametrize("batch", [1, 2, 3, 4])
+@pytest.mark.parametrize("ratio", [1, 2])
+def test_mega_compressor_dynamic_t(batch, ratio):
+    pytest.importorskip("torch_npu")
+    plan = op.DecodePlan()
+    host = op.THDecodeHost(batch, 0, ratio, 8, 1e-6, plan)
+    program = host.compile()
+    try:
+        # One Program: decode, MTP, tile tails and prefill, then decode again.
+        for seq in (0, 1, 6, 7, 8, 9, 17, 31, 32, 33, 65, 8192, 6):
+            cpu = _inputs(batch, seq)
+            if seq != 8192:
+                cpu[5].fill_(100001)
+            if seq == 65 and batch > 1:
+                cpu[7] = torch.tensor(
+                    [0] + [1] * (batch - 1) + [batch * seq], dtype=torch.int32
+                )
+                cpu[6] = cpu[7][1:] - cpu[7][:-1]
+                cpu[6][-1] -= 1
+            x, wk, wg, state, gamma, starts, used, cu, table = [t.npu() for t in cpu]
+            total = x.shape[0]
+            packed = op.pack_weights(wk, wg, plan)
+            workspace = torch.empty(plan.workspace_shape(total), device=x.device)
+            output = x.new_zeros((min(total, total // ratio + batch), 512))
+            args = (
+                x,
+                packed,
+                gamma.view(1, 512),
+                state.view(-1, 1024),
+                starts,
+                table,
+                workspace,
+                output,
+                cu,
+                used,
+            )
+
+            def call():
+                output.zero_()
+                program(*args)
+                return output
+
+            _check(call(), state, cpu, ratio)
+            if seq in (7, 9, 33, 65, 8192):
+                _replay(call, state, cpu[3], output)
+    finally:
+        torch.npu.synchronize()
+        program.close()
+
+
+@pytest.mark.npu
+@pytest.mark.parametrize("batch", [1, 2, 3, 4])
+@pytest.mark.parametrize("ratio", [1, 2])
+def test_mega_compressor_dynamic_prefill(batch, ratio):
+    pytest.importorskip("torch_npu")
+    host = op.THPrefillHost(batch, ratio, 8, 1e-6)
+    program = host.compile()
+    try:
+        for seq in (128, 129, 257, 8192, 128):
+            cpu = _inputs(batch, seq)
+            if seq == 257:
+                cpu[5].fill_(2**31 - 1)
+                if batch > 1:
+                    cpu[7] = torch.tensor(
+                        [0] + [1] * (batch - 1) + [batch * seq], dtype=torch.int32
+                    )
+                    cpu[6] = cpu[7][1:] - cpu[7][:-1]
+                    cpu[6][-1] -= 1
+            elif seq != 8192:
+                cpu[5].fill_(100001)
+            x, wk, wg, state, gamma, starts, used, cu, table = [t.npu() for t in cpu]
+            total = x.shape[0]
+            output = x.new_zeros((min(total, total // ratio + batch), 512))
+            tail = x.new_empty((256, 5120))
+            cache_workspace = state.new_empty((batch, 8, 1024))
+            args = (
+                output,
+                x,
+                tail,
+                wk,
+                wg,
+                state,
+                table,
+                cu,
+                used,
+                starts,
+                cache_workspace,
+                gamma.view(1, 512),
+            )
+
+            def call():
+                output.zero_()
+                program(*args)
+                return output
+
+            _check(call(), state, cpu, ratio)
+            graph, captured = _replay(call, state, cpu[3], output)
+            used.zero_()
+            before = state.clone()
+            graph.replay()
+            torch.npu.synchronize()
+            assert torch.count_nonzero(captured.cpu()) == 0
+            assert torch.equal(
+                state.cpu().view(torch.int32), before.cpu().view(torch.int32)
+            )
+    finally:
+        torch.npu.synchronize()
+        program.close()
+
+
+@pytest.mark.npu
 @pytest.mark.parametrize("batch", [2, 3])
-@pytest.mark.parametrize("seq", [6, 8])
+@pytest.mark.parametrize("seq", [6, 8, 33, 129, 8192])
 @pytest.mark.parametrize("ratio", [1, 2])
 def test_mega_compressor_small_batch_th_public(batch, seq, ratio):
     pytest.importorskip("torch_npu")

@@ -12,8 +12,8 @@
 """Deterministic mega_compressor: projection, pooling, RMSNorm and ring cache.
 
 Single-file BSH/TH implementation for H5120/D512, ratio 1/2,
-S1/S6/S8 decode and S8192 prefill; B2/B3 support S6/S8 and BSH S8192.
-Static preparation stays outside execution.
+Dynamic T for packed TH decode/prefill, plus specialized BSH decode/prefill.
+Compilation and weight packing stay outside graph capture.
 """
 
 from __future__ import annotations
@@ -53,6 +53,7 @@ _STREAM_L0_K_TILE = 128
 _MIX_VECTOR_PARTS = 2
 _STREAM_VECTOR_ROWS = _STREAM_M_TILE // _MIX_VECTOR_PARTS
 _CUBE_ROW_ALIGNMENT = 16
+_TH_ROWS_PER_TILE = 32  # Dynamic TH Cube tile; passed by _THDecodeLaunch.run.
 _COPY_ELEMENTS = 256
 
 
@@ -84,12 +85,22 @@ class _MetadataHost:
 
 
 def _metadata_values(tensor, default):
-    return list(default) if tensor is None else tensor.detach().cpu().tolist()
+    if tensor is None:
+        return None if default is None else list(default)
+    # Device metadata is runtime input. Reading it on the host synchronizes the
+    # stream and is forbidden while an NPU graph is being captured.
+    if tensor.device.type != "cpu":
+        return None
+    return tensor.detach().tolist()
 
 
 def _device_metadata(tensor, values, device):
     if tensor is not None and tensor.device == device and tensor.is_contiguous():
         return tensor
+    if tensor is not None and tensor.device.type != "cpu":
+        return tensor.to(device=device).contiguous()
+    if values is None:
+        raise ValueError("device metadata values are required")
     output = torch.empty((len(values),), dtype=torch.int32, device=device)
     if values:
         _MetadataHost(values, device).run(output)
@@ -147,9 +158,12 @@ class _RMSNorm:
         cbd.mem_copy(gamma_ub, gamma)
         vector = cbd.get_block_idx() * 2 + cbd.get_subblock_id()
         vectors = cbd.get_block_num() * 2
-        prefix = 0
+        prefix = cbd.dtypes.int64(0)
         for owner in range(self.batch):
-            count = (starts[owner] + useds[owner]) // self.ratio - starts[owner] // self.ratio
+            start = cbd.dtypes.int64(starts[owner])
+            count = (
+                start + cbd.dtypes.int64(useds[owner])
+            ) // self.ratio - start // self.ratio
             for row in range(vector, count, vectors):
                 index = prefix + row
                 if cbd.const_expr(not self.is_th):
@@ -274,10 +288,15 @@ class _FusedStream:
         core = cbd.get_block_idx()
         cores = cbd.get_block_num()
         sub = cbd.get_subblock_id()
+        total = x.shape[0] if cbd.const_expr(self.is_th) else self.total
+        tail_start = max(0, total - _STREAM_M_TILE)
         tail_row = cbd.Buffer(cbd.MemLoc.UB, dtype16, cbd.make_layout((1, self.hidden)))
         for row in range(core * cbd.get_subblock_dim() + sub, 2 * _STREAM_M_TILE, cores * cbd.get_subblock_dim()):
-            if row < min(_STREAM_M_TILE, self.total):
-                cbd.mem_copy(tail_row, cbd.tile_slice(x, (1, self.hidden), (self.tail_start + row, 0)))
+            if row < min(_STREAM_M_TILE, total):
+                cbd.mem_copy(
+                    tail_row,
+                    cbd.tile_slice(x, (1, self.hidden), (tail_start + row, 0)),
+                )
             else:
                 with cbd.vf(mode="simd"):
                     mask = reg.full_mask()
@@ -298,8 +317,8 @@ class _FusedStream:
             owner = 0
             local_task = 0
             preceding = 0
-            output_base = 0
-            preceding_groups = 0
+            output_base = cbd.dtypes.int64(0)
+            preceding_groups = cbd.dtypes.int64(0)
             for b in range(self.batch):
                 used = useds[b]
                 prefix = min(used, starts[b] % self.ratio)
@@ -309,9 +328,10 @@ class _FusedStream:
                     local_task = task - preceding
                     output_base = preceding_groups
                 preceding += count
-                preceding_groups += (starts[b] + used) // self.ratio - starts[b] // self.ratio
+                start = cbd.dtypes.int64(starts[b])
+                preceding_groups += (start + used) // self.ratio - start // self.ratio
             used = useds[owner]
-            begin = starts[owner]
+            begin = cbd.dtypes.int64(starts[owner])
             prefix = min(used, begin % self.ratio)
             m_idx = local_task // d_tiles
             d_idx = local_task % d_tiles
@@ -330,11 +350,11 @@ class _FusedStream:
                 if cbd.const_expr(self.total < _STREAM_M_TILE):
                     cbd.mem_copy(x_slot, cbd.tile_slice(tail[row_start:row_start + _STREAM_M_TILE, None],
                                  (_STREAM_M_TILE, _STREAM_L1_K_TILE), (0, slab)))
-                elif row_start + _STREAM_M_TILE <= self.total:
+                elif row_start + _STREAM_M_TILE <= total:
                     cbd.mem_copy(x_slot, cbd.tile_slice(x[row_start:row_start + _STREAM_M_TILE, None],
                                  (_STREAM_M_TILE, _STREAM_L1_K_TILE), (0, slab)))
                 else:
-                    offset = row_start - self.tail_start
+                    offset = row_start - tail_start
                     cbd.mem_copy(x_slot, cbd.tile_slice(tail[offset:offset + _STREAM_M_TILE, None],
                                  (_STREAM_M_TILE, _STREAM_L1_K_TILE), (0, slab)))
                 w_slot = w_l1.next_write()
@@ -441,7 +461,7 @@ class _FusedStream:
             used = useds[b]
             if i < min(used, self.slots):
                 token = max(0, used - self.slots) + i
-                slot = (starts[b] + token) % self.slots
+                slot = (cbd.dtypes.int64(starts[b]) + token) % self.slots
                 cbd.mem_copy(cache_buf, cache_tmp[b, slot, None].view(1, 2 * self.dim))
                 cbd.mem_copy(state[table[b], slot, None].view(1, 2 * self.dim), cache_buf)
 
@@ -1132,12 +1152,20 @@ class _DecodeKernel:
     """Shared BSH/TH decode; layout branches are resolved at compile time."""
 
     def __init__(self, batch, seq_len, ratio, slots, epsilon, plan, is_th=False):
+        if is_th:
+            # Keep the Vector tile independent of the 32-row Cube tile.
+            # Even tiles preserve ratio=2 window alignment between chunks.
+            seq_len = 2 * max(1, min(4, 16 // plan.kg))
         self.batch, self.seq = batch, seq_len
         self.ratio, self.slots = ratio, slots
         self.epsilon, self.p = epsilon, plan
         self.is_th = is_th
         self.total = seq_len if is_th else batch * seq_len
-        self.m = self.total if is_th or self.total <= 64 else math.gcd(self.total, 64)
+        self.m = (
+            _TH_ROWS_PER_TILE
+            if is_th
+            else (self.total if self.total <= 64 else math.gcd(self.total, 64))
+        )
         self.output_stride = (seq_len + ratio - 1) // ratio
         self.x_l1 = cbd.RingBuffer(cbd.MemLoc.L1, cbd.dtypes.bfloat16, cbd.make_layout((self.m, plan.k)), depth=2)
         self.w_chunks = [cbd.RingBuffer(cbd.MemLoc.L1, cbd.dtypes.bfloat16, cbd.make_layout((plan.n, plan.k)), depth=2)
@@ -1145,19 +1173,20 @@ class _DecodeKernel:
         self.a = cbd.RingBuffer(cbd.MemLoc.L0A, cbd.dtypes.bfloat16, cbd.make_layout((self.m, plan.k)), depth=2)
         self.b = cbd.RingBuffer(cbd.MemLoc.L0B, cbd.dtypes.bfloat16, cbd.make_layout((plan.n, plan.k)), depth=2)
         self.acc = cbd.Buffer(cbd.MemLoc.L0C, cbd.dtypes.float32, cbd.make_layout((self.m, 2 * plan.dl)))
-        # Bound the reduction staging buffer to 96 KiB, including packed TH.
-        self.partial_rows = min(self.seq, max(1, 24 // plan.kg))
-        if seq_len in ((8, 32) if is_th else (8,)):
-            # S8 uses four-row transfers, including packed B4/S8 (T=32).
+        # TH reduces a complete Vector tile; the default plan stages 128 KiB.
+        # BSH retains its existing reduction grouping.
+        self.partial_rows = self.seq if is_th else min(self.seq, max(1, 24 // plan.kg))
+        if not is_th and seq_len == 8:
+            # BSH S8 uses four-row transfers.
             self.partial_rows = min(self.partial_rows, 4)
         self.partials = cbd.Buffer(
             cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((self.partial_rows, plan.kg * 1024)))
         self.current = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((seq_len, 1024)))
         self.history = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((1, 1024)))
         self.pool = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((self.output_stride, 512)))
-        # Packed T=32 can belong to one request. Reuse pool to fit 237 KiB UB.
-        self.output = (self.pool if is_th and seq_len == 32
-                       else cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((self.output_stride, 512))))
+        self.output = cbd.Buffer(
+            cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((self.output_stride, 512))
+        )
         self.gamma = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((1, 512)))
         self.statistics = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((self.output_stride * 64,)))
 
@@ -1229,6 +1258,72 @@ class _DecodeKernel:
                 total = reg.vadd(total, reg.vmul(fp32, fp32, mask=mask), mask=mask)
             reg.vstore_first(self.statistics, row * 64, reg.vreduce_sum(total, mask=mask))
 
+    @cbd.jit
+    def _finish_th(
+        self, batch, gamma, state, starts, table, workspace, output, cu, useds
+    ):
+        start = cbd.dtypes.int64(starts[batch])
+        block = table[batch]
+        used = useds[batch]
+        output_base = cbd.dtypes.int64(0)
+        for previous in range(batch):
+            previous_start = cbd.dtypes.int64(starts[previous])
+            previous_end = previous_start + cbd.dtypes.int64(useds[previous])
+            output_base += previous_end // self.ratio - previous_start // self.ratio
+        cbd.mem_copy(self.gamma, gamma)
+        if cbd.const_expr(self.ratio == 2):
+            if used > 0 and start % 2 == 1:
+                cbd.mem_copy(
+                    self.history,
+                    cbd.tile_slice(
+                        state,
+                        (1, 1024),
+                        (block * self.slots + (start - 1) % self.slots, 0),
+                    ),
+                )
+        for first_row in range(0, used, self.seq):
+            rows = min(self.seq, used - first_row)
+            base = cu[batch] + first_row
+            end = base + rows
+            cbd.mem_copy(self.partials[:rows, None], workspace[base:end, None])
+            self._reduce_rows(0, rows)
+            chunk_start = start + first_row
+            count = (chunk_start + rows) // self.ratio - chunk_start // self.ratio
+            if cbd.const_expr(self.ratio == 2):
+                for window in range(count):
+                    first = window * 2 - chunk_start % 2
+                    if first < 0:
+                        self._pool_window(self.history, 0, self.current, 0, window)
+                    else:
+                        self._pool_window(
+                            self.current, first, self.current, first + 1, window
+                        )
+            else:
+                for row in range(rows):
+                    self._pool_single(row)
+            self._normalize(count)
+            chunk_output = output_base + chunk_start // self.ratio - start // self.ratio
+            if count > 0:
+                chunk_end = chunk_output + count
+                cbd.mem_copy(
+                    output[chunk_output:chunk_end, None],
+                    self.output[:count, None],
+                )
+            for row in range(max(0, used - self.slots - first_row), rows):
+                cbd.mem_copy(
+                    cbd.tile_slice(
+                        state,
+                        (1, 1024),
+                        (block * self.slots + (chunk_start + row) % self.slots, 0),
+                    ),
+                    cbd.tile_slice(self.current, (1, 1024), (row, 0)),
+                )
+            if cbd.const_expr(self.ratio == 2):
+                if first_row + rows < used and start % 2 == 1:
+                    cbd.mem_copy(
+                        self.history, cbd.tile_slice(self.current, (1, 1024), (rows - 1, 0))
+                    )
+
     def __call__(self, x: cbd.Tensor, wkv: cbd.Tensor, gamma: cbd.Tensor, state: cbd.Tensor, starts: cbd.Tensor,
                  table: cbd.Tensor, workspace: cbd.Tensor, output: cbd.Tensor, cu: cbd.Tensor = None,
                  useds: cbd.Tensor = None):
@@ -1238,14 +1333,29 @@ class _DecodeKernel:
         cbd.cube.set_mmad_direction("n")
         for task in range(core, p.kg * (512 // p.dl), cbd.get_block_num()):
             kg, dg = task % p.kg, task // p.kg
-            for mt in range(self.total // self.m):
+            total = x.shape[0] if cbd.const_expr(self.is_th) else self.total
+            for mt in range(cbd.ceil_div(total, self.m)):
+                rows = min(self.m, total - mt * self.m)
                 panels = 5120 // p.kg // p.k
                 chunks = 2 * p.dl // p.n
                 for panel in cbd.range_constexpr(panels):
-                    cbd.mem_copy(self.x_l1.next_write(), cbd.tile_slice(x, (self.m, p.k), (mt, kg * panels + panel)))
-                    a1 = self.x_l1.next_read()
-                    cbd.mem_copy(self.a.next_write(), a1)
-                    a0 = self.a.next_read()
+                    x_slot = self.x_l1.next_write()
+                    cbd.mem_copy(
+                        x_slot[:rows, None],
+                        cbd.tile_slice(x, (self.m, p.k), (mt, kg * panels + panel)),
+                    )
+                    a1 = self.x_l1.next_read()[:rows, None]
+                    a_slot = cbd.from_tensor(
+                        self.a.next_write(),
+                        layout=cbd.make_layout((rows, p.k)),
+                        data_format="nz",
+                    )
+                    cbd.mem_copy(a_slot, a1)
+                    a0 = cbd.from_tensor(
+                        self.a.next_read(),
+                        layout=cbd.make_layout((rows, p.k)),
+                        data_format="nz",
+                    )
                     for ni in cbd.range_constexpr(chunks):
                         weight_slot = self.w_chunks[ni].next_write()
                         cbd.mem_copy(
@@ -1254,46 +1364,49 @@ class _DecodeKernel:
                         weight_l1 = self.w_chunks[ni].next_read()
                         cbd.mem_copy(self.b.next_write(), weight_l1)
                         weight_l0 = self.b.next_read()
-                        cbd.matmul(cbd.tile_slice(self.acc, (self.m, p.n), (0, ni)), a0, weight_l0, init=(panel == 0),
-                                   unit_flag=(3 if panel == panels - 1 else 2))
+                        cbd.matmul(
+                            cbd.from_tensor(
+                                self.acc,
+                                layout=cbd.make_layout((rows, p.n)),
+                                offset=ni * cbd.ceil_div(self.m, 16) * 16 * p.n * 4,
+                                data_format="nz",
+                            ),
+                            a0,
+                            weight_l0,
+                            init=(panel == 0),
+                            unit_flag=(3 if panel == panels - 1 else 2),
+                        )
                 for ni in cbd.range_constexpr(2 * p.dl // p.n):
                     column = (
                         dg * p.dl // p.n + ni if ni < p.dl // p.n else (512 + dg * p.dl) // p.n + ni - p.dl // p.n)
-                    cbd.mem_copy(cbd.tile_slice(workspace, (self.m, p.n), (mt, kg * 1024 // p.n + column)),
-                                 cbd.tile_slice(self.acc, (self.m, p.n), (0, ni)),
-                                 options=cbd.copy_options(unit_flag=3))
+                    cbd.mem_copy(
+                        cbd.tile_slice(
+                            workspace, (self.m, p.n), (mt, kg * 1024 // p.n + column)
+                        ),
+                        cbd.from_tensor(
+                            self.acc,
+                            layout=cbd.make_layout((rows, p.n)),
+                            offset=ni * cbd.ceil_div(self.m, 16) * 16 * p.n * 4,
+                            data_format="nz",
+                        ),
+                        options=cbd.copy_options(unit_flag=3),
+                    )
 
         cbd.global_sync_all()
         for batch in range(
             core * cbd.get_subblock_dim() + sub, self.batch, cbd.get_block_num() * cbd.get_subblock_dim()):
-            start, block = starts[batch], table[batch]
-            # Position metadata is INT32; widen before summing so that a legal
-            # upper-bound start cannot wrap the derived output counts.
-            start64 = cbd.dtypes.int64(start)
-            # Preserve scalar scheduling separately for each layout.
             if cbd.const_expr(self.is_th):
-                used = useds[batch]
-                count = (start64 + cbd.dtypes.int64(used)) // self.ratio - (start64 // self.ratio)
-                output_base = cbd.dtypes.int64(0)
-                for previous in range(batch):
-                    previous_start = cbd.dtypes.int64(starts[previous])
-                    previous_end = previous_start + cbd.dtypes.int64(useds[previous])
-                    output_base += previous_end // self.ratio - previous_start // self.ratio
+                self._finish_th(
+                    batch, gamma, state, starts, table, workspace, output, cu, useds
+                )
             else:
+                start, block = starts[batch], table[batch]
+                # Position metadata is INT32; widen before summing so that a legal
+                # upper-bound start cannot wrap the derived output counts.
+                start64 = cbd.dtypes.int64(start)
                 used = self.seq
                 output_base = batch * self.output_stride
                 count = (start64 + cbd.dtypes.int64(used)) // self.ratio - (start64 // self.ratio)
-            if cbd.const_expr(self.is_th):
-                for group in range(used // self.partial_rows):
-                    row = group * self.partial_rows
-                    base = cu[batch] + row
-                    cbd.mem_copy(self.partials, workspace[base:base + self.partial_rows, None])
-                    self._reduce_rows(row, self.partial_rows)
-                for row in range(used // self.partial_rows * self.partial_rows, used):
-                    cbd.mem_copy(cbd.tile_slice(self.partials, (1, p.kg * 1024), (0, 0)),
-                                 cbd.tile_slice(workspace, (1, p.kg * 1024), (cu[batch] + row, 0)))
-                    self._reduce_rows(row, 1)
-            else:
                 for row in range(0, self.seq - self.seq % self.partial_rows, self.partial_rows):
                     base = batch * self.seq + row
                     cbd.mem_copy(self.partials, workspace[base:base + self.partial_rows, None])
@@ -1304,27 +1417,43 @@ class _DecodeKernel:
                     cbd.mem_copy(cbd.tile_slice(self.partials, (tail, p.kg * 1024), (0, 0)),
                                  workspace[batch * self.seq + row:(batch + 1) * self.seq, None])
                     self._reduce_rows(row, tail)
-            cbd.mem_copy(self.gamma, gamma)
-            if cbd.const_expr(self.ratio == 2):
-                if start % 2 == 1:
-                    cbd.mem_copy(self.history,
-                                 cbd.tile_slice(state, (1, 1024), (block * self.slots + (start - 1) % self.slots, 0)))
+                cbd.mem_copy(self.gamma, gamma)
+                if cbd.const_expr(self.ratio == 2):
+                    if start % 2 == 1:
+                        cbd.mem_copy(
+                            self.history,
+                            cbd.tile_slice(
+                                state,
+                                (1, 1024),
+                                (block * self.slots + (start - 1) % self.slots, 0),
+                            ),
+                        )
+                    for window in range(count):
+                        first = window * 2 - start % 2
+                        if first < 0:
+                            self._pool_window(self.history, 0, self.current, 0, window)
+                        else:
+                            self._pool_window(
+                                self.current, first, self.current, first + 1, window
+                            )
+                else:
+                    for window in range(used):
+                        self._pool_single(window)
+                self._normalize(count)
                 for window in range(count):
-                    first = window * 2 - start % 2
-                    if first < 0:
-                        self._pool_window(self.history, 0, self.current, 0, window)
-                    else:
-                        self._pool_window(self.current, first, self.current, first + 1, window)
-            else:
-                for window in range(used):
-                    self._pool_single(window)
-            self._normalize(count)
-            for window in range(count):
-                cbd.mem_copy(cbd.tile_slice(output, (1, 512), (output_base + window, 0)),
-                             cbd.tile_slice(self.output, (1, 512), (window, 0)))
-            for row in range(max(0, used - self.slots), used):
-                cbd.mem_copy(cbd.tile_slice(state, (1, 1024), (block * self.slots + (start64 + row) % self.slots, 0)),
-                             cbd.tile_slice(self.current, (1, 1024), (row, 0)))
+                    cbd.mem_copy(
+                        cbd.tile_slice(output, (1, 512), (output_base + window, 0)),
+                        cbd.tile_slice(self.output, (1, 512), (window, 0)),
+                    )
+                for row in range(max(0, used - self.slots), used):
+                    cbd.mem_copy(
+                        cbd.tile_slice(
+                            state,
+                            (1, 1024),
+                            (block * self.slots + (start64 + row) % self.slots, 0),
+                        ),
+                        cbd.tile_slice(self.current, (1, 1024), (row, 0)),
+                    )
         cbd.cube_sync_all()
         cbd.vec_sync_all()
 
@@ -1363,21 +1492,113 @@ class DecodeHost(_DecodeLaunch):
 class _THDecodeLaunch:
     def __init__(self, batch, total, ratio, slots, epsilon, plan, block_count):
         _validate_decode_plan(plan)
-        self.batch, self.total = batch, total
+        self.batch = batch
         self.ratio, self.slots = ratio, slots
         self.epsilon, self.plan = epsilon, plan
         self.block_count = min(block_count, plan.kg * (512 // plan.dl))
 
+    def argument_specs(self):
+        total = cbd.Dim("T", min=0)
+        cache_rows = cbd.Dim(
+            "CACHE_ROWS", min=self.batch * self.slots, multiple_of=self.slots
+        )
+        output_rows = cbd.Dim("OUTPUT_ROWS", min=0)
+        spec = cbd.TensorSpec
+        metadata = spec((self.batch,), cbd.dtypes.int32)
+        packed = _PackWeightsLaunch(self.plan, self.block_count)
+        return (
+            spec((total, 5120), cbd.dtypes.bfloat16),
+            spec((packed.tasks, self.plan.n * self.plan.k), cbd.dtypes.bfloat16),
+            spec((1, 512), cbd.dtypes.bfloat16),
+            spec((cache_rows, 1024), cbd.dtypes.float32),
+            metadata,
+            metadata,
+            spec(self.plan.workspace_shape(total), cbd.dtypes.float32),
+            spec((output_rows, 512), cbd.dtypes.bfloat16),
+            spec((self.batch + 1,), cbd.dtypes.int32),
+            metadata,
+        )
+
+    def compile(self):
+        return cbd.compile(self.run, *self.argument_specs())
+
     @cbd.host
     def run(self, x: cbd.Tensor, packed: cbd.Tensor, gamma: cbd.Tensor, state: cbd.Tensor, starts: cbd.Tensor,
             table: cbd.Tensor, workspace: cbd.Tensor, output: cbd.Tensor, cu: cbd.Tensor, useds: cbd.Tensor):
-        op = THDecodeKernel(self.batch, self.total, self.ratio, self.slots, self.epsilon, self.plan, is_th=True)
+        op = THDecodeKernel(
+            self.batch,
+            _TH_ROWS_PER_TILE,
+            self.ratio,
+            self.slots,
+            self.epsilon,
+            self.plan,
+            is_th=True,
+        )
         op[self.block_count](x, packed, gamma, state, starts, table, workspace, output, cu, useds)
 
 
 class THDecodeHost(_THDecodeLaunch):
+    """Compile once for variable TH lengths, including prefill.
+
+    ``total`` is retained for call-site compatibility; actual T comes from x.
+    Use compile() to share the dynamic specifications with Native export.
+    """
     def __init__(self, batch, total, ratio, slots, epsilon, plan=DecodePlan(), *, device=None):
         super().__init__(batch, total, ratio, slots, epsilon, plan, _effective_cube_cores(device))
+
+
+class _THPrefillLaunch(_FusedStream):
+    def __init__(self, batch, ratio, slots, epsilon, block_count):
+        # T >= 128 permits the full-tile stream template; the actual extent
+        # and tail position are read from x, never from this static selector.
+        super().__init__(
+            batch,
+            512,
+            5120,
+            ratio,
+            True,
+            0,
+            0,
+            slots,
+            _STREAM_M_TILE,
+            4,
+            block_count,
+            True,
+            epsilon,
+        )
+
+    def argument_specs(self):
+        total = cbd.Dim("T", min=_STREAM_M_TILE)
+        blocks = cbd.Dim("CACHE_BLOCKS", min=self.batch)
+        output_rows = cbd.Dim("OUTPUT_ROWS", min=0)
+        spec = cbd.TensorSpec
+        bf16, fp32, i32 = cbd.dtypes.bfloat16, cbd.dtypes.float32, cbd.dtypes.int32
+        weight = spec((512, 5120), bf16)
+        metadata = spec((self.batch,), i32)
+        return (
+            spec((output_rows, 512), bf16),
+            spec((total, 5120), bf16),
+            spec((2 * _STREAM_M_TILE, 5120), bf16),
+            weight,
+            weight,
+            spec((blocks, self.slots, 1024), fp32),
+            metadata,
+            spec((self.batch + 1,), i32),
+            metadata,
+            metadata,
+            spec((self.batch, self.slots, 1024), fp32),
+            spec((1, 512), bf16),
+        )
+
+    def compile(self):
+        return cbd.compile(self.run_fused, *self.argument_specs())
+
+
+class THPrefillHost(_THPrefillLaunch):
+    """Dynamic TH prefill with L0C-to-UB projection, for T >= 128."""
+
+    def __init__(self, batch, ratio, slots, epsilon, *, device=None):
+        super().__init__(batch, ratio, slots, epsilon, _effective_cube_cores(device))
 
 
 # ---- 8K prefill ----
@@ -1394,6 +1615,17 @@ class PrefillPlan:
     mg: int = 8
     l1_slots: int = 2
     l0_slots: int = 2
+
+
+_PREFILL_MIN_BLOCKS = 28
+
+
+def _prefill_plan(block_count):
+    # Four feature partitions cooperate on each row tile. The group count
+    # also sets the epoch stride and next-tile prefetch distance.
+    if block_count < _PREFILL_MIN_BLOCKS:
+        raise ValueError(f"prefill requires at least {_PREFILL_MIN_BLOCKS} available Mix blocks")
+    return PrefillPlan(mg=8 if block_count >= 32 else 7)
 
 
 @cbd.kernel
@@ -1629,8 +1861,11 @@ class _PrefillLaunch:
 
 
 class PrefillHost(_PrefillLaunch):
-    def __init__(self, batch, seq_len, ratio, slots, epsilon, plan=PrefillPlan(), *, device=None):
-        super().__init__(batch, seq_len, ratio, slots, epsilon, plan, _effective_cube_cores(device))
+    def __init__(self, batch, seq_len, ratio, slots, epsilon, plan=None, *, device=None):
+        blocks = _effective_cube_cores(device)
+        if plan is None:
+            plan = _prefill_plan(blocks)
+        super().__init__(batch, seq_len, ratio, slots, epsilon, plan, blocks)
 
 
 # ---- Host launch and Torch interface ----
@@ -1681,7 +1916,13 @@ class PreparedMegaCompressor:
 
 def _supports_batch_rows(batch, total_rows, *, is_th=False):
     return batch in (1, 4, 8, 16, 32) or (
-        batch in (2, 3) and (total_rows in (batch * 6, batch * 8) or (not is_th and total_rows == batch * 8192)))
+        batch in (2, 3)
+        and (
+            is_th
+            or total_rows in (batch * 6, batch * 8)
+            or (not is_th and total_rows == batch * 8192)
+        )
+    )
 
 
 def prepare_mega_compressor(x, wkv, wgate, state_cache, norm_weight, *, cmp_ratio=2, state_block_table, start_pos=None,
@@ -1715,13 +1956,17 @@ def prepare_mega_compressor(x, wkv, wgate, state_cache, norm_weight, *, cmp_rati
             continue
         if tensor.shape != (batch,) or tensor.dtype != torch.int32:
             raise ValueError(f"{name} requires INT32 [B]")
-    blocks = _metadata_values(state_block_table, ())
+    blocks = _metadata_values(state_block_table, None)
     positions = _metadata_values(start_pos, [0] * batch)
-    if len(set(blocks)) != batch or min(blocks) < 0 or max(blocks) >= state_cache.shape[0]:
+    if blocks is not None and (
+        len(set(blocks)) != batch
+        or min(blocks) < 0
+        or max(blocks) >= state_cache.shape[0]
+    ):
         raise ValueError("state_block_table requires distinct allocated blocks")
-    if min(positions) < 0:
+    if positions is not None and min(positions) < 0:
         raise ValueError("start_pos must be nonnegative")
-    if seq == 8192 and any(p % cmp_ratio for p in positions):
+    if seq == 8192 and positions is not None and any(p % cmp_ratio for p in positions):
         raise ValueError("prepared prefill requires ratio-aligned start_pos")
     table = _device_metadata(state_block_table, blocks, x.device)
     starts = _device_metadata(start_pos, positions, x.device)
@@ -1758,10 +2003,10 @@ class _CallMetadata:
     batch: int
     sequence_length: int
     is_th: bool
-    lengths: list
-    used: list
-    starts: list
-    blocks: list
+    lengths: Optional[list]
+    used: Optional[list]
+    starts: Optional[list]
+    blocks: Optional[list]
     cumulative: Optional[list]
 
 
@@ -1805,7 +2050,10 @@ def _validate_inputs(x, wkv, wgate, state_cache, cmp_ratio, state_block_table, c
         raise ValueError("AscendC mega_compressor requires state_block_table")
     batch = int(cu_seqlens.numel() - 1) if x_is_th else int(x.shape[0])
     if not _supports_batch_rows(batch, x.numel() // hidden_size, is_th=x_is_th):
-        raise ValueError("mega_compressor requires B1/4/8/16/32 or B2/3 with S6/S8/S8192 (BSH) or T=B*6/B*8 (TH)")
+        raise ValueError(
+            "mega_compressor requires B1/4/8/16/32 or B2/3 with "
+            "S6/S8/S8192 (BSH); TH supports arbitrary T for these batches"
+        )
     if not x_is_th and int(x.shape[1]) not in (1, 6, 8, 8192):
         raise ValueError("mega_compressor requires S=1, 6, 8, or 8192")
     if state_cache.ndim != 3 or state_cache.dtype != torch.float32:
@@ -1824,32 +2072,60 @@ def _validate_inputs(x, wkv, wgate, state_cache, cmp_ratio, state_block_table, c
     for name, tensor in (("seqused", seqused), ("start_pos", start_pos)):
         if tensor is not None and (tensor.ndim != 1 or tensor.numel() != batch or tensor.dtype != torch.int32):
             raise ValueError(f"{name} requires INT32 [B]")
-    cu_host = _metadata_values(cu_seqlens, ()) if x_is_th else None
+    cu_host = _metadata_values(cu_seqlens, None) if x_is_th else None
     if x_is_th:
-        if cu_host[0] != 0 or cu_host[-1] != x.shape[0] or any(b < a for a, b in zip(cu_host, cu_host[1:])):
-            raise ValueError("cu_seqlens must be a nondecreasing prefix sum ending at T")
-        lengths = [b - a for a, b in zip(cu_host, cu_host[1:])]
+        if cu_host is not None:
+            if (
+                cu_host[0] != 0
+                or cu_host[-1] != x.shape[0]
+                or any(b < a for a, b in zip(cu_host, cu_host[1:]))
+            ):
+                raise ValueError(
+                    "cu_seqlens must be a nondecreasing prefix sum ending at T"
+                )
+            lengths = [b - a for a, b in zip(cu_host, cu_host[1:])]
+        else:
+            lengths = None
     else:
         lengths = [logical_seqlen] * batch
     used_host = _metadata_values(seqused, lengths)
     start_host = _metadata_values(start_pos, [0] * batch)
-    table_host = _metadata_values(state_block_table, ())
-    if any(u < 0 or u > length for u, length in zip(used_host, lengths)):
+    table_host = _metadata_values(state_block_table, None)
+    if (
+        used_host is not None
+        and lengths is not None
+        and any(u < 0 or u > length for u, length in zip(used_host, lengths))
+    ):
         raise ValueError("seqused must satisfy 0 <= seqused[b] <= sequence length")
-    if any(position < 0 for position in start_host):
+    if start_host is not None and any(position < 0 for position in start_host):
         raise ValueError("start_pos must be nonnegative")
-    if any(block < 0 or block >= state_cache.shape[0] for block in table_host):
+    if table_host is not None and any(
+        block < 0 or block >= state_cache.shape[0] for block in table_host
+    ):
         raise ValueError("state_block_table contains an invalid cache block")
     return _CallMetadata(batch, logical_seqlen, x_is_th, lengths, used_host, start_host, table_host, cu_host)
 
 
 def _specialized_input(x, wkv, wgate, state_cache, norm_weight, cmp_ratio, backend, metadata):
-    return (norm_weight is not None and backend != "legacy" and not metadata.is_th and x.dtype == torch.bfloat16
-            and norm_weight.dtype == torch.bfloat16 and (metadata.batch in (1, 2, 3, 4) or backend == "pr221")
-            and metadata.used == metadata.lengths and len(set(metadata.blocks)) == metadata.batch
-            and all(tensor.is_contiguous() for tensor in (x, wkv, wgate, state_cache)) and (
-            metadata.sequence_length != 8192 or (all(position % cmp_ratio == 0 for position in metadata.starts)
-            and _effective_cube_cores(x.device) >= PrefillPlan().mg * (512 // PrefillPlan().d))))
+    return (
+        norm_weight is not None
+        and backend != "legacy"
+        and not metadata.is_th
+        and x.dtype == torch.bfloat16
+        and norm_weight.dtype == torch.bfloat16
+        and (metadata.batch in (1, 2, 3, 4) or backend == "pr221")
+        and metadata.used == metadata.lengths
+        and (metadata.blocks is None or len(set(metadata.blocks)) == metadata.batch)
+        and all(tensor.is_contiguous() for tensor in (x, wkv, wgate, state_cache))
+        and (
+            metadata.sequence_length != 8192
+            or (
+                metadata.starts is not None
+                and all(position % cmp_ratio == 0 for position in metadata.starts)
+                and _effective_cube_cores(x.device) >= _PREFILL_MIN_BLOCKS
+            )
+        )
+    )
 
 
 def _splitk_tiling(total_rows, hidden):
@@ -1910,12 +2186,18 @@ def mega_compressor(x: torch.Tensor, wkv: torch.Tensor, wgate: torch.Tensor, sta
     remains stable; ``cu_seqlens`` is required for TH and ``state_block_table``
     is required by the ring-cache template. Passing ``norm_weight`` fuses
     full-head RMSNorm after the pooling dtype conversion. Without it the
-    original unnormalized output contract is preserved.
+    original unnormalized output contract is preserved. NPU metadata values
+    remain on-device and must satisfy the documented runtime constraints;
+    CPU metadata values are checked before transfer.
     """
     metadata = _validate_inputs(x, wkv, wgate, state_cache, cmp_ratio, state_block_table, cu_seqlens, seqused,
                                 start_pos, norm_weight, norm_eps, backend)
     table = _device_metadata(state_block_table, metadata.blocks, x.device)
-    starts = _device_metadata(start_pos, metadata.starts, x.device)
+    starts = (
+        torch.zeros((metadata.batch,), dtype=torch.int32, device=x.device)
+        if start_pos is None
+        else _device_metadata(start_pos, metadata.starts, x.device)
+    )
     if _specialized_input(x, wkv, wgate, state_cache, norm_weight, cmp_ratio, backend, metadata):
         with prepare_mega_compressor(x, wkv, wgate, state_cache, norm_weight, cmp_ratio=cmp_ratio,
                                      state_block_table=table, start_pos=starts, norm_eps=norm_eps) as prepared:
@@ -1923,9 +2205,88 @@ def mega_compressor(x: torch.Tensor, wkv: torch.Tensor, wgate: torch.Tensor, sta
     if backend == "pr221":
         raise ValueError("backend='pr221' requires norm_weight and supported BF16 BSH "
                          "inputs/metadata; use backend='auto' or 'legacy'")
-    used = _device_metadata(seqused, metadata.used, x.device)
     cu = (_device_metadata(cu_seqlens, metadata.cumulative, x.device) if metadata.is_th
           else torch.empty((1,), dtype=torch.int32, device=x.device))
+    if seqused is not None:
+        used = _device_metadata(seqused, metadata.used, x.device)
+    elif metadata.is_th:
+        used = cu[1:] - cu[:-1]
+    else:
+        used = torch.full(
+            (metadata.batch,),
+            metadata.sequence_length,
+            dtype=torch.int32,
+            device=x.device,
+        )
+    if (
+        metadata.is_th
+        and backend == "auto"
+        and x.dtype == torch.bfloat16
+        and norm_weight is not None
+        and norm_weight.dtype == torch.bfloat16
+        and (metadata.blocks is None or len(set(metadata.blocks)) == metadata.batch)
+        and all(t.is_contiguous() for t in (x, wkv, wgate, state_cache))
+    ):
+        total = x.shape[0]
+        output = torch.empty(
+            (min(total, total // cmp_ratio + metadata.batch), 512),
+            dtype=x.dtype,
+            device=x.device,
+        )
+        if total > _DECODE_MAX_ROWS:
+            entry = THPrefillHost(
+                metadata.batch,
+                int(cmp_ratio),
+                state_cache.shape[1],
+                float(norm_eps),
+                device=x.device,
+            )
+            tail = x.new_empty((2 * _STREAM_M_TILE, 5120))
+            cache_workspace = state_cache.new_empty(
+                (metadata.batch, state_cache.shape[1], 1024)
+            )
+            args = (
+                output,
+                x,
+                tail,
+                wkv,
+                wgate,
+                state_cache,
+                table,
+                cu,
+                used,
+                starts,
+                cache_workspace,
+                norm_weight.view(1, 512),
+            )
+        else:
+            entry = THDecodeHost(
+                metadata.batch,
+                total,
+                int(cmp_ratio),
+                state_cache.shape[1],
+                float(norm_eps),
+                device=x.device,
+            )
+            workspace = torch.empty(
+                entry.plan.workspace_shape(total), dtype=torch.float32, device=x.device
+            )
+            args = (
+                x,
+                cached_weights(wkv, wgate, entry.plan),
+                norm_weight.view(1, 512),
+                state_cache.view(-1, 1024),
+                starts,
+                table,
+                workspace,
+                output,
+                cu,
+                used,
+            )
+        with PreparedMegaCompressor(
+            entry.compile(), args, output, "dynamic_th"
+        ) as prepared:
+            return prepared()
     return _run_general(
         x, wkv, wgate, state_cache, int(cmp_ratio), table, starts, used, cu, norm_weight, norm_eps, metadata)
 
@@ -1936,7 +2297,7 @@ def mega_compressor(x: torch.Tensor, wkv: torch.Tensor, wgate: torch.Tensor, sta
 @dataclass(frozen=True)
 class _NativeProfile:
     batch: int
-    seq_len: int
+    seq_len: Optional[int] = None
     layout: str = "BSH"
     ratio: int = 2
     slots: int = 8
@@ -1945,35 +2306,67 @@ class _NativeProfile:
     cube_cores: int = 32
 
     def __post_init__(self):
-        dimensions = (self.batch, self.seq_len, self.ratio, self.slots, self.cube_cores)
+        dimensions = (self.batch, self.ratio, self.slots, self.cube_cores)
         if any(type(value) is not int for value in dimensions):
             raise ValueError("native profile dimensions must be integers")
-        if self.layout not in ("BSH", "TH") or not _supports_batch_rows(
-                               self.batch, self.batch * self.seq_len, is_th=self.layout == "TH"):
-            raise ValueError("native profiles require BSH/TH and B1/4/8/16/32 or B2/3 with S6/S8 or BSH S8192")
-        lengths = (1, 6, 8, 8192) if self.layout == "BSH" else (1, 6, 8)
-        if self.seq_len not in lengths or self.ratio not in (1, 2):
-            raise ValueError("native profile sequence length or ratio is unsupported")
+        if self.layout not in ("BSH", "TH"):
+            raise ValueError("native layout must be BSH or TH")
+        if self.layout == "TH":
+            if self.seq_len is not None and (
+                type(self.seq_len) is not int or self.seq_len < 0
+            ):
+                raise ValueError("native TH seq_len must be omitted or nonnegative")
+            # Old profiles may include S; one dynamic program covers all T.
+            object.__setattr__(self, "seq_len", None)
+        elif type(self.seq_len) is not int or self.seq_len not in (1, 6, 8, 8192):
+            raise ValueError("native BSH sequence length is unsupported")
+        if not _supports_batch_rows(
+            self.batch, self.batch * (self.seq_len or 0), is_th=self.layout == "TH"
+        ):
+            raise ValueError(
+                "native profiles require BSH/TH and B1/4/8/16/32 or "
+                "B2/3 with BSH S6/S8/S8192 or dynamic TH"
+            )
+        if self.ratio not in (1, 2):
+            raise ValueError("native profile ratio must be 1 or 2")
         if not 1 <= self.slots <= 1024 or not 1 <= self.cube_cores <= 32:
             raise ValueError("native profiles require 1..1024 slots and 1..32 Cube cores")
         if self.cache_blocks is not None and (type(self.cache_blocks) is not int or self.cache_blocks < self.batch):
             raise ValueError("native cache_blocks must be an integer at least batch")
+        if self.layout == "TH":
+            object.__setattr__(self, "cache_blocks", None)
         if not math.isfinite(self.norm_eps) or self.norm_eps <= 0:
             raise ValueError("native norm_eps must be finite and positive")
-        required = PrefillPlan().mg * (512 // PrefillPlan().d)
-        if self.seq_len == 8192 and self.cube_cores < required:
-            raise ValueError(f"native prefill requires {required} Mix blocks")
+        if self.seq_len == 8192:
+            _prefill_plan(self.cube_cores)
 
 
 def _native_profiles():
     import json
     import os
 
-    profiles = [_NativeProfile(batch, seq, layout=layout, cube_cores=cores) for batch in (1, 4) for seq in (1, 6, 8)
-                for layout in ("BSH", "TH") for cores in (28, 32)
-                ] + [_NativeProfile(batch, 8192) for batch in (1, 2, 3, 4)]
-    profiles += [_NativeProfile(batch, seq, layout=layout, cube_cores=cores) for batch in (2, 3) for seq in (6, 8)
-                 for layout in ("BSH", "TH") for cores in (28, 32)]
+    profiles = [
+        _NativeProfile(batch, seq, cube_cores=cores)
+        for batch in (1, 4)
+        for seq in (1, 6, 8)
+        for cores in (28, 32)
+    ]
+    profiles += [
+        _NativeProfile(batch, 8192, cube_cores=cores)
+        for batch in (1, 2, 3, 4)
+        for cores in (28, 32)
+    ]
+    profiles += [
+        _NativeProfile(batch, seq, cube_cores=cores)
+        for batch in (2, 3)
+        for seq in (6, 8)
+        for cores in (28, 32)
+    ]
+    profiles += [
+        _NativeProfile(batch, layout="TH", cube_cores=cores)
+        for batch in (1, 2, 3, 4)
+        for cores in (28, 32)
+    ]
     path = os.environ.get("CANNBOTDSL_DS41_PROFILES")
     if path:
         with open(path, encoding="utf-8") as stream:
@@ -1989,6 +2382,17 @@ def _native_launch(profile):
     spec = cbd.TensorSpec
     bf16, fp32, i32 = cbd.dtypes.bfloat16, cbd.dtypes.float32, cbd.dtypes.int32
     batch, seq, ratio = profile.batch, profile.seq_len, profile.ratio
+    if profile.layout == "TH":
+        entry = _THDecodeLaunch(
+            batch,
+            0,
+            ratio,
+            profile.slots,
+            float(profile.norm_eps),
+            DecodePlan(),
+            profile.cube_cores,
+        )
+        return entry.run, entry.argument_specs()
     total = batch * seq
     cache_rows = (profile.cache_blocks or batch) * profile.slots
     x = spec((total, 5120), bf16)
@@ -1997,7 +2401,7 @@ def _native_launch(profile):
     metadata = spec((batch,), i32)
     geometry = (batch, seq, ratio, profile.slots, float(profile.norm_eps))
     if seq == 8192:
-        entry = _PrefillLaunch(*geometry, PrefillPlan(), profile.cube_cores)
+        entry = _PrefillLaunch(*geometry, _prefill_plan(profile.cube_cores), profile.cube_cores)
         weight = spec((512, 5120), bf16)
         output = spec((total // ratio, 512), bf16)
         stats = spec((4, total // ratio), fp32)
@@ -2010,10 +2414,6 @@ def _native_launch(profile):
         entry = _DecodeLaunch(*geometry, plan, profile.cube_cores)
         output = spec((batch * ((seq + ratio - 1) // ratio), 512), bf16)
         return entry.run, (x, weight, gamma, state, metadata, metadata, workspace, output)
-    entry = _THDecodeLaunch(batch, total, ratio, profile.slots, float(profile.norm_eps), plan, profile.cube_cores)
-    output = spec((min(total, total // ratio + batch), 512), bf16)
-    return entry.run, (x, weight, gamma, state, metadata, metadata, workspace, output, spec((batch + 1,), i32),
-                       metadata,)
 
 
 @cbd.aot.export("mega_compressor")
@@ -2038,6 +2438,16 @@ def export_mega_compressor():
         function, specs = _native_launch(profile)
         program = cbd.compile(function, *specs)
         program.close()
+        if profile.layout == "TH":
+            entry = _THPrefillLaunch(
+                profile.batch,
+                profile.ratio,
+                profile.slots,
+                float(profile.norm_eps),
+                profile.cube_cores,
+            )
+            program = entry.compile()
+            program.close()
 
 
 __all__ = ["mega_compressor"]
