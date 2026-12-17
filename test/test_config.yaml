@@ -286,6 +286,13 @@ sparse_flash_mla:
     - test/attention/sparse_flash_mla
   options:
     - attention/sparse_flash_mla
+sparse_flash_mla_grad:
+  module: true
+  src:
+    - samples/attention/sparse_flash_mla_grad
+    - test/attention/sparse_flash_mla_grad
+  options:
+    - attention/sparse_flash_mla_grad
 shared:
   module: true
   src:

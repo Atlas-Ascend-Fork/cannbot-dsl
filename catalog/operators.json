@@ -172,6 +172,10 @@
       "source": "samples/attention/sparse_flash_mla",
       "test": "test/attention/sparse_flash_mla"
     },
+    "sparse_flash_mla_grad": {
+      "source": "samples/attention/sparse_flash_mla_grad",
+      "test": "test/attention/sparse_flash_mla_grad"
+    },
     "sparse_flash_mla_metadata": {
       "source": "samples/attention/sparse_flash_mla_metadata"
     },
@@ -295,6 +299,7 @@
       "moonep",
       "mega_moe",
       "sparse_flash_mla",
+      "sparse_flash_mla_grad",
       "sparse_flash_mla_metadata",
       "mega_full_index",
       "mega_reindex",
@@ -726,6 +731,17 @@
         ],
         "tests": [
           "@sparse_flash_mla/test"
+        ]
+      },
+      {
+        "name": "sparse_flash_mla_grad",
+        "enabled": true,
+        "watch": [
+          "@sparse_flash_mla_grad/source",
+          "@sparse_flash_mla_grad/test"
+        ],
+        "tests": [
+          "@sparse_flash_mla_grad/test"
         ]
       },
       {

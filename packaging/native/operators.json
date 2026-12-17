@@ -43,6 +43,18 @@
         "attention/attn_prologue/impl/attn_prologue_kernel_non_l1_reuse.py"
       ]
     },
+    "sparse_flash_mla_grad": {
+      "export": "sparse_flash_mla_grad",
+      "sources": [
+        "attention/sparse_flash_mla_grad/__init__.py",
+        "attention/sparse_flash_mla_grad/_constants.py",
+        "attention/sparse_flash_mla_grad/_validation.py",
+        "attention/sparse_flash_mla_grad/sparse_flash_mla_grad.py",
+        "attention/sparse_flash_mla_grad/sparse_flash_mla_grad_metadata.py",
+        "attention/sparse_flash_mla_grad/impl/__init__.py",
+        "attention/sparse_flash_mla_grad/impl/sparse_flash_mla_grad_kernel.py"
+      ]
+    },
     "indexer_prologue_qw": {
       "export": "indexer_prologue_qw",
       "sources": [
@@ -202,6 +214,15 @@
     }
   },
   "aicpu": {
+    "sparse_flash_mla_grad": {
+      "kernels": [
+        {
+          "module": "sparse_flash_mla_grad.sparse_flash_mla_grad_metadata",
+          "kernel": "_sparse_flash_mla_grad_metadata_kernel",
+          "filename": "sparse_flash_mla_grad_metadata_kernel.so"
+        }
+      ]
+    },
     "mqsmla": {
       "kernels": [
         {

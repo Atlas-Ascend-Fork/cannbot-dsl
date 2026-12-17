@@ -50,6 +50,7 @@ operators:
   - mc2/moonep
   - mc2/mega_moe
   - attention/sparse_flash_mla
+  - attention/sparse_flash_mla_grad
   - attention/sparse_flash_mla_metadata
   - attention/mega_full_index
   - attention/mega_reindex
