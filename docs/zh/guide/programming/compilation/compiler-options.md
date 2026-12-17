@@ -11,7 +11,7 @@
 | [`CANNBOTDSL_DUMP_TILING`](../../appendix/env_vars/CANNBOTDSL_DUMP_TILING.md) | 在编译时开启以保存分块描述，在运行时开启以采集每次提交的Tiling结果。 |
 | CANNBOTDSL_DUMP_MLIR=1 | 保存中间表示，供编译问题定位 |
 | [`CANNBOTDSL_DUMP_DIR`](../../appendix/env_vars/CANNBOTDSL_DUMP_DIR.md) | 指定普通dump保存目录，取值与默认行为见变量说明。 |
-| [`CANNBOTDSL_JIT_TIME_PROFILING`](../../appendix/env_vars/CANNBOTDSL_JIT_TIME_PROFILING.md) | 启动Python前设为`1`，自动采集编译、缓存处理和Host下发耗时，导出Chrome Trace文件。 |
+| CANNBOTDSL_JIT_TIME_PROFILING=1 | 输出编译阶段耗时 |
 
 ```bash
 export CANNBOTDSL_DUMP_ASCENDC=1

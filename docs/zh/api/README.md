@@ -678,8 +678,6 @@
     - [print_time_stamp](utils/diagnostics/print_time_stamp.md)
     - [profile.trace_start / profile.trace_end](utils/diagnostics/profile_trace.md)
     - [ProfileSpec](utils/diagnostics/profiling.md)
-    - [range_start](utils/diagnostics/range_start.md)
-    - [range_end](utils/diagnostics/range_end.md)
 - [AI CPU API](aicpu/index.md)
   - [概述](aicpu/overview.md)
   - [compile_aicpu_kernel](aicpu/compile.md)

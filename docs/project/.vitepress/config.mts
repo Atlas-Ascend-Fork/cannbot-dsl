@@ -775,8 +775,6 @@ const apiSidebar = [
         { text: "print_time_stamp", link: "/zh/api/utils/diagnostics/print_time_stamp" },
         { text: "profile.trace_start / profile.trace_end", link: "/zh/api/utils/diagnostics/profile_trace" },
         { text: "ProfileSpec", link: "/zh/api/utils/diagnostics/profiling" },
-        { text: "range_start", link: "/zh/api/utils/diagnostics/range_start" },
-        { text: "range_end", link: "/zh/api/utils/diagnostics/range_end" },
       ] },
     ] },
     { text: "AI CPU API", link: "/zh/api/aicpu/", collapsed: true, items: [
@@ -1302,7 +1300,6 @@ const guideSidebar = [
           { "text": "CANNBOTDSL_CACHE_DISK_DISABLE", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_CACHE_DISK_DISABLE" },
           { "text": "CANNBOTDSL_CACHE_MEM_DISABLE", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_CACHE_MEM_DISABLE" },
           { "text": "CANNBOTDSL_CACHE_MEM_MAX", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_CACHE_MEM_MAX" },
-          { "text": "CANNBOTDSL_JIT_TIME_PROFILING", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_JIT_TIME_PROFILING" },
           { "text": "CANNBOTDSL_LOG_LEVEL", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_LOG_LEVEL" },
           { "text": "CANNBOTDSL_LOG_TO_CONSOLE", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_LOG_TO_CONSOLE" },
           { "text": "CANNBOTDSL_LOG_TO_FILE", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_LOG_TO_FILE" },

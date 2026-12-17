@@ -8,5 +8,3 @@
 - [print_time_stamp](./print_time_stamp.md)
 - [profile.trace_start / profile.trace_end](./profile_trace.md)
 - [ProfileSpec](./profiling.md)
-- [range_start](./range_start.md)
-- [range_end](./range_end.md)
