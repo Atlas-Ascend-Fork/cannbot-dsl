@@ -26,7 +26,7 @@
 
 每个`kernel.asc`所在目录还包含`metadata.json`，记录该变体的输入规格。根目录下的`<入口函数名>.asc`保存该入口最近一次生成的Ascend C源码。
 
-使用OpKit时，`mode="kernel"`只发布设备端产物，编译过程中生成的`host.cpp`仍会归档。`mode="prepare"`只生成中间表示，不生成上述源码。
+使用OpKit时，`mode="kernel"`只发布设备端产物，编译过程中生成的`host.cpp`仍会归档。
 
 ## 配置示例
 
