@@ -20,7 +20,7 @@ Cache（缓存）的主要作用是在搬运单元或Scalar单元与外部存储
 | DCache | DCache用于缓存Scalar单元近期可能被重复访问的数据段。<br>通过Scalar单元读取GM时，优先从DCache中读取数据；当DCache未命中时，再从L2 Cache中读取数据。当L2 Cache也未命中时，再从GM加载数据并更新到L2 Cache和DCache中。 |
 | ICache | ICache用于缓存Scalar单元最近使用或频繁使用的指令。<br>通过Scalar单元读取GM指令时，优先从ICache中读取指令；当ICache未命中时，再从L2 Cache中读取指令。当L2 Cache也未命中时，再从GM加载指令并更新到L2 Cache和ICache中。 |
 | SIMT DCache | SIMT访问GM需要经过SIMT DCache中转。数据流经由GM到SIMT DCache，再从SIMT DCache到SIMT寄存器，SIMT DCache充当中间缓冲层，减少对GM的直接访问次数。 |
-| NDDMA Cache | NDDMA Cache用于缓存最近或即将由[`mem_copy`](../../data-movement/basic/mem-copy.md)搬运的数据；需要显式选择NDDMA时，使用`copy_options(engine="nddma")`。 |
+| NDDMA Cache | NDDMA Cache用于缓存最近或即将由[mem_copy](../../data-movement/basic/mem-copy.md)搬运的数据；需要显式选择NDDMA时，使用`copy_options(engine="nddma")`。 |
 
 ## Cache操作及使用场景
 
@@ -85,7 +85,7 @@ Scalar单元直接读写全局内存（GM）时，数据可能暂存在本核的
 
 | Cache类型 | 接口名称 | 功能简述 |
 |-----------|---------|---------|
-| L2 Cache | [`mem_copy`](../../data-movement/basic/mem-copy.md)（数据搬运，读GM） | 以该接口为例，从GM读数据时通过`copy_options(l2_cache_ctl=...)`配置L2 Cache模式；部分搬运接口支持该配置，具体以各接口参数说明为准。 |
-| L2 Cache | [`mem_copy`](../../data-movement/basic/mem-copy.md)（数据搬运，写GM） | 以该接口为例，向GM写数据时通过`copy_options(l2_cache_ctl=...)`配置L2 Cache模式；部分搬运接口支持该配置，具体以各接口参数说明为准。 |
-| DCache | [`dcci_single`](./dcci-single.md)<br>[`dcci_entire_out`](./dcci-entire-out.md)<br>[`dcci_entire_atomic`](./dcci-entire-atomic.md)<br>[`dci`](./dci.md) | 当Scalar单元访问GM时，按接口操作类型刷新Cache以保证一致性。读取可能被其他核修改的数据，或要求Scalar写入立即对外可见时，需要结合访问顺序选择清理、失效或清理并失效操作。 |
-| DCache | [`load_bypass`](../../compute/scalar/load-bypass.md)<br>[`vec_store_bypass`](../../compute/scalar/vec-store-bypass.md)<br>[`cube_store_bypass`](../../compute/scalar/cube-store-bypass.md) | `load_bypass`不经过DCache从GM地址上读数据；`vec_store_bypass`/`cube_store_bypass`不经过DCache向GM地址上写数据。当多核操作GM地址时，若数据无法对齐到Cache Line，经过DCache的读写以Cache Line为粒度，可能引发多核数据随机覆盖问题，使用这些接口不经过DCache直接读写GM可避免此问题。 |
+| L2 Cache | [mem_copy](../../data-movement/basic/mem-copy.md)（数据搬运，读GM） | 以该接口为例，从GM读数据时通过`copy_options(l2_cache_ctl=...)`配置L2 Cache模式；部分搬运接口支持该配置，具体以各接口参数说明为准。 |
+| L2 Cache | [mem_copy](../../data-movement/basic/mem-copy.md)（数据搬运，写GM） | 以该接口为例，向GM写数据时通过`copy_options(l2_cache_ctl=...)`配置L2 Cache模式；部分搬运接口支持该配置，具体以各接口参数说明为准。 |
+| DCache | [dcci_single](./dcci-single.md)<br>[dcci_entire_out](./dcci-entire-out.md)<br>[dcci_entire_atomic](./dcci-entire-atomic.md)<br>[dci](./dci.md) | 当Scalar单元访问GM时，按接口操作类型刷新Cache以保证一致性。读取可能被其他核修改的数据，或要求Scalar写入立即对外可见时，需要结合访问顺序选择清理、失效或清理并失效操作。 |
+| DCache | [load_bypass](../../compute/scalar/load-bypass.md)<br>[vec_store_bypass](../../compute/scalar/vec-store-bypass.md)<br>[cube_store_bypass](../../compute/scalar/cube-store-bypass.md) | 直接读写GM，绕过DCache。多个核写入同一Cache Line中的不同地址时，绕过DCache可避免按整条Cache Line写回时覆盖其他核的数据。 |

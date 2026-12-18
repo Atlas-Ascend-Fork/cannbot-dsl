@@ -26,8 +26,8 @@ python your_script.py
 
 ## 使用约束
 
-- 输出等级由[`CANNBOTDSL_LOG_LEVEL`](./CANNBOTDSL_LOG_LEVEL.md)控制，默认只输出WARNING及以上等级。
-- 可以与[`CANNBOTDSL_LOG_TO_FILE`](./CANNBOTDSL_LOG_TO_FILE.md)同时开启，同一条日志可同时输出到终端和文件。
+- 输出等级由[CANNBOTDSL_LOG_LEVEL](./CANNBOTDSL_LOG_LEVEL.md)控制，默认只输出WARNING及以上等级。
+- 可以与[CANNBOTDSL_LOG_TO_FILE](./CANNBOTDSL_LOG_TO_FILE.md)同时开启，同一条日志可同时输出到终端和文件。
 - 本变量不控制算子设备侧打印或底层CANN Runtime日志。
 
 ## 产品支持情况

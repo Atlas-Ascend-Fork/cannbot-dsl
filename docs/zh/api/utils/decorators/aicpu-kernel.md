@@ -23,7 +23,7 @@ aicpu_kernel(
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `fn` | 输入 | 被装饰的函数。默认值为`None`，可写为`@aicpu_kernel`或`@aicpu_kernel(profile=...)`。 |
-| `profile` | 输入 | 性能上报配置，类型为[ProfileSpec](../diagnostics/profiling.md#aicpu-接口配置)。在`interface`模式下，未指定的`name`和`op_type`均使用入口名。默认值为`None`，以Tensor传入的`gm_in`字段作为输入，`gm_out`字段作为输出。提供`ProfileSpec`时，`inputs`、`outputs`和`inouts`填写参数类中的GM字段名。未指定任何字段时，Tensor上报列表为空。 |
+| `profile` | 输入 | 性能上报配置，类型为[ProfileSpec](../diagnostics/profiling.md#aicpu-接口配置)。在`interface`模式下，未指定的`name`和`op_type`均使用入口名。默认值为`None`，以Tensor传入的`gm_in`字段作为输入，`gm_out`字段作为输出。指定`profile`时，`inputs`、`outputs`和`inouts`填写参数类中的GM字段名。未指定任何字段时，Tensor上报列表为空。 |
 
 ## 返回值说明
 
@@ -31,10 +31,10 @@ aicpu_kernel(
 
 ## 约束说明
 
-- 入口函数接收一个参数，须直接用[参数类](../../aicpu/overview.md#声明参数类)标注类型。不能使用字符串注解，也不能使用`from __future__ import annotations`延迟求值。函数返回执行状态，通常用`0`表示成功。
+- 入口函数只接收一个参数，须使用参数类直接标注类型。不能使用字符串注解，也不能使用`from __future__ import annotations`延迟求值。具体写法见[声明参数类](../../aicpu/overview.md#声明参数类)。函数返回执行状态，通常用`0`表示成功。
 - `run_host`、`compile_aicpu_kernel`、`current_raw_stream`和`launch`只能在Host侧调用。
 - `profile`类型不正确时抛出`TypeError`。指定的字段不存在或不是GM字段时，装饰阶段抛出`ValueError`。
-- 上报Tensor信息须使用重新编译的`interface`动态库。在`interface`模式下调用[launch](../../aicpu/launch.md)时，显式选中的GM字段须传入NPU Tensor对象。`legacy`模式不支持Tensor信息上报。
+- 上报Tensor信息须使用重新编译的`interface`动态库。在`interface`模式下调用`launch`时，显式选中的GM字段须传入NPU Tensor对象。`legacy`模式不支持Tensor信息上报。
 
 ## 调用示例
 

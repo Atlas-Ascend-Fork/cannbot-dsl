@@ -52,10 +52,12 @@ load3d(
 
 ## 参数说明
 
+`src`和`dst`均为[Tensor](../../data-structures/tensor-types/tensor/overview.md)。
+
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| dst | 输出 | L0A Buffer或L0B Buffer目标[`Tensor`](../../data-structures/tensor-types/tensor/overview.md) 。<br>必填，无默认值。类型为`Tensor`，起点须按512B对齐，存储须覆盖目标偏移及全部重复写入；未写入区域保持原值。 |
-| src | 输入 | 源L1 Buffer [`Tensor`](../../data-structures/tensor-types/tensor/overview.md)，NC1HWC0排布。<br>必填，无默认值。类型为`Tensor`，起点须按32B对齐；元素类型须与`dst`相同，支持`int8`、`uint8`、`int16`、`uint16`、`int32`、`uint32`、`float16`、`bfloat16`、`float32`、`float8_e4m3fn`、`float8_e5m2`、`hifloat8`。 |
+| dst | 输出 | L0A Buffer或L0B Buffer目标Tensor。<br>必填，无默认值。起点须按512B对齐，存储须覆盖目标偏移及全部重复写入；未写入区域保持原值。 |
+| src | 输入 | 源L1 BufferTensor，NC1HWC0排布。<br>必填，无默认值。起点须按32B对齐；元素类型须与`dst`相同，支持`int8`、`uint8`、`int16`、`uint16`、`int32`、`uint32`、`float16`、`bfloat16`、`float32`、`float8_e4m3fn`、`float8_e5m2`、`hifloat8`。 |
 | feature | 输入 | 描述源特征图的高、宽、通道数及四周填充范围，见[Load3DFeatureMap](./load3d-feature-map.md)。 |
 | window | 输入 | 指定转置前展开矩阵的起点及搬运范围，见[Load3DWindow](./load3d-window.md)。 |
 | filter | 输入 | 可选，指定卷积核的高、宽，顺序为`(filter_h, filter_w)`。<br>默认值为`(1, 1)`。支持恰好包含2个元素的tuple或list，元素为Python整数或DSL整数标量，每项为0～511；0表示空搬运。 |
@@ -63,7 +65,7 @@ load3d(
 | dilation | 输入 | 可选，指定窗口内部相邻采样点在高、宽方向的距离，顺序为`(dilation_h, dilation_w)`；1表示连续取点。<br>默认值为`(1, 1)`。支持恰好包含2个元素的tuple或list，元素为Python整数或DSL整数标量，每项为1～255。 |
 | transpose | 输入 | 可选，指定写入L0A Buffer前是否转置展开矩阵；写入L0B Buffer时始终转置，不受此参数控制。<br>默认值为`False`。支持布尔值。 |
 | config_bank | 输入 | 可选，选择本次使用的配置槽，与目标位于L0A Buffer还是L0B Buffer无关。<br>默认值为`"a"`。支持字符串`"a"`、`"b"`或整数选择值`0`、`1`，分别对应配置槽A、B。 |
-| repeat | 输入 | 可选，控制重复搬运次数及源数据推进方式，见[Load3DRepeat](./load3d-repeat.md)。默认值为`Load3DRepeat()`。 |
+| repeat | 输入 | 可选，用于控制重复搬运次数及源数据推进方式。默认值为`Load3DRepeat()`。配置方法见[Load3DRepeat参数说明](./load3d-repeat.md#参数说明)。 |
 | destination | 输入 | 可选，控制目标分形块的间距及写入起点，见[Load3DDestination](./load3d-destination.md)。默认值为`None`。 |
 | padding | 输入 | 可选，指定特征图边界填充位置使用的单元素值，见[Load3DPadding](./load3d-padding.md)。默认值为`Load3DPadding.value(0)`。 |
 

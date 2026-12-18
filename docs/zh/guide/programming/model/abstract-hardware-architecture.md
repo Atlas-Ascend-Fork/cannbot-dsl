@@ -85,7 +85,7 @@ CANNBot-DSL根据Tensor的访问关系，为受自动同步管理的缓冲区建
 
 ## SIMD数据路径
 
-下图概括矩阵、矢量计算的数据路径。箭头表示数据流向；搬运支持的布局、数据类型和参数见[mem_copy](../../../api/simd/data-movement/basic/mem-copy.md)。
+下图概括矩阵、矢量计算的数据路径。箭头表示数据流向。各搬运通路的用途见[搬运方向说明](../../../api/simd/data-movement/overview.md#搬运方向说明)。
 
 ![矩阵输入分别经L1、L0A和L0B进入Cube，L0C保存累加结果并搬出。](../../figures/simd-matrix-data-path.svg)
 

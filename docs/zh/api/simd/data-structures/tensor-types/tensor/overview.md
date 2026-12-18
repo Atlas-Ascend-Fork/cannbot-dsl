@@ -47,4 +47,4 @@
 
 ## 约束说明
 
-对采用ND布局的Tensor，调用[reshape](./reshape.md#形状变换后的跨度)、[flatten](./flatten.md)或[unflatten](./unflatten.md)后，如果无法读取新视图的`stride`或`data_format`，可通过`physical_layout`查看底层数据的排布。
+对采用ND布局的Tensor，调用`reshape`、`flatten`或`unflatten`后，如果无法读取新视图的`stride`或`data_format`，可通过`physical_layout`查看底层数据的排布。详见[形状变换后的跨度](./reshape.md#形状变换后的跨度)。

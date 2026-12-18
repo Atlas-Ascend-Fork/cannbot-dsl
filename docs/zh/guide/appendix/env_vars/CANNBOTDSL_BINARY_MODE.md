@@ -2,31 +2,26 @@
 
 ## 功能描述
 
-配置二进制缓存匹配模式，针对以下来源的二进制缓存。两边都有匹配产物时，注册的AOT产物目录优先于OPP。
+控制框架是否使用预编译二进制产物。
 
-| 产物来源 | 框架如何找到 |
-| --- | --- |
-| OpKit构建并安装的OPP算子包 | 从配置的OPP路径查找 |
-| `cannbotdsl.aot.build()`生成的二进制产物目录 | 用`cannbotdsl.aot.register_directory()`注册后查找 |
-
-- **类型：**字符串（枚举值）。
-- **默认行为：**先查匹配的二进制产物，未找到时允许继续查普通进程、磁盘缓存或执行编译。
+- **类型**：字符串（枚举值）。
+- **默认值**：`prefer`。
 
 ## 取值说明
 
-| 设置值 | 实际行为 |
-| --- | --- |
-| `prefer`（默认值） | 先匹配二进制产物。未找到时继续查普通进程、磁盘缓存，无结果时执行编译。 |
-| `require` | 必须匹配到二进制产物。找不到就报错，不查普通进程、磁盘缓存，也不执行编译。 |
-| `off` | 跳过匹配二进制产物。直接查普通进程、磁盘缓存，无结果时执行编译。 |
+下表适用于保留核函数源码的算子。`force_jit`由算子开发者通过[run.setOpConfig](../../../api/utils/compilation/host/set-op-config.md)为单个Host入口设置，默认值为`False`。
 
-按调用规格发布的算子包在`cbd.compile`中可提前匹配。对于仅二进制的发布入口，`prefer`和`require`都要求命中已发布规格，`off`会报错。带实现源码的包在`prefer`未命中时可走已有编译路径。参见[构建与使用预编译算子包](../../programming/compilation/aot-packaging.md#构建与使用预编译算子包)。
+| 环境变量取值 | `force_jit=False` | `force_jit=True` |
+| --- | --- | --- |
+| `prefer`（默认值） | 优先使用匹配的预编译产物，未命中时在线编译 | 在线编译 |
+| `require` | 只使用预编译产物，未命中时报错 | 在线编译 |
+| `off` | 在线编译 | 在线编译 |
 
-只接受精确的小写，填写表格外非法值报错。
+表中的在线编译会先查找编译缓存。缓存命中时直接复用已有程序，无需重新编译。
 
 ## 配置示例
 
-以下命令使用Linux Bash。
+在Linux Bash中执行以下命令，要求使用预编译产物。此设置适用于`force_jit=False`的Host入口。
 
 ```bash
 export CANNBOTDSL_BINARY_MODE=require
@@ -34,7 +29,11 @@ export CANNBOTDSL_BINARY_MODE=require
 
 ## 使用约束
 
-- 显式启用`force_jit`时，会跳过二进制产物查找。
+- 环境变量仅支持表中的小写取值。
+- 对于保留源码的算子，`force_jit=True`优先于环境变量。该设置仅对指定的Host入口生效，其他入口仍按各自的配置执行。
+
+> [!CAUTION]注意
+> [隐藏核函数源码](../../programming/compilation/aot-packaging.md#隐藏核函数源码)（试验）后，算子无法在线编译。在`prefer`和`require`模式下，找不到匹配的预编译产物时会报错。设置`off`或`force_jit=True`会跳过预编译产物查找，即使包中有匹配的程序，调用`cbd.compile`也会报错。
 
 ## 产品支持情况
 

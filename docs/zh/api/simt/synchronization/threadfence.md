@@ -28,8 +28,8 @@
 | 接口 | 主要作用 | 是否等待其他线程到达 |
 | --- | --- | --- |
 | `simt.threadfence` | 建立内存访问顺序，可用于不同逻辑块通过GM共享数据的场景 | 否 |
-| [`simt.threadfence_block`](./threadfence-block.md) | 在同一逻辑块范围内建立内存访问顺序 | 否 |
-| [`simt.syncthreads`](./syncthreads.md) | 让同一逻辑块中的线程到达同步点后再继续执行 | 是 |
+| [simt.threadfence_block](./threadfence-block.md) | 在同一逻辑块范围内建立内存访问顺序 | 否 |
+| [simt.syncthreads](./syncthreads.md) | 让同一逻辑块中的线程到达同步点后再继续执行 | 是 |
 
 ## 函数原型
 
@@ -49,7 +49,7 @@ simt.threadfence() -> None
 
 - 栅栏只约束调用线程的内存访问，不表示其他线程已经完成工作。线程之间传递数据时，应使用完成通知等协作机制。
 - 多个线程更新同一计数或标志时，应使用原子操作；栅栏不能替代原子操作来解决并发写冲突。
-- 读取其他逻辑块更新的数据时，还需处理缓存一致性。例如，使用[`simt.l2cache_load`](../memory/l2cache-load.md)避免读取当前核Data Cache中的旧值；内存栅栏不能代替缓存维护。
+- 读取其他逻辑块更新的数据时，还需处理缓存一致性。例如，使用[simt.l2cache_load](../memory/l2cache-load.md)避免读取当前核Data Cache中的旧值；内存栅栏不能代替缓存维护。
 
 ## 调用示例
 

@@ -20,6 +20,8 @@ python run_operator.py
 
 发生异常后，在当前工作目录的`.dump/aic_error/`下按故障进程的PID找到`process-<PID>-<后缀>/`。如果设置了`CANNBOTDSL_AIC_ERROR_DEBUG_DIR`，请到指定目录查找。打开`error-*.log`阅读文本报告，同名的`.json`文件可供程序读取。
 
+捕获设备执行异常后，如需立即查看诊断报告，可调用`cbd.flush_aic_error_debug()`，等待框架处理已收到的异常。详见[flush_aic_error_debug调用示例](../../../api/utils/diagnostics/flush-aic-error-debug.md#调用示例)。
+
 以下命令可列出报告目录下的标准文本报告：
 
 ```bash

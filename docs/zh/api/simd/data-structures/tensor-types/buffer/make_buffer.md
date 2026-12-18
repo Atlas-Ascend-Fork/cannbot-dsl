@@ -18,7 +18,7 @@ make_buffer(tensor: Tensor) -> Tensor
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `tensor` | 输入 | 待绑定的片上Tensor。必填，须来自对应层级的[片上存储空间](../tensor/view.md#约束说明)或其视图。`tensor.shape`的各维长度和`tensor.physical_layout.stride`的各项均须为静态正整数。类型见[Tensor](../tensor/overview.md)。 |
+| `tensor` | 输入 | 必填。使用[cbd.UB.view等接口](../space-view.md)返回的[Tensor](../tensor/overview.md)或从中划分出的Tensor。`tensor.shape`的各维长度和`tensor.physical_layout.stride`的各项均须为静态正整数。 |
 
 ## 返回值说明
 

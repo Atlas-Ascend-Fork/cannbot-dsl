@@ -16,12 +16,14 @@ Buffer(mem_loc: MemLoc, dtype: DType, layout: Layout, *, physical_layout: Layout
 
 ## 参数说明
 
+使用[make_layout](../tensor/make_layout.md)创建`Layout`对象，用于指定`layout`或`physical_layout`。
+
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `mem_loc` | 输入 | 存储层级。必填，可选值：`MemLoc.UB`、`MemLoc.L1`、`MemLoc.L0A`、`MemLoc.L0B`、`MemLoc.L0C`、`MemLoc.BIAS`、`MemLoc.SSBUF`、`MemLoc.FBUF`、`MemLoc.FBUF_ACT`。各层级的含义见[存储位置](../tensor/overview.md#存储位置)，完整容量见[片上存储空间容量](../../../data-movement/constraints.md#搬运量与存储边界)。 |
 | `dtype` | 输入 | 元素类型，必填。可指定的类型见[数据类型](../../data-types.md)；元素类型须为具有完整字节存储宽度的标量类型，或为支持的低位打包类型。 |
-| `layout` | 输入 | 逻辑形状和坐标跨度。必填，传入[make_layout()](../tensor/make_layout.md)返回的`Layout`。 |
-| `physical_layout` | 输入 | 可选，物理存储的形状和跨度。默认值为`None`，根据逻辑布局、元素类型和格式推导；也可传入`make_layout()`返回的`Layout`，指定预留空间或物理跨度。 |
+| `layout` | 输入 | 必填，指定逻辑形状和坐标跨度。 |
+| `physical_layout` | 输入 | 可选，物理存储的形状和跨度。默认值为`None`，根据逻辑布局、元素类型和格式推导；也可显式传入`Layout`，指定预留空间或物理跨度。 |
 | `data_format` | 输入 | 可选，存储格式。可选值为`None`、`"nd"`、`"nz"`。默认值为`None`：L1 Buffer、L0A Buffer、L0B Buffer、L0C Buffer使用NZ，其余支持的层级使用ND。 |
 
 ## 返回值说明

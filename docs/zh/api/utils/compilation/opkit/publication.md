@@ -6,12 +6,12 @@
 
 ## 功能说明
 
-`aot.build`扫描并执行 [@aot.export](../../decorators/export.md)标记的发布入口，将预编译的二进制产物和清单写入输出目录，供Python包分发。
+`cbd.aot.build`扫描并执行[@cbd.aot.export](../../decorators/export.md)标记的发布入口，将预编译的二进制产物和清单写入输出目录，供Python包分发。
 
 ## 函数原型
 
 ```python
-aot.build(
+cbd.aot.build(
     *,
     collectors: str | PathLike[str],
     target: str,
@@ -27,13 +27,13 @@ aot.build(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `collectors` | 输入 | 包含 [@aot.export](../../decorators/export.md)发布入口脚本的扫描目录。 |
+| `collectors` | 输入 | 包含[@cbd.aot.export](../../decorators/export.md)发布入口脚本的扫描目录。 |
 | `target` | 输入 | 目标设备型号。 |
 | `output` | 输入 | 预编译二进制产物的输出目录。 |
 | `operators` | 输入 | 要构建的发布入口名称列表。默认值为`None`，构建扫描到的全部入口。 |
 | `pattern` | 输入 | Python文件名匹配模式，默认值为`"*.py"`。 |
 | `jobs` | 输入 | 并行编译任务数，取正整数，默认值为`1`。 |
-| `package` | 输入 | 可选，指定安装后用于导入的Python包名，例如`"copy_ops"`。指定包名时，构建过程会记录发布入口信息，供后续生成Python入口模块使用。默认值为`None`。 |
+| `package` | 输入 | 可选，默认值为`None`。常规构建无需指定。指定安装后导入的Python包名（例如`"copy_ops"`）时，启用[按调用规格发布预编译产物](../../../../guide/programming/compilation/aot-packaging.md#按调用规格发布预编译产物)（试验）。 |
 
 ## 返回值说明
 
@@ -41,9 +41,13 @@ aot.build(
 
 ## 约束说明
 
-- 每个选中的发布入口都必须收集到编译产物。可在入口中调用[aot.compile](./compile.md)。
+- 每个选中的发布入口须至少生成一份编译产物。要为同一Host入口发布多种参数规格，可在发布入口中为每种规格分别调用一次[aot.compile](./compile.md)。
 - 输出目录必须是新的发布目录，不能覆盖已有产物。
-- 构建场景见[工程构建](./index.md)。
+- 指定`package`时，每个导出函数只能对应一个Host入口。该入口须为模块级函数或静态方法，参数支持`Tensor`及`Constexpr`声明的`int`、`bool`、`float`和`str`。
+- 指定`package`后，可使用[aot.generate_entry_modules](./generate-entry-modules.md)生成入口模块。打包时仍由开发者选择是否交付核函数源码。
+
+> [!CAUTION]注意
+> `package`参数为试验特性，不保证兼容性，后续版本可能发生变更，暂不支持应用于生产环境。
 
 ## 调用示例
 

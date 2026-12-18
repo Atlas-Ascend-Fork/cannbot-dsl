@@ -4,8 +4,8 @@
 
 对下文描述中出现的接口有以下说明：
 
-- 对于浮点数类型的原子累加，本文以[`mem_copy`](../../data-movement/basic/mem-copy.md)（`options=cannbotdsl.copy_options(atomic_add=True)`）为例。
-- 对于AIV和AIC中向GM搬运数据的接口，本文分别以UB→GM与L0C Buffer→GM的[`mem_copy`](../../data-movement/basic/mem-copy.md)为例。
+- 对于浮点数类型的原子累加，本文以`mem_copy`（`options=cannbotdsl.copy_options(atomic_add=True)`）为例。
+- 对于AIV和AIC中向GM搬运数据的接口，本文分别以UB→GM与L0C Buffer→GM的`mem_copy`为例。
 
 ## 确定性计算概述
 
@@ -18,7 +18,7 @@
 4. cb.mem_copy(dst, data3, options=cb.copy_options(atomic_add=True)); // 带随路原子累加的搬运，期望GM数据为data0 + data1 + data2 + data3。
 ```
 
-完整可运行示例请参见[`mem_copy`](../../data-movement/basic/mem-copy.md)的调用示例。
+基本搬运操作见[mem_copy调用示例](../../data-movement/basic/mem-copy.md#调用示例)。
 
 按下图所示的预期顺序，指令发射的顺序能够严格对应实际指令执行顺序，多次执行该段代码，无论执行多少次，最终GM数据均为$\mathrm{data0}+\mathrm{data1}+\mathrm{data2}+\mathrm{data3}$，结果完全一致，实现确定性计算。
 
@@ -110,12 +110,12 @@ else:
 
 ## 核内同步
 
-下表列出搬运指令和带随路原子累加的搬运指令所属的流水。需要手动同步时，同一流水上的指令可使用[vec_pipe_barrier](../../execution/synchronization/vec-pipe-barrier.md)或[cube_pipe_barrier](../../execution/synchronization/cube-pipe-barrier.md)实现单流水同步。不同流水之间的依赖按[多流水同步](../../execution/synchronization/system-sync-overview.md#核内同步)处理。
+下表列出普通搬运和随路原子累加使用的流水。同一流水上的指令需要手动同步时，可使用`vec_pipe_barrier`或`cube_pipe_barrier`。不同流水间的同步方法见[如何选择核内同步方式](../../execution/synchronization/intra-core/overview.md#如何选择核内同步方式)。
 
-| 指令名称 | 流水类型 |
+| 指令名称 | 流水类型（[PIPE](../../data-structures/pipeline.md#定义)） |
 | --- | --- |
-| [`mem_copy`](../../data-movement/basic/mem-copy.md)（UB→GM） | [PIPE](../../data-structures/pipeline.md).MTE3 |
-| [`mem_copy`](../../data-movement/basic/mem-copy.md)（L0C Buffer→GM） | PIPE.FIXPIPE |
+| [mem_copy](../../data-movement/basic/mem-copy.md)（UB→GM） | `PIPE.MTE3` |
+| [mem_copy](../../data-movement/basic/mem-copy.md)（L0C Buffer→GM） | `PIPE.FIXPIPE` |
 
 ## 核间同步
 
@@ -135,11 +135,11 @@ Scalar单元访问GM上的信号量，存在两种访问方式：
 
 - 经过DCache访问
 
-    当开发者通过`x_gm[i]`（其中`x_gm`为指向GM上Tensor的变量）读写GM时，需手动调用[`dcci_single`](../../execution/cache/dcci-single.md)接口，以保证多核间的数据一致性。
+    当开发者通过`x_gm[i]`（其中`x_gm`为指向GM上Tensor的变量）读写GM时，需手动调用[dcci_single](../../execution/cache/dcci-single.md)接口，以保证多核间的数据一致性。
 
 - 不通过DCache访问
 
-    使用[`load_bypass`](../scalar/load-bypass.md)和与其对应的绕过DCache写入能力（[`vec_store_bypass`](../scalar/vec-store-bypass.md)、[`cube_store_bypass`](../scalar/cube-store-bypass.md)）可描述直接访问GM的路径，但绕过DCache不替代发布/等待顺序及多流水同步；若同一地址还被缓存路径使用，仍须维护缓存一致性。
+    使用`load_bypass`和与其对应的绕过DCache写入能力（`vec_store_bypass`、`cube_store_bypass`）可描述直接访问GM的路径，但绕过DCache不替代发布/等待顺序及多流水同步；若同一地址还被缓存路径使用，仍须维护缓存一致性。
 
 图中的核间同步需要配合核内同步。三处核内同步的作用如下：
 

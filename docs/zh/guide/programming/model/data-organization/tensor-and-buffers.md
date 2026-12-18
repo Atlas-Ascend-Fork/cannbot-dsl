@@ -21,12 +21,12 @@ Tensor描述核函数访问的数据，包括形状、元素类型和存储位�
 
 例如，一个形状为`(2, 3)`、元素类型为`float32`的Tensor，表示两行三列的浮点数据。以下属性用于描述这些数据：
 
-| 属性 | 含义 |
+| [Tensor属性](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#属性) | 含义 |
 | --- | --- |
-| [shape](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#属性) | 各维度的长度，例如`(2, 3)` |
-| [dtype](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#属性) | 每个元素的数据类型，例如`float32` |
-| [Tensor.memloc](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#存储位置) | 数据所在的存储空间 |
-| [rank](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#属性) | Tensor的维数，例如形状为`(2, 3)`时为2 |
+| `shape` | 各维度的长度，例如`(2, 3)` |
+| `dtype` | 每个元素的数据类型，例如`float32` |
+| `memloc` | 数据所在的存储空间 |
+| `rank` | Tensor的维数，例如形状为`(2, 3)`时为2 |
 
 ### 形状、步长与坐标
 
@@ -50,7 +50,7 @@ Tensor描述核函数访问的数据，包括形状、元素类型和存储位�
 
 - **布局（Layout）**
 
-  布局由形状和步长组成。使用[make_layout](../../../../api/simd/data-structures/tensor-types/tensor/make_layout.md)创建布局时，省略`stride`会按行主序生成连续步长：
+  布局由形状和步长组成。使用`make_layout`创建布局时，省略`stride`会按行主序生成连续步长：
 
   ```python
   import cannbotdsl as cbd
@@ -79,14 +79,14 @@ Tensor中的数据可以位于GM或片上存储。
 | `MemLoc.L0C` | 保存矩阵乘加的结果 |
 | `MemLoc.BIAS` | 保存矩阵偏置数据 |
 
-完整取值及存储用途见[Tensor.memloc](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#存储位置)。
+完整取值及存储用途见[存储位置](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#存储位置)。
 
 > [!NOTE]Tensor视图与数据搬运
 > Tensor切片与原Tensor共享存储，通过切片写入会修改原存储中的对应元素。`mem_copy`则将源Tensor的数据写入目的Tensor。下一节将通过分块搬运示例说明两者如何配合。
 
 ## 分配片上缓冲区
 
-使用[Buffer](../../../../api/simd/data-structures/tensor-types/buffer/Buffer.md)分配片上缓冲区，返回的Tensor用于访问这块存储：
+使用`Buffer`分配片上缓冲区，返回的Tensor用于访问这块存储：
 
 ```python
 x_ub = cbd.Buffer(

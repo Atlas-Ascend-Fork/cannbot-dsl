@@ -6,8 +6,8 @@
 
 ### 核内同步与核间同步
 
-- [核内同步](./intra-core/overview.md)控制同一个矩阵计算核（AIC）或矢量计算核（AIV）内各执行单元的操作顺序。
-- [核间同步](./inter-core-sync-overview.md)控制不同核之间的操作顺序。同一Block内的AIC与AIV之间的同步也属于核间同步。
+- **核内同步**控制同一个矩阵计算核（AIC）或矢量计算核（AIV）内各执行单元的操作顺序。
+- **核间同步**控制不同核之间的操作顺序。同一Block内的AIC与AIV之间的同步也属于核间同步。
 
 下图展示Ascend 950PR&950DT系列产品上的计算单元、搬运单元和存储位置。
 
@@ -15,12 +15,12 @@
 
 ### 自动同步与手动同步
 
-CANNBot-DSL支持核内和核间的缓冲区自动同步。下表以常见的数据传递场景为例，说明哪些依赖由框架自动处理，哪些需要开发者手动插入同步指令。
+CANNBot-DSL支持核内和核间的[缓冲区自动同步](../../../../guide/programming/model/memory-model.md#自动同步的适用范围)。下表以常见的数据传递场景为例，说明哪些依赖由框架自动处理，哪些需要开发者手动插入同步指令。
 
 | 同步范围 | 自动同步示例 | 手动同步示例 |
 | --- | --- | --- |
-| 核内同步 | [搬运与计算](../../../../guide/programming/model/memory-model.md#搬运与计算的依赖)通过框架管理的同一块片上缓冲区传递数据 | [同一核内的不同流水](./intra-core/overview.md#如何选择核内同步方式)通过全局内存（GM）工作区传递数据 |
-| 核间同步 | 同一Block内配对的AIC与AIV通过框架管理的[UB或L1](../../../../guide/programming/model/cube-and-mix.md#在计算阶段之间传递数据)传递数据 | [不同核](./inter-core-sync-overview.md#如何选择核间同步方式)通过GM工作区传递数据 |
+| [核内同步](./intra-core/overview.md#如何选择核内同步方式) | 搬运与计算通过框架管理的同一块片上缓冲区传递数据 | 同一核内的不同流水通过全局内存（GM）工作区传递数据 |
+| [核间同步](./inter-core-sync-overview.md#如何选择核间同步方式) | 同一Block内配对的AIC与AIV通过框架管理的UB或L1传递数据 | 不同核通过GM工作区传递数据 |
 
 使用`Buffer`或`RingBuffer`管理片上缓冲区时，框架自动保证以下读写顺序，开发者无需为此手动插入同步指令。
 
@@ -108,6 +108,4 @@ SIMT线程之间的协作见[同步与内存栅栏](../../../simt/synchronizatio
 | [BlockSync](./block-sync.md) | 按`scenario`指定的范围进行核间同步。生产者调用[arrive](./block-sync-arrive.md)发送通知，消费者调用[wait](./block-sync-wait.md)等待通知 |
 | [GroupSync](./group-sync.md) | 在GM工作空间`workspace`中记录各块缓冲区的写入和读取完成次数，支持多轮复用缓冲区 |
 
-## 其他同步接口
-
-已有代码使用`cube_sync_block_arrive`等接口时，可查阅[接口迁移](./other/overview.md#接口迁移)。
+已废弃的同步接口及其替换方法见[其他同步接口](./other/overview.md)。

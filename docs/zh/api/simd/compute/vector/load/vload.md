@@ -11,7 +11,7 @@
 - **对齐搬入模式**：`post_update=False`，从相对`tensor`起始地址偏移`offset`个源元素的位置读取，不自动更新源地址。
 - **立即数偏移搬入模式**：`post_update=True`，从当前源地址读取，读取完成后按`offset`更新源地址。
 
-本接口只返回矢量数据寄存器。搬入掩码使用[`vmask_load`](./vmask-load.md)；单次搬入多个非连续DataBlock使用[`vload_strided`](./vload-strided.md)。
+本接口只返回矢量数据寄存器。搬入掩码使用[vmask_load](./vmask-load.md)；单次搬入多个非连续DataBlock使用[vload_strided](./vload-strided.md)。
 
 ![vload示意图](../../../../figures/vload.svg)
 
@@ -44,7 +44,7 @@ dtype支持的数据类型为`dtypes.int4x2`、`dtypes.int8`、`dtypes.uint8`、
 - 地址对齐：每次读取的起始地址须按32字节对齐。
 - 读取范围：从读取起始地址到源UB Buffer末尾，须至少有256字节可读空间。空间不足时，读取范围会超出源Buffer边界。
 - UB容量上限为256KB，用户可用容量随编译选项与编程场景变化（默认预留6KB SIMD VF栈 + 2KB框架预留，可用248KB；SIMD与SIMT混合编程时再划分32KB～128KB作Data Cache，可用容量进一步减少）。UB地址偏移后不可超过实际可用容量，否则会报错。
-- 如果本指令与其他指令存在UB地址重叠，需要插入同步指令[`vmem_bar`](../synchronization/vmem-bar.md)，保证多个指令串行化，防止出现异常数据。
+- 如果本指令与其他指令存在UB地址重叠，需要插入同步指令[vmem_bar](../synchronization/vmem-bar.md)，保证多个指令串行化，防止出现异常数据。
 
 ## 调用示例
 

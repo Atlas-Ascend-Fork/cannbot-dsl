@@ -28,7 +28,7 @@ simt.l2cache_load(ptr: Pointer) -> ScalarValue
 
 - UB和通用地址空间指针被拒绝。
 - ptr地址按元素类型自然对齐并处于有效内存范围。
-- 同一地址的数据已存入读取核的Data Cache后，其他核或原子操作更新GM不会使该缓存行自动失效。读取核再次通过Data Cache访问前，须先使对应缓存行失效，参见[缓存控制](../../simd/execution/cache/overview.md)。线程间使用完成标志通知写入进度时，还须满足[内存可见性与顺序要求](../synchronization/threadfence.md)。
+- 同一地址的数据已存入读取核的Data Cache后，其他核或原子操作更新GM不会使该缓存行自动失效。读取核再次通过Data Cache访问前，须先使对应缓存行失效，参见[缓存控制](../../simd/execution/cache/overview.md)。线程间使用完成标志通知写入进度时，还须保证内存访问顺序，详见[simt.threadfence](../synchronization/threadfence.md#为什么需要内存栅栏)。
 
 ## 调用示例
 

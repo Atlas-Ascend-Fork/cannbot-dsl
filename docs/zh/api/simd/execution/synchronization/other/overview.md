@@ -1,18 +1,33 @@
 # 概述
 
-> [!NOTE]说明
-> 本组接口在当前版本中仍可使用。新代码建议采用下表中的推荐写法。
+以下同步接口已废弃，当前仍可调用。默认情况下，同一进程首次调用每个接口时，框架会提示对应的迁移方法。
 
 ## 接口迁移
 
 ### 核内同步
 
-| 原调用 | 推荐写法 | 等待范围 |
+| 原接口 | 推荐写法 | 等待范围 |
 | --- | --- | --- |
-| [`cbd.vec_sync_pipe(pipe)`](../vec-sync-pipe.md) | [cbd.vec_pipe_barrier(pipe)](../vec-pipe-barrier.md) | 本AIV的指定流水 |
-| [`cbd.vec_sync_all()`](../vec-sync-all.md) | [cbd.vec_pipe_barrier(cbd.PIPE.ALL)](../vec-pipe-barrier.md) | 本AIV的所有流水 |
-| [`cbd.cube_sync_pipe(pipe)`](../cube-sync-pipe.md) | [cbd.cube_pipe_barrier(pipe)](../cube-pipe-barrier.md) | 本AIC的指定流水 |
-| [`cbd.cube_sync_all()`](../cube-sync-all.md) | [cbd.cube_pipe_barrier(cbd.PIPE.ALL)](../cube-pipe-barrier.md) | 本AIC的所有流水 |
+| [cbd.vec_sync_pipe](../vec-sync-pipe.md) | `cbd.vec_pipe_barrier(pipe)` | 本AIV的指定流水 |
+| [cbd.vec_sync_all](../vec-sync-all.md) | `cbd.vec_pipe_barrier(cbd.PIPE.ALL)` | 本AIV的所有流水 |
+| [cbd.cube_sync_pipe](../cube-sync-pipe.md) | `cbd.cube_pipe_barrier(pipe)` | 本AIC的指定流水 |
+| [cbd.cube_sync_all](../cube-sync-all.md) | `cbd.cube_pipe_barrier(cbd.PIPE.ALL)` | 本AIC的所有流水 |
+
+各核支持的流水取值见[vec_pipe_barrier](../vec-pipe-barrier.md)和[cube_pipe_barrier](../cube-pipe-barrier.md)。
+
+### 缓冲区互斥
+
+> [!CAUTION]注意
+> 以下四个接口在后续版本可能存在变更，暂不支持应用于生产环境。
+
+| 执行核 | 获取缓冲区 | 释放缓冲区 |
+| --- | --- | --- |
+| AIV | `cbd.vec_get_buf` | `cbd.vec_release_buf` |
+| AIC | `cbd.cube_get_buf` | `cbd.cube_release_buf` |
+
+读写双方使用同一块由`Buffer`或`RingBuffer`管理的片上缓冲区时，框架会自动保证写完后再读、读完后再覆盖。详见[缓冲区自动同步](../../../../../guide/programming/model/memory-model.md#自动同步原理)。
+
+如果还需要限制多个执行单元同时访问其他共享资源，须另行保证互斥，不能直接删除原有的获取和释放操作。
 
 ### 核间同步
 
@@ -29,12 +44,12 @@
 
 例如，AIC通过FIXPIPE将结果写回GM，只有本组的AIV1需要读回。原接口在AIC侧使用`sync_id=19`，在AIV1侧使用`sync_id=3`。
 
-改用`cbd.BlockSync("block_cube_to_vec1", flag_id=3)`时，两端共用AIV1的编号3。框架根据`vec1`计算AIC侧的编号。
+改用`sync = cbd.BlockSync("block_cube_to_vec1", flag_id=3)`时，两端共用AIV1的编号3。框架根据`vec1`计算AIC侧的编号。
 
 | 参与核 | 原调用 | 使用`BlockSync`时的调用 |
 | --- | --- | --- |
-| AIC | `cbd.cube_sync_intra_arrive(cbd.PIPE.FIXPIPE, 19)` | [arrive(cbd.PIPE.FIXPIPE)](../block-sync-arrive.md) |
-| AIV1 | `cbd.vec_sync_intra_wait(cbd.PIPE.MTE2, 3)` | [wait(cbd.PIPE.MTE2)](../block-sync-wait.md) |
+| AIC | `cbd.cube_sync_intra_arrive(cbd.PIPE.FIXPIPE, 19)` | `sync.arrive(cbd.PIPE.FIXPIPE)` |
+| AIV1 | `cbd.vec_sync_intra_wait(cbd.PIPE.MTE2, 3)` | `sync.wait(cbd.PIPE.MTE2)` |
 
 ### 全核同步
 
@@ -44,12 +59,12 @@
 
 | 接口 | 所在核 | 角色 | 对应模式 |
 | --- | --- | --- | --- |
-| [`cube_sync_block_arrive`](../cube-sync-block-arrive.md) | AIC | 生产者，负责发送通知 | 模式0、模式2 |
-| [`cube_sync_block_wait`](../cube-sync-block-wait.md) | AIC | 消费者，负责阻塞等待通知到达 | 模式0、模式2 |
-| [`cube_sync_intra_arrive`](../cube-sync-intra-arrive.md) | AIC | 生产者，负责向单个AIV发送通知 | 模式4 |
-| [`cube_sync_intra_wait`](../cube-sync-intra-wait.md) | AIC | 消费者，负责阻塞等待单个AIV的通知到达 | 模式4 |
-| [`vec_sync_block_arrive`](../vec-sync-block-arrive.md) | AIV | 生产者，负责发送通知 | 模式0、模式1、模式2 |
-| [`vec_sync_block_wait`](../vec-sync-block-wait.md) | AIV | 消费者，负责阻塞等待通知到达 | 模式0、模式1、模式2 |
-| [`vec_sync_intra_arrive`](../vec-sync-intra-arrive.md) | AIV | 生产者，负责向AIC发送通知 | 模式4 |
-| [`vec_sync_intra_wait`](../vec-sync-intra-wait.md) | AIV | 消费者，负责阻塞等待AIC的通知到达 | 模式4 |
-| [`global_sync_all`](../global-sync-all.md) | 本次启动的全部参与核 | 全核同步 | Cube算子、Vector算子使用模式0，Mix算子使用模式0和模式2 |
+| [cube_sync_block_arrive](../cube-sync-block-arrive.md) | AIC | 生产者，负责发送通知 | 模式0、模式2 |
+| [cube_sync_block_wait](../cube-sync-block-wait.md) | AIC | 消费者，负责阻塞等待通知到达 | 模式0、模式2 |
+| [cube_sync_intra_arrive](../cube-sync-intra-arrive.md) | AIC | 生产者，负责向单个AIV发送通知 | 模式4 |
+| [cube_sync_intra_wait](../cube-sync-intra-wait.md) | AIC | 消费者，负责阻塞等待单个AIV的通知到达 | 模式4 |
+| [vec_sync_block_arrive](../vec-sync-block-arrive.md) | AIV | 生产者，负责发送通知 | 模式0、模式1、模式2 |
+| [vec_sync_block_wait](../vec-sync-block-wait.md) | AIV | 消费者，负责阻塞等待通知到达 | 模式0、模式1、模式2 |
+| [vec_sync_intra_arrive](../vec-sync-intra-arrive.md) | AIV | 生产者，负责向AIC发送通知 | 模式4 |
+| [vec_sync_intra_wait](../vec-sync-intra-wait.md) | AIV | 消费者，负责阻塞等待AIC的通知到达 | 模式4 |
+| [global_sync_all](../global-sync-all.md) | 本次启动的全部参与核 | 全核同步 | Cube算子、Vector算子使用模式0，Mix算子使用模式0和模式2 |

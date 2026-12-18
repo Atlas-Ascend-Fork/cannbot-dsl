@@ -4,7 +4,7 @@
 
 ## 如何选择核间同步方式
 
-在Mix算子中，同一Block内配对的AIC与AIV通过`Buffer`或`RingBuffer`管理的UB或L1传递数据时，框架自动处理[数据读取与缓冲区复用](../../../../guide/programming/model/cube-and-mix.md#在计算阶段之间传递数据)所需的同步。
+在Mix算子中，同一Block内配对的AIC与AIV通过`Buffer`或`RingBuffer`管理的UB或L1传递数据时，框架自动保证写完后再读、读完后再覆盖。详见[在计算阶段之间传递数据](../../../../guide/programming/model/cube-and-mix.md#在计算阶段之间传递数据)。
 
 不同核通过全局内存（GM）工作区传递中间结果时，即使读写双方属于同一Block，也需要显式同步。可根据参与核的读写关系选择接口。
 
@@ -12,6 +12,8 @@
 | --- | --- |
 | 指定参与同步的核及通知方向，读取方等待所有相关核写完数据 | [BlockSync](./block-sync.md)通过`arrive`发送通知，通过`wait`等待通知 |
 | 多轮计算复用一组缓冲区，需要分别记录每块缓冲区何时可读、何时可再次写入 | [GroupSync](./group-sync.md)按轮次统计写入和读取的完成次数 |
+| AIV等待其他核更新GM中的标志 | [vec_busy_wait](./vec-busy-wait.md)轮询指定的GM元素，直到标志满足要求 |
+| Mix核函数中，下一阶段需要在所有核完成前一阶段后重新分配片上空间 | [stage_boundary_reset](./stage-boundary-reset.md)等待全部参与核，再重置片上资源的分配起点 |
 
 > [!NOTE]说明
 > `BlockSync`的一次通知只保证一个方向的执行顺序。读取方等到所有写入方发出通知后，可以开始读取。复用同一块工作区时，可由读取方在读完后反向通知写入方，避免覆盖仍在使用的数据。

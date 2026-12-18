@@ -66,13 +66,13 @@ find "$CANNBOTDSL_DUMP_DIR/tiling" -name '*.json'
 ## 核对启动参数与片上缓冲
 
 - **这条记录属于哪个核函数？**`operator`和`kernel`标出Host入口与核函数。`launch`描述启动配置，`arguments`可用于核对实际Tensor的shape、dtype、布局、用途和可解码的标量值。参数名来自核函数形参，嵌套参数保留元素路径。
-- **循环中声明了几组buffer？**查看`tiling.buffers.rings`中的RingBuffer深度和槽布局。`occurrences`统计相同规格的声明出现了几次。判断一次执行用了多少个槽，应看深度和槽布局。
+- **RingBuffer包含多少块缓冲区**？查看`tiling.buffers.rings`中的`depth`和各缓冲区的布局。`occurrences`表示相同规格的声明出现的次数。
 - **每种存储空间规划了多少字节？**`tiling.buffers.allocations`保留各次分配的偏移。`planned_address_span_bytes`给出每种空间最大的规划结束地址，地址复用时无需将每笔分配大小相加。实际运行峰值需另行测量。
 
 ## 分配结果缺失时
 
 先看`tiling.notes`和`unavailable`。依赖设备数据的条件、无法求值的边界或缺失的编译元数据都可能使部分字段无法解析。达到采集上限时报告会说明原因，例如最多枚举512个逻辑Block，超出范围时仍保留可解析的循环公式。不要用其他调用的shape或参数补齐这次记录。
 
-此流程适用于直接即时编译、`cbd.compile()`和`cbd.load()`。NPU Graph在捕获阶段执行Host提交时生成记录，单独回放不再次写入。独立的OpKit/ACLNN C++运行时不经过该采集入口。
+此流程适用于直接即时编译、`cbd.compile()`和`cbd.load()`。NPU Graph在捕获阶段执行Host提交时生成记录，单独回放不再次写入。
 
 只有JSON时仍可分析其中的记录，TXT摘要单独写入。若目录不可写，查看运行日志中的`tiling_dump failed`并检查路径和权限。Tiling采集会在提交前解析参数并写入文件。采集完毕后，关闭开关并重新创建或加载程序再测量性能。

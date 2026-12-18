@@ -13,6 +13,7 @@
 - [expand](./expand.md)
 - [pad](./pad.md)
 - [ptr](./ptr.md)
+- [make_pointer](./make-pointer.md)
 - [partition](./partition.md)
 - [relu](./relu.md)
 - [convert](./convert.md)

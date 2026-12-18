@@ -39,27 +39,27 @@ Reg矢量计算接口提供了下表所示多种搬运指令，合理选择搬�
 
 | 场景 | 接口 | 描述 |
 | :-- | :-- | :-- |
-| 连续对齐搬入 | [`vload`](./load/vload.md) | 从32字节对齐的UB起始地址连续搬入到向量数据寄存器或掩码寄存器。 |
-| 非连续对齐搬入 | [`vload_strided`](./load/vload-strided.md) | 从32字节对齐的UB起始地址非连续搬入多个DataBlock。 |
-| 连续非对齐搬入 | [`vload_unalign`](./load/vload-unalign.md) | 从非32字节对齐的UB起始地址连续搬入到向量数据寄存器。 |
-| 掩码寄存器搬入 | [`vmask_load`](./load/vmask-load.md) | 从UB连续搬入掩码寄存器。 |
-| 离散搬入 | [`vgather`](./ub-gather/vgather.md) | 根据索引值将UB中的元素收集到向量数据寄存器。 |
-| DataBlock离散搬入 | [`vgather_datablock`](./ub-gather/vgather-datablock.md) | 根据索引值将UB中的元素按DataBlock（32B）收集到向量数据寄存器。 |
-| 连续对齐搬出 | [`vstore`](./store/vstore.md) | 将向量数据寄存器或掩码寄存器连续搬出到32字节对齐的UB地址。 |
-| 连续非对齐搬出 | [`vstore_unalign_post`](./store/vstore-unalign-post.md) | 将向量数据寄存器连续搬出到非32字节对齐的UB地址。 |
-| 离散搬出 | [`vscatter`](./scatter/vscatter.md) | 根据索引值将向量数据寄存器中的元素离散搬出到UB。 |
-| 寄存器间搬运 | [`vmask`](./logic/vmask.md) | 将向量数据寄存器中被掩码筛选的有效元素复制到另一个向量数据寄存器。 |
+| 连续对齐搬入 | [vload](./load/vload.md) | 从32字节对齐的UB起始地址连续搬入到向量数据寄存器或掩码寄存器。 |
+| 非连续对齐搬入 | [vload_strided](./load/vload-strided.md) | 从32字节对齐的UB起始地址非连续搬入多个DataBlock。 |
+| 连续非对齐搬入 | [vload_unalign](./load/vload-unalign.md) | 从非32字节对齐的UB起始地址连续搬入到向量数据寄存器。 |
+| 掩码寄存器搬入 | [vmask_load](./load/vmask-load.md) | 从UB连续搬入掩码寄存器。 |
+| 离散搬入 | [vgather](./ub-gather/vgather.md) | 根据索引值将UB中的元素收集到向量数据寄存器。 |
+| DataBlock离散搬入 | [vgather_datablock](./ub-gather/vgather-datablock.md) | 根据索引值将UB中的元素按DataBlock（32B）收集到向量数据寄存器。 |
+| 连续对齐搬出 | [vstore](./store/vstore.md) | 将向量数据寄存器或掩码寄存器连续搬出到32字节对齐的UB地址。 |
+| 连续非对齐搬出 | [vstore_unalign_post](./store/vstore-unalign-post.md) | 将向量数据寄存器连续搬出到非32字节对齐的UB地址。 |
+| 离散搬出 | [vscatter](./scatter/vscatter.md) | 根据索引值将向量数据寄存器中的元素离散搬出到UB。 |
+| 寄存器间搬运 | [vmask](./logic/vmask.md) | 将向量数据寄存器中被掩码筛选的有效元素复制到另一个向量数据寄存器。 |
 
 ### 数据搬运启用分布模式
 
 - 连续对齐搬入
 
-  将UB地址`x_addr`上数据量为VL/2的`dtypes.float16`元素通过[`vload_unpack`](./load/vload-unpack.md)搬入`x_reg`，调用[`vcast`](./conversion/vcast.md)（`reg_layout=cannbotdsl.reg.RegLayout.ZERO`）将`dtypes.float16`转换为`dtypes.int32`并写入`y_reg`，最后通过[`vstore`](./store/vstore.md)搬出至UB地址`y_addr`。
+  将UB地址`x_addr`上数据量为VL/2的`dtypes.float16`元素通过`vload_unpack`搬入`x_reg`，调用`vcast`（`reg_layout=cannbotdsl.reg.RegLayout.ZERO`）将`dtypes.float16`转换为`dtypes.int32`并写入`y_reg`，最后通过`vstore`搬出至UB地址`y_addr`。
 
   ![half to int32 conversion示意图](../../../figures/half_to_int32_conversion.svg)
 
 - 连续对齐搬出
 
-  将UB地址`x_addr`上数据量为VL的`dtypes.float32`元素通过[`vload`](./load/vload.md)搬入`x_reg`，调用[`vcast`](./conversion/vcast.md)（`reg_layout=cannbotdsl.reg.RegLayout.ZERO`）将`dtypes.float32`转换为`dtypes.int16`并写入`y_reg`，最后通过[`vstore_pack`](./store/vstore-pack.md)搬出至UB地址`y_addr`。
+  将UB地址`x_addr`上数据量为VL的`dtypes.float32`元素通过`vload`搬入`x_reg`，调用`vcast`（`reg_layout=cannbotdsl.reg.RegLayout.ZERO`）将`dtypes.float32`转换为`dtypes.int16`并写入`y_reg`，最后通过`vstore_pack`搬出至UB地址`y_addr`。
 
   ![float to int16 conversion示意图](../../../figures/float_to_int16_conversion.svg)

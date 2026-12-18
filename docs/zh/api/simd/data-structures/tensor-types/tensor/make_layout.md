@@ -33,7 +33,7 @@ make_layout(shape: Shape, *, stride: Stride | None = None) -> Layout
 
 ## 返回值说明
 
-返回记录形状和跨度的Layout对象，可通过`layout.shape`和`layout.stride`读取。相关概念见[shape / rank](./overview.md#属性)和[stride](./overview.md#属性)。
+返回Layout对象。通过`layout.shape`读取形状，通过`layout.stride`读取步长。形状和步长的含义见[Tensor属性](./overview.md#属性)。
 
 ## 约束说明
 

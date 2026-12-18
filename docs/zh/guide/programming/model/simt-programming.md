@@ -1,6 +1,6 @@
 # 线程架构与核函数
 
-SIMT采用网格（Grid）、线程块（Thread Block）和线程（Thread）三级结构。纯SIMT编程时，Host配置网格和线程块。SIMD与SIMT混合编程时，核函数在SIMT区域入口指定线程数。两种方式都通过线程编号分配任务。
+SIMT采用网格（Grid）、线程块（Thread Block）和线程（Thread）三级结构。纯SIMT编程时，Host使用`dim3`配置网格和线程块。SIMD与SIMT混合编程时，核函数通过`vf`指定SIMT区域的线程数。两种方式都通过线程编号分配任务。
 
 ## 线程、线程块与网格
 

@@ -1,4 +1,4 @@
-# vec_sync_block_wait
+# vec_sync_block_wait（废弃）
 
 ## 产品支持情况
 
@@ -22,7 +22,7 @@ cbd.vec_sync_block_wait(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `pipe` | 输入 | 等待通知的[流水](../../data-structures/pipeline.md)。支持`cbd.PIPE.S`、`cbd.PIPE.V`、`cbd.PIPE.MTE2`、`cbd.PIPE.MTE3`。 |
+| `pipe` | 输入 | 等待通知的流水，类型为[PIPE](../../data-structures/pipeline.md#定义)。支持`cbd.PIPE.S`、`cbd.PIPE.V`、`cbd.PIPE.MTE2`、`cbd.PIPE.MTE3`。 |
 | `flag_id` | 输入 | 可传入整数常量或运行时整数标量。取值范围为0～15，收发双方使用相同编号。每个编号对应一个4位计数器。 |
 | `mode` | 输入 | 收发双方使用相同模式，默认值为`2`。`0`表示AIV全核同步，`1`表示同一Block内两个AIV之间的同步，`2`表示同一Block内AIC与全部AIV之间的同步。模式2用于Mix算子。 |
 
@@ -33,13 +33,15 @@ cbd.vec_sync_block_wait(
 ## 约束说明
 
 > [!CAUTION]注意
-> 此接口在当前版本中仍可使用。新代码建议使用[BlockSync](./block-sync.md#选择同步场景)。
->
-> - 模式0使用`all_vec_to_vec`。
-> - 模式1使用`block_vec_to_vec`。
-> - 模式2使用`block_cube_to_vec`。
->
-> 例如，模式0下先定义`sync = cbd.BlockSync("all_vec_to_vec", flag_id=0)`，再将`cbd.vec_sync_block_wait(cbd.PIPE.MTE2, 0, mode=0)`改为`sync.wait(cbd.PIPE.MTE2)`。通知端使用相同的场景和`flag_id`。
+> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。建议改用[BlockSync.wait](./block-sync-wait.md)。
+
+请根据参与同步的核选择[同步场景](./block-sync.md#选择同步场景)。
+
+- 模式0使用`all_vec_to_vec`。
+- 模式1使用`block_vec_to_vec`。
+- 模式2使用`block_cube_to_vec`。
+
+例如，模式0下先定义`sync = cbd.BlockSync("all_vec_to_vec", flag_id=0)`，再将`cbd.vec_sync_block_wait(cbd.PIPE.MTE2, 0, mode=0)`改为`sync.wait(cbd.PIPE.MTE2)`。通知端使用相同的场景和`flag_id`。
 
 - 模式0下，每个AIV的本接口调用须与一次`vec_sync_block_arrive`配对，全部参与AIV均须发送对应通知。
 - 模式1下，同一Block内全部AIV均须调用`vec_sync_block_arrive`，与各AIV上的本接口调用配对。

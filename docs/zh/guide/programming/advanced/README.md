@@ -1,6 +1,6 @@
 # 高级编程
 
-- [片上存储复用与流水](./onchip-memory.md)
+- [片上内存复用与流水](./onchip-memory.md)
 - [避免UB的bank冲突](./ub-bank-conflict.md)
 - [核间同步与数据共享](./synchronization.md)
 - [Cube与Vector混合计算](../model/cube-and-mix.md)

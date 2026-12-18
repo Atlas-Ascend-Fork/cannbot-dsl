@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-将矢量数据寄存器中的数据压缩搬出到Unified Buffer（UB）。`mask`用于指示参与搬出的元素，`mask`对应位置为1时，将有效元素的低位bit数据写入压缩后对应的目的位置，保留的位数由`pack_mode`指定。`mask`对应位置为0时，压缩后对应的目的位置保持原值。掩码寄存器中的数据压缩搬出由[`vmask_store`](./vmask-store.md)（`dist='pack'`）提供。
+将矢量数据寄存器中的数据压缩搬出到Unified Buffer（UB）。`mask`用于指示参与搬出的元素，`mask`对应位置为1时，将有效元素的低位bit数据写入压缩后对应的目的位置，保留的位数由`pack_mode`指定。`mask`对应位置为0时，压缩后对应的目的位置保持原值。掩码寄存器中的数据压缩搬出由[vmask_store](./vmask-store.md)（`dist='pack'`）提供。
 
 矢量数据寄存器压缩搬出场景提供以下两种地址访问方式：
 
@@ -31,7 +31,7 @@ vstore_pack(tensor: Tensor, offset: int | ScalarValue, value: RawVReg, mask: Mas
 | --- | --- | --- |
 | `tensor` | 输出 | 目的操作数的起始地址。起始地址需32字节对齐。 |
 | `offset` | 输入 | 类型为`dtypes.int32`，单位为目的元素个数。`post_update=False`时表示相对`tensor`起始地址的写入偏移；`post_update=True`时表示每次写入后的地址更新步长。`B64_TO_B32`模式按32位目的元素计数。 |
-| `value` | 输入 | 源操作数（矢量数据寄存器）。与`tensor`的元素类型组合须满足[约束说明](#约束说明)；`B64_TO_B32`模式将64位整数的低32位写入32位整数目的元素。 |
+| `value` | 输入 | 源操作数（矢量数据寄存器）。`B64_TO_B32`模式将64位整数的低32位写入32位整数目的元素。 |
 | `mask` | 输入 | 源操作数掩码（掩码寄存器），用于指示参与搬出的元素。对应位置为1时参与搬出，为0时不参与搬出。<br>`mask`比特位为1的源操作数元素参与搬出，并将低半部分bit数据写入压缩后对应的目的位置；为0的元素不参与搬出，压缩后对应的目的位置保持原值。 |
 | `pack_mode` | 输入 | 压缩搬出模式，类型为`PackMode`或对应的字符串，必选。可用的压缩模式及其与寄存器、目的元素类型和掩码元素位宽的组合要求见[约束说明](#约束说明)，不能使用共享枚举的全部成员。 |
 | `post_update` | 输入 | 可选，是否在写入后自动更新目的地址，默认`False`。为`False`时，不自动更新；为`True`时，在当前目的地址写入，写入完成后按`offset`更新目的地址。 |
@@ -48,12 +48,13 @@ vstore_pack(tensor: Tensor, offset: int | ScalarValue, value: RawVReg, mask: Mas
 
 - 当`post_update=True`时，以常量形式传入的`offset`须为正数，按目的元素位宽换算后的字节数须为32的整数倍。
 - 每次实际写入地址须按32字节对齐。
-- `mask`按`pack_mode`对应的源槽位位置解释，而不是按压缩后的目的dtype解释。建议按下表所列槽位元素位宽创建掩码，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。FP8 E8M0等载荷同样按对应模式的槽位规则解释。
+- `mask`按`pack_mode`指定的压缩方式选择源元素，使用FP8 E8M0等类型时也遵循该规则。建议按下表选择`mask.elem_bits`，不能仅根据目标元素的位宽确定。使用其他位宽时，调用者须确认选中的元素符合预期。
+
 压缩搬出的源/目标类型组合及建议的掩码元素位宽如下：
 
 | 压缩模式 | `value`的元素位宽 | `tensor`的元素位宽 | 建议的`mask.elem_bits` |
 | --- | --- | --- | --- |
-| `PACK_HALF`或`B32_TO_B16` | 16位，转换结果位于32位数据槽的低16位 | 16位 | 32 |
+| `PACK_HALF`或`B32_TO_B16` | 16位，转换结果位于每组32位数据的低16位 | 16位 | 32 |
 | `B16_TO_B8` | 16位，或由转换得到的`dtypes.float8_e8m0` | 8位 | 16 |
 | `PACK_QUARTER`或`B32_TO_B8` | 32位，或由转换得到的`dtypes.float8_e4m3fn`、`dtypes.float8_e5m2` | 8位 | 32 |
 | `B64_TO_B32` | `int64`或`uint64`，提取每个元素的低32位 | `int32`或`uint32` | 64 |
@@ -61,7 +62,7 @@ vstore_pack(tensor: Tensor, offset: int | ScalarValue, value: RawVReg, mask: Mas
 - 本接口需在VF作用域内调用。
 - 源操作数为矢量数据寄存器，目的操作数为UB地址。UB地址空间外的地址不可作为`tensor`传入。
 - UB总容量为256KB，用户可用容量随编译选项与编程场景变化（默认预留6KB SIMD VF栈和2KB框架预留空间，可用248KB；SIMD与SIMT混合编程时再划分32KB~128KB作为Data Cache，可用容量进一步减少）。目的操作数地址偏移后对应的UB范围不可超过实际可用容量，否则会报错。
-- 如果本指令与其他指令存在数据依赖，需要插入同步指令[`vmem_bar`](../synchronization/vmem-bar.md)，保证多个指令串行化，防止出现异常数据。
+- 如果本指令与其他指令存在数据依赖，需要插入同步指令[vmem_bar](../synchronization/vmem-bar.md)，保证多个指令串行化，防止出现异常数据。
 
 ## 调用示例
 

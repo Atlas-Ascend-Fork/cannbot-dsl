@@ -43,7 +43,7 @@ def exchange_rows(x, workspace, out):
     cbd.mem_copy(cbd.tile_slice(out, row, (i, 0)), buf)
 ```
 
-两个核都发出通知后，各自的MTE2才能从`workspace`读回数据。最终`out`的两行与`x`的两行顺序相反。完整示例见[BlockSync](../../../api/simd/execution/synchronization/block-sync.md#调用示例)。
+两个核都发出通知后，各自的MTE2才能从`workspace`读回数据。最终`out`的两行与`x`的两行顺序相反。详见[BlockSync调用示例](../../../api/simd/execution/synchronization/block-sync.md#调用示例)。
 
 > [!NOTE]说明
 > 本例中，`buf`是每个核独立使用的UB缓冲区，框架自动处理它的读写依赖。两个核通过GM中的`workspace`交换数据，这部分依赖由`BlockSync`保证。
@@ -61,7 +61,7 @@ def exchange_rows(x, workspace, out):
 | 每个AIC需要本次启动的全部AIV的结果 | `all_vec_to_cube` |
 | 各AIV需要同一Block内AIC的结果 | `block_cube_to_vec` |
 
-框架根据`scenario`在相应的核上执行通知和等待。全部场景及其对应的硬件同步模式见[BlockSync](../../../api/simd/execution/synchronization/block-sync.md#选择同步场景)。
+框架根据`scenario`在相应的核上执行通知和等待。各场景对应的硬件同步模式见[选择同步场景](../../../api/simd/execution/synchronization/block-sync.md#选择同步场景)。
 
 > [!CAUTION]参与核与通知编号
 > 跨Block同步要求参与核能同时驻留。即使某个参与核没有分到数据，也要执行相应的通知或等待。收发双方使用相同的`flag_id`，取值范围为0～15。如果两组同步同时使用同一组接收端计数器，须分配不同的编号。
@@ -121,7 +121,7 @@ Scalar对GM的读写可能经过本核数据缓存。多个核共享数据时，
 | 方式 | 接口 | 适用 |
 | --- | --- | --- |
 | 按需清理 / 失效缓存行 | [dcci_single](../../../api/simd/execution/cache/dcci-single.md)、[dcci_entire_out](../../../api/simd/execution/cache/dcci-entire-out.md)、[dcci_entire_atomic](../../../api/simd/execution/cache/dcci-entire-atomic.md)、[dci](../../../api/simd/execution/cache/dci.md) | 地址可控、需要保留Cache收益 |
-| 绕过DCache直读直写 | [`load_bypass`](../../../api/simd/compute/scalar/load-bypass.md)、[`vec_store_bypass`](../../../api/simd/compute/scalar/vec-store-bypass.md)、[`cube_store_bypass`](../../../api/simd/compute/scalar/cube-store-bypass.md) | 多核操作的GM地址无法对齐到Cache Line |
+| 绕过DCache直读直写 | [load_bypass](../../../api/simd/compute/scalar/load-bypass.md)、[vec_store_bypass](../../../api/simd/compute/scalar/vec-store-bypass.md)、[cube_store_bypass](../../../api/simd/compute/scalar/cube-store-bypass.md) | 多核操作的GM地址无法对齐到Cache Line |
 
 > [!CAUTION]共享缓存行的写入
 > 多个核经DCache写入同一缓存行的不同部分时，整行回写会互相覆盖。应避免这种写入划分，或按接口要求使用绕过DCache的写入方式。缓存维护不能代替核间完成同步。

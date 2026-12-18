@@ -19,9 +19,11 @@ simt.cast(value: ScalarValue | int | float, *, dtype: DType, rounding: RoundingM
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | value | 输入 | 带明确数据类型的标量；本页源类型范围为`int8`、`uint8`、`int16`、`uint16`、`int32`、`uint32`、`int64`、`uint64`、`float16`、`bfloat16`、`float32`或`bool`。 |
-| dtype | 输入 | 目标标量数据类型；可选`int8`、`uint8`、`int16`、`uint16`、`int32`、`uint32`、`int64`、`uint64`、`float16`、`bfloat16`、`float32`、`bool`。必须与源类型不同，合法组合见约束说明。 |
-| rounding | 输入 | 可选，公共[RoundingMode](../../simd/data-structures/rounding-mode.md)枚举或名称字符串，默认值为`RoundingMode.RN`。各类型组合的可选值见[约束说明](#约束说明)。 |
-| saturate | 输入 | 可选，是否启用饱和转换，类型为`bool`，默认值为`False`。各类型组合的支持情况和`CTRL[60]`设置要求见[约束说明](#约束说明)。 |
+| dtype | 输入 | 目标标量数据类型；可选`int8`、`uint8`、`int16`、`uint16`、`int32`、`uint32`、`int64`、`uint64`、`float16`、`bfloat16`、`float32`、`bool`。必须与源类型不同。 |
+| rounding | 输入 | 可选，公共[RoundingMode](../../simd/data-structures/rounding-mode.md)枚举或名称字符串，默认值为`RoundingMode.RN`。 |
+| saturate | 输入 | 可选，是否启用饱和转换，类型为`bool`，默认值为`False`。 |
+
+各类型组合支持的舍入模式、饱和转换及`CTRL[60]`的设置要求见[约束说明](#约束说明)。
 
 ## 返回值说明
 

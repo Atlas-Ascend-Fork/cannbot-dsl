@@ -6,14 +6,14 @@
 
 ## 功能说明
 
-将矢量数据寄存器中的数据以对齐的方式搬出到Unified Buffer（UB）。单次搬出量为VL（256字节），支持配置掩码用于指示参与搬出的元素，掩码为1的元素写入目的地址，掩码为0的元素保留目的地址原数据。搬运过程中数据格式与内容保持不变。目的操作数为UB地址。掩码寄存器中的数据搬出由[`vmask_store`](./vmask-store.md)提供。
+将矢量数据寄存器中的数据以对齐的方式搬出到Unified Buffer（UB）。单次搬出量为VL（256字节），支持配置掩码用于指示参与搬出的元素，掩码为1的元素写入目的地址，掩码为0的元素保留目的地址原数据。搬运过程中数据格式与内容保持不变。目的操作数为UB地址。掩码寄存器中的数据搬出由[vmask_store](./vmask-store.md)提供。
 
 本接口提供以下两种连续对齐搬出模式：
 
 - **连续对齐搬出模式**：`post_update=False`，将数据写入相对`tensor`起始地址偏移`offset`个目的元素的位置，不自动更新目的地址。
 - **立即数偏移搬出模式**：`post_update=True`，向当前目的地址写入，写入完成后按`offset`更新目的地址。
 
-若需要配置相邻DataBlock步长的非连续对齐搬出，请使用[`vstore_strided`](./vstore-strided.md)接口。
+若需要配置相邻DataBlock步长的非连续对齐搬出，请使用[vstore_strided](./vstore-strided.md)接口。
 
 ## 函数原型
 
@@ -49,7 +49,7 @@ dtype支持的数据类型为`dtypes.int4x2`、`dtypes.int8`、`dtypes.uint8`、
 
 - 本接口需在VF作用域内调用。
 - UB容量上限为256KB，用户可用容量随编译选项与编程场景变化（默认预留6KB SIMD VF栈+2KB框架预留，可用248KB；SIMD与SIMT混合编程时再划分32KB~128KB作Data Cache，可用容量进一步减少）。目的操作数地址偏移后不可超过实际可用容量，否则会报错。
-- 如果本指令与其他指令存在UB地址重叠，需要插入同步指令[`vmem_bar`](../synchronization/vmem-bar.md)，保证多个指令串行化，防止出现异常数据。
+- 如果本指令与其他指令存在UB地址重叠，需要插入同步指令[vmem_bar](../synchronization/vmem-bar.md)，保证多个指令串行化，防止出现异常数据。
 
 ### 矢量数据寄存器搬出场景
 

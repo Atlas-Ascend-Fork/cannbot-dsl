@@ -95,4 +95,4 @@ with cbd.vf(mode="simd"):
 | --- | --- | --- |
 | 数值类型转换 | `vcast` | 在整数、浮点数等类型间转换数值 |
 
-完整接口目录见[Reg矢量接口](../../../../api/simd/compute/vector/overview.md)。
+完整接口目录见[Reg矢量计算](../../../../api/simd/compute/vector/index.md)。

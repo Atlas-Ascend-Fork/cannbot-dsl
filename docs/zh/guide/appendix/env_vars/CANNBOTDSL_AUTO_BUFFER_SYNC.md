@@ -4,8 +4,8 @@
 
 控制默认编译流水线中的Buffer自动同步。开启时，框架根据同核Buffer的跨流水读写补充资源锁和必要的同步依赖。
 
-- **类型：**字符串（开关值）。
-- **默认行为：**开启Buffer自动同步。
+- **类型**：字符串（开关值）。
+- **默认行为**：开启Buffer自动同步。
 
 ## 取值说明
 
@@ -26,7 +26,7 @@ export CANNBOTDSL_AUTO_BUFFER_SYNC=0
 
 ## 使用约束
 
-- 使用`next_write`或`next_read`显式选择Buffer槽位时不能关闭自动同步，否则编译报错。
+- 使用`RingBuffer`的`next_write`或`next_read`选择缓冲区时，不能关闭自动同步，否则编译报错。
 - 本变量控制默认编译流水线；使用自定义`CANNBOTDSL_CANNBOTIR_PIPELINE`时需自行配置对应Pass。
 - 该环境变量在后续版本中可能变更，暂不支持在生产环境中使用。建议保持默认的[缓冲区自动同步](../../programming/model/memory-model.md)。
 

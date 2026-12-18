@@ -35,8 +35,8 @@ vstorealign_squeeze_status(tensor: Tensor, offset: int | ScalarValue = 0, *, pos
 
 - 本接口需在VF作用域内调用。
 - 两种模式下每次实际写入的4字节范围都必须位于实际可用UB范围内，且实际写入地址需4字节对齐；Post Update模式按当前游标判断范围，而不是将`offset`当作本次起始偏移。
-- 调用本接口前，需使用[`vsqueeze_and_storeunalign`](../permute-select/vsqueeze-and-storeunalign.md)完成squeeze操作；写入的值是其当前累计的有效数据字节数。
-- 如果本接口与其他指令存在UB地址重叠，需要插入同步指令[`vmem_bar`](../synchronization/vmem-bar.md)，保证多个指令串行化。
+- 调用本接口前，需使用[vsqueeze_and_storeunalign](../permute-select/vsqueeze-and-storeunalign.md)完成squeeze操作；写入的值是其当前累计的有效数据字节数。
+- 如果本接口与其他指令存在UB地址重叠，需要插入同步指令[vmem_bar](../synchronization/vmem-bar.md)，保证多个指令串行化。
 
 ## 调用示例
 

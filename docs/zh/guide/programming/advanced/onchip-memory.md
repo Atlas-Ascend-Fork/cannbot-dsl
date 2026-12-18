@@ -9,7 +9,9 @@
 缓冲区深度与分块大小一起决定内存占用。两个输入和一个输出各保留两块128元素的`float32`缓冲区时，数据共占`3 × 2 × 128 × 4 = 3072`字节。还需计入计算期间同时使用的中间数据、缩放因子、对齐和补齐。
 
 > [!NOTE]UB容量
-> 在Ascend 950PR&950DT系列产品上，每个AIV的UB物理容量为256KiB，`get_mem_size("ub")`返回253952字节（248KiB），可作为分块预算的参考。规划实际使用量时，需要计入用户缓冲区、启用诊断功能所需的预留空间，以及SIMD与SIMT混合使用时的数据缓存等占用。
+> 在Ascend 950PR&950DT系列产品上，每个AIV的UB物理容量为256KiB。默认情况下，编译器为SIMD VF栈预留6KiB，用于存放寄存器溢出的数据，另有2KiB供部分Ascend C接口使用。
+>
+> 分块时可参考`cbd.get_mem_size("ub")`返回的**248KiB（253952字节）**，无需再扣除这8KiB。详见[get_mem_size返回值说明](../../../api/utils/platform/get-mem-size.md#返回值说明)。启用诊断功能或混合使用SIMD与SIMT时，还需考虑诊断缓冲区或数据缓存额外占用的空间。
 
 容量查询及矩阵在L1、L0中的分块方法见[核内分块与存储容量](../model/tiling-capacity.md)。
 
@@ -69,18 +71,20 @@ l1_a = cbd.RingBuffer(
 
 按完整块计算时，需要保证额外处理的元素不影响有效结果。若这些元素会参与有效结果的归约或乘加，应按算法要求设置填充值。例如，解包FP4权重前可先将尾块中无效的分形区域清零，再执行解包和矩阵计算。
 
-## 从片上内存划分缓冲区
+## 手动划分片上内存
 
-基础示例通过Buffer或RingBuffer声明所需存储，由框架安排地址。融合算子需要精确安排缓冲区位置或跨阶段复用同一区域时，也可以先划分片上存储，再建立Buffer和RingBuffer。
+使用`cbd.Buffer`或`cbd.RingBuffer`声明缓冲区时，框架会自动分配片上存储空间。如果需要指定各缓冲区的起始地址，可以自行划分存储空间。
 
-下面的核函数片段以Ascend 950PR&950DT系列产品的UB为例，安排两块输入缓冲区和一块临时缓冲区。每块保存128个`float32`元素，占512字节：
+下面的核函数片段将UB的前1536字节划分为两块输入缓冲区和一块临时缓冲区。每块存放128个`float32`元素，占512字节。
 
 ```python
 import cannbotdsl as cbd
 
+# 用一个 uint8 Tensor 表示整个 UB，每个元素对应 1 字节。
 ub_space = cbd.UB.view(256 * 1024)
 layout = cbd.make_layout((128,))
 
+# offset 是相对于 UB 起始地址的字节偏移。
 input0 = cbd.from_tensor(ub_space, cbd.dtypes.float32, layout, offset=0)
 input1 = cbd.from_tensor(ub_space, cbd.dtypes.float32, layout, offset=512)
 temporary = cbd.from_tensor(ub_space, cbd.dtypes.float32, layout, offset=1024)
@@ -89,58 +93,51 @@ inputs = cbd.make_ring_buffer((input0, input1))
 temp = cbd.make_buffer(temporary)
 ```
 
-`UB.view`取得整个UB空间的字节视图，参数为该架构的UB物理容量。[from_tensor](../../../api/simd/data-structures/tensor-types/tensor/from_tensor.md)按指定的字节偏移、元素类型和布局创建Tensor视图。本例中的三个区域依次占用前1536字节，起始地址均满足UB的32字节对齐要求。
+`cbd.UB.view`的参数`256 * 1024`是UB的物理容量，单位为字节。调用该接口不会额外分配空间，也不会复制数据。
 
-下图的连线标出每块缓冲区对应的UB区域。
+`cbd.from_tensor`指定每块缓冲区的起始位置、元素类型和布局。例如，`offset=512`表示`input1`从UB起始地址向后偏移512字节，紧接在`input0`之后。三块缓冲区的位置如下图所示。
 
 ![UB前两个512字节区域组成inputs RingBuffer，第三个512字节区域绑定为临时Tensor temp；它们使用各自已有的存储。](../../figures/onchip-buffer-regions.svg)
 
-- [make_ring_buffer](../../../api/simd/data-structures/tensor-types/ring-buffer/make_ring_buffer.md)将`input0`和`input1`组织为深度为2的RingBuffer，后续通过`next_write()`和`next_read()`取得Tensor。
-- [make_buffer](../../../api/simd/data-structures/tensor-types/buffer/make_buffer.md)将`temporary`绑定为一块缓冲区，返回的`temp`用于后续计算。
+- `make_ring_buffer`将`input0`和`input1`组织为深度为2的RingBuffer，后续通过`next_write()`和`next_read()`取得Tensor。
+- `make_buffer`将`temporary`绑定为一块缓冲区，返回的`temp`用于后续计算。
 
-这两个接口复用已经划定的存储。采用这类手动划分方式时，各区域的地址、容量和复用顺序由开发者安排。
+`make_buffer`和`make_ring_buffer`直接使用划定的存储空间。划分时，需为运行环境保留必要的空间，并满足各缓冲区的容量和地址对齐要求。本例中三个起始地址均按32字节对齐。
 
-> [!NOTE]存储范围与复用
-> 传入的Tensor需满足对应接口的静态布局要求，且访问范围位于所属存储空间内。本例三个区域互不重叠；需要跨阶段覆盖同一区域时，必须先完成前一阶段对它的读写。
+## 跨阶段复用片上内存
 
-### 跨阶段复用存储
+假设一个融合算子分为阶段A和阶段B，每个阶段需要160KiB的UB。分别为两个阶段分配空间需要320KiB，超过单个AIV的UB物理容量（256KiB）。
 
-两个计算阶段不同时使用数据时，可以让它们占用同一片存储。例如，阶段A将UB中的中间结果搬到GM，阶段B随后用这片UB接收另一组输入。
+阶段A将结果搬到GM后，不再使用这段UB。**等阶段A搬出完成后，阶段B就可以将新输入搬入同一段UB**。这样，两个阶段共用160KiB即可。
 
-| 阶段 | 对同一片UB的访问 | 开始访问的条件 |
-| --- | --- | --- |
-| 阶段A | 搬出操作读取中间结果 | 结果计算已完成 |
-| 阶段B | 搬入操作写入新的输入 | 阶段A的搬出操作已读完UB |
+![分别分配时两个阶段共需320KiB，等待阶段A搬出完成后，阶段B可复用同一段160KiB的UB](../../figures/onchip_stage_reuse.drawio.svg)
 
-如果两个阶段读写的是同一个`Buffer`或`RingBuffer`中的同一块缓冲区，框架会等待阶段A读完，再允许阶段B写入。
-
-> [!CAUTION]注意
-> 如果两个阶段分别声明了不同的缓冲区，即使手动指定了相同的存储地址，也不能依赖框架自动同步。上例中，需在阶段A的搬出和阶段B的搬入之间使用[多流水同步](#多流水同步)，使搬入单元等待搬出单元读完UB。
-
-### onchip_rewind：声明资源分配边界
-
-自动分配场景下，一个大算子可以分成多个阶段。`onchip_rewind()`为后续Buffer、RingBuffer声明重新安排地址和编号。需要复用此前的存储区域时，先完成前一阶段对该区域的全部访问：
+下面以Mix核函数为例，展示两个阶段的调用顺序。`stage_a`和`stage_b`各自声明所需的缓冲区，所有参与核都在两个阶段之间调用`cbd.stage_boundary_reset`。完整代码见[stage_boundary_reset调用示例](../../../api/simd/execution/synchronization/stage-boundary-reset.md#调用示例)。
 
 ```python
 import cannbotdsl as cbd
 
-# 阶段 1 的自动 Buffer / RingBuffer ...
-cbd.ops.sync.onchip_rewind()                      # 默认 reset_sync_id=True
-# 阶段 2 从新的分配边界开始
+
+@cbd.kernel
+def example_kernel(x, y, out_x, out_y):
+    # 阶段 A 处理输入 x，将结果写入 GM 中的 out_x。
+    stage_a(x, out_x)
+
+    # 等待所有 AIC 和 AIV 完成阶段 A。
+    cbd.stage_boundary_reset(flag_id=0)
+
+    # 阶段 B 处理输入 y，新声明的缓冲区可以复用阶段 A 的片上空间。
+    stage_b(y, out_y)
 ```
 
-签名是`onchip_rewind(reset_sync_id=True)`。`reset_sync_id=True`同时从头分配后续使用的同步计数器编号；传入`False`时，保留此前的同步计数器编号分配位置：
-
-```python
-cbd.ops.sync.onchip_rewind(reset_sync_id=False)
-```
-
-> [!CAUTION]注意
-> 调用`onchip_rewind()`不会等待此前的设备操作完成，也不会改变RingBuffer当前的读写位置。重新使用某段存储前，必须保证此前对它的读取和写入已完成。含手动存储空间视图的核函数不能调用此接口。
+> [!NOTE]说明
+> 调用`cbd.stage_boundary_reset`后，无需再调用`cbd.onchip_rewind`。这两个接口仅适用于由框架自动分配片上存储空间的核函数。
+>
+> 如果已通过其他方式保证前一阶段对这段空间的读写全部完成，可以只调用`cbd.onchip_rewind()`。该接口不会等待搬运或计算完成。详见[onchip_rewind使用约束](../../../api/simd/execution/onchip_rewind.md#约束说明)。
 
 ## 保存流水中的任务参数
 
-数据块的搬运与使用位于不同循环迭代时，还需保留这个块对应的任务编号等标量参数。可使用[Array](../../../api/simd/data-structures/Array.md)保存这些值，数组下标与RingBuffer的读写位置分别由程序维护。
+数据块的搬运与使用位于不同循环迭代时，还需保留这个块对应的任务编号等标量参数。可使用`Array`保存这些值，数组下标与RingBuffer的读写位置分别由程序维护。
 
 - 数组长度应覆盖仍在使用的任务参数，第一次读取前先写入对应位置。
 - 预取、主循环和收尾使用一致的任务编号规则，避免把新任务的参数用于旧数据块。
@@ -150,7 +147,7 @@ cbd.ops.sync.onchip_rewind(reset_sync_id=False)
 
 流水安排需要与数据路径一致。普通GM→UB搬运、GM→L1格式转换和L1→L0操作数准备使用的执行单元不同，调整预取顺序时应按实际读写检查依赖。
 
-格式转换、类型转换和ReLU可在支持的路径上随搬运完成。矩阵搬运的源、目的布局对照与代码在[矩阵数据搬运](../model/matrix/matrix-data-movement.md)中介绍。多维非连续搬运需要NDDMA时，用`copy_options(engine="nddma")`显式选择；逻辑填充使用源Tensor的`pad`表达，参数范围见[mem_copy](../../../api/simd/data-movement/basic/mem-copy.md)。
+格式转换、类型转换和ReLU可在支持的路径上随搬运完成。矩阵搬运的源、目的布局对照与代码在[矩阵数据搬运](../model/matrix/matrix-data-movement.md)中介绍。多维非连续搬运需要NDDMA时，用`copy_options(engine="nddma")`显式选择；逻辑填充使用源Tensor的`pad`表达，详见[Tensor.pad参数说明](../../../api/simd/data-structures/tensor-types/tensor/pad.md#参数说明)。
 
 ## UB bank冲突
 
@@ -179,13 +176,13 @@ padded = cbd.RingBuffer(
 
 ## 核内流水的显式同步
 
-搬运与计算通过同一片上缓冲区传递数据时，框架可以[自动保证读写顺序](../model/memory-model.md#搬运与计算的依赖)。需要显式控制指令的执行顺序时，可根据等待范围选择同步方式。
+搬运与计算通过同一片上缓冲区传递数据时，框架根据读写依赖进行[缓冲区自动同步](../model/memory-model.md#搬运与计算的依赖)。需要显式控制指令的执行顺序时，可根据等待范围选择同步方式。
 
 | 同步方式 | 等待范围 |
 | --- | --- |
 | [单流水同步](#单流水同步) | 同一流水的后续指令等待该流水的前序指令完成 |
 | [多流水同步](#多流水同步) | 源流水完成前序操作后发出通知，目的流水等待该通知 |
-| [全流水同步](../../../api/simd/execution/synchronization/vec-pipe-barrier.md#全流水同步) | 本核所有流水都要等前序指令全部完成，才能继续执行。调用[vec_pipe_barrier](../../../api/simd/execution/synchronization/vec-pipe-barrier.md)或[cube_pipe_barrier](../../../api/simd/execution/synchronization/cube-pipe-barrier.md)时指定`cbd.PIPE.ALL` |
+| [全流水同步](../../../api/simd/execution/synchronization/vec-pipe-barrier.md#全流水同步) | 本核所有流水都要等前序指令全部完成，才能继续执行。调用`vec_pipe_barrier`或`cube_pipe_barrier`时指定`cbd.PIPE.ALL` |
 
 ### 多流水同步
 
@@ -199,7 +196,7 @@ cbd.ops.sync.cube_sync_notify(cbd.PIPE.FIXPIPE, cbd.PIPE.MTE2, event_id=0)
 cbd.ops.sync.cube_sync_wait(cbd.PIPE.FIXPIPE, cbd.PIPE.MTE2, event_id=0)
 ```
 
-两次调用指定相同的源流水、目的流水和同步事件ID。AIV使用[vec_sync_notify](../../../api/simd/execution/synchronization/vec-sync-notify.md)和[vec_sync_wait](../../../api/simd/execution/synchronization/vec-sync-wait.md)。例如，MTE3写入GM后，MTE2要从同一地址读回数据，两次调用均传入`(cbd.PIPE.MTE3, cbd.PIPE.MTE2, 0)`。
+两次调用指定相同的源流水、目的流水和同步事件ID。AIV使用`vec_sync_notify`和`vec_sync_wait`。例如，MTE3写入GM后，MTE2要从同一地址读回数据，两次调用均传入`(cbd.PIPE.MTE3, cbd.PIPE.MTE2, 0)`。
 
 ### 单流水同步
 
@@ -212,9 +209,9 @@ cbd.ops.sync.cube_sync_wait(cbd.PIPE.FIXPIPE, cbd.PIPE.MTE2, event_id=0)
 
 例如，先将整个UB缓冲区清零，再向其中一部分写入有效数据。如果第二次搬运开始时清零尚未完成，有效数据就可能被零覆盖。在两次搬运之间调用`cbd.vec_pipe_barrier(cbd.PIPE.MTE2)`，保证清零完成后再写入有效数据。
 
-完整示例见[AIV向UB搬入数据](../../../api/simd/execution/synchronization/vec-pipe-barrier.md#单流水同步)和[AIC向L1搬入数据](../../../api/simd/execution/synchronization/cube-pipe-barrier.md#调用示例)。
+AIV和AIC上的单流水同步示例分别见[vec_pipe_barrier](../../../api/simd/execution/synchronization/vec-pipe-barrier.md#单流水同步)和[cube_pipe_barrier](../../../api/simd/execution/synchronization/cube-pipe-barrier.md#调用示例)。
 
 > [!NOTE]内存访问屏障
-> 需要等待当前核先前发出的标量内存访问完成时，使用[data_barrier](../../../api/simd/execution/synchronization/data-barrier.md)指定等待范围。
+> 需要等待当前核先前发出的标量内存访问完成时，使用[data_barrier](../../../api/simd/execution/synchronization/data-barrier.md#参数说明)指定等待范围。
 
 多个核通过GM工作空间交换数据时，见[核间同步与数据共享](./synchronization.md#通过gm工作空间传递数据)。

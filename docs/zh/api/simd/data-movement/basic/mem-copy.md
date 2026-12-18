@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-将`src`指定的数据搬运到`dst`指定的存储区域。源、目标Tensor的存储位置决定搬运通路，逻辑形状决定有效数据范围。布局、步长和视图变换决定读写地址及是否需要格式转换。可通过`options`配置搬运选项。部分搬运通路支持在搬运过程中对数据进行处理，并将结果写入`dst`。
+将`src`指定的数据搬运到`dst`指定的存储区域。源和目标[Tensor](../../data-structures/tensor-types/tensor/overview.md)的存储位置决定搬运通路，逻辑形状决定有效数据范围。布局、步长和视图变换决定读写地址及是否需要格式转换。可通过`options`配置搬运选项。部分搬运通路支持在搬运过程中对数据进行处理，并将结果写入`dst`。
 
 ## 函数原型
 
@@ -22,8 +22,8 @@ mem_copy(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `dst` | 输入/输出 | 目标[Tensor](../../data-structures/tensor-types/tensor/overview.md)，或非空`Tensor` tuple/list。<br>调用前须声明目标`Tensor`的布局及访问范围，保证内存足够；本接口不分配或扩容目标。启用原子累加时，会读取目标原值作为累加基数。 |
-| `src` | 输入 | 源`Tensor`，或非空`Tensor` tuple/list。 调用前须声明源视图的布局及读取范围。 |
+| `dst` | 输入/输出 | 目标Tensor，也可传入由Tensor组成的非空元组或列表。调用前须声明目标Tensor的布局及访问范围，保证内存足够。本接口不分配或扩容目标。启用原子累加时，会读取目标原值作为累加基数。 |
+| `src` | 输入 | 源Tensor，也可传入由Tensor组成的非空元组或列表。调用前须声明源视图的布局及读取范围。 |
 | `options` | 输入 | 可选，已创建的`CopyOptions`对象，默认值为`None`。`CopyOptions`各选项的含义、取值及适用方向见[copy_options](./copy-options.md)。 |
 
 在支持相应功能的搬运通路上，可通过下列Tensor方法指定处理方式，并将返回的Tensor作为`src`传给`mem_copy`。

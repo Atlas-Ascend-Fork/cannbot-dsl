@@ -1,4 +1,4 @@
-# vec_sync_intra_arrive
+# vec_sync_intra_arrive（废弃）
 
 ## 产品支持情况
 
@@ -21,7 +21,7 @@ cbd.vec_sync_intra_arrive(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `pipe` | 输入 | 发出通知的[流水](../../data-structures/pipeline.md)。支持`cbd.PIPE.S`、`cbd.PIPE.V`、`cbd.PIPE.MTE2`、`cbd.PIPE.MTE3`。 |
+| `pipe` | 输入 | 发出通知的流水，类型为[PIPE](../../data-structures/pipeline.md#定义)。支持`cbd.PIPE.S`、`cbd.PIPE.V`、`cbd.PIPE.MTE2`、`cbd.PIPE.MTE3`。 |
 | `sync_id` | 输入 | 可传入整数常量或运行时整数标量。AIV侧的编号范围为0～15，收发双方的对应关系见[约束说明](#约束说明)。与自动核间同步一起使用时，框架须能在编译时确定其取值范围。每个编号对应一个4位计数器。 |
 
 ## 返回值说明
@@ -31,12 +31,14 @@ cbd.vec_sync_intra_arrive(
 ## 约束说明
 
 > [!CAUTION]注意
-> 此接口在当前版本中仍可使用。新代码建议使用[BlockSync](./block-sync.md#选择同步场景)。
->
-> - AIV0参与时，使用`block_vec0_to_cube`。
-> - AIV1参与时，使用`block_vec1_to_cube`。
->
-> 两端都使用AIV侧的`sync_id`作为`flag_id`。例如，AIC侧编号为19，AIV1侧编号为3，使用`sync = cbd.BlockSync("block_vec1_to_cube", flag_id=3)`。本端的`cbd.vec_sync_intra_arrive(cbd.PIPE.MTE3, 3)`改为`sync.arrive(cbd.PIPE.MTE3)`。
+> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。建议改用[BlockSync.arrive](./block-sync-arrive.md)。
+
+请根据参与同步的核选择[同步场景](./block-sync.md#选择同步场景)。
+
+- AIV0参与时，使用`block_vec0_to_cube`。
+- AIV1参与时，使用`block_vec1_to_cube`。
+
+两端都使用AIV侧的`sync_id`作为`flag_id`。例如，AIC侧编号为19，AIV1侧编号为3，使用`sync = cbd.BlockSync("block_vec1_to_cube", flag_id=3)`。本端的`cbd.vec_sync_intra_arrive(cbd.PIPE.MTE3, 3)`改为`sync.arrive(cbd.PIPE.MTE3)`。
 
 - 与`cbd.cube_sync_intra_wait`配对，每次通知对应一次等待。AIV0的编号0～15对应AIC的编号0～15，AIV1的编号0～15对应AIC的编号16～31。
 - 发送通知时，目标AIC对应计数器中尚未接收的通知数不得超过15。

@@ -131,4 +131,4 @@ kept = cbd.reg.vdups(
 | 比较与选择 | `veq`、`vgt`、`vselect` | 比较产生条件掩码，按条件选择结果；示例见[比较与选择](vector-predication.md#比较与选择) |
 | 掩码操作 | `create_mask`、`update_mask`、`mask_and` | 设置及组合参与计算的元素范围 |
 
-完整接口目录见[Reg矢量接口](../../../../api/simd/compute/vector/overview.md)。
+完整接口目录见[Reg矢量计算](../../../../api/simd/compute/vector/index.md)。

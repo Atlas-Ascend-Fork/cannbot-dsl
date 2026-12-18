@@ -27,8 +27,8 @@ mem_copy(
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `dst` | 输出 | UB目标Tensor，按接收的数据类型和排布声明。双目标模式的容量要求见[约束说明](#约束说明)。 |
-| `src` | 输入 | L0C Buffer源Tensor。单目标搬出时，使用[`src.convert(dtype)`](../../../data-structures/tensor-types/tensor/convert.md)指定目的元素类型，使用`src.relu()`启用ReLU。转换时可指定缩放系数`scale`，默认值为1。双目标使用`src.partition(dim=...)`，省略`part_id`。 |
-| `options` | 输入 | 可选，默认值为`None`。单目标使用`dst_subblock=0`或`1`指定AIV，默认AIV0。单目标FP32原值搬到NZ时可配置[channel_split](../store-features/feature-fp32-channel-split.md)。双目标省略`dst_subblock`，不组合量化、ReLU或显式通道拆分。矩阵乘与搬出配合使用的`unit_flag`见[UnitFlag特性说明](../../../compute/matrix/mmad-features/key-features-unit-flag.md)。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
+| `src` | 输入 | L0C Buffer源Tensor。单目标搬出时，使用`src.convert(dtype)`指定目的元素类型，使用`src.relu()`启用ReLU。转换时可指定缩放系数`scale`，默认值为1。双目标使用`src.partition(dim=...)`，省略`part_id`。 |
+| `options` | 输入 | 可选，默认值为`None`。单目标使用`dst_subblock=0`或`1`指定AIV，默认AIV0。单目标FP32原值搬到NZ时，可通过`channel_split`设置[通道拆分](../store-features/feature-fp32-channel-split.md)。双目标省略`dst_subblock`，不组合量化、ReLU或显式通道拆分。矩阵乘与搬出配合使用的`unit_flag`见[UnitFlag特性说明](../../../compute/matrix/mmad-features/key-features-unit-flag.md)。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
 
 ### UB目标布局
 

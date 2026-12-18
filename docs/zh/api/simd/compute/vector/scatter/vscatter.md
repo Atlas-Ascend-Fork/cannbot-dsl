@@ -57,7 +57,7 @@ vscatter(tensor: Tensor, src: RawVReg, index: RawVReg, *, mask: Mask) -> None
 
 - 本接口需在VF作用域内调用，源操作数和索引为矢量数据寄存器，目的操作数为UB地址。
 - UB容量上限为256KB，用户可用容量随编译选项与编程场景变化（默认预留6KB SIMD VF栈和2KB框架预留空间，可用248KB；SIMD与SIMT混合编程时再划分32KB～128KB作为Data Cache，可用容量进一步减少）。`index`索引后的实际写入地址不可超过实际可用容量。
-- 如果本指令与其他指令存在UB地址重叠，需要插入同步指令[`vmem_bar`](../synchronization/vmem-bar.md)，保证多个指令串行化，防止出现异常数据。
+- 如果本指令与其他指令存在UB地址重叠，需要插入同步指令[vmem_bar](../synchronization/vmem-bar.md)，保证多个指令串行化，防止出现异常数据。
 
 ### 分散搬出约束
 

@@ -67,7 +67,7 @@ SIMD矢量计算用一条指令对多个元素执行相同的运算。CANNBot-DS
 ![同一256字节寄存器中的float32和float16元素数量不同。](../../../figures/vector-register-lanes.svg)
 
 > [!NOTE]说明
-> [get_vf_len](../../../../api/simd/execution/system-variables/get-vf-len.md)可在核函数中查询矢量寄存器宽度，单位为字节。确定一次处理的元素数量时，还需结合元素类型及加载接口的具体用法。
+> `get_vf_len`可在核函数中查询矢量寄存器宽度，单位为字节。确定一次处理的元素数量时，还需结合元素类型及加载接口的具体用法。
 
 ## 编程模型
 
@@ -127,7 +127,7 @@ def add_kernel(src0, src1, dst):
 
 使用RingBuffer时，在VF外调用`next_read()`和`next_write()`取得本次使用的Tensor，再将这些Tensor用于VF中的加载或存储。完整的Host调用和运行方法见[SIMD矢量加法](../../../getting-started/add-simd.md)。
 
-需要显式规划片上存储时，还可以通过`make_buffer`、`make_ring_buffer`将已有Tensor对应的存储交给缓冲区管理，后续仍通过Tensor描述实际读写。具体方式见[片上存储复用与流水](../../advanced/onchip-memory.md)。
+需要显式规划片上存储时，还可以通过`make_buffer`、`make_ring_buffer`将已有Tensor对应的存储交给缓冲区管理，后续仍通过Tensor描述实际读写。具体方式见[片上内存复用与流水](../../advanced/onchip-memory.md)。
 
 ### 数据依赖与同步
 

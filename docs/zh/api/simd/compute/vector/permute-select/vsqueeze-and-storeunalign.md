@@ -39,12 +39,12 @@ vsqueeze_and_storeunalign(tensor: Tensor, offset: int | ScalarValue, src: RawVRe
 ## 约束说明
 
 - `mask`按`src`的元素位置解释。建议按相同元素位宽创建掩码，使用其他位宽的掩码时，调用者须自行保证选中的元素正确。
-- 本接口运行在[`PIPE.V`](../../../data-structures/pipeline.md)流水上。
+- 本接口运行在`PIPE.V`流水上。
 
 ### 通用约束
 
 - UB容量上限为256 KB，实际可用容量随编译选项和编程场景变化。需确保从`tensor`的指定偏移开始，有足够的空间容纳AR记录的累计字节数，否则会发生写越界。
-- 如果本接口与其他指令存在UB地址重叠，需要插入同步指令[`vmem_bar`](../synchronization/vmem-bar.md)，保证多个指令串行化。
+- 如果本接口与其他指令存在UB地址重叠，需要插入同步指令[vmem_bar](../synchronization/vmem-bar.md)，保证多个指令串行化。
 
 ### 指令约束
 

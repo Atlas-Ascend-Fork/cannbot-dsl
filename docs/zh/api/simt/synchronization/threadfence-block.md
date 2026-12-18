@@ -29,9 +29,9 @@
 
 | 接口 | 主要作用 | 是否等待其他线程到达 |
 | --- | --- | --- |
-| [`simt.syncthreads`](./syncthreads.md) | 同一逻辑块中的线程到达同步点后再继续执行 | 是 |
-| [`simt.threadfence_block`](./threadfence-block.md) | 在同一逻辑块范围内建立调用线程的内存访问顺序 | 否 |
-| [`simt.threadfence`](./threadfence.md) | 建立调用线程的内存访问顺序，可用于不同逻辑块通过GM共享数据的场景 | 否 |
+| [simt.syncthreads](./syncthreads.md) | 同一逻辑块中的线程到达同步点后再继续执行 | 是 |
+| [simt.threadfence_block](./threadfence-block.md) | 在同一逻辑块范围内建立调用线程的内存访问顺序 | 否 |
+| [simt.threadfence](./threadfence.md) | 建立调用线程的内存访问顺序，可用于不同逻辑块通过GM共享数据的场景 | 否 |
 
 ## 函数原型
 

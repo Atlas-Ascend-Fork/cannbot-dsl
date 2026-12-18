@@ -40,7 +40,7 @@ cbd.reg.vmem_bar(mode: str = "vst_vld") -> None
 
 - 在`with cbd.vf(mode="simd")`内调用。VF与外部搬运之间的缓冲区依赖见[自动同步与手动同步](../../../execution/synchronization/system-sync-overview.md#自动同步与手动同步)。
 - 若两次访存不重叠，或寄存器依赖已保证指令顺序，无需调用`cbd.reg.vmem_bar`。判断访问范围时应考虑实际的加载和存储方式。
-- [vgather](../ub-gather/vgather.md)、[vscatter](../scatter/vscatter.md)和[vgather_datablock](../ub-gather/vgather-datablock.md)的访问范围由索引决定。[vload_broadcast](../load/vload-broadcast.md)的读取量取决于广播模式。
+- `vgather`、`vscatter`和`vgather_datablock`的访问范围由索引决定。`vload_broadcast`在不同模式下的读取量见[mode枚举与模式选择](../load/vload-broadcast.md#mode枚举与模式选择)。
 
 ## 调用示例
 

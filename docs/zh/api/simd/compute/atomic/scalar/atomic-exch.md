@@ -31,8 +31,8 @@ dtype支持的数据类型为`dtypes.int32`、`dtypes.uint32`、`dtypes.float32`
 
 ## 约束说明
 
-- 在开启编译器自动同步功能的前提下，编译器能够自动在[PIPE](../../../data-structures/pipeline.md).MTE2/PIPE.MTE3与PIPE.S之间插入同步。但是，`atomic_exch`为标量计算，在读写GM时如果与搬运单元（MTE2/MTE3）存在数据依赖，编译器却无法自动插入同步，开发者需要根据实际情况手动插入同步。
-- Scalar原子操作会绕过DCache，需要调用[`dcci_single`](../../../execution/cache/dcci-single.md)接口确保GM与DCache的一致性。
+- `atomic_exch`在标量流水（`PIPE.S`）上执行。若该操作与`PIPE.MTE2`或`PIPE.MTE3`上的搬运操作通过GM传递数据，需手动进行多流水同步。详见[如何选择核内同步方式](../../../execution/synchronization/intra-core/overview.md#如何选择核内同步方式)。
+- Scalar原子操作会绕过DCache，需要调用[dcci_single](../../../execution/cache/dcci-single.md)接口确保GM与DCache的一致性。
 
 ## 调用示例
 

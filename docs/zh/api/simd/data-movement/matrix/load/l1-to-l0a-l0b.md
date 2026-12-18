@@ -26,7 +26,7 @@ mem_copy(
 | --- | --- | --- |
 | `dst` | 输出 | L0A Buffer或L0B Buffer目标Tensor，分别对应左、右操作数。数据目标的元素类型须与源矩阵一致。 |
 | `src` | 输入 | L1 Buffer源矩阵Tensor。普通加载直接传源视图；转置加载使用`src.permute(1, 0)`，使参与搬运的源视图与目标逻辑轴匹配。 |
-| `options` | 输入 | 可选，默认值为`None`。普通矩阵搬入时省略。MX矩阵使用`copy_options(mx_scale=scale)`，传入与源数据配套的L1 Buffer缩放因子Tensor。数据搬入L0A Buffer时加载ScaleA，搬入L0B Buffer时加载ScaleB，见[MX缩放因子搬运](#mx-量化矩阵)。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
+| `options` | 输入 | 可选，默认值为`None`。普通矩阵搬入时省略。MX矩阵使用`copy_options(mx_scale=scale)`，传入与源数据配套的L1 Buffer缩放因子Tensor。数据搬入L0A Buffer时加载ScaleA，搬入L0B Buffer时加载ScaleB，见[MX缩放因子搬运](#mx-量化矩阵)。配置选项见[copy_options参数说明](../../basic/copy-options.md#参数说明)。 |
 
 ### 矩阵转置加载
 

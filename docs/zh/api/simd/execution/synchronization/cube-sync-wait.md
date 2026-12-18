@@ -18,9 +18,11 @@ cbd.ops.sync.cube_sync_wait(src_pipe: PIPE, dst_pipe: PIPE, event_id: int) -> No
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `src_pipe` | 输入 | 设置标志位的源流水，使用编译期确定的[PIPE](../../data-structures/pipeline.md)值 |
-| `dst_pipe` | 输入 | 等待标志位变为1的目的流水，使用编译期确定的`PIPE`值 |
+| `src_pipe` | 输入 | 设置标志位的源流水 |
+| `dst_pipe` | 输入 | 等待标志位变为1的目的流水 |
 | `event_id` | 输入 | 同步事件ID，使用编译期确定的整数。本例使用0 |
+
+`src_pipe`和`dst_pipe`须在编译时确定，取值见[PIPE](../../data-structures/pipeline.md#定义)。
 
 ## 返回值说明
 

@@ -33,7 +33,7 @@ set_saturation_strategy(strategy: SaturationStrategy | Int64) -> None
 
 ## 约束说明
 
-- 本接口运行在标量流水[PIPE](../../data-structures/pipeline.md).S上。
+- 本接口运行在标量流水（`PIPE.S`）上。
 - 当策略为`SaturationStrategy.USE_API`时，全局CAST饱和配置不生效；若需要CAST全局饱和，必须先或同时将策略设置为`SaturationStrategy.USE_GLOBAL`。
 - 切换策略不会自动修改各饱和模式的开关。模式说明见[set_saturation_flag](./set-saturation-flag.md#参数说明)。
 

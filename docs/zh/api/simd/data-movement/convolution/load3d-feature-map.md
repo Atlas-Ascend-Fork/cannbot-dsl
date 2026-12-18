@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-配置[load3d](./load3d.md)处理的单个样本特征图的高度、宽度、通道数及四周填充量。填充值由[Load3DPadding](./load3d-padding.md)指定，填充在`load3d`搬运时执行。
+配置[load3d](./load3d.md)处理的单个样本特征图的高度、宽度、通道数及四周填充量。填充值由[Load3DPadding](./load3d-padding.md)指定，在搬运时完成填充。
 
 ## 函数原型
 

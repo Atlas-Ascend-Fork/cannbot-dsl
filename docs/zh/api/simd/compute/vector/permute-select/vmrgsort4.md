@@ -12,8 +12,13 @@
 
 ```python
 vmrgsort4(
-    dst: Tensor, sources, *, lengths, repeat: int = 1,
-    valid_bit: int = 15, if_exhausted_suspension: bool = False,
+    dst: Tensor,
+    sources: list[Tensor] | tuple[Tensor, ...] | Tensor,
+    *,
+    lengths: list[int | ScalarValue] | tuple[int | ScalarValue, ...],
+    repeat: int = 1,
+    valid_bit: int = 15,
+    if_exhausted_suspension: bool = False,
 ) -> None
 ```
 
@@ -22,10 +27,10 @@ vmrgsort4(
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | dst | 输出 | 连续UB Tensor，起始地址32字节对齐，元素类型与源相同。 |
-| sources | 输入 | 通常为四个连续UB视图组成的列表或元组，各自按8字节对齐。元素类型为float16或float32。未启用的槽位也须传入有效视图。 |
-| lengths | 输入 | 长度为4的列表或元组，依次指定各队列的记录数，每条记录8字节。启用的队列长度为1～4095，可传入设备端整数标量；未启用的槽位长度须取0。 |
+| sources | 输入 | 通常为四个连续UB视图组成的列表或元组，各自按8字节对齐。元素类型为float16或float32。未启用的队列也须传入有效视图。 |
+| lengths | 输入 | 长度为4的列表或元组，依次指定各队列的记录数，每条记录8字节。启用的队列长度为1～4095，可传入设备端整数标量；未启用的队列长度须取0。 |
 | repeat | 输入 | 编译期整数，取值1～255，默认1。 |
-| valid_bit | 输入 | 有效队列掩码，低位对应靠前的槽位。仅支持3、7和15。3启用前两路，7启用前三路，15启用全部四路，默认15。 |
+| valid_bit | 输入 | 有效队列掩码，从最低位起依次对应第一个至第四个输入队列。仅支持3、7和15。3启用前两路，7启用前三路，15启用全部四路，默认15。 |
 | if_exhausted_suspension | 输入 | 默认False，归并全部有效记录。设为True时，任一有效队列耗尽即停止，只写入已归并的前缀。 |
 
 ## 返回值说明

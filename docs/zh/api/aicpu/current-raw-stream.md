@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-`current_raw_stream`获取当前NPU stream的整数句柄，供[CompiledAicpuKernel.launch](./launch.md)提交AI CPU算子。
+获取指定NPU上当前执行流的整数句柄。使用该句柄启动AI CPU核函数的方法见[compile_aicpu_kernel调用示例](./compile.md#调用示例)。
 
 ## 函数原型
 

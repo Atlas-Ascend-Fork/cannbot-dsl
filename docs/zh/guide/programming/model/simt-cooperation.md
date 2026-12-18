@@ -41,7 +41,7 @@ def run_sum(src: cbd.Tensor, dst: cbd.Tensor):
 输入全为1时，32个Lane各提供一个1，归约结果为32，由Lane 0写入`dst[0]`。所有参与线程均执行归约，写出条件放在归约之后。
 
 > [!CAUTION]注意
-> Warp操作只作用于对应Warp及分组，不能直接当作整个Block的归约。参与线程、组宽和数值类型需满足对应接口要求；更多交换、投票及归约方式见[Warp操作](../../../api/simt/warp/index.md)。
+> Warp操作只作用于对应Warp及分组，不能直接当作整个Block的归约。参与线程、组宽和数值类型需满足对应接口要求；更多交换、投票及归约方式见[Warp函数](../../../api/simt/warp/index.md)。
 
 ## 线程块内同步
 

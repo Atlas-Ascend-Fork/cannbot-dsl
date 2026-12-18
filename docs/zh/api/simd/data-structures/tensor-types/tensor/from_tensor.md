@@ -39,7 +39,7 @@ from_tensor(
 
 ## 约束说明
 
-- 将`t.layout`作为`layout`或`physical_layout`参数时，`t`须支持读取[data_format](./overview.md#属性)。通过[make_layout](./make_layout.md)创建的布局和`t.physical_layout`不受此限制。
+- 将`t.layout`作为`layout`或`physical_layout`参数时，须能读取`t.data_format`。通过[make_layout](./make_layout.md)创建的布局和`t.physical_layout`不受此限制。
 - 调用方必须保证通过新视图访问的范围位于底层存储内；接口不检查容量。
 
 ## 调用示例

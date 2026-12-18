@@ -33,6 +33,7 @@ const apiSidebar = [
             { text: "expand", link: "/zh/api/simd/data-structures/tensor-types/tensor/expand" },
             { text: "pad", link: "/zh/api/simd/data-structures/tensor-types/tensor/pad" },
             { text: "ptr", link: "/zh/api/simd/data-structures/tensor-types/tensor/ptr" },
+            { text: "make_pointer", link: "/zh/api/simd/data-structures/tensor-types/tensor/make-pointer" },
             { text: "partition", link: "/zh/api/simd/data-structures/tensor-types/tensor/partition" },
             { text: "relu", link: "/zh/api/simd/data-structures/tensor-types/tensor/relu" },
             { text: "convert", link: "/zh/api/simd/data-structures/tensor-types/tensor/convert" },
@@ -49,6 +50,7 @@ const apiSidebar = [
             { text: "next_read", link: "/zh/api/simd/data-structures/tensor-types/ring-buffer/next_read" },
             { text: "next_write", link: "/zh/api/simd/data-structures/tensor-types/ring-buffer/next_write" },
           ] },
+          { text: "view（片上存储空间）", link: "/zh/api/simd/data-structures/tensor-types/space-view" },
           { text: "Tiler", link: "/zh/api/simd/data-structures/tensor-types/tiler/", collapsed: true, items: [
             { text: "概述", link: "/zh/api/simd/data-structures/tensor-types/tiler/overview" },
             { text: "make_tiler", link: "/zh/api/simd/data-structures/tensor-types/tiler/make_tiler" },
@@ -83,6 +85,8 @@ const apiSidebar = [
             { text: "GM→L1 Buffer", link: "/zh/api/simd/data-movement/matrix/load/gm-to-l1" },
             { text: "L1 Buffer→L0A Buffer/L0B Buffer", link: "/zh/api/simd/data-movement/matrix/load/l1-to-l0a-l0b" },
             { text: "L1 Buffer→BIAS", link: "/zh/api/simd/data-movement/matrix/load/l1-to-bias" },
+            { text: "cube_fill_l1", link: "/zh/api/simd/data-movement/matrix/load/cube-fill-l1" },
+            { text: "cube_fill_l1_zero", link: "/zh/api/simd/data-movement/matrix/load/cube-fill-l1-zero" },
           ] },
           { text: "矩阵结果搬出", link: "/zh/api/simd/data-movement/matrix/store/", collapsed: true, items: [
             { text: "L0C Buffer→GM", link: "/zh/api/simd/data-movement/matrix/store/l0c-to-gm" },
@@ -373,22 +377,24 @@ const apiSidebar = [
             { text: "GroupSync.commit", link: "/zh/api/simd/execution/synchronization/commit" },
             { text: "GroupSync.wait", link: "/zh/api/simd/execution/synchronization/wait" },
             { text: "GroupSync.release", link: "/zh/api/simd/execution/synchronization/release" },
+            { text: "vec_busy_wait", link: "/zh/api/simd/execution/synchronization/vec-busy-wait" },
+            { text: "stage_boundary_reset", link: "/zh/api/simd/execution/synchronization/stage-boundary-reset" },
           ] },
           { text: "其他同步接口", link: "/zh/api/simd/execution/synchronization/other/", collapsed: true, items: [
             { text: "概述", link: "/zh/api/simd/execution/synchronization/other/overview" },
-            { text: "cube_sync_pipe", link: "/zh/api/simd/execution/synchronization/cube-sync-pipe" },
-            { text: "cube_sync_all", link: "/zh/api/simd/execution/synchronization/cube-sync-all" },
-            { text: "vec_sync_pipe", link: "/zh/api/simd/execution/synchronization/vec-sync-pipe" },
-            { text: "vec_sync_all", link: "/zh/api/simd/execution/synchronization/vec-sync-all" },
-            { text: "cube_sync_block_arrive", link: "/zh/api/simd/execution/synchronization/cube-sync-block-arrive" },
-            { text: "cube_sync_block_wait", link: "/zh/api/simd/execution/synchronization/cube-sync-block-wait" },
-            { text: "cube_sync_intra_arrive", link: "/zh/api/simd/execution/synchronization/cube-sync-intra-arrive" },
-            { text: "cube_sync_intra_wait", link: "/zh/api/simd/execution/synchronization/cube-sync-intra-wait" },
-            { text: "vec_sync_block_arrive", link: "/zh/api/simd/execution/synchronization/vec-sync-block-arrive" },
-            { text: "vec_sync_block_wait", link: "/zh/api/simd/execution/synchronization/vec-sync-block-wait" },
-            { text: "vec_sync_intra_arrive", link: "/zh/api/simd/execution/synchronization/vec-sync-intra-arrive" },
-            { text: "vec_sync_intra_wait", link: "/zh/api/simd/execution/synchronization/vec-sync-intra-wait" },
-            { text: "global_sync_all", link: "/zh/api/simd/execution/synchronization/global-sync-all" },
+            { text: "cube_sync_pipe（废弃）", link: "/zh/api/simd/execution/synchronization/cube-sync-pipe" },
+            { text: "cube_sync_all（废弃）", link: "/zh/api/simd/execution/synchronization/cube-sync-all" },
+            { text: "vec_sync_pipe（废弃）", link: "/zh/api/simd/execution/synchronization/vec-sync-pipe" },
+            { text: "vec_sync_all（废弃）", link: "/zh/api/simd/execution/synchronization/vec-sync-all" },
+            { text: "cube_sync_block_arrive（废弃）", link: "/zh/api/simd/execution/synchronization/cube-sync-block-arrive" },
+            { text: "cube_sync_block_wait（废弃）", link: "/zh/api/simd/execution/synchronization/cube-sync-block-wait" },
+            { text: "cube_sync_intra_arrive（废弃）", link: "/zh/api/simd/execution/synchronization/cube-sync-intra-arrive" },
+            { text: "cube_sync_intra_wait（废弃）", link: "/zh/api/simd/execution/synchronization/cube-sync-intra-wait" },
+            { text: "vec_sync_block_arrive（废弃）", link: "/zh/api/simd/execution/synchronization/vec-sync-block-arrive" },
+            { text: "vec_sync_block_wait（废弃）", link: "/zh/api/simd/execution/synchronization/vec-sync-block-wait" },
+            { text: "vec_sync_intra_arrive（废弃）", link: "/zh/api/simd/execution/synchronization/vec-sync-intra-arrive" },
+            { text: "vec_sync_intra_wait（废弃）", link: "/zh/api/simd/execution/synchronization/vec-sync-intra-wait" },
+            { text: "global_sync_all（废弃）", link: "/zh/api/simd/execution/synchronization/global-sync-all" },
           ] },
         ] },
         { text: "缓存控制", link: "/zh/api/simd/execution/cache/", collapsed: true, items: [
@@ -408,6 +414,7 @@ const apiSidebar = [
         { text: "simt.thread_dim", link: "/zh/api/simt/thread/thread-dim" },
         { text: "simt.block_idx", link: "/zh/api/simt/thread/block-idx" },
         { text: "simt.grid_dim", link: "/zh/api/simt/thread/grid-dim" },
+        { text: "dim3", link: "/zh/api/simt/thread/dim3" },
       ] },
       { text: "同步与内存栅栏", link: "/zh/api/simt/synchronization/", collapsed: true, items: [
         { text: "simt.syncthreads", link: "/zh/api/simt/synchronization/syncthreads" },
@@ -433,7 +440,7 @@ const apiSidebar = [
         { text: "simt.atomic_inc", link: "/zh/api/simt/atomic/atomic-inc" },
         { text: "simt.atomic_dec", link: "/zh/api/simt/atomic/atomic-dec" },
       ] },
-      { text: "Warp 函数", link: "/zh/api/simt/warp/", collapsed: true, items: [
+      { text: "Warp函数", link: "/zh/api/simt/warp/", collapsed: true, items: [
         { text: "Warp Vote类函数", link: "/zh/api/simt/warp/vote/", collapsed: true, items: [
           { text: "simt.all", link: "/zh/api/simt/warp/vote/all" },
           { text: "simt.any", link: "/zh/api/simt/warp/vote/any" },
@@ -678,6 +685,7 @@ const apiSidebar = [
     { text: "Utils API", link: "/zh/api/utils/", collapsed: true, items: [
       { text: "函数声明与装饰器", link: "/zh/api/utils/decorators/", collapsed: true, items: [
         { text: "@kernel", link: "/zh/api/utils/decorators/kernel" },
+        { text: "vf", link: "/zh/api/utils/decorators/vf" },
         { text: "@aicpu_kernel", link: "/zh/api/utils/decorators/aicpu-kernel" },
         { text: "@jit", link: "/zh/api/utils/decorators/jit" },
         { text: "@host", link: "/zh/api/utils/decorators/host" },
@@ -696,7 +704,6 @@ const apiSidebar = [
         { text: "get_platform_info", link: "/zh/api/utils/platform/get-platform-info" },
       ] },
       { text: "编译与发布", link: "/zh/api/utils/compilation/", collapsed: true, items: [
-        { text: "概述", link: "/zh/api/utils/compilation/overview" },
         { text: "参数与数据描述", link: "/zh/api/utils/compilation/specs/", collapsed: true, items: [
           { text: "TensorSpec", link: "/zh/api/utils/compilation/specs/tensor_spec" },
           { text: "TensorListSpec", link: "/zh/api/utils/compilation/specs/tensor_list_spec" },
@@ -707,13 +714,21 @@ const apiSidebar = [
         ] },
         { text: "Host入口编译", link: "/zh/api/utils/compilation/host/", collapsed: true, items: [
           { text: "aot.compile", link: "/zh/api/utils/compilation/opkit/compile" },
+          { text: "Host.setOpConfig", link: "/zh/api/utils/compilation/host/set-op-config" },
+          { text: "program.save", link: "/zh/api/utils/compilation/host/program-save" },
+          { text: "load", link: "/zh/api/utils/compilation/host/load" },
+          { text: "clear_compile_cache", link: "/zh/api/utils/compilation/host/clear-compile-cache" },
         ] },
         { text: "工程构建", link: "/zh/api/utils/compilation/opkit/", collapsed: true, items: [
           { text: "aot.build", link: "/zh/api/utils/compilation/opkit/publication" },
+          { text: "aot.generate_entry_modules（试验）", link: "/zh/api/utils/compilation/opkit/generate-entry-modules" },
           { text: "opkit.build", link: "/zh/api/utils/compilation/opkit/aclnn-build" },
         ] },
         { text: "二进制产物部署", link: "/zh/api/utils/compilation/aot/", collapsed: true, items: [
           { text: "aot.register_directory", link: "/zh/api/utils/compilation/opkit/runtime-registration" },
+        ] },
+        { text: "设备函数导出", link: "/zh/api/utils/compilation/device/", collapsed: true, items: [
+          { text: "export_device", link: "/zh/api/utils/compilation/device/export-device" },
         ] },
       ] },
       { text: "调试与性能分析", link: "/zh/api/utils/diagnostics/", collapsed: true, items: [
@@ -724,6 +739,7 @@ const apiSidebar = [
             { text: "概述", link: "/zh/api/utils/diagnostics/log/log-overview" },
             { text: "debug", link: "/zh/api/utils/diagnostics/log/debug" },
             { text: "info", link: "/zh/api/utils/diagnostics/log/info" },
+            { text: "event", link: "/zh/api/utils/diagnostics/log/event" },
             { text: "warn", link: "/zh/api/utils/diagnostics/log/warn" },
             { text: "error", link: "/zh/api/utils/diagnostics/log/error" },
             { text: "error_without_report", link: "/zh/api/utils/diagnostics/log/error_without_report" },
@@ -774,15 +790,70 @@ const apiSidebar = [
         { text: "dump_reg", link: "/zh/api/utils/diagnostics/dump_reg" },
         { text: "print_time_stamp", link: "/zh/api/utils/diagnostics/print_time_stamp" },
         { text: "profile.trace_start / profile.trace_end", link: "/zh/api/utils/diagnostics/profile_trace" },
+        { text: "flush_aic_error_debug", link: "/zh/api/utils/diagnostics/flush-aic-error-debug" },
         { text: "ProfileSpec", link: "/zh/api/utils/diagnostics/profiling" },
       ] },
     ] },
     { text: "AI CPU API", link: "/zh/api/aicpu/", collapsed: true, items: [
       { text: "概述", link: "/zh/api/aicpu/overview" },
-      { text: "compile_aicpu_kernel", link: "/zh/api/aicpu/compile" },
-      { text: "Kernel.run_host", link: "/zh/api/aicpu/run-host" },
-      { text: "current_raw_stream", link: "/zh/api/aicpu/current-raw-stream" },
-      { text: "CompiledAicpuKernel.launch", link: "/zh/api/aicpu/launch" },
+      { text: "数组操作", link: "/zh/api/aicpu/array-operations/", collapsed: true, items: [
+        { text: "array", link: "/zh/api/aicpu/array" },
+        { text: "zeros", link: "/zh/api/aicpu/zeros" },
+        { text: "append", link: "/zh/api/aicpu/append" },
+        { text: "reset", link: "/zh/api/aicpu/reset" },
+      ] },
+      { text: "标量计算", link: "/zh/api/aicpu/scalar-computation/", collapsed: true, items: [
+        { text: "ceil_div", link: "/zh/api/aicpu/ceil-div" },
+        { text: "floor_div_safe", link: "/zh/api/aicpu/floor-div-safe" },
+      ] },
+      { text: "编译与执行", link: "/zh/api/aicpu/compilation/", collapsed: true, items: [
+        { text: "compile_aicpu_kernel", link: "/zh/api/aicpu/compile" },
+        { text: "current_raw_stream", link: "/zh/api/aicpu/current-raw-stream" },
+      ] },
+      { text: "调试", link: "/zh/api/aicpu/debugging/", collapsed: true, items: [
+        { text: "Kernel.run_host", link: "/zh/api/aicpu/run-host" },
+        { text: "dbp", link: "/zh/api/aicpu/dbp" },
+      ] },
+    ] },
+    { text: "通信API（试验）", link: "/zh/api/comm/", collapsed: true, items: [
+      { text: "概述", link: "/zh/api/comm/overview" },
+      { text: "通信域与拓扑", link: "/zh/api/comm/domain/", collapsed: true, items: [
+        { text: "get_comm_by_name", link: "/zh/api/comm/domain/get-comm-by-name" },
+        { text: "CommHandle.get_rank_id", link: "/zh/api/comm/domain/get-rank-id" },
+        { text: "CommHandle.get_rank_size", link: "/zh/api/comm/domain/get-rank-size" },
+        { text: "CommHandle.get_layers", link: "/zh/api/comm/domain/get-layers" },
+        { text: "CommHandle.get_net_instance_ranks", link: "/zh/api/comm/domain/get-net-instance-ranks" },
+        { text: "CommHandle.get_net_instance_sizes", link: "/zh/api/comm/domain/get-net-instance-sizes" },
+        { text: "CommHandle.get_topo_instance_ids", link: "/zh/api/comm/domain/get-topo-instance-ids" },
+        { text: "CommHandle.get_topo_instance_ranks", link: "/zh/api/comm/domain/get-topo-instance-ranks" },
+        { text: "CommHandle.get_peer_protocols", link: "/zh/api/comm/domain/get-peer-protocols" },
+      ] },
+      { text: "连接管理", link: "/zh/api/comm/connection/", collapsed: true, items: [
+        { text: "MemoryDesc", link: "/zh/api/comm/connection/memory-desc" },
+        { text: "UbMem", link: "/zh/api/comm/connection/ub-mem" },
+        { text: "Urma", link: "/zh/api/comm/connection/urma" },
+        { text: "Roce", link: "/zh/api/comm/connection/roce" },
+        { text: "CommHandle.connect", link: "/zh/api/comm/connection/connect" },
+        { text: "ConnectHandle.get_peers", link: "/zh/api/comm/connection/get-peers" },
+        { text: "UrmaConnection.get_jettys", link: "/zh/api/comm/connection/get-jettys" },
+        { text: "ConnectHandle.disconnect", link: "/zh/api/comm/connection/disconnect" },
+        { text: "ConnectHandle.closed", link: "/zh/api/comm/connection/closed" },
+        { text: "ConnectHandle.get_address", link: "/zh/api/comm/connection/get-address" },
+        { text: "CommError", link: "/zh/api/comm/connection/comm-error" },
+      ] },
+      { text: "核函数中的通信资源", link: "/zh/api/comm/device/", collapsed: true, items: [
+        { text: "连接与对端查询", link: "/zh/api/comm/device/connection" },
+        { text: "from_address", link: "/zh/api/comm/device/from-address" },
+        { text: "UbMemPeerHandle", link: "/zh/api/comm/device/ub-mem-peer" },
+        { text: "UrmaPeerHandle", link: "/zh/api/comm/device/urma-peer" },
+        { text: "JettyHandle", link: "/zh/api/comm/device/jetty" },
+        { text: "句柄列表", link: "/zh/api/comm/device/handle-lists" },
+        { text: "RocePeerHandle", link: "/zh/api/comm/device/roce-peer" },
+      ] },
+      { text: "RoCE请求构造", link: "/zh/api/comm/roce/", collapsed: true, items: [
+        { text: "roce.build_write_wqe", link: "/zh/api/comm/roce/build-write-wqe" },
+        { text: "roce.build_read_wqe", link: "/zh/api/comm/roce/build-read-wqe" },
+      ] },
     ] },
   ] },
 ]
@@ -891,7 +962,7 @@ const guideSidebar = [
     "collapsed": true,
     "items": [
       {
-        "text": "CANNBot-DSL概述与学习路径",
+        "text": "概述与学习路径",
         "link": "/zh/guide/"
       },
       {
@@ -1054,7 +1125,7 @@ const guideSidebar = [
                     "link": "/zh/guide/matrix-multiply"
                   },
                   {
-                    "text": "矩阵计算进阶：分块与累加",
+                    "text": "分块与累加",
                     "link": "/zh/guide/matrix-accumulation"
                   }
                 ],
@@ -1161,7 +1232,7 @@ const guideSidebar = [
             "link": "/zh/guide/programming/debugging/exception-diagnostics/",
             "items": [
               {
-                "text": "AIC异常诊断",
+                "text": "AIC/AIV异常诊断",
                 "link": "/zh/guide/aic-error-debug"
               },
               {
@@ -1224,11 +1295,11 @@ const guideSidebar = [
         "collapsed": true,
         "items": [
           {
-            "text": "片上存储复用与流水",
+            "text": "片上内存复用与流水",
             "link": "/zh/guide/onchip-memory"
           },
           {
-            "text": "避免 UB 的 bank 冲突",
+            "text": "避免UB的bank冲突",
             "link": "/zh/guide/ub-bank-conflict"
           },
           {
@@ -1283,10 +1354,6 @@ const guideSidebar = [
       {
         "text": "浮点数据类型",
         "link": "/zh/guide/data-types"
-      },
-      {
-        "text": "编译配置参考",
-        "link": "/zh/guide/compiler-options"
       },
       {
         "text": "环境变量参考",
@@ -1349,7 +1416,7 @@ const releaseVersions = readdirSync(path.resolve(projectRoot, '../zh/release-not
 export default defineConfig({
   srcDir: '..',
   // Guide and API root READMEs are complete repository indexes, separate from the site landing pages.
-  srcExclude: ['README.md', 'zh/README.md', 'en/README.md', 'zh/api/README.md', 'zh/guide/README.md'],
+  srcExclude: ['README.md', 'README_en.md', 'zh/README.md', 'en/README.md', 'zh/api/README.md', 'zh/guide/README.md'],
   lang: 'zh-CN',
   title: 'CANNBot-DSL',
   description: '使用 CANNBot-DSL 在昇腾 NPU 上开发算子。查阅编程指南、API 和算子样例。',
@@ -1430,7 +1497,10 @@ export default defineConfig({
           }
         }
         // Keep repository example and test links source-relative in Markdown.
-        if ((source.startsWith('zh/guide/') || (source === 'zh/build/source-build.md' || source === 'en/build/source-build.md')) && href?.startsWith('.')) {
+        if (href?.startsWith('.') && (
+          source.startsWith('zh/guide/') || source.startsWith('samples/') ||
+          source === 'zh/build/source-build.md' || source === 'en/build/source-build.md'
+        )) {
           const [, file, suffix = ''] = href.match(/^([^?#]+)([?#].*)?$/)!
           const targetFile = path.resolve(path.dirname(sourceFile), file)
           const target = path.relative(path.resolve(projectRoot, '../..'), targetFile).replace(/\\/g, '/')

@@ -41,7 +41,7 @@ RingBuffer也可以采用相同方法声明逻辑布局和物理布局，容量�
 
 ## 使用动态大小的数据块
 
-行块大小由运行时参数`rows`指定时，使用[make_tiler](../../../api/simd/data-structures/tensor-types/tiler/make_tiler.md)描述分块大小及其对齐要求。下面的`gm_x`为形状`(250, 300)`的GM Tensor，元素类型为`float32`；`rows`沿用前面的取值范围：
+行块大小由运行时参数`rows`指定时，使用`make_tiler`描述分块大小及其对齐要求。下面的`gm_x`为形状`(250, 300)`的GM Tensor，元素类型为`float32`；`rows`沿用前面的取值范围：
 
 ```python
 tiler = cbd.make_tiler((rows, 128), alignment=(1, 16))
@@ -51,6 +51,6 @@ cbd.mem_copy(tile, src)
 
 本例取得第一个数据块，形状为`(rows, 128)`，与`tile`相同。`alignment=(1, 16)`分别声明行、列块长为1和16的整数倍；列块长128满足这一要求。
 
-固定块大小也可以用`make_tiler`声明，例如`make_tiler((64, 128), alignment=(16, 16))`。对齐参数约束块大小，矩阵边缘的数据块仍按剩余行列数确定有效范围。搬运路径对地址和Tensor的`stride`要求见[mem_copy](../../../api/simd/data-movement/basic/mem-copy.md)。
+固定块大小也可以用`make_tiler`声明，例如`make_tiler((64, 128), alignment=(16, 16))`。对齐参数约束块大小，矩阵边缘的数据块仍按剩余行列数确定有效范围。各搬运通路的对齐和边界要求见[数据搬运通用约束](../../../api/simd/data-movement/constraints.md)。
 
 动态参数改变的是程序本次处理的数据范围；涉及静态块大小或其他代码生成配置的选择，见[Tiling参数计算与传递](../model/tiling-parameters.md)。

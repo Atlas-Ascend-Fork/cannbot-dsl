@@ -8,14 +8,15 @@ Reg矢量计算接口提供面向Reg矢量计算架构的寄存器级矢量计�
 
 ![Reg矢量计算](../../../figures/reg_vector_overview.svg)
 
-以调用示例为例，完整的Vector Function计算过程由以下几部分组成：
+下面以矢量加法为例，介绍Vector Function的计算过程。
 
-- 编写和调用Vector Function。Vector Function在VF作用域中定义，可在核函数中调用；
-- 定义矢量数据寄存器（`RawVReg`）、掩码寄存器（`Mask`）；
-- 编写循环处理多个VL长度的数据；[`update_mask`](./mask/update-mask.md)系列接口用于更新参与计算的mask，每次循环都会消耗一个VL长度的元素；
-- 循环内调用Reg数据搬入接口连续对齐搬入（[`vload`](./load/vload.md)）从UB中搬入单个VL长度数据；
-- 循环内调用Reg计算接口[`vadd`](./arithmetic/vadd.md)完成单次Repeat计算；
-- 循环内调用Reg数据搬出接口连续对齐搬出（[`vstore`](./store/vstore.md)）往UB中搬出计算后的数据。
+- 在核函数中使用`vf`定义矢量计算区域。
+- 调用`update_mask`生成掩码，指定本次参与计算的64个元素。
+- 使用`vload`将两个输入从UB加载到矢量寄存器。
+- 使用`vadd`将两个输入逐元素相加。
+- 使用`vstore`将结果写回UB。
+
+当数据量超过一个矢量长度（VL）时，可在循环中逐批处理，每轮根据剩余元素个数更新掩码。具体用法见[update_mask调用示例](./mask/update-mask.md#调用示例)。
 
 ## 调用示例
 
@@ -76,8 +77,8 @@ first=1.0000, last=127.0000
 
 ## 通用约束
 
-- GM与UB间的数据搬运需通过[`mem_copy`](../../data-movement/basic/mem-copy.md)完成。
-- Vector Function的流水类型为[`PIPE.V`](../../data-structures/pipeline.md)，Vector Function内部如存在UB地址重叠或跨流水依赖，需要根据具体接口约束插入[`vmem_bar`](./synchronization/vmem-bar.md)。
+- GM与UB间的数据搬运需通过[mem_copy](../../data-movement/basic/mem-copy.md)完成。
+- Vector Function的流水类型为`PIPE.V`，Vector Function内部如存在UB地址重叠或跨流水依赖，需要根据具体接口约束插入[vmem_bar](./synchronization/vmem-bar.md)。
 - Reg矢量计算接口仅在AIV上生效，在非AIV上调用时不执行计算。
 - Reg矢量计算接口需要在VF作用域内调用，不支持在核函数中直接调用。
-- 对于支持配置`mask`参数的Reg矢量计算接口，`mask`需通过[掩码操作](./mask/create-mask.md)接口预先赋值后再传入，未赋值的掩码寄存器内容不确定，会导致有效元素位置错误。
+- 传入`mask`前须先为掩码寄存器赋值。可使用[create_mask](./mask/create-mask.md)按指定模式生成掩码。未赋值时，参与计算的元素位置不确定。

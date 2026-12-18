@@ -82,9 +82,9 @@ DMA只支持在一个连续块轴上做常量填充，每侧填充量最多32字
 
 源、目标的维数和元素类型须相同。支持8位、16位和32位整数，以及`hifloat8`、`float16`、`bfloat16`和`float32`。不支持64位整数。搬运保留存储格式，不执行ND→NZ或DN→NZ转换。
 
-- **转置**可通过[`Tensor.permute`](../../data-structures/tensor-types/tensor/permute.md)调整源视图的轴顺序。
-- **切片**可通过`Tensor[...]`或[`tile_slice`](../../data-structures/tensor-types/tensor-compute/tile-slice.md)选取源数据区域。
-- **填充**通过[Tensor.pad](../../data-structures/tensor-types/tensor/pad.md)指定宽度、方式和值。多轴填充和边界值填充须显式选择NDDMA。`mode="constant"`使用给定的`value`，`mode="replicate"`使用边界值。
+- **转置**可通过[Tensor.permute](../../data-structures/tensor-types/tensor/permute.md)调整源视图的轴顺序。
+- **切片**可通过`Tensor[...]`或[tile_slice](../../data-structures/tensor-types/tensor-compute/tile-slice.md)选取源数据区域。
+- **填充**通过`Tensor.pad`指定宽度、方式和值。多轴填充和边界值填充须显式选择NDDMA。`mode="constant"`使用给定的`value`，`mode="replicate"`使用边界值。
 - **广播**通过将源Tensor的某一维步长设为0实现，搬运沿该维重复读取同一位置。
 
 这些操作用于描述源视图，数据在调用`mem_copy`时搬运。

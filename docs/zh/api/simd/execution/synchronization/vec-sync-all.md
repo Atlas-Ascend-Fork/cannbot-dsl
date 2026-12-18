@@ -1,4 +1,4 @@
-# vec_sync_all
+# vec_sync_all（废弃）
 
 ## 产品支持情况
 
@@ -25,7 +25,7 @@ cbd.vec_sync_all() -> None
 ## 约束说明
 
 > [!CAUTION]注意
-> 此接口在当前版本中仍可使用。新代码建议使用 [`cbd.vec_pipe_barrier(cbd.PIPE.ALL)`](./vec-pipe-barrier.md)。
+> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。建议改用`cbd.vec_pipe_barrier(cbd.PIPE.ALL)`。详见[全流水同步示例](./vec-pipe-barrier.md#全流水同步)。
 
 - 在核函数的 VF 区域外调用。
 

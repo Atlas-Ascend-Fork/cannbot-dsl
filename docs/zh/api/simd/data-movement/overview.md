@@ -1,6 +1,6 @@
 # 数据搬运总体说明
 
-数据搬运用于在GM、UB、L1 Buffer、L0A Buffer、L0B Buffer、L0C Buffer等存储空间之间传输数据。常用搬运通过[`mem_copy`](./basic/mem-copy.md)完成，需要指定额外搬运选项时使用[`copy_options`](./basic/copy-options.md)。
+数据搬运用于在GM、UB、L1 Buffer、L0A Buffer、L0B Buffer、L0C Buffer等存储空间之间传输数据。常用搬运通过[mem_copy](./basic/mem-copy.md)完成，需要指定额外搬运选项时使用[copy_options](./basic/copy-options.md)。
 
 ## 硬件架构与存储单元
 

@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-Reg矢量计算数据搬运接口，用于结束一组[`vsqueeze_and_storeunalign`](./vsqueeze-and-storeunalign.md)连续搬出操作，将暂存在非对齐寄存器`ureg`中的尾块写入Unified Buffer（UB）。
+Reg矢量计算数据搬运接口，用于结束一组[vsqueeze_and_storeunalign](./vsqueeze-and-storeunalign.md)连续搬出操作，将暂存在非对齐寄存器`ureg`中的尾块写入Unified Buffer（UB）。
 
 ## 函数原型
 
@@ -32,12 +32,12 @@ vsqueeze_and_storeunalign_finalize(tensor: Tensor, offset: int | ScalarValue, ur
 
 ## 约束说明
 
-- 本接口运行在[`PIPE.V`](../../../data-structures/pipeline.md)流水上。
+- 本接口运行在`PIPE.V`流水上。
 
 ### 通用约束
 
 - UB容量上限为256KB，用户可用容量随编译选项与编程场景变化。目的操作数的尾块地址范围不可超过实际可用容量，否则会触发写越界异常。
-- 如果本接口与其他指令存在UB地址重叠，需要插入同步指令[`vmem_bar`](../synchronization/vmem-bar.md)，保证多个指令串行化。
+- 如果本接口与其他指令存在UB地址重叠，需要插入同步指令[vmem_bar](../synchronization/vmem-bar.md)，保证多个指令串行化。
 
 ### 指令约束
 

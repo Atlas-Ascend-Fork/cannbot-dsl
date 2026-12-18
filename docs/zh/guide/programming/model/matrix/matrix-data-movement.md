@@ -1,8 +1,8 @@
 # 矩阵数据搬运
 
-使用`mem_copy(目的Tensor, 源Tensor)`指定搬运。矩阵计算前，先将输入从GM搬入L1，再将本次乘加需要的操作数从L1加载到L0A、L0B；计算结果保存在L0C中，最后搬出。
+调用`cbd.mem_copy(dst, src)`将数据从`src`搬到`dst`。矩阵计算前，先将输入从GM搬入L1，再将本次乘加需要的操作数从L1加载到L0A、L0B；计算结果保存在L0C中，最后搬出。
 
-本节按常见搬运类型分别举例，完整支持范围见[mem_copy](../../../../api/simd/data-movement/basic/mem-copy.md)。以下`A`是矩阵乘法的左输入、`B`是右输入，GM中的形状分别为`(16, 32)`、`(32, 48)`，元素类型为`float16`。每个示例说明各自需要的输入与目标。
+本节按搬运方向举例，完整列表见[搬运方向说明](../../../../api/simd/data-movement/overview.md#搬运方向说明)。以下`A`是矩阵乘法的左输入、`B`是右输入，GM中的形状分别为`(16, 32)`、`(32, 48)`，元素类型为`float16`。每个示例说明各自需要的输入与目标。
 
 ## GM到L1
 
@@ -291,7 +291,4 @@ cbd.mem_copy(result_l1, acc.convert(cbd.dtypes.float16))
 | 存储排布`physical_layout` | 1行3列16×16累加分形 | 1行3列16×16输入分形 |
 
 > [!NOTE]说明
-> 根据两端的`shape=(16, 48)`及NZ布局，并按类型转换要求，框架将结果搬入L1。
-
-> [!CAUTION]注意
-> 当前L0C→L1搬运要求使用NZ目标，具体类型及随路功能组合见[mem_copy](../../../../api/simd/data-movement/basic/mem-copy.md)。
+> 本例将`acc`从`float32`转换为`float16`，按NZ格式写入L1，源和目的Tensor的形状均为`(16, 48)`。支持的数据类型和随路功能组合见[L0C Buffer到L1 Buffer的搬运](../../../../api/simd/data-movement/matrix/store/l0c-to-l1.md)。

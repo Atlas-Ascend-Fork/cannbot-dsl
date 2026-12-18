@@ -32,3 +32,16 @@
 | `dtypes.int4x2` | 两个4位有符号整数打包在一个字节中。 |
 
 SIMT短向量类型见[短向量数据类型](../../simt/data-types.md)。
+
+## 计算数据占用的字节数
+
+使用`dtype.bytes_for(n)`计算`n`个元素占用的字节数，`n`为非负整数。例如，同样是64个元素，`float16`占用128字节，`fp4x2_e2m1`占用32字节。
+
+```python
+import cannbotdsl as cbd
+
+assert cbd.dtypes.float16.bytes_for(64) == 128
+assert cbd.dtypes.fp4x2_e2m1.bytes_for(64) == 32
+```
+
+计算结果只计完整字节，不含对齐或分形补齐的空间。为4位数据分配存储空间时，先将元素个数补齐到偶数。

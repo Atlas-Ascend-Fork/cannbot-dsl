@@ -40,10 +40,10 @@ set_saturation_flag(saturation_mode: SaturationMode, enable_sat: bool | Boolean)
 
 ## 约束说明
 
-- 本接口运行在标量流水[PIPE](../../data-structures/pipeline.md).S上。
+- 本接口运行在标量流水（`PIPE.S`）上。
 - `enable_sat`是API语义参数：同一布尔值在不同模式下的关闭语义不同（`INT`为截断，`FLOAT`、`FLOAT8`和`CAST`为非饱和或截断），请以[参数说明](#参数说明)中的模式表为准。
 - 使用全局浮点饱和配置时，需要通过[set_saturation_strategy](./set-saturation-strategy.md)将策略设置为`SaturationStrategy.USE_GLOBAL`；对于`SaturationMode.FLOAT8`，还需先对`SaturationMode.FLOAT`开启饱和模式。
-- 当`saturation_mode`为`SaturationMode.CAST`时，还需将饱和策略设置为`SaturationStrategy.USE_GLOBAL`，CAST全局饱和配置才会生效。可通过[set_saturation_strategy](./set-saturation-strategy.md)配置。
+- 当`saturation_mode`为`SaturationMode.CAST`时，只有将饱和策略设为`SaturationStrategy.USE_GLOBAL`，CAST全局饱和配置才会生效。
 - 本接口仅修改对应模式的饱和配置，不影响其他模式。
 
 ## 调用示例

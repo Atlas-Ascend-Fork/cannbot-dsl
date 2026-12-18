@@ -4,3 +4,4 @@
 - [SIMT API](./simt/index.md)
 - [Utils API](./utils/index.md)
 - [AI CPU API](./aicpu/index.md)
+- [通信API（试验）](./comm/index.md)

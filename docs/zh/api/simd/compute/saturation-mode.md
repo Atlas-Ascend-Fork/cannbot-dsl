@@ -15,6 +15,6 @@
 ## 配置方式
 
 - **单次调用**。对于支持单指令配置的转换，通过`saturate`参数设置本次转换的饱和行为。
-- **全局配置**。通过[`set_saturation_strategy`](../execution/special-registers/set-saturation-strategy.md)选择使用全局配置，再用[`set_saturation_flag`](../execution/special-registers/set-saturation-flag.md)设置对应模式的开关。受该策略控制的转换以全局开关为准。
+- **全局配置**。通过[set_saturation_strategy](../execution/special-registers/set-saturation-strategy.md)选择使用全局配置，再用[set_saturation_flag](../execution/special-registers/set-saturation-flag.md)设置对应模式的开关。受该策略控制的转换以全局开关为准。
 
-各接口支持的类型组合和生效条件见[`reg.vcast`](./vector/conversion/vcast.md)、[`simt.cast`](../../simt/conversion/cast.md)和[`simt.vcast`](../../simt/conversion/vcast.md)。
+各接口支持的类型组合和生效条件见[reg.vcast](./vector/conversion/vcast.md)、[simt.cast](../../simt/conversion/cast.md)和[simt.vcast](../../simt/conversion/vcast.md)。

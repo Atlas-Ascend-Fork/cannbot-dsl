@@ -4,8 +4,8 @@
 
 指定设备编译器`bisheng`可执行文件的路径，优先于`CANNBOTDSL_BISHENG`。未设置有效路径时，框架继续从`ASCEND_HOME_PATH`和`PATH`查找。
 
-- **类型：**字符串（可执行文件路径）。
-- **默认行为：**不覆盖工具链查找路径。
+- **类型**：字符串（可执行文件路径）。
+- **默认行为**：不覆盖工具链查找路径。
 
 ## 取值说明
 
@@ -25,7 +25,7 @@ export CANNBOTDSL_BISHENG_PATH=/usr/local/Ascend/ascend-toolkit/latest/bin/bishe
 ## 使用约束
 
 - 同时设置两个覆盖变量时，本变量优先；本变量路径无效时不会重新尝试`CANNBOTDSL_BISHENG`。
-- 该环境变量在后续版本中可能变更，暂不支持在生产环境中使用。建议通过`ASCEND_HOME_PATH`选择CANN安装环境，见[工具链与目标架构](../../programming/compilation/compiler-options.md#工具链与目标架构)。
+- 该环境变量在后续版本中可能变更，暂不支持在生产环境中使用。建议[加载CANN环境变量](../../getting-started/environment.md#环境变量配置)，确保`ASCEND_HOME_PATH`指向所用的CANN安装目录。
 
 ## 产品支持情况
 

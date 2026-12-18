@@ -10,3 +10,5 @@
 - [GroupSync.commit](../commit.md)
 - [GroupSync.wait](../wait.md)
 - [GroupSync.release](../release.md)
+- [vec_busy_wait](../vec-busy-wait.md)
+- [stage_boundary_reset](../stage-boundary-reset.md)

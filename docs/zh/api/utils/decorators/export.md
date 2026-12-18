@@ -29,7 +29,6 @@ aot.export(name: str) -> Callable
 - 发布入口必须是无参数的普通Python函数，不能使用`async def`。导入脚本时不会执行入口函数体。
 - 同一次扫描中，两个不同的`@aot.export`入口不能使用相同的发布名称。
 - 构建时，入口须通过[aot.compile](../compilation/opkit/compile.md)等编译调用提供产物。
-- [opkit.build](../compilation/opkit/aclnn-build.md)也可以收集该入口；与 [@opkit.aclnn](./aclnn.md)使用相同发布名时，OpKit会先执行此编译任务，再处理ACLNN入口。
 
 ## 调用示例
 

@@ -136,7 +136,7 @@ for bn in mm1_bns:
     mm1_tile_offsets.append(mm1_tile_offsets[-1] + group_tiles)
 ```
 
-例如，组1的第一个任务编号是`mm1_tile_offsets[1]`，结束边界是`mm1_tile_offsets[2]`。Tiling将这些边界与Block的任务范围一起交给核函数。核函数中的`_mm1_get_tile_position`用任务编号得到组号、起始行和起始列，从而找到属于该任务的数据。[多核并行与数据分块](../programming/model/tiling.md)
+例如，组1的第一个任务编号是`mm1_tile_offsets[1]`，结束边界是`mm1_tile_offsets[2]`。Tiling将这些边界与Block的任务范围一起交给核函数。核函数中的`_mm1_get_tile_position`用任务编号得到组号、起始行和起始列，从而找到属于该任务的数据。分配方法见[核间任务分配](../programming/model/tiling.md)。
 
 ### 确定工作空间大小和每个AIV接收的行数
 

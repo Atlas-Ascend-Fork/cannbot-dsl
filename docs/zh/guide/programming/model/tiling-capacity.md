@@ -48,7 +48,7 @@ out_buffers = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, layout, depth=2)
 ![两个输入和一个输出各使用单缓冲时共1536字节，改用双缓冲后共3072字节。](../../figures/tiling-buffer-footprint.svg)
 
 > [!NOTE]说明
-> 增加缓冲区数量，可以在一块缓冲区仍被使用时，为后续数据保留另一块空间。搬运与计算的安排见[片上存储复用与流水](../advanced/onchip-memory.md#安排缓冲区与预取)。
+> 增加缓冲区数量，可以在一块缓冲区仍被使用时，为后续数据保留另一块空间。搬运与计算的安排见[片上内存复用与流水](../advanced/onchip-memory.md#安排缓冲区与预取)。
 
 ## 查询容量并检查配置
 

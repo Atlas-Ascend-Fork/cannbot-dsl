@@ -20,7 +20,7 @@ datastruct(cls: type | None = None, *, c_name: str | None = None, schema: Struct
 | --- | --- | --- |
 | `cls` | 输入 | 带有字段类型注解的Python类，默认值为`None`。 |
 | `c_name` | 输入 | 可选的C结构体名称。默认值为`None`。 |
-| `schema` | 输入 | 可选的[字段规格](../compilation/specs/struct_schema.md)，默认值为`None`。 |
+| `schema` | 输入 | 可选，用[StructSchema](../compilation/specs/struct_schema.md)声明字段名称和类型。默认值为`None`。 |
 
 ## 返回值说明
 
@@ -68,6 +68,6 @@ datastruct example passed
 ### 指定结构体名称或字段规格
 
 - 使用`@cbd.datastruct(c_name="TileConfig")`指定对应C结构体的名称。
-- 使用`@cbd.datastruct(schema=...)`指定[字段规格](../compilation/specs/struct_schema.md)。
+- 使用`@cbd.datastruct(schema=...)`指定字段规格。
 
 `c_name`和`schema`不能同时指定。

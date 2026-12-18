@@ -2,7 +2,7 @@
 
 ## 特性说明
 
-一次L0C Buffer→UB搬运可将矩阵的两个分区分别送到AIV0和AIV1。对源调用[`partition(dim=...)`](../../../data-structures/tensor-types/tensor/partition.md)，`dim=0`沿行（M）拆分，`dim=1`沿列（N）拆分。AIV0接收前一分区，AIV1接收后一分区。每个AIV的目标UB按该分区所需的容量声明。
+一次L0C Buffer→UB搬运可将矩阵的两个分区分别送到AIV0和AIV1。对源调用`partition(dim=...)`，`dim=0`沿行（M）拆分，`dim=1`沿列（N）拆分。AIV0接收前一分区，AIV1接收后一分区。每个AIV的目标UB按该分区所需的容量声明。分区参数见[Tensor.partition](../../../data-structures/tensor-types/tensor/partition.md)。
 
 ### NZ→NZ切分示意
 

@@ -29,7 +29,7 @@ unitFlag的核心功能体现为：`matmul`和L0C Buffer搬出接口引入了单
 
 当开启unitFlag后，`matmul`和L0C Buffer搬出接口会对同一块分形的L0C Buffer进行读写操作，因此`matmul`计算和L0C Buffer搬出接口保持一致的读写顺序，有助于获得更优的性能表现。
 
-在调用`matmul`接口时，通过[`cannbotdsl.cube.set_mmad_direction('m')`](../mmad-configuration/set-mmad-direction.md)或[`cannbotdsl.cube.set_mmad_direction('n')`](../mmad-configuration/set-mmad-direction.md)配置计算方向，计算方向与推荐场景的具体说明请参考对应接口文档。
+调用`matmul`前，使用`cbd.cube.set_mmad_direction('m')`或`cbd.cube.set_mmad_direction('n')`设置计算方向。各方向的适用场景见[set_mmad_direction](../mmad-configuration/set-mmad-direction.md)。
 
 ![mmad unitflag示意图](../../../../figures/mmad_unitflag.svg)
 

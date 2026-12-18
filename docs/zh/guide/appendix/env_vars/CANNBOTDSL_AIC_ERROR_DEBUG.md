@@ -28,7 +28,7 @@ python your_compile_or_jit_script.py
 
 - 必须在编译前设置，运行时开启不能为已有产物补充行号或源码信息，需要重新编译。
 - 该选项参与JIT内存缓存、磁盘缓存和AOT产物的匹配，开启和关闭时使用不同配置的产物。
-- 异常报告根目录由[`CANNBOTDSL_AIC_ERROR_DEBUG_DIR`](CANNBOTDSL_AIC_ERROR_DEBUG_DIR.md)指定，默认`.dump/aic_error`。
+- 异常报告根目录由[CANNBOTDSL_AIC_ERROR_DEBUG_DIR](CANNBOTDSL_AIC_ERROR_DEBUG_DIR.md)指定，默认`.dump/aic_error`。
 - 源码定位依赖匹配的设备二进制、有效映射及CANN符号化工具。
 - 开启后会增加产物及内存中保留的源码信息，不采集运行时Python调用栈。
 

@@ -104,15 +104,16 @@ def copy_to_two_outputs(x, out_a, out_b):
 
 | 同步范围 | 自动同步示例 | 手动同步示例 |
 | --- | --- | --- |
-| 核内同步 | [搬运与计算](#搬运与计算的依赖)通过框架管理的同一块片上缓冲区传递数据 | [同一核内的不同流水](../advanced/onchip-memory.md#多流水同步)通过GM工作区传递数据 |
-| 核间同步 | 同一Block内配对的AIC与AIV通过框架管理的[UB或L1](./cube-and-mix.md#在计算阶段之间传递数据)传递数据 | [不同核](../advanced/synchronization.md#通过gm工作空间传递数据)通过GM工作区传递数据 |
+| 核内同步 | 搬运与计算通过框架管理的同一块片上缓冲区传递数据，见[搬运与计算的依赖](#搬运与计算的依赖) | 同一核内的不同流水通过GM工作区传递数据，需进行[多流水同步](../advanced/onchip-memory.md#多流水同步) |
+| 核间同步 | 同一Block内配对的AIC与AIV通过框架管理的UB或L1传递数据，见[在计算阶段之间传递数据](./cube-and-mix.md#在计算阶段之间传递数据) | 不同核通过GM工作区传递数据，详见[通过GM工作空间传递数据](../advanced/synchronization.md#通过gm工作空间传递数据) |
 
 > [!CAUTION]注意
 >
 > 除通过GM工作区传递数据外，以下常见场景也需要手动同步。
 >
+> - **手动指定的缓冲区地址重叠**。[手动划分片上内存](../advanced/onchip-memory.md#手动划分片上内存)时，若不同缓冲区的地址范围重叠，需自行保证重叠区域的读写顺序。例如，在同一AIV上，MTE3从这段UB搬出数据，MTE2随后向这段UB搬入新数据，需通过[多流水同步](../advanced/onchip-memory.md#多流水同步)让MTE2等待MTE3读完。
 > - **读取特殊寄存器**。读取其他执行单元更新的特殊寄存器前，需等待更新完成，见[get_squeeze_status调用示例](../../../api/simd/execution/special-registers/get-squeeze-status.md#调用示例)。
 > - **同一流水的写后写依赖**。同一流水连续写入重叠区域，两次都不读取原值。若要保留后一次写入的结果，需在两次写入之间进行[单流水同步](../advanced/onchip-memory.md#单流水同步)。
 > - **VF内部的访存依赖**。同一VF内的矢量指令访问重叠的UB区域时，若寄存器依赖无法保证所需的读写或写写顺序，需按[矢量访存的同步要求](./vector/compute.md#数据依赖与同步)使用`vmem_bar`。
 
-具体同步方式及使用示例见[核内同步](../../../api/simd/execution/synchronization/intra-core/overview.md)和[核间同步](../../../api/simd/execution/synchronization/inter-core-sync-overview.md)。
+各场景支持的接口见[如何选择核内同步方式](../../../api/simd/execution/synchronization/intra-core/overview.md#如何选择核内同步方式)和[如何选择核间同步方式](../../../api/simd/execution/synchronization/inter-core-sync-overview.md#如何选择核间同步方式)。

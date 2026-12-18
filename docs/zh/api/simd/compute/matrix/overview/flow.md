@@ -4,13 +4,13 @@
 
 ![matrix computation workflow示意图](../../../../figures/matrix_computation_workflow.svg)
 
-1. 通过[`mem_copy`](../../../data-movement/basic/mem-copy.md)搬入已排布好的A、B矩阵；对于ND输入，使用[`mem_copy`](../../../data-movement/basic/mem-copy.md)的ND2Nz随路转换完成分形转换。Bias和随路量化系数也先搬入L1 Buffer。
+1. 使用`mem_copy`将矩阵A、B搬入L1 Buffer。输入采用ND布局时，可在搬运过程中通过ND2Nz转换为分形布局。Bias和随路量化系数也先搬入L1 Buffer。
 
-2. 通过[`mem_copy`](../../../data-movement/basic/mem-copy.md)将A、B分别搬入L0A Buffer、L0B Buffer；根据输入布局选择是否转置。Bias和量化系数通过[`mem_copy`](../../../data-movement/basic/mem-copy.md)搬入对应Buffer。
+2. 使用`mem_copy`将A、B分别搬入L0A Buffer和L0B Buffer，根据输入布局选择是否转置。将Bias和量化系数搬入对应的缓冲区。
 
-3. 通过[`matmul`](../mmad/matmul.md)计算，输出至L0C Buffer。矩阵的M、K、N由入参Tensor的shape决定，初次从零计算时设置`init=True`；后续K块累加时设置`init=False`。Bias初始化的参数说明见[`matmul`](../mmad/matmul.md)。
+3. 使用`matmul`计算，将结果写入L0C Buffer。矩阵的M、K、N由输入Tensor的shape决定。从零开始累加时设置`init=True`，后续K块累加时设置`init=False`。使用Bias时的配置见[初始化与累加](../mmad/matmul.md#初始化与累加)。
 
-4. 通过[`mem_copy`](../../../data-movement/basic/mem-copy.md)搬出结果，配置随路量化、激活和输出格式，也可搬到L1 Buffer。
+4. 使用`mem_copy`搬出结果。可在搬出时配置随路量化、激活和输出格式，也可将结果搬到L1 Buffer。各搬运通路的用途见[搬运方向说明](../../../data-movement/overview.md#搬运方向说明)。
 
 ## MX矩阵计算流程
 
@@ -22,7 +22,7 @@ MX矩阵乘法（Microscaling矩阵乘加）为带有量化系数的矩阵乘法
 
 图中的`mem_copy + mx_scale`表示一次带`copy_options(mx_scale=...)`的搬运调用；对应输入数据和量化系数由同一次调用准备，不需要直接操作L0A_MX/L0B_MX Buffer。图中FP Buffer用于结果搬出的随路量化，与输入矩阵的MX量化系数用途不同；随路量化由`convert(..., scale=...)`及结果搬运表达。
 
-1. 将A、B和[scaleA/scaleB系数矩阵](../fractal-formats/aux-fractal-formats.md)从GM搬到L1 Buffer。A/B数据分形与系数分形不同，分别通过各自视图描述布局、大小和步长。
-2. 通过[`mem_copy`](../../../data-movement/basic/mem-copy.md)将A、B搬入L0A Buffer/L0B Buffer，并分别使用`copy_options(mx_scale=ScaleA)`、`copy_options(mx_scale=ScaleB)`将对应量化系数加载到L0A_MX/L0B_MX。数据和系数需满足各自的布局要求。
-3. 数据、系数及可选Bias就绪后，通过[`matmul(..., mx_mode=True)`](../mmad/matmul-mx.md)计算并输出至L0C Buffer。初次计算和后续K块累加时，分别按初始化规则配置`init`。
+1. 将矩阵A、B及其量化系数矩阵scaleA、scaleB从GM搬到L1 Buffer。输入矩阵和量化系数矩阵的分形不同，需分别指定布局、大小和步长。详见[MX系数矩阵](../fractal-formats/aux-fractal-formats.md#mx系数矩阵)。
+2. 通过`mem_copy`将A、B搬入L0A Buffer/L0B Buffer，并分别使用`copy_options(mx_scale=ScaleA)`、`copy_options(mx_scale=ScaleB)`将对应量化系数加载到L0A_MX/L0B_MX。数据和系数需满足各自的布局要求。
+3. 数据、系数及可选Bias就绪后，通过`matmul(..., mx_mode=True)`计算并输出至L0C Buffer。初次计算和后续K块累加时，分别按初始化规则配置`init`。详见[matmul（MX模式）](../mmad/matmul-mx.md)。
 4. 通过`mem_copy`处理并搬出结果；需要类型转换、随路量化或激活时，使用搬运接口支持的表达式配置。

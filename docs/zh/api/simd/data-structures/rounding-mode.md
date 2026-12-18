@@ -21,4 +21,4 @@
 | `RoundingMode.NA` | 未显式指定舍入模式，由支持该成员的接口按类型组合选择。 |
 | `RoundingMode.RH` | 混合舍入，用于支持该模式的`hifloat8`转换。 |
 
-各接口支持的模式和默认值见[`scalar.cast`](../compute/scalar/cast.md)、[`reg.vcast`](../compute/vector/conversion/vcast.md)、[`simt.cast`](../../simt/conversion/cast.md)和[`simt.vcast`](../../simt/conversion/vcast.md)。
+各接口支持的模式和默认值见[scalar.cast](../compute/scalar/cast.md)、[reg.vcast](../compute/vector/conversion/vcast.md)、[simt.cast](../../simt/conversion/cast.md)和[simt.vcast](../../simt/conversion/vcast.md)。

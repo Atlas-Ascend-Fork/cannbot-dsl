@@ -38,7 +38,7 @@ CANNBot-DSL是一门基于Python的领域专用语言（DSL），用于开发和
 
 | 主题 | 学习内容 |
 | --- | --- |
-| **存储与同步** | [使用RingBuffer复用缓冲区](./programming/model/data-organization/ring-buffer.md)、[片上存储复用与流水](./programming/advanced/onchip-memory.md)、[核间同步与数据共享](./programming/advanced/synchronization.md) |
+| **存储与同步** | [使用RingBuffer复用缓冲区](./programming/model/data-organization/ring-buffer.md)、[片上内存复用与流水](./programming/advanced/onchip-memory.md)、[核间同步与数据共享](./programming/advanced/synchronization.md) |
 | **混合计算** | [Cube与Vector混合计算](./programming/model/cube-and-mix.md)、[SIMD与SIMT混合编程](./programming/advanced/simd-simt-mixing.md) |
 | **AI CPU编程** | [AI CPU编程基础](./programming/model/aicpu.md)、[编译与调用](./programming/model/aicpu-runtime.md) |
 | **算子融合与入图** | [融合算子设计](./programming/advanced/fusion-design.md)、[算子入图](./programming/advanced/graph-integration.md)、[SuperKernel与EarlyStart](./programming/advanced/superkernel.md) |

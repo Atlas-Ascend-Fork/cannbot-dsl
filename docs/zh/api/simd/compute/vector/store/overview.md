@@ -12,21 +12,21 @@ Reg数据搬出接口用于将矢量数据寄存器、掩码寄存器或非对�
 
 | 接口名称 | 模式 | 功能简述 | 目的地址对齐要求 |
 | --- | --- | --- | --- |
-| [`vstore`](./vstore.md)（`post_update=False`） | 连续对齐搬出 | 按`mask`将一个VL（256字节）矢量数据寄存器的数据连续写入UB。 | 32字节对齐。 |
-| [`vstore`](./vstore.md)（`post_update=False`） | 偏移搬出 | 按`mask`将一个VL的数据写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
-| [`vstore`](./vstore.md)（`post_update=True`） | 立即数偏移搬出 | 按`mask`连续搬出一个VL，并按元素偏移自动更新目的地址。 | 32字节对齐。 |
-| [`vstore_strided`](./vstore-strided.md) | 非连续对齐搬出 | 按`block_stride`和`repeat_stride`配置8个DataBlock的写入位置。 | 32字节对齐。 |
-| [`vstore_first`](./vstore-first.md)（`post_update=False`） | 首元素搬出 | 将矢量数据寄存器的首个元素写入UB。 | `dtype`对齐。 |
-| [`vstore_first`](./vstore-first.md)（`post_update=False`） | 首元素偏移搬出 | 将首个元素写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | `dtype`对齐。 |
-| [`vstore_first`](./vstore-first.md)（`post_update=True`） | 首元素立即数偏移搬出 | 搬出首个元素后，按元素偏移自动更新目的地址。 | `dtype`对齐。 |
-| [`vstore_interleave`](./vstore-interleave.md) | 交织连续搬出 | 将两个矢量数据寄存器按元素交织后搬出，单次搬出量为`2 x VL`（512字节）。 | 32字节对齐。 |
-| [`vstore_interleave`](./vstore-interleave.md) | 交织偏移搬出 | 将两个寄存器交织后写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
-| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_HALF`、`post_update=False`） | 压缩连续搬出 | 按`mask`将有效元素的低半部分bit压缩后写入UB。 | 32字节对齐。 |
-| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_HALF`、`post_update=False`） | 压缩偏移搬出 | 将压缩结果写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
-| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_HALF`、`post_update=True`） | 压缩立即数偏移搬出 | 压缩搬出后，按元素偏移自动更新目的地址。 | 32字节对齐。 |
-| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_QUARTER`、`post_update=False`） | Quarter Pack连续搬出 | 按`mask`将有效32位元素的低8bit压缩后写入UB。 | 32字节对齐。 |
-| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_QUARTER`、`post_update=False`） | Quarter Pack偏移搬出 | 将Quarter Pack压缩结果写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
-| [`vstore_pack`](./vstore-pack.md)（`PackMode.PACK_QUARTER`、`post_update=True`） | Quarter Pack立即数偏移搬出 | Quarter Pack压缩搬出后，按元素偏移自动更新目的地址。 | 32字节对齐。 |
+| [vstore](./vstore.md) | 连续对齐搬出（`post_update=False`） | 按`mask`将一个VL（256字节）矢量数据寄存器的数据连续写入UB。 | 32字节对齐。 |
+| [vstore](./vstore.md) | 偏移搬出（`post_update=False`） | 按`mask`将一个VL的数据写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
+| [vstore](./vstore.md) | 立即数偏移搬出（`post_update=True`） | 按`mask`连续搬出一个VL，并按元素偏移自动更新目的地址。 | 32字节对齐。 |
+| [vstore_strided](./vstore-strided.md) | 非连续对齐搬出 | 按`block_stride`和`repeat_stride`配置8个DataBlock的写入位置。 | 32字节对齐。 |
+| [vstore_first](./vstore-first.md) | 首元素搬出（`post_update=False`） | 将矢量数据寄存器的首个元素写入UB。 | `dtype`对齐。 |
+| [vstore_first](./vstore-first.md) | 首元素偏移搬出（`post_update=False`） | 将首个元素写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | `dtype`对齐。 |
+| [vstore_first](./vstore-first.md) | 首元素立即数偏移搬出（`post_update=True`） | 搬出首个元素后，按元素偏移自动更新目的地址。 | `dtype`对齐。 |
+| [vstore_interleave](./vstore-interleave.md) | 交织连续搬出 | 将两个矢量数据寄存器按元素交织后搬出，单次搬出量为`2 x VL`（512字节）。 | 32字节对齐。 |
+| [vstore_interleave](./vstore-interleave.md) | 交织偏移搬出 | 将两个寄存器交织后写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
+| [vstore_pack](./vstore-pack.md) | 压缩连续搬出（`PackMode.PACK_HALF`、`post_update=False`） | 按`mask`将有效元素的低半部分bit压缩后写入UB。 | 32字节对齐。 |
+| [vstore_pack](./vstore-pack.md) | 压缩偏移搬出（`PackMode.PACK_HALF`、`post_update=False`） | 将压缩结果写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
+| [vstore_pack](./vstore-pack.md) | 压缩立即数偏移搬出（`PackMode.PACK_HALF`、`post_update=True`） | 压缩搬出后，按元素偏移自动更新目的地址。 | 32字节对齐。 |
+| [vstore_pack](./vstore-pack.md) | Quarter Pack连续搬出（`PackMode.PACK_QUARTER`、`post_update=False`） | 按`mask`将有效32位元素的低8bit压缩后写入UB。 | 32字节对齐。 |
+| [vstore_pack](./vstore-pack.md) | Quarter Pack偏移搬出（`PackMode.PACK_QUARTER`、`post_update=False`） | 将Quarter Pack压缩结果写入$\mathrm{tensor}+\mathrm{offset}$，`offset`单位为元素。 | 32字节对齐。 |
+| [vstore_pack](./vstore-pack.md) | Quarter Pack立即数偏移搬出（`PackMode.PACK_QUARTER`、`post_update=True`） | Quarter Pack压缩搬出后，按元素偏移自动更新目的地址。 | 32字节对齐。 |
 
 #### 非对齐搬出
 
@@ -34,7 +34,7 @@ Reg数据搬出接口用于将矢量数据寄存器、掩码寄存器或非对�
 
 | 接口名称 | 模式 | 功能简述 | 目的地址对齐要求 | 配套使用的后处理接口 |
 | --- | --- | --- | --- | --- |
-| [`vstore_unalign`](../permute-select/vstore-unalign.md) | 连续搬出 | 将搬出数据的主块写入UB，尾块暂存至非对齐寄存器。目的地址由用户手动更新。 | `dtype`对齐，无需32字节对齐。 | [`vstore_unalign_post`](./vstore-unalign-post.md) |
+| [vstore_unalign](../permute-select/vstore-unalign.md) | 连续搬出 | 将搬出数据的主块写入UB，尾块暂存至非对齐寄存器。目的地址由用户手动更新。 | `dtype`对齐，无需32字节对齐。 | [vstore_unalign_post](./vstore-unalign-post.md) |
 
 ### 掩码寄存器搬出
 
@@ -44,8 +44,8 @@ Reg数据搬出接口用于将矢量数据寄存器、掩码寄存器或非对�
 
 | 接口名称 | 模式 | 功能简述 | 实际写入地址对齐要求 |
 | --- | --- | --- | --- |
-| [`vmask_store`](./vmask-store.md)（`dist='norm'`） | 连续对齐搬出 | 直接将32字节掩码寄存器数据写入UB。 | 32字节对齐。 |
-| [`vmask_store`](./vmask-store.md)（`dist='pack'`） | 压缩连续搬出 | 保留从0开始的偶数位，连续写入16字节。 | 16字节对齐。 |
+| [vmask_store](./vmask-store.md) | 连续对齐搬出（`dist='norm'`） | 直接将32字节掩码寄存器数据写入UB。 | 32字节对齐。 |
+| [vmask_store](./vmask-store.md) | 压缩连续搬出（`dist='pack'`） | 保留从0开始的偶数位，连续写入16字节。 | 16字节对齐。 |
 
 ## 关键特性
 

@@ -28,7 +28,7 @@ mem_copy(
 | --- | --- | --- |
 | `dst` | 输入/输出 | GM目标Tensor。按行输出见[NZ2ND](../store-features/feature-nz2nd.md)，按列输出见[NZ2DN](../store-features/feature-nz2dn.md)，分形输出见[NZ2NZ](../store-features/feature-nz2nz.md)。原子模式下会读取目标原值。逻辑形状、元素类型和物理布局须与搬出结果匹配。 |
 | `src` | 输入 | L0C Buffer累加结果。使用`src.convert(dtype)`指定目的元素类型，使用`src.relu()`启用ReLU。转换时可指定缩放系数`scale`，默认值为1。转换结果的元素类型须与GM目标一致。量化与ReLU的组合见[场景组合表](../store-features/feature-quantization-relu.md#特性说明)。 |
-| `options` | 输入 | 可选，默认值为`None`。`l2_cache_ctl`可取0、1、2、4。原子写回由`atomic`指定。FP32原值写入NZ目标时可配置[channel_split](../store-features/feature-fp32-channel-split.md)。与矩阵乘配合的`unit_flag`见[UnitFlag特性说明](../../../compute/matrix/mmad-features/key-features-unit-flag.md)。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
+| `options` | 输入 | 可选，默认值为`None`。`l2_cache_ctl`可取0、1、2、4。原子写回由`atomic`指定。FP32原值写入NZ目标时，可通过`channel_split`设置[通道拆分](../store-features/feature-fp32-channel-split.md)。与矩阵乘配合的`unit_flag`见[UnitFlag特性说明](../../../compute/matrix/mmad-features/key-features-unit-flag.md)。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
 
 ### 支持的数据类型
 

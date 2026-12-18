@@ -23,7 +23,7 @@
 export CANNBOTDSL_AIC_ERROR_DEBUG_DIR="$PWD/aic-reports"
 ```
 
-需要增加异常源码定位信息时，还应在编译前设置[`CANNBOTDSL_AIC_ERROR_DEBUG=1`](CANNBOTDSL_AIC_ERROR_DEBUG.md)，然后重新编译算子。
+如需定位异常对应的源码，请在编译前将[CANNBOTDSL_AIC_ERROR_DEBUG](CANNBOTDSL_AIC_ERROR_DEBUG.md)设为`1`，然后重新编译算子。
 
 ## 使用约束
 

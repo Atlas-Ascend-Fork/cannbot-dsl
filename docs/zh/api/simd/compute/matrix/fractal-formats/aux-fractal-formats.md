@@ -39,7 +39,7 @@ MX矩阵乘法为带有量化系数X的矩阵乘法，即左矩阵和右矩阵�
 
 - **分形大小约束：**数据类型为`dtypes.float8_e8m0`，分形大小为`16×2`（M0，K0）。
 
-如下图所示，若GM上的scaleA矩阵为ND排布，搬入L1 Buffer时通过ND2Nz.b16或DN2Nz.b16格式转换，将每两个相邻K分组的量化系数作为16位数据搬运，得到满足系数加载要求的Zz分形。DSL通过[`mem_copy`](../../../data-movement/basic/mem-copy.md)及源、目标视图的布局表达这一转换。
+如下图所示，若GM上的scaleA矩阵为ND排布，搬入L1 Buffer时通过ND2Nz.b16或DN2Nz.b16格式转换，将每两个相邻K分组的量化系数作为16位数据搬运，得到满足系数加载要求的Zz分形。DSL通过[mem_copy](../../../data-movement/basic/mem-copy.md)及源、目标视图的布局表达这一转换。
 
 ![scaleA矩阵在不同位置上的排布格式](../../../../figures/mx_scaleA_format.svg)
 
@@ -64,4 +64,4 @@ MX矩阵乘法为带有量化系数X的矩阵乘法，即左矩阵和右矩阵�
 
 ![scaleB矩阵在不同位置上的排布格式](../../../../figures/mx_scaleB_format.svg)
 
-ScaleA、ScaleB随对应输入从L1 Buffer搬入计算单元时，使用[`copy_options`的`mx_scale`参数](../../../data-movement/basic/copy-options.md#参数说明)提供量化系数视图。Bias矩阵的准备及初始累加值的配置见[初始化与累加](../mmad/matmul.md#初始化与累加)；完整的数据准备和结果校验示例见[matmul（MX模式）](../mmad/matmul-mx.md#调用示例)。
+ScaleA、ScaleB随对应输入从L1 Buffer搬入计算单元时，通过`copy_options`的`mx_scale`参数提供量化系数视图。Bias矩阵的准备及初始累加值的配置见[初始化与累加](../mmad/matmul.md#初始化与累加)；完整的数据准备和结果校验示例见[matmul（MX模式）](../mmad/matmul-mx.md#调用示例)。

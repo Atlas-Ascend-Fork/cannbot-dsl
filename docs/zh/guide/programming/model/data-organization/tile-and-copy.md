@@ -6,7 +6,7 @@
 
 > [!NOTE]说明
 >
-> - **数据分块（Tiling）**：确定块大小和各核承担的数据范围，具体方法见[多核并行与数据分块](../tiling.md)。
+> - **数据分块（Tiling）**：确定块大小和各核承担的数据范围，具体方法见[核间任务分配](../tiling.md)。
 > - **Tensor切片**：访问原Tensor中的一部分数据，得到与原数据共享存储的视图。
 > - **数据搬运**：将源Tensor中的数据复制到目的Tensor。
 >
@@ -33,7 +33,7 @@
 
 ## 分配UB缓冲区
 
-使用[Buffer](../../../../api/simd/data-structures/tensor-types/buffer/Buffer.md)为本次处理的数据块分配UB缓冲区：
+使用`Buffer`为本次处理的数据块分配UB缓冲区：
 
 ```python
 import cannbotdsl as cbd
@@ -43,18 +43,18 @@ x_ub = cbd.Buffer(
 )
 ```
 
-`x_ub`是Buffer返回的Tensor，数据位于UB中。[make_layout](../../../../api/simd/data-structures/tensor-types/tensor/make_layout.md)指定其形状；本例传入`(128,)`并省略`stride`，生成连续步长。因此，这个Tensor具有以下属性：
+`x_ub`是`Buffer`返回的Tensor，数据位于UB中。`make_layout`指定其形状；本例传入`(128,)`并省略`stride`，生成连续步长。因此，这个Tensor具有以下属性：
 
-| 属性 | 本例取值 | 含义 |
+| [Tensor属性](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#属性) | 本例取值 | 含义 |
 | --- | --- | --- |
-| [shape](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#属性) | `(128,)` | 一维Tensor，包含128个元素 |
-| [stride](../../../../api/simd/data-structures/tensor-types/tensor/overview.md#属性) | `(1,)` | 元素下标每增加1，存储偏移增加1个元素，即连续排列 |
+| `shape` | `(128,)` | 一维Tensor，包含128个元素 |
+| `stride` | `(1,)` | 元素下标每增加1，存储偏移增加1个元素，即连续排列 |
 
 本例中，每个`float32`元素占4字节，因此缓冲区占用`128 × 4 = 512`字节。
 
 ## 按块创建Tensor切片
 
-使用[tile_slice](../../../../api/simd/data-structures/tensor-types/tensor-compute/tile-slice.md)访问第`t`块数据：
+使用`tile_slice`访问第`t`块数据：
 
 ```python
 src_tile = cbd.tile_slice(x, (128,), (t,))
@@ -76,7 +76,7 @@ ub_tile = x_ub[:count,]
 cbd.mem_copy(ub_tile, src_tile)
 ```
 
-[mem_copy](../../../../api/simd/data-movement/basic/mem-copy.md)的第一个参数是目的Tensor，第二个参数是源Tensor。
+`mem_copy`的第一个参数是目的Tensor，第二个参数是源Tensor。详见[mem_copy参数说明](../../../../api/simd/data-movement/basic/mem-copy.md#参数说明)。
 
 - 处理第0至6块时，`count=128`，将当前块的128个元素搬入UB。
 - 处理第7块时，`count=104`，将输入的最后104个元素搬入UB的前104个位置。
@@ -106,7 +106,7 @@ cbd.mem_copy(dst_tile, ub_tile)
 
 ## 完整示例
 
-核函数使用一个AIV依次复制所有数据块。[ceil_div](../../../../api/simd/data-structures/tensor-types/tensor-compute/ceil_div.md)将输入长度除以块大小并向上取整：1000个元素按每块128个元素处理，循环共执行8次。
+核函数使用一个AIV依次复制所有数据块。`ceil_div`将输入长度除以块大小并向上取整：1000个元素按每块128个元素处理，循环共执行8次。
 
 ```python
 import cannbotdsl as cbd

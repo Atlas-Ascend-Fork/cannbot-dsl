@@ -145,7 +145,7 @@ dst[i] = result
 
 普通GM读写与显式L2访问具有不同的缓存行为。`simt.l2cache_load`、`simt.l2cache_store`用于相应的L2访问；线程之间通过GM发布数据时，还需要配合内存顺序和完成通知。
 
-缓存访问不能代替线程同步；线程块屏障也不能作为跨核缓存维护使用。数据交换的范围及顺序见[线程协作与同步](./simt-cooperation.md#内存访问顺序)，接口要求见[SIMT内存访问](../../../api/simt/memory/index.md)。
+缓存访问不能代替线程同步；线程块屏障也不能作为跨核缓存维护使用。数据交换的范围及顺序见[线程协作与同步](./simt-cooperation.md#内存访问顺序)，接口要求见[访存与缓存控制](../../../api/simt/memory/index.md)。
 
 ## 数值类型与常用操作
 
@@ -157,4 +157,4 @@ dst[i] = result
 | Warp内交换或归约 | `shfl*`、`reduce_add`、`reduce_max`等 |
 | 并发更新共享位置 | `atomic_add`等原子操作 |
 
-短向量是同一线程持有的多个值，例如`float32x2`包含两个`float32`值，不代表两个线程。数据类型及各操作要求见[SIMT数据类型](../../../api/simt/data-types.md)及对应API。
+短向量是同一线程持有的多个值，例如`float32x2`包含两个`float32`值，不代表两个线程。数据类型及各操作要求见[短向量数据类型](../../../api/simt/data-types.md)及对应API。

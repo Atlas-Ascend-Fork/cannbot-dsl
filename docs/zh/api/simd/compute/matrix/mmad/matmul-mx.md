@@ -25,9 +25,9 @@ $$
 
 当矩阵数据类型为`dtypes.float8_e5m2`、`dtypes.float8_e4m3fn`时，K0为32；当矩阵数据类型为`dtypes.fp4x2_e2m1`、`dtypes.fp4x2_e1m2`时，K0为64。实际搬运时，量化系数矩阵和输入矩阵的物理存储还需按[内存使用约束](#内存使用约束)补齐。
 
-本接口不单独传入Scale矩阵地址，而是根据A、B矩阵的起始地址，按照固定的地址映射关系从L0A_MX Buffer和L0B_MX Buffer读取对应的量化系数矩阵。调用前，通过[`mem_copy`](../../../data-movement/basic/mem-copy.md)将左右输入从L1 Buffer搬入L0A Buffer/L0B Buffer，并分别使用[`copy_options(mx_scale=...)`](../../../data-movement/basic/copy-options.md#参数说明)提供位于L1 Buffer的ScaleA和ScaleB视图，具体见[调用示例](#调用示例)。
+本接口不单独传入Scale矩阵地址，而是根据A、B矩阵的起始地址，按照固定的地址映射关系从L0A_MX Buffer和L0B_MX Buffer读取对应的量化系数矩阵。调用前，通过`mem_copy`将左右输入从L1 Buffer搬入L0A Buffer/L0B Buffer，并分别使用`copy_options(mx_scale=...)`提供位于L1 Buffer的ScaleA和ScaleB视图，具体见[调用示例](#调用示例)。
 
-输入矩阵的排布参见[关键分形格式详解](../fractal-formats/fractal-formats.md)，Bias与Scale矩阵的排布参见[辅助矩阵分形格式详解](../fractal-formats/aux-fractal-formats.md)；数据准备、计算和结果搬出的衔接参见[矩阵计算流程](../overview/flow.md)。
+输入矩阵的排布参见[关键分形格式详解](../fractal-formats/fractal-formats.md)，Bias与Scale矩阵的排布参见[辅助矩阵分形格式详解](../fractal-formats/aux-fractal-formats.md)；数据准备、计算和结果搬出的衔接参见[MX矩阵计算流程](../overview/flow.md#mx矩阵计算流程)。
 
 ## 函数原型
 
@@ -39,11 +39,13 @@ matmul(dst: Tensor, lhs: Tensor, rhs: Tensor, *, bias: Tensor | None = None, ini
 
 ## 参数说明
 
+`dst`、`lhs`和`rhs`均为[Tensor](../../../data-structures/tensor-types/tensor/overview.md)，元素类型组合见[支持的数据类型](#支持的数据类型)。
+
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `dst` | 输入/输出 | 目的操作数，结果矩阵C位于L0C Buffer，数据类型为`dtypes.float32`，起始地址需按照1024字节对齐。初始累加值由`init`和`bias`共同决定，见[初始化与累加](./matmul.md#初始化与累加)。 类型见[Tensor](../../../data-structures/tensor-types/tensor/overview.md)。 |
-| `lhs` | 输入 | 源操作数，左矩阵A位于L0A Buffer。<br>FP8类型（`dtypes.float8_e4m3fn`、`dtypes.float8_e5m2`）的起始地址需按照1024字节对齐；FP4类型（`dtypes.fp4x2_e2m1`、`dtypes.fp4x2_e1m2`）的起始地址需按照512字节对齐。ScaleA在L0A_MX Buffer中的起始地址为A起始地址除以16。数据类型组合请参见[支持的数据类型](#支持的数据类型)。 类型见[Tensor](../../../data-structures/tensor-types/tensor/overview.md)。 |
-| `rhs` | 输入 | 源操作数，右矩阵B位于L0B Buffer。<br>FP8类型（`dtypes.float8_e4m3fn`、`dtypes.float8_e5m2`）的起始地址需按照1024字节对齐；FP4类型（`dtypes.fp4x2_e2m1`、`dtypes.fp4x2_e1m2`）的起始地址需按照512字节对齐。ScaleB在L0B_MX Buffer中的起始地址为B起始地址除以16。数据类型组合请参见[支持的数据类型](#支持的数据类型)。 类型见[Tensor](../../../data-structures/tensor-types/tensor/overview.md)。 |
+| `dst` | 输入/输出 | 目的操作数，结果矩阵C位于L0C Buffer，数据类型为`dtypes.float32`，起始地址需按照1024字节对齐。初始累加值由`init`和`bias`共同决定。 |
+| `lhs` | 输入 | 源操作数，左矩阵A位于L0A Buffer。<br>FP8类型（`dtypes.float8_e4m3fn`、`dtypes.float8_e5m2`）的起始地址需按照1024字节对齐；FP4类型（`dtypes.fp4x2_e2m1`、`dtypes.fp4x2_e1m2`）的起始地址需按照512字节对齐。ScaleA在L0A_MX Buffer中的起始地址为A起始地址除以16。 |
+| `rhs` | 输入 | 源操作数，右矩阵B位于L0B Buffer。<br>FP8类型（`dtypes.float8_e4m3fn`、`dtypes.float8_e5m2`）的起始地址需按照1024字节对齐；FP4类型（`dtypes.fp4x2_e2m1`、`dtypes.fp4x2_e1m2`）的起始地址需按照512字节对齐。ScaleB在L0B_MX Buffer中的起始地址为B起始地址除以16。 |
 | `bias` | 输入 | 可选，Bias矩阵在BiasTable Buffer中的起始地址，数据类型为`dtypes.float32`，需按照64字节对齐，可以为非零地址。初始化时，将Bias沿M方向广播，作为初始累加值。调用前，需通过`mem_copy`将Bias数据从L1 Buffer搬入。Bias占用长度为$N\times4$字节向上补齐到64字节的整数倍。默认值为`None`，表示不使用Bias。 |
 | `init` | 输入 | 可选，配置初始累加值，接受Python布尔值或运行时布尔标量，默认值为`True`。<br>&nbsp;&nbsp;&bull; `True`：重新初始化；未提供`bias`时初始值为0，提供时初始值为广播后的Bias。<br>&nbsp;&nbsp;&bull; `False`：使用`dst`中原有矩阵继续累加。<br>传入Python布尔值`False`时不能同时提供`bias`；运行时布尔标量允许在初始化分支使用Bias、在累加分支不再使用Bias。完整组合见[初始化与累加](./matmul.md#初始化与累加)。 |
 | `unit_flag` | 输入 | 可选，用于控制矩阵乘加指令与矩阵搬出指令的细粒度并行，开启UnitFlag后，硬件每计算完一个分形，计算结果就会被搬出。取值说明如下：<br>&nbsp;&nbsp;&bull; `0`（DISABLE）：不开启UnitFlag。<br>&nbsp;&nbsp;&bull; `2`（ENABLE_KEEP）：开启UnitFlag，硬件执行完指令后不改变单元标志位。<br>&nbsp;&nbsp;&bull; `3`（ENABLE_UPDATE）：开启UnitFlag，硬件执行完指令后改变单元标志位。<br>矩阵乘加指令与对应的矩阵搬出指令必须都开启或都不开启UnitFlag，开启后指令之间无需再插入同步指令。<br>同步机制和迭代场景见[UnitFlag](../mmad-features/key-features-unit-flag.md)。默认值为`0`。 |
@@ -83,7 +85,7 @@ matmul(dst: Tensor, lhs: Tensor, rhs: Tensor, *, bias: Tensor | None = None, ini
 
 - L0C Buffer大小为256KB，L0A Buffer和L0B Buffer大小均为64KB，L0A_MX Buffer和L0B_MX Buffer大小均为4KB，BiasTable Buffer大小为4KB。矩阵的起始地址和占用空间不能超出对应Buffer的范围。
 - 矩阵存储空间的M、N维需分别向上补齐到16的倍数。MX计算使用的物理K范围需向上补齐到64的倍数，补齐区域的A、B数据需为0；Tensor视图仍描述本次计算的有效范围。
-- 量化系数矩阵需覆盖本次MX计算的全部K轴分组，并与输入的物理存储范围匹配。K轴分组按每64个输入元素对应2个量化系数补齐，不足64个元素按一组计。源数据及量化系数矩阵的布局和容量要求见[`copy_options`的`mx_scale`参数](../../../data-movement/basic/copy-options.md#参数说明)。
+- 量化系数矩阵需覆盖本次MX计算的全部K轴分组，并与输入的物理存储范围匹配。K轴分组按每64个输入元素对应2个量化系数补齐，不足64个元素按一组计。源数据及量化系数矩阵的布局和容量要求见[copy_options中的mx_scale参数](../../../data-movement/basic/copy-options.md#参数说明)。
 - M、K、N的单位为元素，取值范围均为[0, 4095]。
 - 当M为1且`disable_gemv=False`时，L0A Buffer中的A需按ND格式排布，起始地址仍需满足本页参数表中FP8或FP4的对齐要求。
 

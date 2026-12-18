@@ -22,7 +22,7 @@ aot.compile_cache(fn: Callable) -> Callable
 
 ## 返回值说明
 
-返回带编译缓存功能的调用对象。
+返回可按参数复用程序的函数。对该函数调用`cache_clear()`会清空它的缓存，并关闭其中的程序对象。此前取得的这些对象不能继续调用。下一次调用该函数时会重新执行函数体，仍可命中框架的编译缓存。
 
 ## 约束说明
 
@@ -59,14 +59,14 @@ def program_for(length):
 def main():
     program = program_for(1)
     assert program_for(1) is program
-    try:
-        out = torch.full((1,), -1, dtype=torch.int64, device="npu")
-        program(out)
-        torch.npu.synchronize()
-        assert out.cpu().tolist() == [0]
-        print("output verified")
-    finally:
-        program.close()
+    out = torch.full((1,), -1, dtype=torch.int64, device="npu")
+    program(out)
+    torch.npu.synchronize()
+    assert out.cpu().tolist() == [0]
+    print("output verified")
+
+    # 全部调用结束后，如需清理此函数的缓存，可统一关闭缓存的程序。
+    program_for.cache_clear()
 
 
 if __name__ == "__main__":

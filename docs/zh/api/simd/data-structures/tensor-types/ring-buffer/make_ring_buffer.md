@@ -6,7 +6,7 @@
 
 ## 功能说明
 
-用传入的多个静态片上Tensor建立循环槽位，复用这些Tensor的底层存储。槽位顺序与传入序列一致。
+将已有的片上Tensor按传入顺序组织成一个`RingBuffer`。每个Tensor对应一块缓冲区，无需重新分配存储空间。
 
 ## 函数原型
 
@@ -18,11 +18,11 @@ make_ring_buffer(tensors: list[Tensor] | tuple[Tensor, ...]) -> RingBuffer
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `tensors` | 输入 | 槽位Tensor序列。必填，为非空`list[Tensor]`或`tuple[Tensor, ...]`。各Tensor必须来自[片上存储空间](../tensor/view.md#约束说明)，具有相同存储层级、元素类型、形状和逻辑/物理布局；形状及物理跨度须为静态正整数。 |
+| `tensors` | 输入 | 必填，非空的`list[Tensor]`或`tuple[Tensor, ...]`。各Tensor须从[cbd.UB.view等接口](../space-view.md)返回的Tensor中划分，且存储层级、元素类型、形状、逻辑布局和物理布局均相同。形状和物理跨度须在编译期确定且为正整数。 |
 
 ## 返回值说明
 
-返回RingBuffer，`depth`为传入Tensor的数量；槽位保留各自的地址，并采用输入Tensor的元素类型和布局。
+返回`RingBuffer`对象，`depth`等于传入的Tensor数量。各缓冲区保留原Tensor的地址、元素类型和布局。
 
 公开属性参见[RingBuffer属性](./RingBuffer.md#属性)。
 
@@ -30,11 +30,11 @@ make_ring_buffer(tensors: list[Tensor] | tuple[Tensor, ...]) -> RingBuffer
 
 - 支持`MemLoc.UB`、`MemLoc.L1`、`MemLoc.L0A`、`MemLoc.L0B`、`MemLoc.L0C`、`MemLoc.BIAS`。
 - 各Tensor必须尚未绑定为其他Buffer或RingBuffer。
-- 各槽位物理范围和起点须满足所在存储层级的容量及对齐要求。
+- 每块缓冲区的起始地址须满足所在存储层级的对齐要求，存储范围不得超出该层级的容量。
 
 ## 调用示例
 
-用已有缓冲区构造环形缓冲，检查槽位数与读回值。
+用已有的两块缓冲区构造`RingBuffer`，检查缓冲区数量和读回的值。
 
 ```python
 import torch
@@ -78,7 +78,7 @@ if __name__ == "__main__":
 
 ```text
 UB 区域=[0, 128)、[128, 256) 字节，dtype=int64
-向第一个槽位首元素写入 7
+向第一块缓冲区的首元素写入 7
 ```
 
 预期结果：

@@ -1,4 +1,4 @@
-# cube_sync_block_arrive
+# cube_sync_block_arrive（废弃）
 
 ## 产品支持情况
 
@@ -22,7 +22,7 @@ cbd.cube_sync_block_arrive(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `pipe` | 输入 | 发出通知的[流水](../../data-structures/pipeline.md)。支持`cbd.PIPE.M`、`cbd.PIPE.MTE1`、`cbd.PIPE.MTE2`、`cbd.PIPE.FIXPIPE`。 |
+| `pipe` | 输入 | 发出通知的流水，类型为[PIPE](../../data-structures/pipeline.md#定义)。支持`cbd.PIPE.M`、`cbd.PIPE.MTE1`、`cbd.PIPE.MTE2`、`cbd.PIPE.FIXPIPE`。 |
 | `flag_id` | 输入 | 可传入整数常量或运行时整数标量。取值范围为0～15，收发双方使用相同编号。每个编号对应一个4位计数器。 |
 | `mode` | 输入 | 收发双方使用相同模式，默认值为`2`。`0`表示AIC全核同步，`2`表示同一Block内AIC与全部AIV之间的同步。模式2用于Mix算子。 |
 
@@ -33,12 +33,14 @@ cbd.cube_sync_block_arrive(
 ## 约束说明
 
 > [!CAUTION]注意
-> 此接口在当前版本中仍可使用。新代码建议使用[BlockSync](./block-sync.md#选择同步场景)。
->
-> - 模式0使用`all_cube_to_cube`。
-> - 模式2使用`block_cube_to_vec`。
->
-> 例如，模式0下先定义`sync = cbd.BlockSync("all_cube_to_cube", flag_id=0)`，再将`cbd.cube_sync_block_arrive(cbd.PIPE.FIXPIPE, 0, mode=0)`改为`sync.arrive(cbd.PIPE.FIXPIPE)`。等待端使用相同的场景和`flag_id`。
+> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。建议改用[BlockSync.arrive](./block-sync-arrive.md)。
+
+请根据参与同步的核选择[同步场景](./block-sync.md#选择同步场景)。
+
+- 模式0使用`all_cube_to_cube`。
+- 模式2使用`block_cube_to_vec`。
+
+例如，模式0下先定义`sync = cbd.BlockSync("all_cube_to_cube", flag_id=0)`，再将`cbd.cube_sync_block_arrive(cbd.PIPE.FIXPIPE, 0, mode=0)`改为`sync.arrive(cbd.PIPE.FIXPIPE)`。等待端使用相同的场景和`flag_id`。
 
 - 模式0下，本次启动的全部AIC必须参与，每个AIC的本接口调用须与一次`cube_sync_block_wait`配对。
 - 模式2下，同一Block内AIC的一次本接口调用，须与各AIV上的一次`vec_sync_block_wait`配对。

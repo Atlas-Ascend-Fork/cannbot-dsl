@@ -26,7 +26,7 @@ get_saturation_flag(saturation_mode: SaturationMode) -> bool
 
 ## 约束说明
 
-- 本接口运行在标量流水[PIPE](../../data-structures/pipeline.md).S上。
+- 本接口运行在标量流水（`PIPE.S`）上。
 - 返回值是API语义层结果：`True`表示该模式下饱和已开启，`False`表示未开启（对`INT`为截断；对`FLOAT`、`FLOAT8`和`CAST`为非饱和或截断）。各模式的语义差异见[set_saturation_flag参数说明](./set-saturation-flag.md#参数说明)。
 - 对于`CAST`模式，即使本接口返回`True`，也需同时满足饱和策略为`SaturationStrategy.USE_GLOBAL`，CAST饱和配置才会在精度转换中生效。详见[set_saturation_strategy](./set-saturation-strategy.md)。
 

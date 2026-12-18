@@ -27,9 +27,9 @@ python your_script.py
 
 ## 使用约束
 
-- 文件路径由[`CANNBOTDSL_LOG_FILE`](./CANNBOTDSL_LOG_FILE.md)指定，默认是当前工作目录下的`cannbotdsl.log`。
+- 文件路径由[CANNBOTDSL_LOG_FILE](./CANNBOTDSL_LOG_FILE.md)指定，默认是当前工作目录下的`cannbotdsl.log`。
 - 文件所在目录必须存在且具备写入权限，否则创建文件输出处理器可能导致框架导入失败。
-- 输出等级由[`CANNBOTDSL_LOG_LEVEL`](./CANNBOTDSL_LOG_LEVEL.md)控制；可以与终端输出同时开启。
+- 输出等级由[CANNBOTDSL_LOG_LEVEL](./CANNBOTDSL_LOG_LEVEL.md)控制；可以与终端输出同时开启。
 - 本变量不控制算子设备侧打印或底层CANN Runtime日志。
 
 ## 产品支持情况

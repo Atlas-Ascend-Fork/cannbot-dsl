@@ -6,12 +6,12 @@
 
 ## 功能说明
 
-`BlockSync`在参与核之间传递硬件通知。源核通过`arrive`在指定流水的前序操作完成后发送通知，目的核通过`wait`等待通知，再继续执行指定流水的后续操作。框架根据场景将收发操作安排到对应的核。
+`BlockSync`在参与核之间传递硬件通知。源核通过`arrive`在指定流水的前序操作完成后发送通知，目的核通过`wait`等待通知，再继续执行指定流水的后续操作。框架根据场景将收发操作安排到对应的核。下表中的`sync`为`BlockSync`对象。
 
-| 成员方法 | 功能 |
-| --- | --- |
-| [BlockSync.arrive](./block-sync-arrive.md) | 源核在指定流水上完成前序操作后发送通知。 |
-| [BlockSync.wait](./block-sync-wait.md) | 目的核在指定流水上等待通知。 |
+| 接口 | 调用方式 | 功能 |
+| --- | --- | --- |
+| [BlockSync.arrive](./block-sync-arrive.md) | `sync.arrive(pipe)` | 源核在指定流水上完成前序操作后发送通知。 |
+| [BlockSync.wait](./block-sync-wait.md) | `sync.wait(pipe)` | 目的核在指定流水上等待通知。 |
 
 ## 函数原型
 
@@ -36,7 +36,7 @@ cbd.BlockSync(scenario: str, *, flag_id: int | ScalarValue, depth: int | None = 
 
 例如，AIC只需等待本Block内的两个AIV写完数据时，使用`block_vec_to_cube`。如果AIC要读取所有Block中全部AIV写入的数据，则使用`all_vec_to_cube`。
 
-下表列出`scenario`的全部取值及对应的[硬件同步模式](./key-features.md)。箭头表示模式的执行顺序。
+下表列出`scenario`的全部取值及对应的硬件同步模式。箭头表示模式的执行顺序。各模式的工作原理见[核间同步关键特性说明](./key-features.md)。
 
 | 同步范围 | 通知方向 | `scenario` | 硬件同步模式 |
 | --- | --- | --- | --- |

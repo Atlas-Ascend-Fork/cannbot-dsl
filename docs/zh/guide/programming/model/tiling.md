@@ -17,7 +17,7 @@
 
 ## 按Block编号分配数据块
 
-[get_block_idx](../../../api/simd/execution/system-variables/get-block-idx.md)和[get_block_num](../../../api/simd/execution/system-variables/get-block-num.md)分别取得当前Block编号和本次启动的Block总数。
+`get_block_idx`和`get_block_num`分别取得当前Block编号和本次启动的Block总数。
 
 下面以分块复制说明表中的任务分配。`x`和`out`均为包含1000个`float32`元素的连续GM Tensor。Host函数启动4个Block，每个Block在UB中分配一个可容纳128个元素的缓冲区。
 

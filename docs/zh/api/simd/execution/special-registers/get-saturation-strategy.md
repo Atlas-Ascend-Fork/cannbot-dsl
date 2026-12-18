@@ -29,7 +29,7 @@ get_saturation_strategy() -> int
 
 ## 约束说明
 
-- 本接口运行在标量流水[PIPE](../../data-structures/pipeline.md).S上。
+- 本接口运行在标量流水（`PIPE.S`）上。
 - `USE_API`不是关闭所有全局CTRL控制位的总开关；具体运算与模式的关系见[set_saturation_strategy](./set-saturation-strategy.md#约束说明)。
 
 ## 调用示例

@@ -38,4 +38,4 @@ Host用整数配置启动一个逻辑Block；`thread=128`为当前SIMT区域指�
 
 ![输入搬入UB后分别执行SIMD与SIMT计算，再搬出结果。](../../figures/mixed-compute-flow.svg)
 
-每个阶段保存并传递实际访问的Tensor；使用RingBuffer时，按处理顺序轮转各自的缓冲区。数据对象和依赖的基本规则见[Tensor与缓冲区](../model/data-organization/tensor-and-buffers.md)和[缓冲区自动同步](../model/memory-model.md)。双缓冲与预取安排见[片上存储复用与流水](./onchip-memory.md)。
+每个阶段保存并传递实际访问的Tensor；使用RingBuffer时，按处理顺序轮转各自的缓冲区。数据对象和依赖的基本规则见[Tensor与缓冲区](../model/data-organization/tensor-and-buffers.md)和[缓冲区自动同步](../model/memory-model.md)。双缓冲与预取安排见[片上内存复用与流水](./onchip-memory.md)。

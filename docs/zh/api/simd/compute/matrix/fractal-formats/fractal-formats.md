@@ -37,7 +37,7 @@
 
 - 定义：通用的N维张量格式，其物理存储顺序对应于ND格式在内存维度上的转置排列，即ND遵循row major（行主序）规则，DN遵循column major（列主序）。
 - 场景：通常存在于Global Memory（GM）中。若此输入要作为矩阵计算的输入，需要转换成Nz格式。
-- 转换示例：可以使用[`mem_copy`](../../../data-movement/basic/mem-copy.md)的DN2Nz随路转换将其转换为Nz格式以适配Cube单元。
+- 转换示例：可以使用[mem_copy](../../../data-movement/basic/mem-copy.md)的DN2Nz随路转换将其转换为Nz格式以适配Cube单元。
 
 ## Zz格式
 
@@ -202,7 +202,7 @@ C0表示元素个数。对于这里的输入FeatureMap，$C_0=32\,\mathrm{B}/\op
 
 - **物理位置：**通常位于Global Memory（GM）或者L1 Buffer中，作为卷积的Feature Map输入。
 
-- **格式转换过程：**通常使用[`mem_copy`](../../../data-movement/basic/mem-copy.md)的GMToL1随路ND2Nz转换指令来进行NHWC格式到NC1HWC0格式的转换。
+- **格式转换过程：**通常使用[mem_copy](../../../data-movement/basic/mem-copy.md)的GMToL1随路ND2Nz转换指令来进行NHWC格式到NC1HWC0格式的转换。
 
     通过二维数据排布变换表达格式转换过程：
 

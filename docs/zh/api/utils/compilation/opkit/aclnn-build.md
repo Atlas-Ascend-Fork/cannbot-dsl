@@ -28,7 +28,7 @@ opkit.build(
 | `out_dir` | 输入 | 构建工作目录。构建器按模式在其下创建产物子目录，默认值为`None`。 |
 | `operators` | 输入 | 可选，算子名称筛选列表。默认值为`None`。 |
 | `pattern` | 输入 | 可选，扫描Python文件的匹配模式。默认值为`'*.py'`。 |
-| `mode` | 输入 | `"all"`同时发布设备和Host产物，为默认模式；`"kernel"`仅发布设备产物；`"host"`仅生成Host产物。 |
+| `mode` | 输入 | 默认值为`"all"`，同时生成设备和Host产物。`"kernel"`仅生成设备产物。`"host"`仅生成Host产物。 |
 | `l0` | 输入 | 可选，是否生成L0相关ACLNN实现，默认值为`False`（关闭）。 |
 | `l2` | 输入 | 可选，是否生成L2相关ACLNN实现，默认值为`False`（关闭）。 |
 | `native` | 输入 | 默认为`None`。设置为`True`且构建Host文件时，发布可重定位的Host静态库；此时`l0`、`l2`不能为`True`。 |
@@ -43,9 +43,9 @@ opkit.build(
 ## 约束说明
 
 - `output`和`out_dir`必须且只能指定一个。
-- `native`为`None`或`False`时，`mode="all"`和`mode="host"`至少需要一个 [@opkit.aclnn](../../decorators/aclnn.md)入口。仅构建设备产物的`mode="kernel"`可以只使用 [@aot.export](../../decorators/export.md)。
+- `native`为`None`或`False`时，`mode="all"`和`mode="host"`至少需要一个`@opkit.aclnn`入口。仅构建设备产物的`mode="kernel"`可以只使用`@aot.export`。
 - `native=True`时，`"all"`和`"host"`生成可重定位的Host静态库，使用`@aot.export`提供编译任务。`native`开关不影响`"kernel"`的设备产物。
-- `group`仅可用于`"kernel"`，且须满足`0 <= index < count`。分组构建要求发布入口通过循环调用同一个编译工厂。
+- `group`仅可用于`mode="kernel"`，且须满足`0 <= index < count`。分组构建时，发布入口的函数体只包含一个`for`循环，循环体中只调用同一个由[@aot.compile_cache](../../decorators/cache.md)修饰的编译函数。
 - 最终库文件的名称、链接和安装由使用这些产物的工程决定。构建场景见[工程构建](./index.md)。
 
 ## 调用示例

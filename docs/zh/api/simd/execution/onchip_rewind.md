@@ -6,19 +6,28 @@
 
 ## 功能说明
 
-在当前Kernel中按编译期声明顺序划分片上资源的分配阶段。后续自动分配的Buffer和RingBuffer可从片上存储的分配起点重新分配，并复用可用的Buffer ID。
+调用`cbd.onchip_rewind()`后，在同一核函数中声明的`Buffer`和`RingBuffer`可以复用前一阶段不再使用的片上存储空间和缓冲区编号。
+
+该接口不会等待设备上的搬运或计算完成。复用前，开发者须确保前一阶段对这段空间的访问已全部完成。
 
 ## 函数原型
 
 ```python
-onchip_rewind(reset_sync_id: bool = True) -> None
+cbd.onchip_rewind(reset_sync_id: bool = True) -> None
 ```
 
 ## 参数说明
 
 | **参数** | **输入/输出** | **说明** |
 | --- | --- | --- |
-| `reset_sync_id` | 输入 | 可选，编译期确定的Python `bool`，默认值为`True`。`True`允许在该边界重新分配可复用的同步计数器ID，`False`延续当前的计数器ID分配。两种取值都重置片上地址和Buffer ID的分配起点。 |
+| `reset_sync_id` | 输入 | 是否允许框架复用前一阶段的同步计数器编号。可选，须为编译期确定的Python `bool`。默认为`True`。 |
+
+假设阶段A和阶段B各需要6个同步计数器。阶段A使用了编号0～5，且相关同步操作都已完成。
+
+- `True`允许框架在阶段B复用编号0～5。
+- `False`表示继续分配新编号，本例中阶段B使用编号6～11。
+
+两种取值都允许复用片上存储空间和缓冲区编号。
 
 ## 返回值说明
 
@@ -26,13 +35,13 @@ onchip_rewind(reset_sync_id: bool = True) -> None
 
 ## 约束说明
 
-- 同一Kernel中存在手动指定片上地址的Tensor时，不能调用`onchip_rewind()`。例如，`UB.view(...)`直接从预定义的UB空间创建视图，属于手动地址用法。
-- 设备执行顺序由调用方保证。复用同一片地址前，须完成旧资源上的搬运和计算，并结束对旧数据的访问。跨分配边界仍在使用的资源保留原有ID。
-- 已有Buffer、RingBuffer及其Tensor视图继续指向原地址，RingBuffer的读写游标保持原值。新缓冲区写入重叠区域后，旧视图访问该区域会读到新数据。
+- 通过[cbd.UB.view](../data-structures/tensor-types/space-view.md)等接口手动划分片上存储空间的核函数不能调用`cbd.onchip_rewind`。
+- 后续阶段仍在使用的资源保留原有编号。
+- 已有的`Buffer`、`RingBuffer`及其Tensor视图仍指向原地址，`RingBuffer`的读写位置保持不变。新缓冲区覆盖原地址后，通过原视图读到的是新数据。
 
 ## 调用示例
 
-在同一个Kernel中，以`onchip_rewind()`为分配边界，先后创建两个UB Buffer，并将各自读回的值写入输出Tensor。
+先把`first[0]`的值写入`y[0]`。之后不再使用`first`，调用`cbd.onchip_rewind()`后声明的`second`可以复用`first`的UB空间。
 
 ```python
 import torch
@@ -45,7 +54,7 @@ def example_kernel(y):
     first = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.int64, cbd.make_layout((4,)))
     first[0] = 11
     y[0] = first[0]
-    cbd.onchip_rewind(reset_sync_id=False)
+    cbd.onchip_rewind()
     second = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.int64, cbd.make_layout((4,)))
     second[0] = 22
     y[1] = second[0]

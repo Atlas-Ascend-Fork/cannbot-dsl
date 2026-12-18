@@ -41,7 +41,7 @@ dtype支持的数据类型为`dtypes.int8`、`dtypes.uint8`、`dtypes.hifloat8`�
 
 - 本接口需在VF作用域内调用。
 - UB容量上限为256KB，用户可用容量随编译选项与编程场景变化（默认预留6KB SIMD VF栈+2KB框架预留，可用248KB；SIMD与SIMT混合编程时再划分32KB~128KB作Data Cache，可用容量进一步减少）。目的操作数地址偏移后不可超过实际可用容量，否则会报错。
-- 如果本指令与其他指令存在数据依赖，需要插入同步指令[`vmem_bar`](../synchronization/vmem-bar.md)，保证多个指令串行化，防止出现异常数据。
+- 如果本指令与其他指令存在数据依赖，需要插入同步指令[vmem_bar](../synchronization/vmem-bar.md)，保证多个指令串行化，防止出现异常数据。
 
 ### 矢量数据寄存器非连续对齐搬出模式
 

@@ -37,7 +37,7 @@ def add(src0, src1):
 
 **预编译二进制产物的选择策略**
 
-直接调用Host入口或调用`cbd.compile`时，[CANNBOTDSL_BINARY_MODE](../../appendix/env_vars/CANNBOTDSL_BINARY_MODE.md)控制框架是否使用预编译产物。下表以提供核函数源码的算子为例。
+[CANNBOTDSL_BINARY_MODE](../../appendix/env_vars/CANNBOTDSL_BINARY_MODE.md)控制进程中预编译产物的查找方式。下表适用于保留核函数源码且使用默认配置（`force_jit=False`）的算子。选项说明见[Host.setOpConfig的compile配置](../../../api/utils/compilation/host/set-op-config.md#compile配置)。
 
 | 取值 | 如何取得程序 |
 | --- | --- |
@@ -45,8 +45,8 @@ def add(src0, src1):
 | `require` | 只使用预编译产物，找不到匹配的产物时报错 |
 | `off` | 跳过预编译产物，直接查找编译缓存，缓存未命中时再编译 |
 
-> [!NOTE]说明
-> 如果安装的算子包[不含核函数源码](./aot-packaging.md#发布不含核函数源码的wheel)，只能运行包中已编译的规格。使用`prefer`或`require`时，找不到对应规格就会报错。`off`会禁用这些产物，因此无法运行这类算子。
+> [!NOTE]不含核函数源码的算子包（试验）
+> [不交付核函数源码](./aot-packaging.md#隐藏核函数源码)时，算子只能使用已发布的预编译产物。使用`prefer`或`require`时，找不到匹配的产物就会报错。使用`off`时，算子无法运行。
 
 ## 编译结果的匹配与复用
 

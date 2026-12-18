@@ -44,7 +44,7 @@ vmask_load(tensor: Tensor, offset: int | ScalarValue = 0, *, elem_bits: int = 32
 
 - 本接口需在VF作用域内调用。
 - 例如，`tensor`起始地址按32字节对齐时，`vmask_load(tensor, offset=4, dist="upsample")`从起始地址后16字节处读取。该地址满足`upsample`的16字节对齐要求。使用相同偏移调用`norm`或`downsample`时，实际读取地址不满足32字节对齐要求。
-- 如果本指令与其他指令存在UB地址重叠，需要插入同步指令[`vmem_bar`](../synchronization/vmem-bar.md)，保证多个指令串行化。
+- 如果本指令与其他指令存在UB地址重叠，需要插入同步指令[vmem_bar](../synchronization/vmem-bar.md)，保证多个指令串行化。
 
 ## 调用示例
 

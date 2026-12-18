@@ -1,4 +1,4 @@
-# global_sync_all
+# global_sync_all（废弃）
 
 ## 产品支持情况
 
@@ -34,13 +34,15 @@ Mix算子中，三个编号依次用于同一Block内的AIV通知AIC、同类核
 ## 约束说明
 
 > [!CAUTION]注意
-> 此接口在当前版本中仍可使用。新代码建议使用[BlockSync](./block-sync.md#选择同步场景)。
->
-> - 仅AIC参与时，各AIC先调用`cbd.cube_pipe_barrier(cbd.PIPE.ALL)`进行全流水同步，再用`all_cube_to_cube`进行AIC全核同步。
-> - 仅AIV参与时，各AIV先调用`cbd.vec_pipe_barrier(cbd.PIPE.ALL)`进行全流水同步，再用`all_vec_to_vec`进行AIV全核同步。
-> - Mix算子需要同步所有AIC和AIV时，各参与核先执行全流水同步。随后，每个AIC通过`block_vec_to_cube`等待同一Block内的两个AIV。所有AIC通过`all_cube_to_cube`完成全核同步后，再分别通过`block_cube_to_vec`通知同一Block内的两个AIV。三个阶段使用不同的`flag_id`。
->
-> 每个场景均使用配对的`arrive`和`wait`。
+> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。建议先进行本核的全流水同步，再使用[BlockSync](./block-sync.md)进行核间同步。
+
+请根据参与同步的核选择[同步场景](./block-sync.md#选择同步场景)。
+
+- 仅AIC参与时，各AIC先调用`cbd.cube_pipe_barrier(cbd.PIPE.ALL)`进行全流水同步，再用`all_cube_to_cube`进行AIC全核同步。
+- 仅AIV参与时，各AIV先调用`cbd.vec_pipe_barrier(cbd.PIPE.ALL)`进行全流水同步，再用`all_vec_to_vec`进行AIV全核同步。
+- Mix算子需要同步所有AIC和AIV时，各参与核先执行全流水同步。随后，每个AIC通过`block_vec_to_cube`等待同一Block内的两个AIV。所有AIC通过`all_cube_to_cube`完成全核同步后，再分别通过`block_cube_to_vec`通知同一Block内的两个AIV。三个阶段使用不同的`flag_id`。
+
+每个场景均使用配对的`arrive`和`wait`。
 
 - 必须由本次启动的全部参与核执行，各参与核的调用次数必须一致，不能仅在部分参与核执行的分支中调用。
 - 启动的Block必须能同时驻留。否则，已启动的Block可能一直等待尚未启动的Block。

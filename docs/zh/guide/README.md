@@ -86,7 +86,6 @@
 - [技术附录](appendix/README.md)
   - [术语表](appendix/glossary.md)
   - [浮点数据类型](appendix/data-types.md)
-  - [编译配置参考](programming/compilation/compiler-options.md)
   - [环境变量参考](appendix/env_vars/README.md)
     - [CANNBOTDSL_NPU_ARCH](appendix/env_vars/CANNBOTDSL_NPU_ARCH.md)
     - [CANNBOTDSL_BINARY_MODE](appendix/env_vars/CANNBOTDSL_BINARY_MODE.md)

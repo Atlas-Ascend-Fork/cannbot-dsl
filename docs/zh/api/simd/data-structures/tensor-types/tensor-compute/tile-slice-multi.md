@@ -18,7 +18,7 @@ tile_slice_multi(input: Tensor, block_shape: Iterable[int], *, repeats: int | It
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `input` | 输入 | 源Tensor或目标Tensor。类型见[Tensor](../tensor/overview.md)。 |
+| `input` | 输入 | 用于划分切片的源或目标[Tensor](../tensor/overview.md)。 |
 | `block_shape` | 输入 | 每个块的形状，维数与`input`一致，各维为编译期正整数。 |
 | `repeats` | 输入 | 重复次数，为正整数或包含一至两个正整数的序列。 |
 | `step` | 输入 | 相邻块起点在各维的元素间距；每个重复维度对应一组非负整数间距。源端的0间距表示重复读取同一块。 |

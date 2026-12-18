@@ -34,7 +34,7 @@ Host在启动核函数时指定Block数量。以Mix算子为例，启动8个Bloc
 
 使用`RingBuffer`连续处理多个数据块时，写入方调用`next_write()`取得本次写入的Tensor，读取方调用`next_read()`取得对应的Tensor。两端应按相同的数据块顺序访问缓冲区。
 
-例如，矩阵乘加完成后，AIC通过[mem_copy](../../../api/simd/data-movement/basic/mem-copy.md)将结果从L0C搬入UB，AIV从UB读取数据进行计算。框架保证AIV在搬入完成后读取，并在AIV读完后才允许AIC再次写入同一块UB。这与[核内复用缓冲区](./memory-model.md#ringbuffer轮转时的同步)遵循相同的读写规则。
+例如，矩阵乘加完成后，AIC通过`mem_copy`将结果从L0C搬入UB，AIV从UB读取数据进行计算。框架保证AIV在搬入完成后读取，并在AIV读完后才允许AIC再次写入同一块UB。这与[核内复用缓冲区](./memory-model.md#ringbuffer轮转时的同步)遵循相同的读写规则。
 
 ## 使用GM工作空间连接阶段
 
@@ -44,7 +44,7 @@ AIC读取前要等待所有负责该矩阵块的AIV写完。下一轮仍要使�
 
 ## 将矩阵计算结果按行分配给两个AIV
 
-在同一Block内，使用[partition](../../../api/simd/data-structures/tensor-types/tensor/partition.md)沿行方向划分矩阵结果。Fixpipe将两个行块从L0C分别搬入两个AIV各自的UB。
+在同一Block内，使用`partition`沿行方向划分矩阵结果。Fixpipe将两个行块从L0C分别搬入两个AIV各自的UB。
 
 ![AIC将L0C中的结果按行分给两个AIV，两个AIV各自读取UB中的行块并继续计算。](../../figures/cube-vector-stage-handoff.svg)
 
@@ -53,7 +53,7 @@ AIC读取前要等待所有负责该矩阵块的AIV写完。下一轮仍要使�
 > [!NOTE]说明
 > 开发者决定每个AIV处理哪些行，并按分区后的形状分配UB缓冲区。框架根据这些缓冲区的读写自动同步，无需再调用`BlockSync`。
 
-使用多块缓冲区安排预取时，容量和读写顺序的选择见[片上存储复用与流水](../advanced/onchip-memory.md)。矩阵乘加与结果搬出的并行执行见[UnitFlag](../../../api/simd/compute/matrix/mmad-features/key-features-unit-flag.md)。
+使用多块缓冲区安排预取时，容量和读写顺序的选择见[片上内存复用与流水](../advanced/onchip-memory.md)。矩阵乘加与结果搬出的并行执行见[UnitFlag](../../../api/simd/compute/matrix/mmad-features/key-features-unit-flag.md)。
 
 ## 验证混合计算
 
