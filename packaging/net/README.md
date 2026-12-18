@@ -6,6 +6,7 @@ Native 构建按 [network.json](network.json) 中的算子 ID 选择分组成员
 ## DS41
 
 - `mixed_quant_sparse_flash_mla`
+- `mixed_quant_sparse_flash_mla_v2`（含 `mixed_quant_sparse_flash_mla_metadata_v2`）
 - `quant_lightning_indexer`
 - `quant_sparse_lightning_indexer`
 - `indexer_prologue_qw`

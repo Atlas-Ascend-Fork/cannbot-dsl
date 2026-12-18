@@ -3,6 +3,7 @@
   "groups": {
     "ds41": [
       "mixed_quant_sparse_flash_mla",
+      "mixed_quant_sparse_flash_mla_v2",
       "quant_lightning_indexer",
       "quant_sparse_lightning_indexer",
       "indexer_prologue_qw",

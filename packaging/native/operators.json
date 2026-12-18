@@ -1,11 +1,24 @@
 {
   "schema_version": 1,
+  "module_aliases": {
+    "mega_mla_continuous": "mega_mla.impl.mega_mla_continuous"
+  },
   "operators": {
     "mixed_quant_sparse_flash_mla": {
       "export": "mqsmla",
       "sources": [
         "attention/mixed_quant_sparse_flash_mla/mixed_quant_sparse_flash_mla.py",
         "attention/mixed_quant_sparse_flash_mla/mixed_quant_sparse_flash_mla_metadata.py"
+      ]
+    },
+    "mixed_quant_sparse_flash_mla_v2": {
+      "export": "mqsmla_v2",
+      "sources": [
+        "attention/mixed_quant_sparse_flash_mla/mixed_quant_sparse_flash_mla_v2.py",
+        "attention/mixed_quant_sparse_flash_mla/mixed_quant_sparse_flash_mla_metadata_v2.py",
+        "attention/mixed_quant_sparse_flash_mla/mixed_quant_sparse_flash_mla_v2_kernel.py",
+        "attention/mega_mla/impl/sparse_mla_attention.py",
+        "attention/mega_mla/impl/squeeze_store.py"
       ]
     },
     "quant_lightning_indexer": {
@@ -171,19 +184,23 @@
         "attention/mega_mla/impl/__init__.py",
         "attention/mega_mla/impl/attention_geometry.py",
         "attention/mega_mla/impl/attention_inputs.py",
-        "attention/mega_mla/impl/attention_matmul.py",
         "attention/mega_mla/impl/attention_pipeline.py",
         "attention/mega_mla/impl/attention_sequence_filter.py",
         "attention/mega_mla/impl/attention_sequence_inputs.py",
         "attention/mega_mla/impl/attention_workspace.py",
         "attention/mega_mla/impl/cache_decode.py",
-        "attention/mega_mla/impl/compressed_cache_gather.py",
-        "attention/mega_mla/impl/dual_cache_vector_attention.py",
         "attention/mega_mla/impl/mega_mla_kernel.py",
+        "attention/mega_mla/impl/mega_mla_native.py",
+        "attention/mega_mla/impl/mega_mla_continuous.py",
+        "attention/mega_mla/impl/mega_mla_continuous_kernel.py",
+        "attention/mega_mla/impl/mla_output_projection.py",
+        "attention/mega_mla/impl/mx_quantization.py",
         "attention/mega_mla/impl/mxfp8_matmul.py",
         "attention/mega_mla/impl/paged_cache.py",
         "attention/mega_mla/impl/qkv_projection.py",
-        "attention/mega_mla/impl/rotary_position_embedding.py"
+        "attention/mega_mla/impl/rotary_position_embedding.py",
+        "attention/mega_mla/impl/sparse_mla_attention.py",
+        "attention/mega_mla/impl/squeeze_store.py"
       ]
     },
     "mega_full_index": {

@@ -6,9 +6,6 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
-
-# fmt: off
-
 """Host geometry validation and compressed-cache decode strategy selection.
 
 The policy uses public tensor geometry; it never copies device index or length
@@ -21,6 +18,9 @@ from numbers import Integral
 SUPPORTED_QUERY_HEADS = (8, 16, 64)
 HEAD_DIM = 512
 ATTENTION_K_ALIGNMENT = 128
+# Maximum index storage retained by the M64 adapter alongside its live rings.
+# Larger index domains stream through the N64 adapter's bounded index channel.
+NATIVE_INDEX_CACHE_BYTES = 10 * 1024
 
 
 def validate_aic_grid(grid, physical_cores=None):
@@ -28,7 +28,9 @@ def validate_aic_grid(grid, physical_cores=None):
     if isinstance(grid, bool) or not isinstance(grid, Integral) or grid <= 0:
         raise ValueError("grid must be a positive integer")
     if physical_cores is not None and grid > physical_cores:
-        raise ValueError(f"grid={grid} exceeds the input device's physical AIC count {physical_cores}")
+        raise ValueError(
+            f"grid={grid} exceeds the input device's physical AIC count {physical_cores}"
+        )
     return int(grid)
 
 
@@ -38,25 +40,42 @@ def validate_cache_layout(name, cache, record_bytes, *, page_size=None):
     Inspect the original tensor only: page padding is neither copied nor included
     in logical row indices. A nonzero storage offset is already part of data_ptr.
     """
-    if cache.ndim != 4 or cache.shape[0] <= 0 or cache.shape[1] <= 0 or tuple(cache.shape[2:]) != (1, record_bytes):
+    if (
+        cache.ndim != 4
+        or cache.shape[0] <= 0
+        or cache.shape[1] <= 0
+        or tuple(cache.shape[2:]) != (1, record_bytes)
+    ):
         raise ValueError(f"{name} must have shape [N,page_size,1,{record_bytes}]")
     rows = int(cache.shape[1])
     if page_size is not None and rows != page_size:
         raise ValueError(f"{name} page_size must equal {page_size}")
     strides = tuple(cache.stride())
-    if strides[1:] != (record_bytes, record_bytes, 1) or strides[0] < rows * record_bytes:
-        raise ValueError(f"{name} requires tight records and stride (S,{record_bytes},{record_bytes},1), "
-                         "with S >= page_size * record_bytes")
+    if (
+        strides[1:] != (record_bytes, record_bytes, 1)
+        or strides[0] < rows * record_bytes
+    ):
+        raise ValueError(
+            f"{name} requires tight records and stride (S,{record_bytes},{record_bytes},1), "
+            "with S >= page_size * record_bytes"
+        )
     return rows
 
 
-def validate_attention_geometry(*, k=None, page_size=128, win_len=128, grid=32, tokens=None):
+def validate_attention_geometry(
+    *, k=None, page_size=128, win_len=128, grid=32, tokens=None
+):
     """Validate scalar geometry before constructing channels or GM workspace.
 
-    QK uses N64 tiles, while PV reduces K128 tiles. Window boundaries must
-    remain identical in the page-based attention core and the index buffers.
+    The public K alignment is shared by both online adapters. Window boundaries
+    remain identical in cache reads and index masks.
     """
-    for name, value in (("k", k), ("page_size", page_size), ("win_len", win_len), ("tokens", tokens)):
+    for name, value in (
+        ("k", k),
+        ("page_size", page_size),
+        ("win_len", win_len),
+        ("tokens", tokens),
+    ):
         if value is None and name in ("k", "tokens"):
             continue
         if isinstance(value, bool) or not isinstance(value, Integral) or value <= 0:
@@ -70,48 +89,104 @@ def validate_attention_geometry(*, k=None, page_size=128, win_len=128, grid=32, 
 
 def validate_query_heads(heads):
     """Reject implicit rounding / bools before allocating or compiling anything."""
-    if isinstance(heads, bool) or not isinstance(heads, Integral) or heads not in SUPPORTED_QUERY_HEADS:
+    if (
+        isinstance(heads, bool)
+        or not isinstance(heads, Integral)
+        or heads not in SUPPORTED_QUERY_HEADS
+    ):
         raise ValueError("heads must be one of 8, 16, 64")
     return int(heads)
 
 
-def select_small_k_attention_head_tile(heads, tokens, grid, k, *, win_len=128):
-    """Select H64 CV once at least half the token owners can be active.
+def select_resident_projection(
+    heads,
+    tokens,
+    grid,
+    *,
+    mode="attn",
+    rope_dim=64,
+    ub_bytes=256 * 1024,
+    l1_bytes=512 * 1024,
+):
+    """Choose an aligned resident M tile from capacity and available N work.
 
-    Keep the balanced two-head-group layout for T16/grid32. Other eligible
-    shapes use one M64 task per token and reuse its KV across all heads.
-
-    H8/H16 use logical-M GM QK/PV; splitting them into M4/M8 AIV pieces
-    would violate the existing CV layout, so never enter that pipeline.
+    Each paired AIV consumes half an M tile. Its live C2V/output rings,
+    BF16 rounding and rotary buffers consume 4224 bytes per received row.
+    P1/P3 stream A and B through four L1 slots, with two scale slots.
+    Exact divisors avoid padded query computation and incomplete C2V faces.
+    Return zero when streamed M16 tiles provide the required parallelism.
     """
-    heads = validate_query_heads(heads)
-    if heads != 64 or k > 640 or k % 128 or win_len % 128:
+    if (
+        mode == "proj"
+        or rope_dim != 64
+        or heads * HEAD_DIM // 256 < grid
+        or (tokens + 15) // 16 >= 2 * grid
+    ):
         return 0
-    if tokens == 16 and grid == 32:
-        return 32
-    return 64 if 2 * tokens >= grid else 0
+    ub_m = 2 * max(0, ub_bytes - 32 * 1024) // 4224
+    p1_m = max(0, l1_bytes - (4 * 128 * 512 + 2 * 80 * 128)) // (4 * 512 + 2 * 80)
+    p3_m = max(0, l1_bytes - (4 * 256 * 256 + 2 * 40 * 256)) // (4 * 256 + 2 * 40)
+    limit = min(tokens, ub_m, p1_m, p3_m)
+    for rows in range(limit // 32 * 32, 31, -32):
+        if tokens % rows == 0:
+            return rows
+    return 0
+
+
+def select_split_kv_parts(
+    heads,
+    tokens,
+    grid,
+    k,
+    *,
+    win_len=128,
+    indexed=True,
+):
+    """Partition a query's KV stream only when the launch has spare AICs.
+
+    M64 uses N128 with complete window tiles; the logical M8/M16 and
+    general-page adapter uses N64. Both publish the same FP32 partial ABI.
+    """
+    tile_n = (
+        128
+        if use_native_attention(heads, win_len, indexed, tokens=tokens, grid=grid, k=k)
+        else 64
+    )
+    return max(1, min(grid // tokens, k // tile_n))
+
+
+def use_native_attention(heads, win_len, indexed, *, tokens=1, grid=32, k=640):
+    """M64 can split its heads across paired AIVs without padding."""
+    index_rows = (tokens + grid - 1) // grid
+    return (
+        heads == 64
+        and indexed
+        and win_len % 128 == 0
+        and index_rows * k * 4 <= NATIVE_INDEX_CACHE_BYTES
+    )
 
 
 COMPRESSED_PREDECODE_MIN_ROWS = 4096
 COMPRESSED_DECODE_STRATEGIES = ("auto", "predecode", "indexed")
 
-# Conservative switch points from matched full-mega msprof sweeps on
-# Ascend 950DT. Key: (T, H, Kc, grid, P, Kw).
-# Values are the minimum cache rows selecting indexed, inclusive. These
-# are measured operating points, not claimed exact hardware crossovers.
-# See README.md for the public cache-decode strategy contract.
-COMPRESSED_PROFILED_INDEXED_FROM_ROWS = {(1, 16, 512, 28, 128, 128): 24 * 128, (8, 16, 512, 28, 128, 128): 32 * 128,
-                                         (8, 16, 2048, 28, 128, 128): 96 * 128, (16, 16, 512, 28, 128, 128): 32 * 128,
-                                         (64, 64, 512, 28, 128, 128): 5 * 128}
 
-
-def choose_compressed_cache_decode_strategy(tokens, cache_rows, topk, strategy="auto", *, heads=None, grid=None,
-                                            page_size=None, win_len=None, mode="attn", has_lengths=False):
+def choose_compressed_cache_decode_strategy(
+    tokens,
+    cache_rows,
+    topk,
+    strategy="auto",
+    *,
+    heads=None,
+    grid=None,
+    page_size=None,
+    win_len=None,
+    mode="attn",
+    has_lengths=False,
+):
     """Choose from public geometry without copying device lengths to the host.
 
-    Profiled full-attention geometries without length arguments use the
-    measured switch table. Other geometries and length specializations
-    retain the work-count heuristic; its 4096-row floor is uncalibrated.
+    Compare the physical pool with the selected record work count. The
+    4096-row floor amortizes the predecode setup for small pools uniformly.
     No device lengths or index values are copied back to the host.
     """
     if strategy not in COMPRESSED_DECODE_STRATEGIES:
@@ -121,10 +196,26 @@ def choose_compressed_cache_decode_strategy(tokens, cache_rows, topk, strategy="
             raise ValueError(f"{name} must be a positive integer")
     if strategy != "auto":
         return strategy
-    key = (int(tokens), heads, int(topk), grid, page_size, win_len)
-    if mode == "attn" and not has_lengths:
-        indexed_from = COMPRESSED_PROFILED_INDEXED_FROM_ROWS.get(key)
-        if indexed_from is not None:
-            return "indexed" if int(cache_rows) >= indexed_from else "predecode"
     limit = max(COMPRESSED_PREDECODE_MIN_ROWS, int(tokens) * int(topk))
     return "indexed" if int(cache_rows) > limit else "predecode"
+
+
+def select_merge_rows(tokens, heads, parts, workers, ub_bytes):
+    """Batch adjacent heads without increasing the slowest AIV's row count."""
+    max_load = (tokens * heads + workers - 1) // workers
+    rows, candidate = 1, 2
+    while candidate <= heads:
+        load = (
+            (tokens * heads + workers * candidate - 1)
+            // (workers * candidate)
+            * candidate
+        )
+        storage = candidate * (parts * (512 * 4 + 8 * 4 + 4) + 512 * 2)
+        if (
+            heads % candidate == 0
+            and load <= max_load
+            and storage <= ub_bytes - 16 * 1024
+        ):
+            rows = candidate
+        candidate *= 2
+    return rows

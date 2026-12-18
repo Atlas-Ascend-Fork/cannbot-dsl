@@ -6,8 +6,8 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
-
 # fmt: off
+
 
 """Token-local QK, online sink Softmax and PV pipeline with paired AIVs.
 
@@ -17,337 +17,600 @@ rescale prior PV accumulators when later KV tiles extend the Softmax domain.
 
 from __future__ import annotations
 
-import cannbotdsl as cbd
-import cannbotdsl.reg as reg
+from cannbotdsl import (
+    from_tensor,
+    make_layout,
+    get_mem_size,
+    MemLoc,
+    RegLayout,
+    dtypes,
+    tile_slice as tile_view,
+    is_aic,
+)
+from cannbotdsl.buffer import Buffer
+from cannbotdsl.ring_buffer import RingBuffer
+from cannbotdsl.lang import const_expr
+from cannbotdsl.lang.jit import jit
+from cannbotdsl.lang.vf import vf
+from cannbotdsl.ops import reg as rr
+from cannbotdsl.ops.arch import get_subblock_id, get_block_num
+from cannbotdsl.ops.matmul import matmul
+from cannbotdsl.ops.cube import set_mmad_direction
+from cannbotdsl.ops.memcpy import mem_copy, copy_options
+from cannbotdsl.ops.sync import vec_sync_all
 
-
-from .attention_geometry import HEAD_DIM
-from .dual_cache_vector_attention import NEG_INF, VECTOR_CHUNK_ELEMENTS
+if __package__:
+    from .attention_geometry import HEAD_DIM, select_merge_rows
+    from .sparse_mla_attention import MqsmlaKernel
+else:
+    from attention_geometry import HEAD_DIM, select_merge_rows
+    from sparse_mla_attention import MqsmlaKernel
 
 D = HEAD_DIM
 
 
-class _SmallKAttentionMatmul:
-    """Token-local M32/M64, N128 QK/PV engine with L0 double buffering."""
-
-    def __init__(self, tile_m=64, tile_n=128, tile_d=D):
-        self.tile_m, self.tile_n, self.tile_d = tile_m, tile_n, tile_d
-        # Stream 128-wide slices from resident L1.  QK and PV now have the
-        # same B tile [128,128], so one 32-KiB-slot L0B channel can be shared;
-        # depth=2 consumes the full 64-KiB L0B budget.
-        self.l0_k = 128
-        self.pv_n = 128
-        self.q_l1 = cbd.RingBuffer(cbd.MemLoc.L1, cbd.dtypes.bfloat16, cbd.make_layout((tile_m, tile_d)), depth=1)
-        # QK writes and reads a slot; delayed PV is its last consumer.
-        # Three slots cover the two-tick QK -> PV lag plus current producer.
-        self.kv_l1 = cbd.RingBuffer(cbd.MemLoc.L1, cbd.dtypes.bfloat16, cbd.make_layout((tile_n, tile_d)), depth=3)
-        self.qk_l0a = cbd.RingBuffer(cbd.MemLoc.L0A, cbd.dtypes.bfloat16, cbd.make_layout((tile_m, self.l0_k)), depth=2)
-        self.l0b = cbd.RingBuffer(cbd.MemLoc.L0B, cbd.dtypes.bfloat16, cbd.make_layout((tile_n, self.l0_k)), depth=2)
-        self.qk_l0c = cbd.RingBuffer(cbd.MemLoc.L0C, cbd.dtypes.float32, cbd.make_layout((tile_m, tile_n)), depth=2)
-        self.pv_l0a = cbd.RingBuffer(cbd.MemLoc.L0A, cbd.dtypes.bfloat16, cbd.make_layout((tile_m, tile_n)), depth=2)
-        self.pv_l0c = cbd.RingBuffer(cbd.MemLoc.L0C, cbd.dtypes.float32, cbd.make_layout((tile_m, self.pv_n)), depth=2)
-
-    def load_query(self, q_gm):
-        cbd.mem_copy(self.q_l1.next_write(), q_gm)
-        return self.q_l1.next_read()
-
-    def compute_query_key(self, k_gm, qk_ub, q_slot):
-        k_slot = self.kv_l1.next_write()
-        cbd.mem_copy(k_slot, k_gm)
-        acc = self.qk_l0c.next_write()
-        for ki in range(self.tile_d // self.l0_k):
-            q_l1_slice = cbd.tile_slice(q_slot, (self.tile_m, self.l0_k), (0, ki))
-            k_l1_slice = cbd.tile_slice(k_slot, (self.tile_n, self.l0_k), (0, ki))
-            cbd.mem_copy(self.qk_l0a.next_write(), q_l1_slice)
-            cbd.mem_copy(self.l0b.next_write(), k_l1_slice)
-            cbd.matmul(acc, self.qk_l0a.next_read(), self.l0b.next_read(), init=(ki == 0))
-        cbd.mem_copy(qk_ub, (self.qk_l0c.next_read())[: self.tile_m, : self.tile_n].partition(dim=0, alignment=16))
-
-    def compute_probability_value(self, p_l1, pv_ub):
-        v_slot = self.kv_l1.next_read()
-        cbd.mem_copy(self.pv_l0a.next_write(), p_l1)
-        p_slot = self.pv_l0a.next_read()
-        for di in range(self.tile_d // self.pv_n):
-            v_l1_slice = cbd.tile_slice(v_slot, (self.tile_n, self.pv_n), (0, di))
-            cbd.mem_copy(self.l0b.next_write(), (v_l1_slice).permute((1, 0)))
-            acc = self.pv_l0c.next_write()
-            cbd.matmul(acc, p_slot, self.l0b.next_read(), init=True)
-            cbd.mem_copy(pv_ub.next_write(),
-                         (self.pv_l0c.next_read())[: self.tile_m, : self.pv_n].partition(dim=0, alignment=16))
+# Shared indexed codec and online KV-split pipeline for logical M8/M16.
+class _SplitKvCodec(MqsmlaKernel):
+    def __init__(self):
+        pass
 
 
-@cbd.jit
-def _mask_index_prefix(idx_ub, width, valid_length):
-    """只在 UB 将有效前缀之外置 -1；不改写调用方的索引。"""
-    with cbd.vf(mode="simd"):
-        full = reg.full_mask()
-        invalid = reg.vdups(-1, cbd.dtypes.int32, mask=full)
-        for col in range(0, width, 64):
-            remaining = cbd.dtypes.int32(valid_length - col)
-            if remaining < 0:
-                remaining = cbd.dtypes.int32(0)
-            prefix, _ = reg.update_mask(remaining, elem_bits=32)
-            index = reg.vload(idx_ub, col)
-            reg.vstore(idx_ub, col, reg.vselect(index, invalid, cond_mask=prefix), full)
-        reg.vmem_bar("vst_vld")
+class _SplitKvAttention:
+    def __init__(
+        self,
+        tokens,
+        heads,
+        parts,
+        k=640,
+        win_len=128,
+        tile_n=64,
+        indexed=True,
+        batch_consistency=False,
+        dynamic_shapes=False,
+    ):
+        self.tokens, self.heads, self.parts = tokens, heads, parts
+        self.indexed = indexed
+        self.dynamic_shapes = dynamic_shapes
+        self.batch_consistency = batch_consistency
+        self.h, self.n, self.k, self.win_len = heads, tile_n, k, win_len
+        self.split_heads = heads >= 32
+        self.vh = heads // 2 if self.split_heads else heads
+        self.vd = D if self.split_heads else D // 2
+        accum_depth = min(2, get_mem_size("l0c") // (heads * (tile_n + D) * 4))
+        self.sub = get_subblock_id()
+        self.codec = _SplitKvCodec()
+        self.q_l1 = Buffer(
+            MemLoc.L1, dtypes.bfloat16, make_layout((self.h, D)), data_format="nz"
+        )
+        self.kv = RingBuffer(
+            MemLoc.L1,
+            dtypes.bfloat16,
+            make_layout((tile_n, D)),
+            depth=3,
+            data_format="nz",
+        )
+        self.p = RingBuffer(
+            MemLoc.L1,
+            dtypes.bfloat16,
+            make_layout((self.h, tile_n)),
+            depth=2,
+            data_format="nz",
+        )
+        self.a = RingBuffer(
+            MemLoc.L0A, dtypes.bfloat16, make_layout((self.h, 128)), depth=2
+        )
+        self.b = Buffer(
+            MemLoc.L0B, dtypes.bfloat16, make_layout((D, tile_n)), data_format="nz"
+        )
+        self.qkc = RingBuffer(
+            MemLoc.L0C,
+            dtypes.float32,
+            make_layout((self.h, tile_n)),
+            depth=accum_depth,
+        )
+        self.pvc = RingBuffer(
+            MemLoc.L0C,
+            dtypes.float32,
+            make_layout((self.h, D)),
+            depth=accum_depth,
+        )
+        self.scores = RingBuffer(
+            MemLoc.UB,
+            dtypes.float32,
+            make_layout((self.vh, tile_n), stride=(128, 1)),
+            depth=accum_depth,
+            physical_layout=make_layout((self.vh, 128)),
+        )
+        self.pv = RingBuffer(
+            MemLoc.UB,
+            dtypes.float32,
+            make_layout((self.vh, self.vd)),
+            depth=accum_depth,
+        )
+        self.idx = RingBuffer(
+            MemLoc.UB, dtypes.int32, make_layout((1, tile_n)), depth=3
+        )
+        self.raw = RingBuffer(MemLoc.UB, dtypes.uint8, make_layout((16, 544)), depth=2)
+        self.nz = RingBuffer(
+            MemLoc.UB, dtypes.bfloat16, make_layout((32, 17, 16)), depth=2
+        )
+        self.zero = Buffer(MemLoc.UB, dtypes.uint8, make_layout((1, 544)))
+        self.prob = Buffer(
+            MemLoc.UB,
+            dtypes.bfloat16,
+            make_layout((tile_n // 16, (max(16, self.vh) + 1) * 16)),
+        )
+        self.m = Buffer(MemLoc.UB, dtypes.float32, make_layout((self.vh,)))
+        self.l = Buffer(MemLoc.UB, dtypes.float32, make_layout((self.vh,)))
+        self.alpha = RingBuffer(
+            MemLoc.UB, dtypes.float32, make_layout((self.vh,)), depth=3
+        )
+        self.o = Buffer(MemLoc.UB, dtypes.float32, make_layout((self.vh, self.vd)))
+        self.sink = Buffer(MemLoc.UB, dtypes.float32, make_layout((1, self.vh)))
+        self.stats = Buffer(MemLoc.UB, dtypes.float32, make_layout((self.vh, 8)))
 
-
-class _SmallKAttentionVector:
-    """Two-AIV half-M online softmax and online output accumulation."""
-
-    def __init__(self, tile_vec_m=32, tile_n=128, tile_d=D):
-        self.tile_vec_m = tile_vec_m
-        self.tile_m = tile_vec_m * 2
-        self.tile_n, self.tile_d = tile_n, tile_d
-        self.subblock = cbd.get_subblock_id()
-        self.sm_max = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((tile_vec_m, 1)))
-        self.sm_sum = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((tile_vec_m, 1)))
-        # Softmax publishes alpha two ticks before output consumes it, once per feature chunk.
-        self.sm_exp = [
-            cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((tile_vec_m, 1)))
-            for _ in range(3)
-        ]
-        self.tmp_max = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((tile_vec_m, 1)))
-        self.tmp_sum = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((tile_vec_m, 1)))
-        self.res_o = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((tile_vec_m, tile_d)))
-        self.p_ub = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((tile_vec_m, tile_n)), depth=2,
-                                   data_format="nz", physical_layout=cbd.make_layout(
-                                   ((tile_n + 15) // 16, (tile_vec_m + 15) // 16, 16, 16),
-                                   stride=(((tile_vec_m + 15) // 16) * 256 + 16, 256, 16, 1)))
-        self.o_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.bfloat16, cbd.make_layout((tile_vec_m, tile_d)))
-        self.idx_ub = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.int32, cbd.make_layout((1, tile_n)), depth=2)
-        self.sink_ub = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((1, tile_vec_m)))
-
-    @cbd.jit
-    def load_sink(self, attn_sink_gm, head0):
-        if self.subblock == 0:
-            cbd.mem_copy(self.sink_ub, attn_sink_gm[0:1, head0:head0 + self.tile_vec_m])
-        else:
-            cbd.mem_copy(self.sink_ub, attn_sink_gm[0:1, head0 + self.tile_vec_m:head0 + self.tile_m])
-
-    @cbd.jit
-    def _mask_invalid_kv_positions(self, qk_ub, idx_ub):
-        with cbd.vf(mode="simd"):
-            stride = qk_ub.physical_layout.stride[0]
-            for col in range(0, self.tile_n, 64):
-                lanes, _ = reg.update_mask(64, elem_bits=32)
-                idx = reg.vload(idx_ub, col)
-                zero = reg.vdups(0, cbd.dtypes.int32, mask=lanes)
-                invalid = reg.vlt(idx, zero, mask=lanes)
-                neg = reg.vdups(NEG_INF, cbd.dtypes.float32, mask=lanes)
-                for row in range(self.tile_vec_m):
-                    off = row * stride + col
-                    s = reg.vload(qk_ub, off)
-                    reg.vstore(qk_ub, off, reg.vselect(neg, s, cond_mask=invalid), lanes)
-            reg.vmem_bar("vst_vld")
-
-    def _probability_nz_strides(self):
-        # A step along N1 crosses all M1 blocks plus one padded 16-element
-        # block: 33 for Mv=32 and 17 for the T16 Mv=16 specialization.
-        m1 = self.tile_vec_m // 16
-        return 16, 256, 16, m1 * 16 + 1
+        if not indexed:
+            self.decoded_rows = RingBuffer(
+                MemLoc.UB, dtypes.bfloat16, make_layout((16, D)), depth=1
+            )
 
     def _pack_exponential_probability_row(
-        self, qk_ub, p_ub, base, nz_off, max_buf, row, half_mask, b16_mask, full, block_stride):
-        mx = reg.vload_broadcast(max_buf, row)
-        ve, vo = reg.vload_deinterleave(qk_ub, base, width="b32")
-        ve = reg.vexp_sub(ve, mx, mask=half_mask)
-        vo = reg.vexp_sub(vo, mx, mask=half_mask)
-        he = reg.vcast(ve, cbd.dtypes.bfloat16, mask=half_mask, reg_layout=cbd.RegLayout.ZERO)
-        ho = reg.vcast(vo, cbd.dtypes.bfloat16, mask=half_mask, reg_layout=cbd.RegLayout.ONE)
-        merged = reg.vbitwise_or(he, ho, mask=b16_mask)
-        reg.vstore_strided(p_ub, nz_off, merged, b16_mask, block_stride=block_stride, repeat_stride=0)
+        self,
+        qk_ub,
+        p_ub,
+        base,
+        nz_off,
+        max_buf,
+        row,
+        half_mask,
+        b16_mask,
+        full,
+        block_stride,
+    ):
+        mx = rr.vload_broadcast(max_buf, row)
+        ve, vo = rr.vload_deinterleave(qk_ub, base, width="b32")
+        ve = rr.vexp_sub(ve, mx, mask=half_mask)
+        vo = rr.vexp_sub(vo, mx, mask=half_mask)
+        he = rr.vcast(ve, dtypes.bfloat16, mask=half_mask, reg_layout=RegLayout.ZERO)
+        ho = rr.vcast(vo, dtypes.bfloat16, mask=half_mask, reg_layout=RegLayout.ONE)
+        merged = rr.vbitwise_or(he, ho, mask=b16_mask)
+        rr.vstore_strided(
+            p_ub, nz_off, merged, b16_mask, block_stride=block_stride, repeat_stride=0
+        )
         return ve, vo
 
-    @cbd.jit
-    def initialize_softmax_state(self, qk_ub, idx_ub, p_ub):
-        self._mask_invalid_kv_positions(qk_ub, idx_ub)
-        with cbd.vf(mode="simd"):
-            lanes, _ = reg.update_mask(64, elem_bits=32)
-            rowmask, _ = reg.update_mask(self.tile_vec_m, elem_bits=32)
-            stride = qk_ub.physical_layout.stride[0]
-            for row in range(self.tile_vec_m):
-                base = row * stride
-                val0 = reg.vload(qk_ub, base)
-                val1 = reg.vload(qk_ub, base + 64)
-                reg.vstore_first(self.sm_max, row, reg.vreduce_max(reg.vmax(val0, val1, mask=lanes), mask=lanes))
-            reg.vmem_bar("vst_vld")
-            old = reg.vload(self.sm_max, 0)
-            attn_sink = reg.vload(self.sink_ub, 0)
-            reg.vstore(self.sm_max, 0, reg.vmax(old, attn_sink, mask=rowmask), rowmask)
-            reg.vmem_bar("vst_vld")
-            m0, s_m1, s_m0, block_stride = self._probability_nz_strides()
-            half, _ = reg.update_mask((self.tile_n + 1) // 2, elem_bits=32)
-            b16, _ = reg.update_mask(self.tile_n, elem_bits=16)
-            full, _ = reg.update_mask(64, elem_bits=32)
-            for row in range(self.tile_vec_m):
-                base = row * stride
-                nz_off = (row // m0) * s_m1 + (row % m0) * s_m0
-                ve, vo = self._pack_exponential_probability_row(
-                    qk_ub, p_ub, base, nz_off, self.sm_max, row, half, b16, full, block_stride)
-                rsum = reg.vreduce_sum(reg.vadd(ve, vo, mask=full), mask=half)
-                reg.vstore_first(self.sm_sum, row, rsum)
-            reg.vmem_bar("vst_vld")
-            run_m = reg.vload(self.sm_max, 0)
-            run_l = reg.vload(self.sm_sum, 0)
-            sink_l = reg.vexp_sub(attn_sink, run_m, mask=rowmask)
-            reg.vstore(self.sm_sum, 0, reg.vadd(run_l, sink_l, mask=rowmask), rowmask)
-            reg.vmem_bar("vst_vld")
+    @jit
+    def initialize(self, sinks, part):
+        mem_copy(
+            self.sink,
+            tile_view(sinks, (1, self.vh), (0, self.sub))
+            if self.split_heads
+            else sinks,
+        )
+        vec_sync_all()
+        with vf(mode="simd"):
+            f = rr.full_mask()
+            rm, _ = rr.update_mask(self.vh, elem_bits=32)
+            zero = rr.vdups(0.0, dtypes.float32, mask=f)
+            m = rr.vload(self.sink, 0)
+            finite_floor = rr.vdups(-3.4028234663852886e38, dtypes.float32, mask=f)
+            has_sink = rr.vge(m, finite_floor, mask=rm)
+            m = rr.vmax(m, finite_floor, mask=f)
+            # Keep +inf as a dominating sink without inf - inf in the
+            # online softmax update or the subsequent split-KV merge.
+            m = rr.vmins(m, 3.4028234663852886e38, mask=f)
+            mass = zero
+            if part == 0:
+                mass = rr.vselect(
+                    rr.vdups(1.0, dtypes.float32, mask=f), zero, cond_mask=has_sink
+                )
+            rr.vstore(self.m, 0, m, rm)
+            rr.vstore(self.l, 0, mass, rm)
+            for off in range(0, self.vh * self.vd, 64):
+                rr.vstore(self.o, off, zero, f)
+            b = rr.vdups(0, dtypes.uint8, mask=rr.full_mask(elem_bits=8))
+            for off in range(0, 544, 256):
+                mask, _ = rr.update_mask(min(256, 544 - off), elem_bits=8)
+                rr.vstore(self.zero, off, b, mask)
+            rr.vmem_bar("vst_vld")
 
-    @cbd.jit
-    def update_softmax_state(self, qk_ub, idx_ub, p_ub, slot):
-        self._mask_invalid_kv_positions(qk_ub, idx_ub)
-        sm_exp = self.sm_exp[slot]
-        with cbd.vf(mode="simd"):
-            lanes, _ = reg.update_mask(64, elem_bits=32)
-            rowmask, _ = reg.update_mask(self.tile_vec_m, elem_bits=32)
-            stride = qk_ub.physical_layout.stride[0]
-            for row in range(self.tile_vec_m):
-                base = row * stride
-                val0 = reg.vload(qk_ub, base)
-                val1 = reg.vload(qk_ub, base + 64)
-                reg.vstore_first(self.tmp_max, row, reg.vreduce_max(reg.vmax(val0, val1, mask=lanes), mask=lanes))
-            reg.vmem_bar("vst_vld")
-            old_m = reg.vload(self.sm_max, 0)
-            new_m = reg.vmax(old_m, reg.vload(self.tmp_max, 0), mask=rowmask)
-            reg.vstore(self.tmp_max, 0, new_m, rowmask)
-            reg.vmem_bar("vst_vld")
-            m0, s_m1, s_m0, block_stride = self._probability_nz_strides()
-            half, _ = reg.update_mask((self.tile_n + 1) // 2, elem_bits=32)
-            b16, _ = reg.update_mask(self.tile_n, elem_bits=16)
-            full, _ = reg.update_mask(64, elem_bits=32)
-            for row in range(self.tile_vec_m):
-                base = row * stride
-                nz_off = (row // m0) * s_m1 + (row % m0) * s_m0
-                ve, vo = self._pack_exponential_probability_row(
-                    qk_ub, p_ub, base, nz_off, self.tmp_max, row, half, b16, full, block_stride)
-                rsum = reg.vreduce_sum(reg.vadd(ve, vo, mask=full), mask=half)
-                reg.vstore_first(self.tmp_sum, row, rsum)
-            reg.vmem_bar("vst_vld")
-            new_m = reg.vload(self.tmp_max, 0)
-            alpha = reg.vexp_sub(old_m, new_m, mask=rowmask)
-            reg.vstore(sm_exp, 0, alpha, rowmask)
-            reg.vstore(self.sm_max, 0, new_m, rowmask)
-            old_l = reg.vload(self.sm_sum, 0)
-            tile_l = reg.vload(self.tmp_sum, 0)
-            reg.vstore(self.sm_sum, 0, reg.vmadd(old_l, alpha, tile_l, mask=rowmask), rowmask)
-            reg.vmem_bar("vst_vld")
-
-    def store_probability_tile(self, p_l1):
-        cbd.mem_copy((p_l1)[: self.tile_m, : self.tile_n].partition(dim=0, alignment=16, part_id=self.subblock),
-                     self.p_ub.next_read())
-
-    def initialize_output_chunk(self, pv_ub, d_idx):
-        dst = cbd.tile_slice(self.res_o, (self.tile_vec_m, 128), (0, d_idx))
-        cbd.mem_copy(dst, pv_ub)
-
-    @cbd.jit
-    def accumulate_output_chunk(self, pv_ub, slot, d_idx):
-        sm_exp = self.sm_exp[slot]
-        with cbd.vf(mode="simd"):
-            for row in range(self.tile_vec_m):
-                alpha = reg.vload_broadcast(sm_exp, row)
-                res_base = row * self.tile_d + d_idx * 128
-                pv_base = row * 128
-                for col in range(0, 128, VECTOR_CHUNK_ELEMENTS):
-                    mask, _ = reg.update_mask(128 - col, elem_bits=32)
-                    val = reg.vmadd(
-                        reg.vload(self.res_o, res_base + col), alpha, reg.vload(pv_ub, pv_base + col), mask=mask)
-                    reg.vstore(self.res_o, res_base + col, val, mask)
-            reg.vmem_bar("vst_vld")
-
-    @cbd.jit
-    def normalize_final_output_chunk(self, pv_ub, slot, d_idx):
-        sm_exp = self.sm_exp[slot]
-        with cbd.vf(mode="simd"):
-            for row in range(self.tile_vec_m):
-                alpha = reg.vload_broadcast(sm_exp, row)
-                denom = reg.vload_broadcast(self.sm_sum, row)
-                res_base = row * self.tile_d + d_idx * 128
-                pv_base = row * 128
-                for col in range(0, 128, VECTOR_CHUNK_ELEMENTS):
-                    mask, _ = reg.update_mask(128 - col, elem_bits=32)
-                    val = reg.vmadd(
-                        reg.vload(self.res_o, res_base + col), alpha, reg.vload(pv_ub, pv_base + col), mask=mask)
-                    reg.vstore(self.res_o, res_base + col, reg.vdiv(val, denom, mask=mask), mask)
-            reg.vmem_bar("vst_vld")
-
-    @cbd.jit
-    def store_attention_output(self, out_tile):
-        with cbd.vf(mode="simd"):
-            full = reg.full_mask()
-            for row in range(self.tile_vec_m):
-                base = row * self.tile_d
-                for col in range(0, self.tile_d, VECTOR_CHUNK_ELEMENTS):
-                    off = base + col
-                    val = reg.vcast(
-                        reg.vload(self.res_o, off), cbd.dtypes.bfloat16, mask=full, reg_layout=cbd.RegLayout.ZERO)
-                    reg.vstore_pack(self.o_ub, off, val, full, pack_mode=reg.PackMode.B32_TO_B16)
-            reg.vmem_bar("vst_vld")
-        if self.subblock == 0:
-            cbd.mem_copy(out_tile[0:self.tile_vec_m, 0:self.tile_d], self.o_ub)
+    @jit
+    def _copy_raw_row(self, raw, cache, indices, first, row, row_bytes):
+        index = dtypes.int64(indices[0, first + row])
+        if index >= 0:
+            page = index // cache.shape[1]
+            offset = index % cache.shape[1]
+            mem_copy(
+                tile_view(raw, (1, row_bytes), (row, 0)),
+                tile_view(
+                    cache[page, None, None],
+                    (1, row_bytes),
+                    (offset, 0),
+                ),
+                options=copy_options(l2_cache_ctl=0),
+            )
         else:
-            cbd.mem_copy(out_tile[self.tile_vec_m:self.tile_m, 0:self.tile_d], self.o_ub)
+            mem_copy(
+                tile_view(raw, (1, row_bytes), (row, 0)), self.zero[0:1, 0:row_bytes]
+            )
 
-
-class _SmallKAttentionPipeline:
-    """Per-token M32/M64 head-tile QK -> online softmax -> PV pipeline."""
-
-    def __init__(self, k, tile_m=64):
-        self.k = k
-        self.tile_m, self.tile_vm = tile_m, tile_m // 2
-        self.tile_n, self.tile_d = 128, D
-        self.mm = _SmallKAttentionMatmul(self.tile_m, self.tile_n, self.tile_d)
-        self.vec = _SmallKAttentionVector(self.tile_vm, self.tile_n, self.tile_d)
-        self.qk_ub = cbd.RingBuffer(
-            cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((self.tile_vm, self.tile_n)), depth=2)
-        self.pv_ub = cbd.RingBuffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((self.tile_vm, self.mm.pv_n)),
-                                    depth=self.tile_d // self.mm.pv_n)
-        self.p_l1 = cbd.RingBuffer(
-            cbd.MemLoc.L1, cbd.dtypes.bfloat16, cbd.make_layout((self.tile_m, self.tile_n)), depth=2)
-
-    @cbd.jit
-    def run_attention_head_tile(self, q_tile, kv_tile, win_idx_tile, cmp_idx_tile, win_len, win_valid, cmp_valid,
-                                use_lengths, attn_sink_gm, out_tile, head0):
-        q_slot = self.mm.load_query(q_tile)
-        self.vec.load_sink(attn_sink_gm, head0)
-        tiles = self.k // self.tile_n
-        for tick in range(tiles + 3):
-            if tick < tiles:
-                n0 = tick * self.tile_n
-                self.mm.compute_query_key(
-                    kv_tile[n0:n0 + self.tile_n, 0:self.tile_d], self.qk_ub.next_write(), q_slot)
-            if tick >= 1 and tick - 1 < tiles:
-                nt = tick - 1
-                n0 = nt * self.tile_n
-                idx_write = self.vec.idx_ub.next_write()
-                valid_length = cbd.dtypes.int32(win_valid - n0)
-                if n0 < win_len:
-                    cbd.mem_copy(idx_write, win_idx_tile[0:1, n0:n0 + self.tile_n])
+    @jit
+    def _gather_raw_rows(self, raw, cache, indices, first, row_bytes):
+        if const_expr(
+            not self.dynamic_shapes
+            and cache.stride[0] == cache.shape[1] * row_bytes
+            and not self.batch_consistency
+        ):
+            data = cache.view(cache.shape[0] * cache.shape[1] * row_bytes)
+            for pair in range(8):
+                i0 = dtypes.int64(indices[0, first + pair * 2])
+                i1 = dtypes.int64(indices[0, first + pair * 2 + 1])
+                if i0 >= 0 and i1 >= 0 and i0 != i1:
+                    lo, hi = min(i0, i1) * row_bytes, max(i0, i1) * row_bytes
+                    mem_copy(
+                        tile_view(raw, (2, row_bytes), (pair, 0)),
+                        (
+                            data[lo:lo + row_bytes,].view(1, row_bytes),
+                            data[hi:hi + row_bytes,].view(1, row_bytes),
+                        ),
+                        options=copy_options(l2_cache_ctl=0),
+                    )
                 else:
-                    cmp_n0 = n0 - win_len
-                    cbd.mem_copy(idx_write, cmp_idx_tile[0:1, cmp_n0:cmp_n0 + self.tile_n])
-                    valid_length = cbd.dtypes.int32(cmp_valid - cmp_n0)
-                idx_read = self.vec.idx_ub.next_read()
-                if use_lengths:
-                    _mask_index_prefix(idx_read, self.tile_n, valid_length)
-                qk_read = self.qk_ub.next_read()
-                p_write = self.vec.p_ub.next_write()
-                if nt == 0:
-                    self.vec.initialize_softmax_state(qk_read, idx_read, p_write)
+                    self._copy_raw_row(raw, cache, indices, first, pair * 2, row_bytes)
+                    self._copy_raw_row(
+                        raw, cache, indices, first, pair * 2 + 1, row_bytes
+                    )
+        else:
+            for row in range(16):
+                self._copy_raw_row(raw, cache, indices, first, row, row_bytes)
+
+    @jit
+    def gather_decode(self, kv_slot, win, cmp, wi, ci, token, nt, indices):
+        n = self.n
+        start = nt * n
+        if start < self.win_len:
+            mem_copy(indices, tile_view(wi, (1, n), (token, nt)))
+        else:
+            mem_copy(indices, tile_view(ci, (1, n), (token, nt - self.win_len // n)))
+        vec_sync_all()
+        for chunk in range(n // 32):
+            if const_expr(self.indexed):
+                raw = self.raw.next_write()
+                first = self.sub * (n // 2) + chunk * 16
+                if start < self.win_len:
+                    self._gather_raw_rows(raw, win, indices, first, 544)
                 else:
-                    self.vec.update_softmax_state(qk_read, idx_read, p_write, nt % 3)
-                self.vec.store_probability_tile(self.p_l1.next_write())
-            if tick >= 2 and tick - 2 < tiles:
-                self.mm.compute_probability_value(self.p_l1.next_read(), self.pv_ub)
-            if tick >= 3 and tick - 3 < tiles:
-                nt = tick - 3
-                for di in range(self.tile_d // self.mm.pv_n):
-                    pv_read = self.pv_ub.next_read()
-                    if nt == 0:
-                        self.vec.initialize_output_chunk(pv_read, di)
-                    elif nt + 1 == tiles:
-                        self.vec.normalize_final_output_chunk(pv_read, nt % 3, di)
-                    else:
-                        self.vec.accumulate_output_chunk(pv_read, nt % 3, di)
-        self.vec.store_attention_output(out_tile)
+                    self._gather_raw_rows(raw, cmp, indices, first, 320)
+                data = self.raw.next_read()
+                decoded = self.nz.next_write()
+                if start < self.win_len:
+                    self.codec._antiquant_vf_fp8_g32(data, decoded)
+                else:
+                    self.codec._antiquant_vf_fp4_g16(data, decoded)
+            else:
+                first = self.sub * (n // 2) + chunk * 16
+                if start < self.win_len:
+                    raw = self.raw.next_write()
+                    self._gather_raw_rows(raw, win, indices, first, 544)
+                    self.codec._antiquant_vf_fp8_g32(
+                        self.raw.next_read(), self.nz.next_write()
+                    )
+                else:
+                    raw = self.decoded_rows.next_write()
+                    for r in range(16):
+                        index = dtypes.int32(indices[0, first + r])
+                        if index >= 0:
+                            pg = dtypes.int64(index // cmp.shape[1])
+                            off = dtypes.int64(index % cmp.shape[1])
+                            mem_copy(
+                                tile_view(raw, (1, D), (r, 0)),
+                                tile_view(cmp[pg, None, None], (1, D), (off, 0)),
+                            )
+                        else:
+                            mem_copy(tile_view(raw, (1, D), (r, 0)), self.zero_gm)
+                    data = self.decoded_rows.next_read()
+                    decoded = self.nz.next_write()
+                    with vf(mode="simd"):
+                        mask, _ = rr.update_mask(128, elem_bits=16)
+                        for row in range(16):
+                            for col in range(0, D, 128):
+                                self.codec._v0_store(
+                                    decoded,
+                                    row,
+                                    col,
+                                    rr.vload(data, row * D + col),
+                                    mask,
+                                )
+            src = from_tensor(
+                self.nz.next_read(),
+                layout=make_layout((32, 256), stride=(272, 1)),
+                data_format="nd",
+            )
+            dst = from_tensor(
+                kv_slot, layout=make_layout((32, n * 16)), data_format="nd"
+            )
+            mem_copy(tile_view(dst, (32, 256), (0, self.sub * (n // 32) + chunk)), src)
+
+    @jit
+    def query_key(self, kv_slot):
+        set_mmad_direction("n")
+        acc = self.qkc.next_write()
+        for k in range(4):
+            a = self.a.next_write()
+            b = from_tensor(self.b, layout=make_layout((self.n, 128)), data_format="nz")
+            mem_copy(a, tile_view(self.q_l1, (self.h, 128), (0, k)))
+            mem_copy(b, tile_view(kv_slot, (self.n, 128), (0, k)))
+            matmul(acc, self.a.next_read(), b, init=k == 0)
+        s = self.scores.next_write()
+        c = self.qkc.next_read()
+        if const_expr(self.split_heads):
+            mem_copy(s, c.partition(dim=0))
+        else:
+            mem_copy(s, c, options=copy_options(dst_subblock=0))
+            mem_copy(s, c, options=copy_options(dst_subblock=1))
+
+    @jit
+    def softmax(self, score, p_slot, indices):
+        alpha_slot = self.alpha.next_write()
+        with vf(mode="simd"):
+            f = rr.full_mask()
+            mask, _ = rr.update_mask(self.n, elem_bits=32)
+            im = rr.vload(indices, 0)
+            valid = rr.vge(im, rr.vdups(0, dtypes.int32, mask=f), mask=mask)
+            for row in range(self.vh):
+                base = row * 128
+                neg_inf = rr.vreinterpret(
+                    rr.vdups(4286578688, dtypes.uint32, mask=f), dtypes.float32
+                )
+                s = rr.vselect(rr.vload(score, base), neg_inf, cond_mask=valid)
+                old = rr.vload_broadcast(self.m, row)
+                mx = rr.vmax(old, rr.vreduce_max(s, mask=mask), mask=f)
+                alpha = rr.vexp_sub(old, mx, mask=f)
+                rr.vstore_first(self.m, row, mx)
+                rr.vstore_first(alpha_slot, row, alpha)
+                rr.vstore(score, base, s, mask)
+            rr.vmem_bar("vst_vld")
+        with vf(mode="simd"):
+            f = rr.full_mask()
+            half, _ = rr.update_mask(self.n // 2, elem_bits=32)
+            b16, _ = rr.update_mask(self.n, elem_bits=16)
+            for row in range(self.vh):
+                ve, vo = self._pack_exponential_probability_row(
+                    score,
+                    self.prob,
+                    row * 128,
+                    row * 16,
+                    self.m,
+                    row,
+                    half,
+                    b16,
+                    f,
+                    max(16, self.vh) + 1,
+                )
+                total = rr.vreduce_sum(rr.vadd(ve, vo, mask=f), mask=half)
+                mass = rr.vmadd(
+                    rr.vload_broadcast(self.l, row),
+                    rr.vload_broadcast(alpha_slot, row),
+                    total,
+                    mask=f,
+                )
+                rr.vstore_first(self.l, row, mass)
+            rr.vmem_bar("vst_vld")
+        self.pack_probability(p_slot)
+
+    @jit
+    def pack_probability(self, p_slot):
+        src = from_tensor(
+            self.prob,
+            layout=make_layout(
+                (self.n // 16, self.vh * 16), stride=((max(16, self.vh) + 1) * 16, 1)
+            ),
+            data_format="nd",
+        )
+        dst = from_tensor(
+            p_slot,
+            layout=make_layout((self.n // 16, max(16, self.h) * 16)),
+            data_format="nd",
+        )
+        if const_expr(self.split_heads):
+            mem_copy(tile_view(dst, (self.n // 16, self.vh * 16), (0, self.sub)), src)
+        else:
+            count = self.n // 32
+            mem_copy(
+                tile_view(dst, (count, self.h * 16), (self.sub, 0)),
+                tile_view(src, (count, self.h * 16), (self.sub, 0)),
+            )
+
+    @jit
+    def probability_value(self, p_slot, kv_slot):
+        set_mmad_direction("n")
+        a = from_tensor(
+            self.a.next_write(), layout=make_layout((self.h, self.n)), data_format="nz"
+        )
+        mem_copy(a, p_slot)
+        a = from_tensor(
+            self.a.next_read(), layout=make_layout((self.h, self.n)), data_format="nz"
+        )
+        b = self.b
+        mem_copy(b, kv_slot.permute((1, 0)))
+        c = self.pvc.next_write()
+        matmul(c, a, b, init=True, unit_flag=3)
+        mem_copy(
+            self.pv.next_write(),
+            self.pvc.next_read().partition(dim=0 if self.split_heads else 1),
+            options=copy_options(unit_flag=3),
+        )
+
+    @jit
+    def update_output(self, pv, alpha_slot):
+        with vf(mode="simd"):
+            f = rr.full_mask()
+            for row in range(self.vh):
+                alpha = rr.vload_broadcast(alpha_slot, row)
+                for col in range(0, self.vd, 64):
+                    off = row * self.vd + col
+                    value = rr.vmadd(
+                        rr.vload(self.o, off), alpha, rr.vload(pv, off), mask=f
+                    )
+                    rr.vstore(self.o, off, value, f)
+            rr.vmem_bar("vst_vld")
+
+    @jit
+    def run(self, q, win, cmp, wi, ci, sinks, partial, stats, block, zero_gm):
+        self.zero_gm = zero_gm
+        for job in range(block, self.tokens * self.parts, get_block_num()):
+            token, part = (job // self.parts, job % self.parts)
+            query_group = token
+            tiles = (self.k // self.n - part + self.parts - 1) // self.parts
+            if is_aic():
+                mem_copy(
+                    self.q_l1,
+                    tile_view(
+                        q.view(self.tokens * self.heads, D),
+                        (self.h, D),
+                        (query_group, 0),
+                    ),
+                )
+                current = self.kv.next_read()
+                self.query_key(current)
+                for step in range(1, tiles):
+                    previous = current
+                    current = self.kv.next_read()
+                    self.query_key(current)
+                    self.probability_value(self.p.next_read(), previous)
+                self.probability_value(self.p.next_read(), current)
+            else:
+                self.initialize(sinks, part)
+                for tick in range(tiles + 2):
+                    if tick < tiles:
+                        nt = part + tick * self.parts
+                        self.gather_decode(
+                            self.kv.next_write(),
+                            win,
+                            cmp,
+                            wi,
+                            ci,
+                            token,
+                            nt,
+                            self.idx.next_write(),
+                        )
+                    if tick >= 1 and tick - 1 < tiles:
+                        self.softmax(
+                            self.scores.next_read(),
+                            self.p.next_write(),
+                            self.idx.next_read(),
+                        )
+                    if tick >= 2 and tick - 2 < tiles:
+                        self.update_output(self.pv.next_read(), self.alpha.next_read())
+                dest = tile_view(
+                    partial.view(self.tokens * self.parts * self.h, D),
+                    (self.h, D),
+                    (job, 0),
+                )
+                mem_copy(
+                    dest.partition(dim=0 if self.split_heads else 1, part_id=self.sub),
+                    self.o,
+                )
+                if self.split_heads or self.sub == 0:
+                    with vf(mode="simd"):
+                        for row in range(self.vh):
+                            rr.vstore_first(
+                                self.stats, row * 8, rr.vload_broadcast(self.m, row)
+                            )
+                            rr.vstore_first(
+                                self.stats, row * 8 + 1, rr.vload_broadcast(self.l, row)
+                            )
+                        rr.vmem_bar("vst_vld")
+                    mem_copy(
+                        tile_view(
+                            stats.view(self.tokens * self.parts * self.h, 8),
+                            (self.vh, 8),
+                            (job * 2 + self.sub if self.split_heads else job, 0),
+                        ),
+                        self.stats,
+                    )
+
+
+class _SplitKvAttentionMerge:
+    def __init__(self, heads, tokens, parts, workers, dynamic_shapes=False):
+        rows = (
+            1
+            if dynamic_shapes
+            else select_merge_rows(tokens, heads, parts, workers, get_mem_size("ub"))
+        )
+        self.heads, self.tokens, self.parts, self.rows = (heads, tokens, parts, rows)
+        self.stats = Buffer(MemLoc.UB, dtypes.float32, make_layout((parts * rows, 8)))
+        self.partial = Buffer(MemLoc.UB, dtypes.float32, make_layout((parts * rows, D)))
+        self.coeff = Buffer(MemLoc.UB, dtypes.float32, make_layout((rows, parts)))
+        self.out = Buffer(MemLoc.UB, dtypes.bfloat16, make_layout((rows, D)))
+
+    @jit
+    def run(self, partial, stats, out, vec):
+        groups = self.heads // self.rows
+        token, head = (vec // groups, vec % groups * self.rows)
+        total = self.tokens * self.parts * self.heads
+        for part in range(self.parts):
+            row = (token * self.parts + part) * self.heads + head
+            mem_copy(
+                tile_view(self.stats, (self.rows, 8), (part, 0)),
+                tile_view(stats.view(total, 8), (self.rows, 8), (row // self.rows, 0)),
+            )
+            mem_copy(
+                tile_view(self.partial, (self.rows, D), (part, 0)),
+                tile_view(
+                    partial.view(total, D), (self.rows, D), (row // self.rows, 0)
+                ),
+            )
+        vec_sync_all()
+        with vf(mode="simd"):
+            f = rr.full_mask()
+            for row in range(self.rows):
+                mx = rr.vload_broadcast(self.stats, row * 8)
+                for part in range(self.parts):
+                    mx = rr.vmax(
+                        mx,
+                        rr.vload_broadcast(self.stats, (part * self.rows + row) * 8),
+                        mask=f,
+                    )
+                denom = rr.vdups(0.0, dtypes.float32, mask=f)
+                for part in range(self.parts):
+                    off = (part * self.rows + row) * 8
+                    c = rr.vexp_sub(rr.vload_broadcast(self.stats, off), mx, mask=f)
+                    denom = rr.vmadd(
+                        c, rr.vload_broadcast(self.stats, off + 1), denom, mask=f
+                    )
+                    rr.vstore_first(self.coeff, row * self.parts + part, c)
+                denom = rr.vmax(denom, rr.vdups(1.0, dtypes.float32), mask=f)
+                inv_denom = rr.vdiv(rr.vdups(1.0, dtypes.float32), denom, mask=f)
+                rr.vmem_bar("vst_vld")
+                for col in range(0, D, 64):
+                    acc = rr.vdups(0.0, dtypes.float32, mask=f)
+                    for part in range(self.parts):
+                        acc = rr.vmadd(
+                            rr.vload(self.partial, (part * self.rows + row) * D + col),
+                            rr.vload_broadcast(self.coeff, row * self.parts + part),
+                            acc,
+                            mask=f,
+                        )
+                    val = rr.vcast(
+                        rr.vmul(acc, inv_denom, mask=f),
+                        dtypes.bfloat16,
+                        mask=f,
+                        reg_layout=RegLayout.ZERO,
+                    )
+                    rr.vstore_pack(
+                        self.out,
+                        row * D + col,
+                        val,
+                        f,
+                        pack_mode=rr.PackMode.B32_TO_B16,
+                    )
+                rr.vmem_bar("vst_vld")
+        mem_copy(
+            tile_view(
+                out.view(self.tokens * self.heads, D),
+                (self.rows, D),
+                ((token * self.heads + head) // self.rows, 0),
+            ),
+            self.out,
+        )

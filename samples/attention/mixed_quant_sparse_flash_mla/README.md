@@ -1,10 +1,72 @@
 # Mixed Quant Sparse Flash MLA
 
 基于 CANNBotDSL 实现的混合量化稀疏 MLA（MQSMLA）算子，面向 Ascend 950
-（NPU ARCH 3510）。AICore 主 Kernel 消费独立 AICPU 算子生成的
+（NPU ARCH 3510）。V1 的 AICore 主 Kernel 消费独立 AICPU 算子生成的
 `int32[1024]` metadata，输出由调用方预分配。
 
-## 算子介绍
+## V2 源层 Gather FA
+
+DeepSeek V4.1 的 Decode 源层使用 `quant_mode=4`。Query 是 BF16
+`[T,H,512]`，H 支持 8、16、64，KV head 数为 1。两路分页缓存分别保存
+544 字节的 FP8 滑窗记录和 320 字节的 FP4 压缩记录，均包含 BF16 分组 scale。
+页内记录紧密排列，页间可以有 padding。
+
+在仓库根目录运行 `python3 packaging/native/build.py --ops mqsmla_v2,mega_mla`
+可同时编译源层与复用层。`--group ds41` 也包含这两个导出任务。
+安装步骤见[打包说明](../../../packaging/README.md)。
+
+```python
+import torch
+
+from ops.mixed_quant_sparse_flash_mla_metadata_v2 import mixed_quant_sparse_flash_mla_metadata_v2
+from ops.mixed_quant_sparse_flash_mla_v2 import mixed_quant_sparse_flash_mla_v2
+
+metadata = mixed_quant_sparse_flash_mla_metadata_v2(
+    win_lengths, cmp_lengths, cu_seqlens_q=cu_q, num_heads_q=q.shape[1],
+)
+out, _, gathered, lengths = mixed_quant_sparse_flash_mla_v2(
+    q, 4, ori_kv=window.view(torch.uint8), cmp_kv=compressed.view(torch.uint8),
+    ori_sparse_indices=win_idx, cmp_sparse_indices=cmp_idx,
+    ori_block_table=win_table, cmp_block_table=cmp_table,
+    cu_seqlens_q=cu_q, seqused_q=used_q, seqused_ori_kv=used_win,
+    ori_topk_length=win_lengths, cmp_topk_length=cmp_lengths,
+    sinks=sink.reshape(-1), metadata=metadata, softmax_scale=512 ** -0.5,
+    return_gathered_cmp_kv=True,
+)
+```
+
+- [V2 metadata](mixed_quant_sparse_flash_mla_metadata_v2.py) 使用设备上的 PyTorch 操作，
+  在非递减的 `cu_seqlens_q` 中二分查找每行 Query 所属的请求，并将前 2048 行的映射
+  缓存到 `int32[2048]` 中。超过 2048 行时，入口一次补算余下的映射。
+  Query 顺序或 `cu_seqlens_q` 改变后需要重新生成。
+- [V2 入口](mixed_quant_sparse_flash_mla_v2.py) 接收两路逻辑索引 `int32[T,1,K]`、
+  页表 `int32[B,P]` 和 FP32 `sinks[H]`。`ori_topk_length` 和 `cmp_topk_length`
+  为 `int32[T]` 或 `int32[T,1]`，分别限制每个 Query 在两路索引中的有效前缀。
+  `cu_seqlens_q` 为 `int32[B+1]`，`seqused_q` 和 `seqused_ori_kv` 均为 `int32[B]`。
+- 调用方须为每个 Query 限制滑窗和压缩 KV 两路索引的因果可见范围。
+  `seqused_ori_kv` 只限制每个请求的滑窗有效长度。入口跳过负索引、无效页及 padding 行，
+  保留有效记录的原有顺序和重复项。
+- [AICore 内核](mixed_quant_sparse_flash_mla_v2_kernel.py) 按 Query 分核，对两路 KV 联合计算在线 Softmax。
+  默认 `return_gathered_cmp_kv=True`，返回 BF16 `out`、空 LSE、UINT8 `gathered[T,Kc,1,320]` 和 INT32 `lengths[T]`。
+  `gathered` 保存反量化前的压缩记录，每行有效前缀以外的记录清零。
+  设置 `return_gathered_cmp_kv=False` 时只返回 `out` 和空 LSE，跳过 `gathered` 输出缓冲区的分配和写回。
+  内核仍读取压缩记录参与计算。
+
+与 [mega_mla_continuous](../mega_mla/README.md) 联用时，两层的 Query 顺序须一致，且 T 必须相同并为正偶数。
+Gather FA 单独执行时支持 T=1。若原始 T 为奇数，可在执行源层前为两层统一补齐至偶数 T，
+并通过 Query 边界和 `seqused_q` 屏蔽补齐行。
+
+复用层传入 `cmp_kv=gathered` 和 `seqused_gather_cmp_kv=lengths`。
+`lengths` 是筛选后的逐 Query 有效记录数，可能小于源层输入的 `cmp_topk_length`。
+复用层始终按 Query 读取长度为 T 的向量。仅当 B≠T 时，才可用长度为 B 的向量按请求传入有效记录数。
+压缩 KV 或 Top-K 来源改变后需要重新执行源层。
+
+```bash
+python3 -m pytest -q test/attention/mixed_quant_sparse_flash_mla/test_mixed_quant_sparse_flash_mla_v2.py
+python3 -m pytest -q test/attention/mega_mla/test_mega_mla.py -m npu -k 'gather_fa_source or (continuous_kv and source)'
+```
+
+## V1 算子介绍
 
 对 BF16 Query、FP8 原始 KV 和可选 FP4 压缩 KV 执行稀疏 Attention，融合
 反量化、QK、在线 Softmax、PV 与输出写回。`sinks` 提供每个 Query head 的

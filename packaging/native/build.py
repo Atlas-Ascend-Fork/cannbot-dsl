@@ -815,6 +815,17 @@ def stage_python_package(
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
 
+    # Keep public flat imports for entry points moved inside operator packages.
+    # Only emit aliases whose implementation is included in this selection.
+    catalog = json.loads((PROJECT / "operators.json").read_text(encoding="utf-8"))
+    for alias, module in catalog.get("module_aliases", {}).items():
+        parts = module.split(".")
+        if not all(name.isidentifier() for name in [alias, *parts]):
+            raise ValueError(f"invalid Python module alias: {alias!r} -> {module!r}")
+        if staged_ops.joinpath(*parts).with_suffix(".py").is_file():
+            with (staged_ops / f"{alias}.py").open("x", encoding="utf-8") as stream:
+                stream.write(f"from .{module} import *\n")
+
 
 def build_aicpu_metadata(
     selected: list[str],
