@@ -176,7 +176,10 @@ def test_fused_matmul_precision(spec):
 def test_tiling_budgets(shape, need_vec, out_fp32, has_bias, core_num, monkeypatch):
     stream = object()
     platform_query = Mock(return_value=SimpleNamespace(cube_core_num=core_num))
-    monkeypatch.setattr(torch.npu, "current_stream", lambda: stream)
+    # This host-side test also runs before torch_npu registers torch.npu.
+    monkeypatch.setattr(
+        torch, "npu", SimpleNamespace(current_stream=lambda: stream), raising=False
+    )
     monkeypatch.setattr(
         sys.modules[MatmulTiling.__module__], "get_platform_info", platform_query
     )

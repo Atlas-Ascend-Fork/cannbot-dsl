@@ -15,8 +15,11 @@ repeats or suppresses kernels. Performance selection uses passed original tests.
 from functools import wraps
 import json
 import logging
+import os
 from pathlib import Path
+import subprocess
 import sys
+import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -206,12 +209,110 @@ def select_performance(path, output):
     _LOGGER.info("[PERF] eligible=%s, excluded=%s", len(selected), len(excluded))
 
 
+def _test_files(targets):
+    # A route may include both test/matmul and individual files below it.
+    files = {}
+    for target in targets:
+        path = Path(target)
+        if path.is_file():
+            files[path] = None
+            continue
+        if not path.is_dir():
+            raise ValueError(f"missing CI target: {target}")
+        matches = sorted(
+            p
+            for p in path.rglob("*.py")
+            if p.name.startswith("test_") or p.name.endswith("_test.py")
+        )
+        if not matches:
+            raise ValueError(f"no test files under {target}")
+        files.update(dict.fromkeys(matches))
+    return list(files)
+
+
+def run_isolated(directory, targets, options):
+    """Collect and execute each test file in a fresh pytest process."""
+    files = _test_files(targets)
+    report = os.environ.get("CI_CASE_RESULTS")
+    merged = {"cases": {}, "errors": []}
+    suite = ET.Element("testsuite", name="pytest")
+    totals = dict.fromkeys(("tests", "failures", "errors", "skipped"), 0)
+    elapsed = 0.0
+    failed = []
+    for index, path in enumerate(files, 1):
+        print(f"[CI] {index}/{len(files)} {path}", flush=True)
+        out = directory / path.relative_to("test").with_suffix("")
+        out.mkdir(parents=True, exist_ok=True)
+        xml = out / "junit.xml"
+        env = dict(os.environ, CANNBOTDSL_CACHE_DIR=str(out / "sdk-cache"))
+        command = [sys.executable, "-m", "pytest", str(path), f"--junitxml={xml}"]
+        command.extend(["-o", f"cache_dir={out / 'pytest-cache'}"])
+        if report:
+            env["CI_CASE_RESULTS"] = str(out / "cases.json")
+        command.extend(
+            "--ci-case-results=" + env["CI_CASE_RESULTS"]
+            if arg.startswith("--ci-case-results=")
+            else arg
+            for arg in options
+        )
+        rc = subprocess.run(command, env=env).returncode
+        try:
+            result = ET.parse(xml).getroot()
+            if result.tag == "testsuites":
+                result = result[0]
+            for key in totals:
+                totals[key] += int(result.get(key, "0"))
+            elapsed += float(result.get("time", "0"))
+            suite.extend(result)
+            # pytest returns 5 for an explicitly skipped module at collection.
+            if rc == 5 and result.find("testcase/skipped") is not None:
+                rc = 0
+            if report:
+                data = json.loads((out / "cases.json").read_text(encoding="utf-8"))
+                merged["cases"].update(data["cases"])
+                merged["errors"].extend(data["errors"])
+        except (OSError, ValueError, ET.ParseError, IndexError, KeyError) as error:
+            print(f"[ERROR] {path}: invalid test report: {error}", flush=True)
+            merged["errors"].append(f"{path}: {error}")
+            rc = 1
+        if rc:
+            print(f"[ERROR] {path}: pytest exit code={rc}", flush=True)
+            failed.append(str(path))
+
+    suite.attrib.update({key: str(value) for key, value in totals.items()})
+    suite.set("time", f"{elapsed:.3f}")
+    root = ET.Element("testsuites")
+    root.append(suite)
+    ET.ElementTree(root).write(
+        directory / "junit.xml", encoding="utf-8", xml_declaration=True
+    )
+    if failed:
+        print("[ERROR] Failed test files:", *failed, sep="\n")
+    status = int(
+        bool(failed or merged["errors"] or totals["failures"] or totals["errors"])
+        or not files
+    )
+    if report:
+        merged["pytest_exitstatus"] = status
+        destination = Path(report)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(json.dumps(merged, indent=2), encoding="utf-8")
+    return status
+
+
 if __name__ == "__main__":
     import argparse
 
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
     parser = argparse.ArgumentParser()
-    parser.add_argument("--select-perf", required=True)
-    parser.add_argument("--output", required=True)
-    args = parser.parse_args()
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--select-perf")
+    action.add_argument("--run-isolated", nargs="+", metavar="TARGET")
+    parser.add_argument("--output", required=True, type=Path)
+    argv = sys.argv[1:]
+    split = argv.index("--") if "--" in argv else len(argv)
+    args = parser.parse_args(argv[:split])
+    if args.run_isolated:
+        options_start = split + 1
+        sys.exit(run_isolated(args.output, args.run_isolated, argv[options_start:]))
     select_performance(args.select_perf, args.output)

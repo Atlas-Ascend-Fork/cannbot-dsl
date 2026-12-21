@@ -61,7 +61,7 @@ Options:
     --mode=ci|cpu|npu|perf|all
                     cpu: run tests not marked 'npu' (no device needed)
                     npu: run only 'npu' marked tests (device needed)
-                    ci: one pytest -n 16 precision run
+                    ci: isolated pytest workers per test file
                     perf: profile only passed AICore/Mix cases in CI_PERF_ENTRY_REPORT
                     all: run everything
                     Default: auto-detect via NPU device count.
@@ -171,9 +171,8 @@ fi
 
 case "$MODE" in
     ci)
-        # Use a separate SDK cache for each CI precision run.
+        # Each isolated test process gets its own cache under this run.
         LOG_DIR="$(mktemp -d "$LOG_DIR/ci.XXXXXXXX")" || exit 1
-        export CANNBOTDSL_CACHE_DIR="$LOG_DIR/sdk-cache"
         export CANNBOTDSL_CACHE_MEM_DISABLE=0 CANNBOTDSL_CACHE_DISK_DISABLE=0
         # Preserve host/device isolation across CI runs. No per-group locks remain.
         lock_root="${CI_LOCK_DIR:-/var/lock/cannbot-ci}"
@@ -184,10 +183,9 @@ case "$MODE" in
         exec 8>"$lock_root/npu-test.lock" || exit 1
         flock 8 || exit 1
         echo "[INFO] host CI slot acquired"
-        bash "$0" --ops="$OPS_LIST" --mode=all --log-dir="$LOG_DIR/precision"
-        precision_rc=$?
-        echo "[INFO] precision exit code=$precision_rc"
-        exit "$precision_rc"
+        LOG_DIR="$LOG_DIR/precision"
+        mkdir -p "$LOG_DIR" || exit 1
+        MARKERS=()
         ;;
     cpu)
         MARKERS=(-m "not npu")
@@ -233,7 +231,12 @@ export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
 export MKL_NUM_THREADS="${MKL_NUM_THREADS:-4}"
 export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-4}"
 export NUMEXPR_NUM_THREADS="${NUMEXPR_NUM_THREADS:-4}"
-TEST_COMMAND=("$PYTHON" -m pytest "${TEST_TARGETS[@]}" "${MARKERS[@]}" --junitxml="$JUNIT")
+if [[ "$MODE" == "ci" ]]; then
+    TEST_COMMAND=("$PYTHON" -m scripts.ci.case_results --output="$LOG_DIR"
+        --run-isolated "${TEST_TARGETS[@]}" --)
+else
+    TEST_COMMAND=("$PYTHON" -m pytest "${TEST_TARGETS[@]}" "${MARKERS[@]}" --junitxml="$JUNIT")
+fi
 if [[ "$MODE" != "perf" ]]; then
     workers="${CI_TEST_WORKERS:-16}"
     if [[ ! "$workers" =~ ^[1-9][0-9]*$ ]] || (( workers > 64 )); then
@@ -277,6 +280,10 @@ set +e
     --phase=pytest --scope="$MODE" -- "${TEST_COMMAND[@]}" 2>&1 | tee "${LOG_DIR}/pytest.log"
 rc=${PIPESTATUS[0]}
 set -e
+if [[ "$MODE" == "ci" ]]; then
+    echo "[INFO] precision exit code=$rc"
+    [[ "$rc" -ne 5 ]] || exit 1
+fi
 
 summary_rc=0
 print_summary "$JUNIT" || summary_rc=$?
