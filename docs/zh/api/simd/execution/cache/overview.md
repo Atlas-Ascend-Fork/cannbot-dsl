@@ -79,7 +79,7 @@ Scalar单元直接读写全局内存（GM）时，数据可能暂存在本核的
 > [!NOTE]说明
 > 框架不会自动插入DCache控制指令。Scalar单元与其他核共享GM数据时，请根据读写顺序选择写回、失效或绕过缓存的方式。DMA在GM和片上存储之间搬运数据时不经过DCache。
 
-[缓存控制接口列表](#cache-interfaces)按照Cache类型（L2 Cache、DCache、NDDMA Cache）汇总了与缓存控制相关的接口及其功能说明。
+[缓存控制接口列表](#cache-interfaces)按照Cache类型（L2 Cache、DCache）汇总了与缓存控制相关的接口及其功能说明。
 
 <a id="cache-interfaces"></a>
 
