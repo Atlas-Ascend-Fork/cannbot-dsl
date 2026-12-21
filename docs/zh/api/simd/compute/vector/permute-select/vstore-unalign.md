@@ -26,6 +26,10 @@ vstore_unalign(tensor: Tensor, src: RawVReg, ureg: UStoreReg, *, count: int | Sc
 | `count` | 输入 | 写入的元素数量，范围为0至一个寄存器可容纳的该类型元素数量。例如，`float32`的范围为0至64 |
 | `post_update` | 输入 | 默认为`False`，每次从`tensor`起点写入。为`True`时，从当前写入位置开始，写入后自动前移`count`个元素；首次调用从`tensor`起点开始 |
 
+**支持的元素数据类型：**
+
+dtype支持的数据类型为`dtypes.int8`、`dtypes.uint8`、`dtypes.hifloat8`、`dtypes.float8_e8m0`、`dtypes.float8_e5m2`、`dtypes.float8_e4m3fn`、`dtypes.int16`、`dtypes.uint16`、`dtypes.float16`、`dtypes.bfloat16`、`dtypes.int32`、`dtypes.uint32`、`dtypes.float32`、`dtypes.int64`。
+
 ## 返回值说明
 
 无返回值。完成配套收尾操作后，指定范围的数据写入`tensor`。
@@ -33,6 +37,7 @@ vstore_unalign(tensor: Tensor, src: RawVReg, ureg: UStoreReg, *, count: int | Sc
 ## 约束说明
 
 - 在SIMD VF作用域内调用，写入范围须位于已分配的UB空间内。
+- `tensor`与`src`的元素数据类型须一致。
 - 一组连续存储操作须使用同一个`ureg`，并在最后调用`vstore_unalign_post`完成收尾。普通模式下，收尾地址为最后一次写入的结束地址；`post_update=True`时配套收尾也使用该模式。
 - 同一VF内，如果其他操作读取或覆盖上述UB写入范围，须在完成收尾后按[vmem_bar](../synchronization/vmem-bar.md)要求安排访问顺序。
 

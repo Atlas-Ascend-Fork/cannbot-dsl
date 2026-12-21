@@ -23,6 +23,10 @@ vstore_unalign_post(tensor: Tensor, offset: int | ScalarValue, ureg: UStoreReg, 
 | `ureg` | 输入/输出 | 与前序`vstore_unalign`使用的同一个`UStoreReg`对象，由`create_ustore_reg()`创建 |
 | `post_update` | 输入 | 默认为`False`。为`True`时，配合前序自动更新写入位置的`vstore_unalign`使用 |
 
+**支持的元素数据类型：**
+
+dtype支持的数据类型为`dtypes.int8`、`dtypes.uint8`、`dtypes.hifloat8`、`dtypes.float8_e8m0`、`dtypes.float8_e5m2`、`dtypes.float8_e4m3fn`、`dtypes.int16`、`dtypes.uint16`、`dtypes.float16`、`dtypes.bfloat16`、`dtypes.int32`、`dtypes.uint32`、`dtypes.float32`、`dtypes.int64`。
+
 ## 返回值说明
 
 无返回值。暂存数据写入`tensor`对应范围。
@@ -30,6 +34,7 @@ vstore_unalign_post(tensor: Tensor, offset: int | ScalarValue, ureg: UStoreReg, 
 ## 约束说明
 
 - 在SIMD VF作用域内调用，并保证写入范围位于已分配的UB空间内。
+- `tensor`的元素数据类型须与配套的`vstore_unalign`写入一致。
 - 普通模式下，`tensor`起点加`offset`对应的地址须为前序写入的结束地址。
 - 同一VF内，如果其他操作读取或覆盖上述UB写入范围，须在完成收尾后按[vmem_bar](../synchronization/vmem-bar.md)要求安排访问顺序。
 
