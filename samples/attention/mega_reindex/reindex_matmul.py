@@ -469,6 +469,20 @@ class MatmulKernel:
         self.l2_cache_ctl_a = 0 if disable_a else 1
         self.l2_cache_ctl_b = 0 if disable_b else 1
 
+    @cbd.jit
+    def bind_rows(self, m):
+        """Rebind the M-tile schedule from a runtime row count.
+
+        Tile geometry, K loop bounds and L2 hints stay as constructed; only
+        the M tile count and its slide-window split follow ``m``.
+        """
+        self.t.m = m
+        self.m_tiles = ceil_div(m, self.t.m_l1)
+        self.main_window = min(WINDOW_LEN, self.m_tiles)
+        self.main_row = self.m_tiles // self.main_window - 1
+        self.tail_window = self.m_tiles - self.main_row * self.main_window
+        self.total_tiles = self.m_tiles * self.n_tiles
+
     # Device kernel entry. It maps output tiles to AIC cores, stages A/B from
     # GM to L1 and then L0A/L0B, performs K-sliced MMAD accumulation in L0C,
     # and writes the completed C tile back to GM.

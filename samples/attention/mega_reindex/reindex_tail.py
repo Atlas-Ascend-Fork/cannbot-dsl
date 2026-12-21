@@ -35,6 +35,12 @@ class CandidatePhase:
         self.length_count = batch if self.bulk_metadata else 1
 
     @cbd.jit
+    def bind_rows(self, rows):
+        """Rebind the row loop and the per-batch span from a runtime T."""
+        self.rows = rows
+        self.seq = rows // self.batch
+
+    @cbd.jit
     def phase(self, candidates: cbd.Tensor, counts: cbd.Tensor, cuq: cbd.Tensor, cuk: cbd.Tensor, usedq: cbd.Tensor,
               usedk: cbd.Tensor, mask: cbd.Tensor, visible: cbd.Tensor):
         candidate_ch = RingBuffer(cbd.MemLoc.UB, (CANDIDATE_CAPACITY,), cbd.dtypes.int32, depth=1)
@@ -137,10 +143,16 @@ class PaReadPhase:
 
 class LongPaReadPhase:
     def __init__(self, rows, batch, page_size, pages, cube_cores):
-        self.rows, self.seq = rows, rows // batch
+        self.rows, self.seq, self.batch = rows, rows // batch, batch
         self.page_size, self.pages = page_size, pages
         self.page_blocks = page_size // CANDIDATE_BLOCK_SIZE
         self.vector_blocks = cube_cores * VECTOR_SUBBLOCKS
+
+    @cbd.jit
+    def bind_rows(self, rows):
+        """Rebind the row loop and the per-batch span from a runtime T."""
+        self.rows = rows
+        self.seq = rows // self.batch
 
     @cbd.jit
     def phase(self, candidates, counts, cuq, usedq, usedk, packed, table, outk, outs, mask, visible, mapping, score):
@@ -332,6 +344,19 @@ class TailScorePhase:
         self.ntiles = (length + self.n - 1) // self.n
 
     @cbd.jit
+    def bind_rows(self, rows):
+        """Rebind the row schedule from a runtime T.
+
+        Long PA scores one per-query candidate set, so its "batch" count is
+        the token count itself. ``inline_mask`` is a compile-time choice and
+        stays as constructed.
+        """
+        self.rows = rows
+        if cbd.const_expr(self.compact):
+            self.batch = rows
+        self.seq = rows // self.batch
+
+    @cbd.jit
     def phase(self, q_address, qs: cbd.Tensor, k_address, ks: cbd.Tensor, w: cbd.Tensor, mask: cbd.Tensor,
               visible: cbd.Tensor, out: cbd.Tensor, counts=None, mapping=None):
         q = cbd.make_tensor(cbd.tensor.make_pointer(cbd.dtypes.fp4x2_e2m1, cbd.dtypes.int64(q_address), cbd.MemLoc.GM),
@@ -487,6 +512,11 @@ class TailTopkPhase:
         self.rows = rows
         self.length = length
         self.topk = topk
+
+    @cbd.jit
+    def bind_rows(self, rows):
+        """Rebind the row loop bound from a runtime token count."""
+        self.rows = rows
 
     @cbd.jit
     def phase(self, x: cbd.Tensor, out: cbd.Tensor, mapping=None, counts=None):

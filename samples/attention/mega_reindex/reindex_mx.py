@@ -733,6 +733,7 @@ class QbmmMxBlockScheduler:
 
         self.m_base_tail_split_count = tiling.m_base_tail_split_count
         self.n_base_tail_split_count = tiling.n_base_tail_split_count
+        self.m_tail_main = tiling.m_tail_main
         self.m_base_normal_count = self.m_tiles - tiling.m_base_tail_split_count
         self.n_base_normal_count = self.n_tiles - tiling.n_base_tail_split_count
         merged_m = m - self.m_base_normal_count * base_m
@@ -756,6 +757,36 @@ class QbmmMxBlockScheduler:
         self.total_tail_tile = self.m_tail_tile * self.n_tail_tile
         self.tail_win_block_cnt = min(self.total_tiles, self.end_block_idx + 1)
         self.new_end_block_idx = self.end_block_idx + self.tail_win_block_cnt * (self.total_tail_tile - 1)
+
+    @cbd.jit
+    def bind_rows(self, m):
+        """Rebind the M schedule from a runtime row count.
+
+        Only tilings with a single M/N tail tile are supported:
+        ``use_tail_split`` and the sub-tile counts stay as constructed while
+        every M tile count follows ``m``.
+        """
+        base_m = self.base_m
+        self.m_tiles = ceil_div(m, base_m)
+        self.total_tiles = self.m_tiles * self.n_tiles
+        self.m_base_normal_count = self.m_tiles - self.m_base_tail_split_count
+        merged_m = m - self.m_base_normal_count * base_m
+        if cbd.const_expr(self.m_base_tail_split_count == 1):
+            self.m_base_tail_main = merged_m
+        else:
+            self.m_base_tail_main = self.m_tail_main
+        self.m_base_tail_last = (
+            merged_m - (self.m_base_tail_split_count - 1) * self.m_base_tail_main
+        )
+        self.main_window = min(WINDOW_LEN, self.m_tiles)
+        self.main_row = self.m_tiles // self.main_window - 1
+        self.tail_window = self.m_tiles - self.main_window * self.main_row
+        self.total_main_tiles = self.main_row * self.main_window * self.n_tiles
+        self.end_block_idx = (self.total_tiles - 1) % self.used_core_num
+        self.tail_win_block_cnt = min(self.total_tiles, self.end_block_idx + 1)
+        self.new_end_block_idx = self.end_block_idx + self.tail_win_block_cnt * (
+            self.total_tail_tile - 1
+        )
 
     @cbd.jit
     def get_round_count(self, block_idx):
@@ -882,6 +913,15 @@ class QbmmMxKernel:
             self.l2_cache_ctl_a = int(_l2_a)
         if _l2_b is not None:
             self.l2_cache_ctl_b = int(_l2_b)
+
+    @cbd.jit
+    def bind_rows(self, m):
+        """Rebind the output-tile schedule from a runtime row count.
+
+        L2 hints stay as constructed; a caller that does not override them
+        must bucket token counts at ``base_m``.
+        """
+        self.block_scheduler.bind_rows(m)
 
     @cbd.jit
     def _compute_output_tile(self, out_gm, a_gm, b_gm, scale_a_gm, scale_b_gm, m_idx, n_idx, bias_gm, l1_a, l1_b,

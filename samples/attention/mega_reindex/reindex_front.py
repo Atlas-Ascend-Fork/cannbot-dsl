@@ -69,6 +69,11 @@ class NormPhase:
         self.norm_padded = (self.norm_chunks + bool(self.norm_tail)) * NORM_VECTOR_LANES
 
     @cbd.jit
+    def bind_rows(self, rows):
+        """Rebind the row loop bound from a runtime token count."""
+        self.rows = rows
+
+    @cbd.jit
     def phase(self, x: cbd.Tensor, g: cbd.Tensor, y: cbd.Tensor, out_q: cbd.Tensor, scales: cbd.Tensor,
               weight_raw: cbd.Tensor, weights: cbd.Tensor):
         ub_x = RingBuffer(cbd.MemLoc.UB, (1, self.norm_padded), cbd.dtypes.bfloat16, depth=1)
@@ -328,11 +333,32 @@ class FrontPhases:
         self.quant = QuantOnlyPhase(wt, cube_cores)
         self.weight = SpareNzWeightPhase(wt, query_cores, weight_cores)
         qt = get_qbmm_mx_tile_config(1, Q_LORA_RANK, HIDDEN_SIZE, transpose_a=False, transpose_b=False)
-        qt = qt._replace(full_load=False, m_base_tail_split_count=1, n_base_tail_split_count=1)
+        # WqaPhase walks flat (M, N) tiles without a tail split; a single tail
+        # tile keeps the schedule independent of the token count.
+        qt = qt._replace(
+            full_load=False,
+            m_base_tail_split_count=1,
+            n_base_tail_split_count=1,
+            m_tail_tile=1,
+            n_tail_tile=1,
+        )
         self.query = WqaPhase(rows, Q_LORA_RANK, HIDDEN_SIZE, qt, transpose_b=False)
         self.query.core_count = query_cores
         self.query.l2_cache_ctl_b = 0
         self.norm = NormPhase(rows, norm_eps, softmax_scale, cube_cores)
+
+    @cbd.jit
+    def bind_rows(self, rows):
+        """Rebind every front phase from a runtime token count.
+
+        Both projections force the B panel to NORMAL L2, so their M-tile
+        schedules can follow the runtime row count without a new bucket.
+        """
+        self.rows = rows
+        self.quant.bind_rows(rows)
+        self.weight.bind_rows(rows)
+        self.query.bind_rows(rows)
+        self.norm.bind_rows(rows)
 
 
 class FrontWorkspace:

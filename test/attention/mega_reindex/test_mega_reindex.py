@@ -46,22 +46,8 @@ def _load_sample(filename):
     return loader.load_sample("attention/mega_reindex/" + filename)
 
 
-@pytest.fixture
-def native_namespace(monkeypatch):
-    """Exercise real export functions while replacing only the compile backend."""
-    source = SAMPLE / "mega_reindex.py"
-    tree = ast.parse(source.read_text(encoding="utf-8"))
-    functions = [
-        node
-        for node in tree.body
-        if isinstance(node, ast.FunctionDef)
-        and node.name in {"_native_signature", "export_mega_reindex"}
-    ]
-    assert len(functions) == 2
-    for node in functions:
-        node.decorator_list = []
-    # Reuse the operator's fixed numeric dimensions, without importing runtime
-    # adapters or duplicating their values in the fixture.
+def _runtime_constants():
+    """The operator's fixed numeric dimensions, without importing runtime adapters."""
     runtime = ast.parse((SAMPLE / "reindex_runtime.py").read_text(encoding="utf-8"))
     constants = []
     for node in runtime.body:
@@ -71,6 +57,37 @@ def native_namespace(monkeypatch):
             ):
                 break
             constants.append(node)
+    return constants
+
+
+def _tree_functions(names):
+    return [
+        node
+        for node in _tree().body
+        if isinstance(node, ast.FunctionDef) and node.name in names
+    ]
+
+
+@pytest.fixture
+def native_namespace(monkeypatch):
+    """Exercise real export functions while replacing only the compile backend."""
+    source = SAMPLE / "mega_reindex.py"
+    functions = _tree_functions(
+        {
+            "_native_signature",
+            "export_mega_reindex",
+            "rows_schedule",
+            "rows_buckets",
+            "rows_bucket",
+            "bucket_signature",
+        }
+    )
+    assert len(functions) == 6
+    for node in functions:
+        node.decorator_list = []
+    # Reuse the operator's fixed numeric dimensions, without importing runtime
+    # adapters or duplicating their values in the fixture.
+    constants = _runtime_constants()
     calls, closed, clears = [], [], []
 
     def compile_profile(*args):
@@ -98,6 +115,8 @@ def native_namespace(monkeypatch):
         SCALE_DTYPE="e8m0",
         check_platform=forbidden,
         compile_mega_reindex=compile_profile,
+        # The dynamic contract is described with the framework's own Dim.
+        cbd=pytest.importorskip("cannbotdsl"),
     )
     exec(
         compile(
@@ -121,15 +140,24 @@ def _override(monkeypatch, tmp_path, profiles):
     monkeypatch.setenv("CANNBOTDSL_DS41_PROFILES", str(path))
 
 
+def _token_dim(call):
+    """The T Dim of one compiled launcher contract."""
+    return call[7][0][1][0]
+
+
 def test_mega_reindex_default_profiles(native_namespace):
     state = native_namespace
     _publish(state)
-    assert len(state.calls) == len(state.closed) == 6
+    # T is dynamic: one TND and one PA128 launcher cover every even S.
+    assert len(state.calls) == len(state.closed) == 2
     assert state.closed == state.calls
-    assert {(c[0], c[1], c[2], c[3], c[-2], c[-1]) for c in state.calls} == {
-        (seq, 1, 8192, 512, page, 32) for seq in (6, 8, 16) for page in (0, 128)
+    assert {(c[1], c[2], c[3], c[-2], c[-1]) for c in state.calls} == {
+        (1, 8192, 512, page, 32) for page in (0, 128)
     }
-    assert all(c[4:7] == (1e-20, 1 / 64, 0) for c in state.calls)
+    assert all(c[0] == 2 and c[4:7] == (1e-20, 1 / 64, 0) for c in state.calls)
+    for call in state.calls:
+        dim = _token_dim(call)
+        assert (dim.name, dim.min, dim.max, dim.multiple_of) == ("T", 2, None, 2)
 
 
 def test_mega_reindex_profile_override(native_namespace, monkeypatch, tmp_path):
@@ -149,14 +177,16 @@ def test_mega_reindex_profile_override(native_namespace, monkeypatch, tmp_path):
                     norm_eps=1e-6,
                     softmax_scale=0.25,
                 )
-            ],
+            ]
         },
     )
     _publish(state)
     assert len(state.calls) == len(state.closed) == 1
     call = state.calls[0]
-    assert call[:7] == (12, 2, 4096, 256, 1e-6, 0.25, 0)
+    # The launcher is built for the bucket start T=2*B; seq_len selects nothing.
+    assert call[:7] == (4, 2, 4096, 256, 1e-6, 0.25, 0)
     assert call[-2:] == (64, 28)
+    assert (_token_dim(call).min, _token_dim(call).multiple_of) == (4, 4)
 
 
 def test_other_operator_override_preserves_defaults(
@@ -164,7 +194,7 @@ def test_other_operator_override_preserves_defaults(
 ):
     _override(monkeypatch, tmp_path, {"mega_mla": []})
     _publish(native_namespace)
-    assert len(native_namespace.calls) == 6
+    assert len(native_namespace.calls) == 2
 
 
 @pytest.mark.parametrize(
@@ -205,7 +235,8 @@ def test_mega_reindex_rejects_unknown_fields(native_namespace, monkeypatch, tmp_
 
 @pytest.mark.parametrize("page", [0, 128])
 def test_mega_reindex_export_tensor_contract(native_namespace, page):
-    specs = native_namespace.namespace["_native_signature"](12, 2, 8192, 512, page)
+    namespace = native_namespace.namespace
+    specs = namespace["_native_signature"](12, 2, 8192, 512, page)
     assert len(specs) == (42 if page else 39)
     assert specs[0] == ("tensor", (12, 5120), "bf16", (5120, 1))
     assert specs[7][:3] == ("tensor", (5120, 1280), "i8")
@@ -220,6 +251,81 @@ def test_mega_reindex_export_tensor_contract(native_namespace, page):
         assert specs[-3] == ("tensor", (128, 16, 544), "u8", (8704, 544, 1))
         assert specs[-2] == ("tensor", (2, 64), "i32", (64, 1))
         assert specs[-1] == specs[28] == ("tensor", (12,), "i32", (1,))
+
+    # The dynamic contract replaces exactly the token-indexed extents.
+    dim = namespace["cbd"].Dim("T", min=4, max=None, multiple_of=4)
+    dynamic = namespace["_native_signature"](dim, 2, 8192, 512, page)
+    assert len(dynamic) == len(specs)
+    changed = [i for i, (a, b) in enumerate(zip(specs, dynamic)) if a != b]
+    assert changed == [
+        0,
+        2,
+        3,
+        4,
+        5,
+        6,
+        9,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        19,
+        22,
+        23,
+        26,
+        27,
+        28,
+        29,
+        30,
+        33,
+        34,
+    ] + ([41] if page else [])
+    for index in changed:
+        assert dynamic[index][2] == specs[index][2]
+        assert dynamic[index][3] == specs[index][3]
+    assert dynamic[0][1] == (dim, 5120)
+    assert dynamic[30][1] == (512 * dim,)
+    assert dynamic[24][1][0] == 16384  # K/scale backing stays per batch.
+
+
+def test_mega_reindex_long_pa_signature_follows_rows(native_namespace):
+    namespace = native_namespace.namespace
+    dim = namespace["cbd"].Dim("T")
+    long = namespace["_native_signature"](dim, 2, 16384, 512, 128, True)
+    short = namespace["_native_signature"](dim, 2, 16384, 512, 128)
+    assert long[24][:2] == ("tensor", (dim * 16384, 1, 64))
+    assert long[25][:2] == ("tensor", (dim * 16384, 1, 2, 2))
+    assert short[24][:2] == ("tensor", (2 * 16384, 1, 64))
+    assert long[41][:2] == ("tensor", (dim, 2049))
+    assert short[41][:2] == ("tensor", (dim,))
+    changed = [i for i, (a, b) in enumerate(zip(short, long)) if a != b]
+    assert changed == [24, 25, 41]
+
+
+def test_mega_reindex_rows_buckets_split_only_the_inline_mask_epilogue(
+    native_namespace,
+):
+    namespace = native_namespace.namespace
+    buckets = namespace["rows_buckets"]
+    schedule = namespace["rows_schedule"]
+    # Ordinary layouts bind every extent at runtime: one open-ended bucket.
+    assert buckets(1, False) == (((False,), 2, None),)
+    assert buckets(256, False) == (((False,), 512, None),)
+    # Long PA keeps the T=6 inline-mask epilogue as its own launcher.
+    assert buckets(1, True) == (((False,), 2, 4), ((True,), 6, 6), ((False,), 8, None))
+    # T=6 needs an even S: B=3 gives S=2, B=2 and B=4 cannot reach it.
+    assert buckets(3, True) == (((True,), 6, 6), ((False,), 12, None))
+    assert buckets(2, True) == (((False,), 4, None),)
+    for batch in (1, 2, 3, 5):
+        for long_pa in (False, True):
+            for rows in range(2 * batch, 4097, 2 * batch):
+                signature, low, high = namespace["rows_bucket"](rows, batch, long_pa)
+                assert signature == schedule(rows, long_pa)
+                assert low <= rows and (high is None or rows <= high)
+    with pytest.raises(ValueError, match="positive even S"):
+        namespace["rows_bucket"](6, 2, True)
 
 
 def test_mega_reindex_dependencies_and_ds41_registration():
@@ -280,6 +386,7 @@ def test_public_symbols_and_argument_contract():
         "block_table",
         "k",
         "descale_k",
+        "dynamic_shapes",
     )
     for name in (
         "mega_reindex",
@@ -307,6 +414,7 @@ def test_public_symbols_and_argument_contract():
             "block_table": "None",
             "k": "None",
             "descale_k": "None",
+            "dynamic_shapes": "True",
         }
         defaults = dict(
             zip(
@@ -482,6 +590,8 @@ def test_prepare_cache_hits_recheck_input_device_and_current_stream():
         cu_seqlens_k=object(),
         seqused_q=SimpleNamespace(numel=lambda: 1),
         seqused_k=None,
+        # The static path compiles one launcher per T.
+        dynamic_shapes=False,
     )
     args = (
         x,
@@ -504,6 +614,265 @@ def test_prepare_cache_hits_recheck_input_device_and_current_stream():
     call(*args, **options)
     assert state["compiles"] == [32, 28, 24] and state["checks"][-1] == (1, 24)
     assert state["device"] == 0
+
+
+def test_prepare_dynamic_contract_shares_one_launcher_across_token_counts():
+    """Token counts of one schedule bucket reuse a launcher; static compiles per T."""
+    import contextlib
+    import functools
+    from types import SimpleNamespace
+
+    state = {"compiles": [], "contracts": []}
+
+    @contextlib.contextmanager
+    def device_context(device):
+        yield
+
+    @functools.lru_cache()
+    def compile_program(*args):
+        state["compiles"].append(args[:-1])
+        return object()
+
+    def dynamic_signature(args, rows, batch, length, topk, page, long_pa, low, high):
+        state["contracts"].append((rows, low, high))
+        return (("token-bucket", low, high),)
+
+    workspace = SimpleNamespace(
+        rq=None,
+        rs=None,
+        w=None,
+        pa_key="pa_key",
+        pa_scale=SimpleNamespace(view=lambda dtype: "pa_scale"),
+    )
+    prepare = _tree_functions({"prepare_mega_reindex"})
+    helpers = _tree_functions({"rows_schedule", "rows_buckets", "rows_bucket"})
+    namespace = dict(
+        torch=SimpleNamespace(npu=SimpleNamespace(device=device_context)),
+        functools=functools,
+        prepare_front=lambda *args, **kwargs: ((), workspace),
+        prepare_tail=lambda *args, **kwargs: (("t",) * 12, workspace),
+        check_platform=lambda: 32,
+        signature=lambda args: (),
+        compile_mega_reindex=compile_program,
+        ResourceCheckedProgram=lambda program, device, cores, compiler: program,
+        dynamic_signature=dynamic_signature,
+        SCALE_DTYPE="e8m0",
+    )
+    exec(
+        compile(
+            ast.Module(body=_runtime_constants() + helpers + prepare, type_ignores=[]),
+            "prepare",
+            "exec",
+        ),
+        namespace,
+    )
+    call = namespace[prepare[0].name]
+
+    def run(rows, batch=1, page=0, capacity=8192, dynamic=True):
+        length = min(capacity, 16384)
+        key = SimpleNamespace(shape=(batch * length, 1, 64))
+
+        def prepare_pa(*args):
+            return key, object(), object(), workspace, (), page
+
+        namespace["prepare_pa"] = prepare_pa
+        call(
+            SimpleNamespace(shape=(rows, 5120), device=SimpleNamespace(index=0)),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            key,
+            SimpleNamespace(dtype="uint8"),
+            layout_k="PA_BBND" if page else "TND",
+            block_table=SimpleNamespace(shape=(batch, capacity // page))
+            if page
+            else None,
+            cu_seqlens_q=None,
+            cu_seqlens_k=None if page else object(),
+            seqused_q=SimpleNamespace(numel=lambda: batch),
+            seqused_k=None,
+            candidate_block_indices=None,
+            candidate_block_length=None,
+            dynamic_shapes=dynamic,
+        )
+
+    for rows in (6, 8, 16, 40):
+        run(rows)
+    assert [(c[0], c[1], c[7]) for c in state["compiles"]] == [
+        (2, 1, (("token-bucket", 2, None),))
+    ]
+    assert state["contracts"] == [(rows, 2, None) for rows in (6, 8, 16, 40)]
+    # A new batch is a new contract; its token counts share it again.
+    run(12, batch=2)
+    run(24, batch=2)
+    assert [c[:2] for c in state["compiles"]] == [(2, 1), (4, 2)]
+    # Long PA splits at the T=6 inline-mask epilogue and reuses afterwards.
+    for rows in (6, 8, 16, 40):
+        run(rows, page=128, capacity=32768)
+    assert [(c[0], c[8], c[7]) for c in state["compiles"][2:]] == [
+        (6, 128, (("token-bucket", 6, 6),)),
+        (8, 128, (("token-bucket", 8, None),)),
+    ]
+    # The static path keeps one launcher per token count.
+    run(6, dynamic=False)
+    run(8, dynamic=False)
+    assert [c[0] for c in state["compiles"][-2:]] == [6, 8]
+
+
+def _plain_bind_rows():
+    """Undecorated ``bind_rows`` bodies of every phase, keyed by class name."""
+    functions = {}
+    classes = {
+        "MegaReindex": "mega_reindex.py",
+        "FrontPhases": "reindex_front.py",
+        "NormPhase": "reindex_front.py",
+        "MatmulKernel": "reindex_matmul.py",
+        "QbmmMxBlockScheduler": "reindex_mx.py",
+        "QbmmMxKernel": "reindex_mx.py",
+        "CandidatePhase": "reindex_tail.py",
+        "LongPaReadPhase": "reindex_tail.py",
+        "TailScorePhase": "reindex_tail.py",
+        "TailTopkPhase": "reindex_tail.py",
+    }
+    for name, filename in classes.items():
+        module = _load_sample(filename)
+        tree = ast.parse((SAMPLE / filename).read_text(encoding="utf-8"))
+        cls = next(
+            n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == name
+        )
+        function = next(
+            n
+            for n in cls.body
+            if isinstance(n, ast.FunctionDef) and n.name == "bind_rows"
+        )
+        function.decorator_list = []
+        namespace = dict(vars(module))
+        exec(
+            compile(ast.Module(body=[function], type_ignores=[]), name, "exec"),
+            namespace,
+        )
+        functions[name] = namespace["bind_rows"]
+    return functions
+
+
+def _row_extents(op):
+    """Every phase attribute whose value follows the token count."""
+
+    def matmul(kernel):
+        return (
+            kernel.t.m,
+            kernel.m_tiles,
+            kernel.main_window,
+            kernel.main_row,
+            kernel.tail_window,
+            kernel.total_tiles,
+        )
+
+    def mx(kernel):
+        schedule = kernel.block_scheduler
+        return (
+            schedule.m_tiles,
+            schedule.total_tiles,
+            schedule.m_base_normal_count,
+            schedule.m_base_tail_main,
+            schedule.m_base_tail_last,
+            schedule.main_window,
+            schedule.main_row,
+            schedule.tail_window,
+            schedule.total_main_tiles,
+            schedule.end_block_idx,
+            schedule.tail_win_block_cnt,
+            schedule.new_end_block_idx,
+        )
+
+    front = op.front
+    return (
+        op.rows,
+        front.rows,
+        front.norm.rows,
+        matmul(front.quant),
+        matmul(front.weight),
+        mx(front.query),
+        mx(op.t_query),
+        op.t_candidates.rows,
+        op.t_candidates.seq,
+        op.t_score.rows,
+        op.t_score.batch,
+        op.t_score.seq,
+        op.t_topk.rows,
+        getattr(getattr(op, "pa_read", None), "rows", None),
+        getattr(getattr(op, "pa_read", None), "seq", None),
+        op.t_score.inline_mask,
+    )
+
+
+@pytest.mark.parametrize("pages", [None, 128, 256])
+def test_dynamic_binding_matches_a_kernel_built_for_that_t(pages):
+    """The runtime binding must reach every token-dependent extent.
+
+    ``bind_rows`` runs on the CPU over plain integers: a kernel constructed
+    for the bucket start and bound to T must expose the same M-tile schedules,
+    row loops and batch spans as a kernel constructed directly for T.
+    """
+    import functools
+
+    pytest.importorskip("cannbotdsl")
+    pytest.importorskip("torch_npu")
+    front = _load_sample("reindex_front.py")
+    matmul = _load_sample("reindex_matmul.py")
+    mx = _load_sample("reindex_mx.py")
+    sample = _load_sample("mega_reindex.py")
+    plain = _plain_bind_rows()
+
+    def build(rows, batch, dynamic):
+        args = (rows, batch, 16384 if pages == 256 else 8192, 512, 1e-20, 1 / 64)
+        if pages is None:
+            return sample.MegaReindex(*args, 32, dynamic)
+        return sample.MegaReindexPA(*args, 128, 32, pages, dynamic)
+
+    def bind(op, rows):
+        def attach(obj, name):
+            obj.bind_rows = functools.partial(plain[name], obj)
+
+        attach(op, "MegaReindex")
+        for phase in op.row_phases:
+            if isinstance(phase, front.NormPhase):
+                attach(phase, "NormPhase")
+            elif isinstance(phase, mx.QbmmMxKernel):
+                attach(phase, "QbmmMxKernel")
+                attach(phase.block_scheduler, "QbmmMxBlockScheduler")
+            elif isinstance(phase, matmul.MatmulKernel):
+                attach(phase, "MatmulKernel")
+            else:
+                attach(phase, type(phase).__name__)
+            if isinstance(phase, front.FrontPhases):
+                attach(phase.quant, "MatmulKernel")
+                attach(phase.weight, "MatmulKernel")
+                attach(phase.query, "QbmmMxKernel")
+                attach(phase.query.block_scheduler, "QbmmMxBlockScheduler")
+                attach(phase.norm, "NormPhase")
+        op.bind_rows(rows)
+
+    # ``inline_mask`` is compile-time: compare inside each schedule bucket.
+    long_pa = pages == 256
+    for batch in (1, 3):
+        for _, low, high in sample.rows_buckets(batch, long_pa):
+            inside = {low, 16 * batch, 40 * batch}
+            if high is not None:
+                inside &= set(range(low, high + 1))
+            for tokens in sorted(inside):
+                bound = build(low, batch, True)
+                bind(bound, tokens)
+                direct = build(tokens, batch, True)
+                assert _row_extents(bound) == _row_extents(direct), (
+                    pages,
+                    batch,
+                    tokens,
+                )
 
 
 @pytest.mark.npu
@@ -662,6 +1031,130 @@ def test_device_regression(command, npu_runtime):
         pytest.fail(f"{command} timed out after 900 seconds:\n{output}", pytrace=False)
     assert completed.returncode == 0, f"{command}:\n{completed.stdout}"
     print(completed.stdout)
+
+
+@lru_cache(maxsize=1)
+def _reindex_weights():
+    """Prepared NZ weights shared by the dynamic-row device cases."""
+    torch = pytest.importorskip("torch")
+    front = _load_sample("reindex_front.py")
+    wqa, descale_wqa = front.prepare_wqa_nz(
+        (torch.randn(1280, 5120) * 0.02).to(torch.float8_e4m3fn).npu(),
+        torch.full((1280, 80, 2), 127, dtype=torch.uint8).npu(),
+    )
+    wqb, descale_wqb = front.prepare_wqb_nz(
+        (torch.randn(4096, 1280) * 0.02).to(torch.float8_e4m3fn).npu(),
+        torch.full((4096, 20, 2), 127, dtype=torch.uint8).npu(),
+    )
+    return (
+        wqa,
+        descale_wqa,
+        front.prepare_weight_nz(
+            (torch.randn(32, 5120) * 0.02).to(torch.bfloat16).npu()
+        ),
+        torch.ones(1280, dtype=torch.bfloat16, device="npu"),
+        wqb,
+        descale_wqb,
+    )
+
+
+def _rows_case(batch, seq, kv, topk, page, capacity):
+    """One seeded input set with T=batch*seq and the requested KV layout."""
+    torch = pytest.importorskip("torch")
+    front = _load_sample("reindex_front.py")
+    sample = _load_sample("mega_reindex.py")
+    rows = batch * seq
+    generator = torch.Generator().manual_seed(batch * 1000 + seq)
+    x = torch.randn(rows, 5120, generator=generator).to(torch.bfloat16).npu()
+    angle = torch.rand(rows, 32, generator=generator) * 6.283
+    rope = torch.stack((angle.cos(), angle.sin()), dim=-1).float().npu()
+    length = min(kv, 16384)
+    blocks = length // 8
+    candidates = torch.full((rows, 1, 2048), -1, dtype=torch.int32)
+    candidates[:, 0, :blocks] = torch.arange(blocks, dtype=torch.int32)
+    common = dict(
+        topk=topk,
+        candidate_block_indices=candidates.npu(),
+        candidate_block_length=torch.full((rows, 1), blocks, dtype=torch.int32).npu(),
+        cu_seqlens_q=(torch.arange(batch + 1, dtype=torch.int32) * seq).npu(),
+        seqused_q=torch.full((batch,), seq, dtype=torch.int32).npu(),
+        seqused_k=torch.full((batch,), length, dtype=torch.int32).npu(),
+    )
+    if page:
+        # E8M0 scales near 2**0 keep the random FP4 keys finite.
+        packed = torch.randint(
+            0,
+            256,
+            (capacity // page, page // 8, 544),
+            dtype=torch.uint8,
+            generator=generator,
+        )
+        packed[:, :, 512:] = 127
+        table = torch.arange(capacity // page, dtype=torch.int32).repeat(batch, 1).npu()
+        common.update(
+            layout_k="PA_BBND", block_table=table, k=packed.npu(), descale_k=None
+        )
+    else:
+        key = torch.randint(
+            0, 256, (batch * length, 1, 64), dtype=torch.uint8, generator=generator
+        )
+        scale = torch.randint(
+            118, 130, (batch * length, 1, 2, 2), dtype=torch.uint8, generator=generator
+        )
+        common.update(
+            key=key.npu(),
+            descale_key=scale.npu(),
+            cu_seqlens_k=(torch.arange(batch + 1, dtype=torch.int32) * length).npu(),
+        )
+    common.update(
+        front_workspace=front.FrontWorkspace(rows, x.device),
+        tail_workspace=sample.MegaReindexTailWorkspace(rows, kv, x.device, topk=topk),
+    )
+    return (x, *_reindex_weights(), rope), common, common["tail_workspace"]
+
+
+@pytest.mark.npu
+@pytest.mark.parametrize(
+    "batch,seq,kv,topk,page,capacity",
+    [
+        (1, 2, 8192, 512, 0, 8192),
+        (1, 6, 8192, 512, 0, 8192),
+        (1, 16, 8192, 512, 0, 8192),
+        (1, 24, 8192, 512, 0, 8192),
+        (2, 6, 8192, 512, 0, 8192),
+        (1, 8, 8192, 512, 128, 8192),
+        (1, 24, 8192, 512, 128, 8192),
+        (1, 6, 16384, 512, 128, 32768),
+        (1, 8, 16384, 512, 128, 32768),
+        (1, 16, 16384, 512, 128, 32768),
+    ],
+)
+def test_dynamic_rows_match_static_rows_on_device(
+    npu_runtime, batch, seq, kv, topk, page, capacity
+):
+    """Dynamic T is bitwise-identical to the per-T launcher and compiles once."""
+    torch = npu_runtime
+    sample = _load_sample("mega_reindex.py")
+    outputs, compiles = {}, {}
+    for dynamic in (False, True):
+        pos, common, tail = _rows_case(batch, seq, kv, topk, page, capacity)
+        before = sample.compile_mega_reindex.cache_info().misses
+        program, args, _, _ = sample.prepare_mega_reindex(
+            *pos, dynamic_shapes=dynamic, **common
+        )
+        program(*args)
+        torch.npu.synchronize()
+        compiles[dynamic] = sample.compile_mega_reindex.cache_info().misses - before
+        # Masked positions hold -inf: compare raw bytes, not values.
+        outputs[dynamic] = (
+            tail.indices.cpu().view(torch.uint8).clone(),
+            tail.score.cpu().view(torch.uint8).clone(),
+        )
+    assert torch.equal(outputs[False][0], outputs[True][0])
+    assert torch.equal(outputs[False][1], outputs[True][1])
+    # Every candidate block is valid, so no TopK slot is padded.
+    assert int(tail.indices.ge(0).sum()) == tail.indices.numel()
+    assert compiles[True] <= 1
 
 
 @lru_cache(maxsize=1)

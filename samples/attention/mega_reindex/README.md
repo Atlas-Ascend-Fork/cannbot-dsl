@@ -43,10 +43,26 @@ mega_reindex(
     cu_seqlens_q, cu_seqlens_k=None, seqused_q, seqused_k,
     candidate_block_size=8, mask_mode=3, cmp_ratio=1,
     layout_k="TND", block_table=None, k=None, descale_k=None,
+    dynamic_shapes=True,
 ) -> torch.Tensor
 ```
 
 `prepare_mega_reindex(...)` 接口相同，返回 `(program, args, front_workspace, tail_workspace)`，用于预编译、图捕获或由上层显式管理 launch。
+
+### 动态 T
+
+`T` 默认是动态维度。宿主侧以
+`cannbotdsl.Dim("T", multiple_of=2*B)` 描述所有按 token 变化的 shape，并按
+`(B, kv_s, topk, KV 布局, 核数, norm_eps, softmax_scale)` 编译一份 launcher；
+kernel 入口从 `x.shape[0]` 读取 T，行循环、投影 M tile 数和每 batch 的 span
+都在运行时绑定。因此同一 B 下改变 S 不会重新编译，workspace 仍按实际 T 分配。
+
+唯一按 T 做的编译期选择是长 PA（页表容量 > 16384）在 T=6 时使用的 inline-mask
+score 尾声：T=6 单独一个 launcher，其余 T 共享另一个。普通 TND 和短 PA 在
+`T>=2*B` 上只有一个开放区间。
+
+`dynamic_shapes=False` 恢复逐 T 编译的静态路径。运行时参数与张量模型不一致时
+（例如页间带 padding 的 PA stride），该参数保持具体值参与编译缓存，不会套用动态契约。
 
 ## 输入参数
 
@@ -78,6 +94,7 @@ mega_reindex(
 | `candidate_block_size` | Python int | 固定 8 | 每个候选块覆盖 8 个压缩位置。 |
 | `mask_mode` | Python int | 固定 3 | 候选块、实际长度和 causal 联合约束模式。 |
 | `cmp_ratio` | Python int | 固定 1 | L24/L28/L32/L36 的压缩比例。 |
+| `dynamic_shapes` | Python bool | 默认 `True` | `T` 作为动态维度，同一调度桶复用编译产物；`False` 时每个 T 单独编译，见“动态 T”。 |
 
 额外 shape 约束：`T>0`，`B>0`，`T%B==0`，paired-token score 模板要求正偶数 `S=T/B`。所有 Tensor 必须在同一 NPU device 上，stride 和 NZ storage format 必须满足运行时检查。
 
@@ -135,7 +152,7 @@ assert indices.dtype == torch.int32
 - **块级候选 mask**：每 8 token 保存 1 byte。B=1、S=8、kv_s=8192 时 mask 从 65536 byte 降到 8192 byte，并减少清零和 scatter 数量。
 - **128-lane Vector score**：每个 Vector 分段处理 128 lane，降低循环和指令开销。
 - **精确稳定 TopK**：两遍 BF16 直方图和 UB 同分压缩替代通用排序与额外 kernel，并保留严格 tie-break。
-- **编译与 workspace 缓存**：缓存键包含 T、B、kv_s、topk、标量和 Tensor spec；同 shape 四层复用程序。workspace 在整网初始化时分配。
+- **编译与 workspace 缓存**：缓存键包含调度桶起点（静态路径为 T）、B、kv_s、topk、标量和 Tensor spec；同 shape 四层复用程序。workspace 在整网初始化时分配。
 
 WQ_B/Query 使用固定的 `M16/N128/K256` tile，保持现有 RoPE/FP4 后处理布局。
 每个 M tile 的 32 个 N tile 按当前可用 Cube 核数循环分配；28 核时，
@@ -161,7 +178,7 @@ cd cannbot-dsl
 PYTHONPATH="$PWD/samples${PYTHONPATH:+:$PYTHONPATH}" python3.12 -c "from attention.mega_reindex.mega_reindex import mega_reindex"
 ```
 
-算子以源码方式使用，首次调用按 shape 编译，后续复用进程内编译缓存。
+算子以源码方式使用，首次调用按静态 shape 与调度桶编译，后续复用进程内编译缓存。
 算子入口与 `FrontWorkspace` 从主源码模块导入；`prepare_weight_nz` 位于
 `reindex_front.py`，`prepare_wqa_nz` 和 `prepare_wqb_nz` 位于 `reindex_front.py`。
 示例和测试使用仓库统一的 `_samples_path.load_sample` 加载对应源码文件。
@@ -300,10 +317,14 @@ python3.12 test/attention/mega_reindex/test_mega_reindex.py benchmark \
 
 `mega_reindex` 已加入 `ds41` 分组。`export_mega_reindex()` 复用运行时的
 `compile_mega_reindex()`，仅构造 TensorSpec，不分配 Tensor、不执行 NPU Kernel。
-默认发布 B=1、S=6/8/16、KV 容量 8192、topk=512、32 Cube 核的 TND 和
-PA128 配置；权重使用现有 NZ ABI，norm_eps=1e-20、softmax_scale=1/64。
+T 按动态维度发布：每个静态配置一个变体，token 相关 shape 为
+`Dim("T", min=2*B, multiple_of=2*B)`，覆盖全部正偶数 S。
+默认发布 B=1、KV 容量 8192、topk=512、32 Cube 核的 TND 和 PA128 两个配置
+（原先按 S=6/8/16 分别发布，共 6 个变体）；权重使用现有 NZ ABI，
+norm_eps=1e-20、softmax_scale=1/64。
 PA 默认配置使用紧凑物理页池，形状和 stride 必须与发布的 TensorSpec 一致。
-Native 发布配置的容量上限为 16384，百万级 PA 使用源码 JIT。
+Native 发布配置的容量上限为 16384，长 PA 使用源码 JIT，并按 T=6 的
+inline-mask 尾声拆成两个调度桶。
 
 可通过 `CANNBOTDSL_DS41_PROFILES` 指定 JSON 文件覆盖默认配置，例如：
 
@@ -312,8 +333,9 @@ Native 发布配置的容量上限为 16384，百万级 PA 使用源码 JIT。
 ```
 
 `page_size=0` 表示 TND；非零表示 PA 分页 KV 布局。其余可选字段为 `topk`、
-`norm_eps`、`softmax_scale`。序列长度必须为正偶数；运行时形状、页池布局、
-参数及 stream 核配额必须命中发布配置，其他配置需要另行发布。
+`norm_eps`、`softmax_scale`。`seq_len` 仍须为正偶数，但 T 已动态化，它不再选择
+特化；运行时的 B、kv_s、topk、页池布局、参数及 stream 核配额必须命中发布配置，
+其他配置需要另行发布。
 构建方法见 [Native 打包说明](../../../packaging/README.md)。
 
 外部 migration setup 按普通 Python 脚本完整执行，应仅准备输入、program/args 与工作区。内置 setup 可直接指定 `test/attention/mega_reindex/test_mega_reindex.py`，由共享的 `_make_case()` 函数准备。
