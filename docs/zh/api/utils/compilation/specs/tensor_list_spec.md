@@ -30,7 +30,7 @@ TensorListSpec(
 
 ## 约束说明
 
-- `element`的`storage_format`必须为`"nd"`。
+- `element`的`storage_format`支持`"nd"`和`"nz"`，具体约束见[TensorSpec](./tensor_spec.md#约束说明)。
 - `length`使用`Dim`时，其`min`必须大于或等于`1`。
 - `@host`函数中接收该列表的参数必须标注为`TensorList`。
 
