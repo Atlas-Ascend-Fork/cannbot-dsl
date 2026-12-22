@@ -15,15 +15,13 @@ import time
 import pytest
 import torch
 
-from samples.attention.mega_full_index.mega_full_index import (
-    check_page_bounds,
-    prepare_mega_full_index,
-)
-
 if __package__:
     from . import test_mega_full_index as reference
 else:
     import test_mega_full_index as reference
+
+check_page_bounds = reference.entry.check_page_bounds
+prepare_mega_full_index = reference.entry.prepare_mega_full_index
 
 
 ROW_INPUTS = (
@@ -273,6 +271,7 @@ def run_batch_case(spec):
             end = begin + 64
             assert torch.equal(after[begin:end], original[begin:end])
     print("BATCH_VALIDATION_PASS", spec.name, flush=True)
+    return stage
 
 
 @pytest.mark.npu
@@ -299,9 +298,8 @@ def test_mismatched_batch_metadata():
 
 
 def test_export_batch_domains(monkeypatch):
-    """Native providers carry explicit B/T domains and close every handle."""
-    from samples.attention.mega_full_index import mega_full_index as entry
-    from samples.attention.mega_full_index import qli
+    """All dynamic-T paths are exported, including long KV, without execution."""
+    entry = reference.entry
 
     calls, closed = [], []
 
@@ -309,25 +307,57 @@ def test_export_batch_domains(monkeypatch):
         def close(self):
             closed.append(self)
 
-    def record(*args, batch_count=1):
-        calls.append((batch_count, args[8], args[10]))
+    def record(config, storage_mode=1, long_k=False):
+        calls.append((storage_mode, long_k))
         return Handle()
 
     monkeypatch.setattr(entry, "_compile_stages", record)
     entry.export_mega_full_index()
-    assert set(calls) == {
-        (batch, seq, mode)
-        for batch in (1, 2, 3, 4)
-        for seq in (6, 8, 16)
-        for mode in (0, 1)
-    }
-    assert len(calls) == len(closed) == 24
+    assert set(calls) == {(mode, long_k) for mode in (0, 1) for long_k in (False, True)}
+    assert len(calls) == len(closed) == 4
     config = (512, True, 2048, 3, 1, True, True, True, True, 128, 8, 32, 6, False)
-    for batch in (1, 2, 3, 4):
-        _, specs = qli.build_runner(config, 8, batch_count=batch)
-        assert specs[2].shape == (batch * 8, 32)
-        assert specs[7].shape == (batch + 1,)
-        assert specs[8].shape == specs[9].shape == (batch,)
+    _, specs = entry.qli.build_runner(config)
+    assert not isinstance(specs[2].shape[0], int)
+    assert not isinstance(specs[8].shape[0], int)
+    assert specs[8].shape == specs[9].shape
+
+
+@pytest.mark.npu
+@pytest.mark.parametrize("mode", (0, 1))
+@pytest.mark.parametrize("kv", (129, 16385))
+def test_dynamic_t_reuses_program(monkeypatch, mode, kv):
+    """Changing T, B, S and launch grid reuses one handle with batch isolation.
+
+    Run with the installed Native entry and binary mode=require to also catch
+    missing AOT contracts without allowing online compilation to hide a miss.
+    """
+    entry = reference.entry
+    compile_stages = entry._compile_stages
+    calls = []
+
+    def record(*args, **kwargs):
+        calls.append((args, kwargs))
+        return compile_stages(*args, **kwargs)
+
+    cache = {}
+    monkeypatch.setattr(entry, "_COMPILED", cache)
+    monkeypatch.setattr(entry, "_compile_stages", record)
+    max_cores = entry._current_core_count(torch.device("npu:0"))
+    alt_cores = max(1, max_cores - 4)
+    try:
+        for cores, batch, seq in (
+            (max_cores, 1, 6),
+            (alt_cores, 3, 8),
+            (max_cores, 4, 16),
+            (alt_cores, 2, 6),
+        ):
+            monkeypatch.setattr(entry, "_current_core_count", lambda device, n=cores: n)
+            run_batch_case(BatchCase(batch, seq, mode, kv=kv, values=True))
+        assert len(calls) == len(cache) == 1
+    finally:
+        torch.npu.synchronize()
+        for handle in cache.values():
+            handle.close()
 
 
 if __name__ == "__main__":

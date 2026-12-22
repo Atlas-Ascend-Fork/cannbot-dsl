@@ -18,6 +18,7 @@ B=1/2/3/4、每序列 S=6/8/16 使用设备有效长度进行 KV128 调度，Met
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 
 import cannbotdsl as cbd
 import torch
@@ -120,13 +121,6 @@ def _k_specs(storage_mode=1, total_rows=None):
             cbd.TensorSpec((128,), cbd.dtypes.float32), cbd.TensorSpec((tk, 64), cbd.dtypes.float32),
             cbd.TensorSpec((tk, 64), cbd.dtypes.float32), cbd.TensorSpec((tk,), cbd.dtypes.int64), cache_spec,
             auxiliary_spec, cbd.TensorSpec((tk, 128), cbd.dtypes.bfloat16), cbd.dtypes.float32,)
-
-
-def _build(config, plan, geo, kgeo, storage_mode=1):
-    t, _, d, dr = kgeo
-    post_type = prologue.KPostQuantizer if storage_mode == 1 else prologue.SeparateKPostQuantizer
-    post = post_type(total_rows=t, index_head_dim=d, rope_head_dim=dr)
-    return (ParallelQw(), DecodeKProjection(), post, None, qli._qli_specs(*config))
 
 
 def check_page_bounds(k_cache, block_table=None, cache_index=None):
@@ -298,35 +292,42 @@ class PreparedFusion:
         # object: stream quotas may change after preparation.
         args = list(self.args)
         args[len(self.qw_args) + len(self.k_args) + 19] = cores
-        key = (self.storage_mode, self.plan.p.shape_key(), self.kgeo[1:], self.sequence_rows if self.fast_decode else 0,
-               self.qli_stage.config, self.qli_stage.args[22] > 16384, self.batch_count,)
+        # T and B are runtime dimensions. Only the cache ABI and the
+        # short/long-K algorithm select a different compiled program.
+        long_k = self.qli_stage.args[22] > 16384
+        # A handle obtained under prefer/off must not bypass a later require
+        # request. Native lookup failures must propagate before any launch.
+        policy = os.environ.get("CANNBOTDSL_NATIVE_BINARY_MODE", "prefer")
+        key = (self.storage_mode, self.qli_stage.config, long_k, policy)
         compiled = _COMPILED.get(key)
-        if compiled is None:
-            qw_device, k_projection, k_post, qli_device, qli_specs = _build(
-                self.qli_stage.config, self.plan, self.geo, (self.sequence_rows, *self.kgeo[1:]), self.storage_mode)
-            compiled = _compile_stages(qw_device, k_projection, k_post, qli_device, qli_specs, self.geo,
-                                       self.kgeo[0] == 1, self.qli_stage.config,
-                                       self.sequence_rows if self.fast_decode else 0, self.qli_stage.args[22] > 16384,
-                                       self.storage_mode, batch_count=self.batch_count)
+        if compiled is None or compiled.closed:
+            compiled = _compile_stages(self.qli_stage.config, self.storage_mode, long_k)
             _COMPILED[key] = compiled
         compiled(*args)
         return self.outputs
 
 
-def _compile_stages(qw_device, k_projection, k_post, qli_device, qli_specs, geo, splitk_decode, qli_config, fast_seq=0,
-                    long_k=False, storage_mode=1, batch_count=1):
-    if fast_seq:
-        qw_device = ParallelQw()
-        k_projection = DecodeKProjection()
-        qli_device, qli_specs = qli.build_runner(
-            qli_config, fast_seq, long_k, logical_cache=storage_mode == 1, batch_count=batch_count)
+def _compile_stages(qli_config, storage_mode=1, long_k=False):
+    """Shared dynamic-T factory for Native collection and normal execution."""
+    geo = prologue.Geometry(5120, 1280, 32, 128, 64, 32)
+    qw_device = ParallelQw()
+    k_projection = DecodeKProjection()
+    post_type = prologue.KPostQuantizer if storage_mode == 1 else prologue.SeparateKPostQuantizer
+    # K postprocessing iterates gm_projected.shape[0]; its legacy row field
+    # does not control code generation. Keep the maximum per-sequence extent.
+    k_post = post_type(total_rows=16, index_head_dim=128, rope_head_dim=64)
+    qli_device, qli_specs = qli.build_runner(qli_config, long_k=long_k, logical_cache=storage_mode == 1)
 
     @cbd.jit
     def prologue_task(task, qwx, qwqr, qwwqb, qwww, qwdqr, qwdwqb, qwrs, qwrc, qwq, qwdq, qwws, qwt, qwscale, klatent,
                       kwk, kprojected):
         if task < 16:
+            # Q and W run on disjoint Mix blocks. Their local buffers and
+            # synchronization IDs can occupy the same allocation namespace.
+            cbd.onchip_rewind()
             qw_device.run_q(qwqr, qwwqb, qwdqr, qwdwqb, qwrs, qwrc, qwq, qwdq, qwt, task)
         elif task < 32:
+            cbd.onchip_rewind()
             qw_device.run_w(qwx, qwww, qwws, qwt, qwscale, task - 16)
             if task < 20:
                 cbd.cube_sync_all()
@@ -345,29 +346,23 @@ def _compile_stages(qw_device, k_projection, k_post, qli_device, qli_specs, geo,
                         lpartialidx, lpartialbits, lpartialcandidx, lpartialcandbits, lworkers, ltotalq, lbatch,
                         ltokens, lmaxqtask, lkeyrows, lscalerows, ltaskcount, lfinalidx, lfinalbits, lfinalcandidx,
                         lfinalcandbits, lreturn, lmerge, loffset, lmergeaddr):
-        if cbd.const_expr(fast_seq != 0):
-            cores = cbd.get_block_num()
-            # Warm-up round uses the same task body without a loop-carried
-            # task index. The remaining rounds use the identical dispatcher.
-            prologue_task(cbd.get_block_idx(), qwx, qwqr, qwwqb, qwww, qwdqr, qwdwqb, qwrs, qwrc, qwq, qwdq, qwws, qwt,
-                          qwscale, klatent, kwk, kprojected)
+        cores = cbd.get_block_num()
+        # One task-body declaration is shared by every round. This avoids
+        # duplicate buffer-ID reservations across the runtime batch loop.
+        # Every block executes the same round count, including idle blocks.
+        for task_round in cbd.range((32 + cores - 1) // cores, unroll=1):
+            prologue_task(cbd.get_block_idx() + task_round * cores, qwx, qwqr, qwwqb, qwww, qwdqr, qwdwqb, qwrs, qwrc,
+                          qwq, qwdq, qwws, qwt, qwscale, klatent, kwk, kprojected)
             cbd.global_sync_all()
             cbd.onchip_rewind()
-            for task_round in cbd.range(1, (32 + cores - 1) // cores, unroll=1):
-                prologue_task(cbd.get_block_idx() + task_round * cores, qwx, qwqr, qwwqb, qwww, qwdqr, qwdwqb, qwrs,
-                              qwrc, qwq, qwdq, qwws, qwt, qwscale, klatent, kwk, kprojected)
-                cbd.global_sync_all()
-                cbd.onchip_rewind()
-        elif cbd.get_block_idx() < 16:
-            qw_device.run_main(qwx, qwqr, qwwqb, qwww, qwdqr, qwdwqb, qwrs, qwrc, qwq, qwdq, qww, qwws, qwt, qwscale)
-        if cbd.const_expr(storage_mode == 1 and fast_seq != 0):
+        if cbd.const_expr(storage_mode == 1):
             vector_id = cbd.get_block_idx() * cbd.get_subblock_dim() + cbd.get_subblock_id()
             vector_count = cbd.get_block_num() * cbd.get_subblock_dim()
-            w_jobs = (fast_seq + qw_device.p.rows_red - 1) // qw_device.p.rows_red
-            if vector_count >= w_jobs + fast_seq:
+            w_jobs = (qwt + qw_device.p.rows_red - 1) // qw_device.p.rows_red
+            if vector_count >= w_jobs + qwt:
                 if vector_id < w_jobs:
                     qw_device.run_reduce(qwws, qww, qwt)
-                elif vector_id < w_jobs + fast_seq:
+                elif vector_id < w_jobs + qwt:
                     k_post(kprojected, krs, krc, knorm, kindex, ktokens, keps, w_jobs)
             else:
                 qw_device.run_reduce(qwws, qww, qwt)
@@ -376,9 +371,6 @@ def _compile_stages(qw_device, k_projection, k_post, qli_device, qli_specs, geo,
         else:
             qw_device.run_reduce(qwws, qww, qwt)
         if cbd.const_expr(storage_mode == 1):
-            if cbd.const_expr(fast_seq == 0):
-                k_post(kprojected, krs, krc, knorm, kindex, ktokens, keps)
-                cbd.global_sync_all()
             cbd.onchip_rewind()
             prologue.publish_combined_cache(ktokens, kindex, kcache)
             cbd.global_sync_all()
@@ -407,55 +399,48 @@ def _compile_stages(qw_device, k_projection, k_post, qli_device, qli_specs, geo,
                         lpartialidx, lpartialbits, lpartialcandidx, lpartialcandbits, lworkers, ltotalq, lbatch,
                         ltokens, lmaxqtask, lkeyrows, lscalerows, ltaskcount, lfinalidx, lfinalbits, lfinalcandidx,
                         lfinalcandbits, lreturn, lmerge, loffset, lmergeaddr):
-        if cbd.const_expr(batch_count == 1):
-            sequence_kernel(qwx, qwqr, qwwqb, qwww, qwdqr, qwdwqb, qwrs, qwrc, qwq, qwdq, qww, qwws, klatent, kwk,
-                            knorm, krs, krc, kindex, kcache, ktokens, kprojected, lw, lqscale, lcu, lseqq, lseqk,
-                            lresidual, ltable, lkeyout, lcandidatekeyout, lcandlength, lmetadata, kpartials, qwt,
-                            qwscale, keps, lquery, lkey, lkscale, lkeystride, lscalestride, lpartialidx, lpartialbits,
-                            lpartialcandidx, lpartialcandbits, lworkers, ltotalq, lbatch, ltokens, lmaxqtask, lkeyrows,
-                            lscalerows, ltaskcount, lfinalidx, lfinalbits, lfinalcandidx, lfinalcandbits, lreturn,
-                            lmerge, loffset, lmergeaddr)
-        else:
-            # Every Mix block visits sequences in the same order. Shared GM
-            # scratch is reused only after the preceding sequence completes.
-            # Tensor tiles and byte offsets select one independent TND sequence;
-            # all projection, quantization, score and TopK code stays in the
-            # original single-sequence JIT body above.
-            for batch in cbd.range_constexpr(batch_count):
+        # Every Mix block visits sequences in the same order. Shared GM
+        # scratch is reused only after the preceding sequence completes.
+        # Tensor tiles and byte offsets select one independent TND sequence;
+        # all projection, quantization, score and TopK code stays in the
+        # original single-sequence JIT body above.
+        sequence_rows = qwt // lbatch
+        # Fixed batch slots keep each stage's buffer lifetime out of a
+        # loop-carried resource range. Runtime B selects the active slots;
+        # all Mix blocks make the same decision and reach each barrier.
+        for batch in cbd.range_constexpr(4):
+            cbd.onchip_rewind()
+            if batch < lbatch:
                 batch_end = batch + 1
-                row = batch * fast_seq
+                row = batch * sequence_rows
+                row_end = row + sequence_rows
+                qscale_row = row * 32
+                qscale_row_end = row_end * 32
                 sequence_offset = loffset
                 if loffset != 0:
                     sequence_offset = loffset + row * 4
                 if cbd.const_expr(storage_mode == 1):
-                    sequence_tokens = cbd.tile_slice(ktokens, (fast_seq, 96), (batch, 0))
+                    sequence_tokens = ktokens[row:row_end, None]
                 else:
                     sequence_tokens = ktokens
-                sequence_kernel(cbd.tile_slice(qwx, (fast_seq, 5120), (batch, 0)),
-                                cbd.tile_slice(qwqr, (fast_seq, 1280), (batch, 0)), qwwqb, qwww,
-                                cbd.tile_slice(qwdqr, (fast_seq, 20, 2), (batch, 0, 0)), qwdwqb,
-                                cbd.tile_slice(qwrs, (fast_seq, 64), (batch, 0)),
-                                cbd.tile_slice(qwrc, (fast_seq, 64), (batch, 0)),
-                                cbd.tile_slice(qwq, (fast_seq, 2048), (batch, 0)),
-                                cbd.tile_slice(qwdq, (fast_seq, 128), (batch, 0)),
-                                cbd.tile_slice(qww, (fast_seq, 32), (batch, 0)), qwws,
-                                cbd.tile_slice(klatent, (fast_seq, 512), (batch, 0)), kwk, knorm,
-                                cbd.tile_slice(krs, (fast_seq, 64), (batch, 0)),
-                                cbd.tile_slice(krc, (fast_seq, 64), (batch, 0)),
-                                cbd.tile_slice(kindex, (fast_seq,), (batch,)), kcache, sequence_tokens,
-                                cbd.tile_slice(kprojected, (fast_seq, 128), (batch, 0)),
-                                cbd.tile_slice(lw, (fast_seq, 32), (batch, 0)),
-                                cbd.tile_slice(lqscale, (fast_seq * 32, 2, 2), (batch, 0, 0)), lcu,
+                sequence_kernel(qwx[row:row_end, None], qwqr[row:row_end, None], qwwqb, qwww,
+                                qwdqr[row:row_end, None, None], qwdwqb, qwrs[row:row_end, None],
+                                qwrc[row:row_end, None], qwq[row:row_end, None], qwdq[row:row_end, None],
+                                qww[row:row_end, None], qwws, klatent[row:row_end, None], kwk, knorm,
+                                krs[row:row_end, None], krc[row:row_end, None], kindex[row:row_end], kcache,
+                                sequence_tokens, kprojected[row:row_end, None], lw[row:row_end, None],
+                                lqscale[qscale_row:qscale_row_end, None, None], lcu,
                                 cbd.tile_slice(lseqq, (1,), (batch,)), cbd.tile_slice(lseqk, (1,), (batch,)),
                                 lresidual, ltable[batch:batch_end, None], lkeyout, lcandidatekeyout,
-                                cbd.tile_slice(lcandlength, (fast_seq,), (batch,)), lmetadata, kpartials, fast_seq,
-                                qwscale, keps, lquery + row * 2048, lkey, lkscale, lkeystride, lscalestride,
-                                lpartialidx, lpartialbits, lpartialcandidx, lpartialcandbits, lworkers, fast_seq, 1,
-                                ltokens, lmaxqtask, lkeyrows, lscalerows, ltaskcount, lfinalidx + row * 512 * 4,
+                                lcandlength[row:row_end], lmetadata, kpartials, sequence_rows, qwscale, keps,
+                                lquery + row * 2048, lkey, lkscale, lkeystride, lscalestride, lpartialidx,
+                                lpartialbits, lpartialcandidx, lpartialcandbits, lworkers, sequence_rows, 1, ltokens,
+                                lmaxqtask, lkeyrows, lscalerows, ltaskcount, lfinalidx + row * 512 * 4,
                                 lfinalbits + row * 512 * 2, lfinalcandidx + row * 2048 * 4,
                                 lfinalcandbits + row * 2048 * 2, lreturn, lmerge, sequence_offset, lmergeaddr)
-                cbd.global_sync_all()
-                cbd.onchip_rewind()
+            # Complete the active slot before the next static declaration,
+            # including the path where this slot was inactive.
+            cbd.global_sync_all()
 
     @cbd.host
     def launch(qwx: cbd.Tensor, qwqr: cbd.Tensor, qwwqb: cbd.Tensor, qwww: cbd.Tensor, qwdqr: cbd.Tensor,
@@ -476,9 +461,8 @@ def _compile_stages(qw_device, k_projection, k_post, qli_device, qli_specs, geo,
                         ltaskcount, lfinalidx, lfinalbits, lfinalcandidx, lfinalcandbits, lreturn, lmerge, loffset,
                         lmergeaddr)
 
-    specs = (*prologue._arg_specs(
-             geo, batch_count * fast_seq if fast_seq else cbd.Dim("T1", min=1), cbd.Dim("QW_WS", min=1)),
-             *_k_specs(storage_mode, batch_count * fast_seq if fast_seq else None), *qli_specs,
+    rows = qli_specs[2].shape[0]
+    specs = (*prologue._arg_specs(geo, rows, cbd.Dim("QW_WS", min=1)), *_k_specs(storage_mode, rows), *qli_specs,
              cbd.TensorSpec((256, 32), cbd.dtypes.float32),)
     assert len(specs) == 61
     return cbd.compile(launch, *specs)
@@ -504,28 +488,14 @@ def mega_full_index(x, qr, wqb, ww, descale_qr, descale_wqb, q_rope_sin, q_rope_
 
 @cbd.aot.export("mega_full_index")
 def export_mega_full_index():
-    """Export B1/B2/B3/B4, S6/S8/S16 short-K providers without NPU work.
+    """Export both cache ABIs and short/long-K paths with dynamic T and B.
 
-    Page count, page strides and effective KV length remain runtime axes.
-    All providers use the same compile factory as PreparedFusion.run().
-    Export both cache ABIs for the S6/S8/S16 short-K configurations.
+    B=1/2/3/4 and S=6/8/16 share each program; T=B*S is bound at runtime.
+    Collection never allocates NPU tensors or launches a warm-up kernel.
     """
-    # 字段顺序与 qli._qli_specs 一致：topk, candidate_enabled, candidate_topk,
-    # mask_mode, cmp_ratio, has_cu_seqlens_q, has_seqused_q, has_seqused_k,
-    # has_block_table, pa_block_size, split_count, n1, query_tile_rows,
-    # elide_candidate_scores.
+    # Field order matches qli._qli_specs.
     config = (512, True, 2048, 3, 1, True, True, True, True, 128, 8, 32, 6, False)
-    geometry = prologue.Geometry(5120, 1280, 32, 128, 64, 32)
-    handles = []
-    try:
-        for storage_mode in (1, 0):
-            for seq in (6, 8, 16):
-                plan = ParallelQw()
-                key_geometry = (seq, 512, 128, 64)
-                stages = _build(config, plan, geometry, key_geometry, storage_mode)
-                for batch_count in (1, 2, 3, 4):
-                    handles.append(_compile_stages(
-                                   *stages, geometry, False, config, seq, False, storage_mode, batch_count=batch_count))
-    finally:
-        for handle in handles:
+    for storage_mode in (1, 0):
+        for long_k in (False, True):
+            handle = _compile_stages(config, storage_mode, long_k)
             handle.close()

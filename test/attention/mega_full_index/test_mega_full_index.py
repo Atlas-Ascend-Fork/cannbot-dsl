@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import importlib
 import inspect
 import json
 import math
@@ -45,7 +46,11 @@ from torch_npu.profiler.experimental_config import (
     _ExperimentalConfig,
 )
 
-entry = load_sample("attention/mega_full_index/mega_full_index.py")
+entry = (
+    importlib.import_module("ops.mega_full_index")
+    if os.environ.get("CANNBOTDSL_TEST_NATIVE_MEGA_FULL_INDEX") == "1"
+    else load_sample("attention/mega_full_index/mega_full_index.py")
+)
 qw = key_module = entry.prologue
 decode_module = entry.qli
 prepare_mega_full_index = entry.prepare_mega_full_index

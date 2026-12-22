@@ -14,6 +14,73 @@ resources are installed with the group. After installation, import `mega_full_in
 [the native packaging instructions](../../../packaging/README_en.md), and for the default export scope, see
 [the native export entry](mega_full_index.py).
 
+### Dynamic T Precompilation and Network Integration
+
+The fused entry uses a shared `Dim("T", min=6, max=64)` to describe the token row count of QW, K, and QLI,
+and `Dim("B", min=1, max=4)` to describe batch metadata. Inputs still must satisfy `T=B×S` and
+`S=6/8/16`; arbitrary row counts are not enabled. The device selects a fixed on-chip tile according to `S`,
+activates up to 4 fixed batch slots from runtime `B`, and computes row slices and output address offsets at runtime.
+Each slot uses an independent stage resource lifetime to avoid retaining buffer IDs across runtime loops.
+
+AOT exports 4 program variants: `storage_mode=0/1` × short/long KV capacity (split at 16384).
+Each program covers all supported B/S combinations, while page count, page stride, effective KV length, and core count remain dynamic.
+Export and execution share `_compile_stages()` so that dynamic specs and Native binary contracts stay consistent.
+
+Run in a Linux CANN build environment matching the target host CPU architecture:
+
+```bash
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python3 packaging/native/build.py --ops mega_full_index \
+  --soc=ascend950 --no-partial --verbose
+# Install the Wheel: path printed by the builder
+python3 -m pip install --force-reinstall --no-deps /path/to/generated.whl
+```
+
+Set `CANNBOTDSL_NATIVE_BINARY_MODE=require` before starting the network process and import the installed package entry:
+
+```python
+from ops.mega_full_index import mega_full_index
+
+# inputs are provided by the network, containing actual T-row tensors and batch metadata.
+outputs = mega_full_index(**inputs, storage_mode=1)
+```
+
+After installing the Native wheel, the network simply calls the operator normally without calling any export function,
+saving/loading `.so` files, or running an extra warmup call to trigger precompilation. The first call matches and loads
+the packaged program via `cannbotdsl.compile()`, executes the current inputs, and caches the handle; switching B/S/T does not create a new handle.
+The first call still incurs DSL frontend construction and binary matching overhead.
+Calling the compile API does not mean backend compilation runs; in `require` mode, a miss fails before launching the kernel
+instead of falling back to online compilation. Switching the Native policy does not reuse handles from a previous policy,
+and closed handles are reacquired. Execution and Native export share `_compile_stages()`, requiring no extra binary directory.
+Workspaces are still prepared for the current input shape; an existing `PreparedFusion` binds its inputs and outputs and cannot
+be reused directly for a different shape—prepare a new instance or use the public entry instead.
+
+Verify Native hits, dynamic-T reuse, and numerical results on an Ascend device with the new wheel installed:
+
+```bash
+CANNBOTDSL_NATIVE_BINARY_MODE=require \
+CANNBOTDSL_TEST_NATIVE_MEGA_FULL_INDEX=1 \
+python3 -m pytest -q test/attention/mega_full_index/test_mega_full_index.py \
+  test/attention/mega_full_index/test_mega_full_index_batch.py
+```
+
+`test_dynamic_t_reuses_program` switches `(B,S)=(1,6)/(3,8)/(4,16)/(2,6)` in one process,
+verifying that each cache/KV path acquires only one program, checking batch isolation, numerical results, and output addresses
+against independent B=1 and CPU references, and alternating 28/32 Mix blocks across both cache formats and short/long KV paths.
+
+Verify the first call of the normal public function entry directly without extra prepare/export/warmup steps:
+
+```bash
+CANNBOTDSL_NATIVE_BINARY_MODE=require \
+CANNBOTDSL_TEST_NATIVE_MEGA_FULL_INDEX=1 \
+python3 -m pytest -q test/attention/mega_full_index/test_native_entry.py -m npu
+```
+
+`test_native_public_entry` verifies that each normal call launches the fused operator once, switching T/B/S and 28/32 cores
+issues only one compile API request, and the Native report records `installed_hit` with zero `installed_miss` and zero backend
+compilation events; numerical outputs are compared against independent B=1/CPU references. This test validates normal Native calls;
+entering ACLGraph capture on the very first call still requires separate acceptance, and existing Graph regression does not prove that path.
+
 ## Operator Description
 
 ### Model Specification and Support Scope
@@ -294,7 +361,7 @@ prepared = prepare_mega_full_index(
     norm_eps=1e-20,
     storage_mode=1,
 )
-outputs = prepared.run()  # compiled on the first execution of the corresponding configuration
+outputs = prepared.run()  # acquires program on first call; Native require mode loads packaged binary
 outputs = prepared.run()
 torch.npu.synchronize()
 print(outputs[4].shape)   # torch.Size([6, 1, 512])
@@ -318,7 +385,7 @@ Tests are concentrated in
 [test_mega_full_index.py](../../../test/attention/mega_full_index/test_mega_full_index.py),
 covering input construction, an independent CPU golden, stage debugging, complete regression, and profiling entries.
 
-The original 9 B=1 device test cases are retained; 24 new batch test cases cover B=2/3/4, S=6/8/16, two cache modes, and long KV, plus 3 illegal batch/metadata rejection checks and 1 native export domain check. Criterion self-checks (`pack_cache`/`unpack_cache` byte contracts,
+The original 9 B=1 device test cases are retained; 24 batch test cases cover B=2/3/4, S=6/8/16, two cache modes, and long KV, plus 3 illegal batch/metadata rejection checks, 1 native export domain check, and 4 dynamic-T program reuse checks. Criterion self-checks (`pack_cache`/`unpack_cache` byte contracts,
 E2M1 midpoints and negative zero, candidate block selection reference, chunked scoring reference, public signatures, and task split coverage)
 are run once by the session-level fixture `reference_selfcheck`, occupying no device and not counted separately in the test case count.
 

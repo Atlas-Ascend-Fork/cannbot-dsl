@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Optional
 
 import cannbotdsl as cbd
@@ -25,6 +26,42 @@ def reinterpret(tensor, dtype=None, shape=None, stride=None, offset=0, **kwargs)
     if shape is not None:
         kwargs["layout"] = cbd.make_layout(shape) if stride is None else cbd.make_layout(shape, stride=stride)
     return cbd.from_tensor(tensor, dtype=dtype, offset=offset, **kwargs)
+
+
+def _parse_dsl_version() -> tuple[int, int, int]:
+    match = re.match(r"(\d+)\.(\d+)\.(\d+)", getattr(cbd, "__version__", ""))
+    return (int(match.group(1)), int(match.group(2)), int(match.group(3))) if match else (0, 0, 0)
+
+
+# Bridge the squeeze-store APIs between DSL < 0.8.5 (0.8.3/0.8.4) and DSL >= 0.8.5.
+if _parse_dsl_version() < (0, 8, 5):
+    _squeeze_begin = reg.vstore_unalign_begin
+
+    def _squeeze_store(tensor, offset, value, cursor, *, mask):
+        squeezed = reg.vsqueeze_and_storeunalign_init(value, mask=mask)
+        reg.vsqueeze_and_storeunalign(tensor, offset, squeezed, cursor)
+else:
+    _squeeze_begin = reg.vsqueeze_and_storeunalign_init
+    _squeeze_store = reg.vsqueeze_and_storeunalign
+
+
+@cbd.jit
+def _compact_indices_by_kth(sort_key, valid_len, kth, tmp_idx):
+    ureg = _squeeze_begin(tmp_idx)
+    valid_chunk_count = (valid_len + 127) // 128
+    for chunk in cbd.range(valid_chunk_count, unroll=1):
+        valid_count = valid_len - chunk * 128
+        mask16 = reg.update_mask(valid_count, elem_bits=16)[0]
+        keys = reg.vload(sort_key, chunk * 128)
+        idx = reg.varange(chunk * 128, cbd.dtypes.uint16)
+        _squeeze_store(tmp_idx, 0, idx, ureg, mask=reg.vgt(keys, kth, mask=mask16))
+    for chunk in cbd.range(valid_chunk_count, unroll=1):
+        valid_count = valid_len - chunk * 128
+        mask16 = reg.update_mask(valid_count, elem_bits=16)[0]
+        keys = reg.vload(sort_key, chunk * 128)
+        idx = reg.varange(chunk * 128, cbd.dtypes.uint16)
+        _squeeze_store(tmp_idx, 0, idx, ureg, mask=reg.veq(keys, kth, mask=mask16))
+    reg.vsqueeze_and_storeunalign_finalize(tmp_idx, 0, ureg)
 
 
 QUERY_TILE_ROWS = 6
@@ -452,21 +489,7 @@ class QliRawTopKSelector(_RawTopKSelectorBase):
             full16 = reg.update_mask(128, elem_bits=16)[0]
             low_target = reg.vdup(low_target, mask=full16)
             kth = reg.vbitwise_or(reg.vshl(high_target, 8, mask=full16), low_target, mask=full16)
-            ureg = reg.vsqueeze_and_storeunalign_init(tmp_idx)
-            valid_chunk_count = (valid_len + 127) // 128
-            for chunk in cbd.range(valid_chunk_count, unroll=1):
-                valid_count = valid_len - chunk * 128
-                mask16 = reg.update_mask(valid_count, elem_bits=16)[0]
-                keys = reg.vload(sort_key, chunk * 128)
-                idx = reg.varange(chunk * 128, cbd.dtypes.uint16)
-                reg.vsqueeze_and_storeunalign(tmp_idx, 0, idx, ureg, mask=reg.vgt(keys, kth, mask=mask16))
-            for chunk in cbd.range(valid_chunk_count, unroll=1):
-                valid_count = valid_len - chunk * 128
-                mask16 = reg.update_mask(valid_count, elem_bits=16)[0]
-                keys = reg.vload(sort_key, chunk * 128)
-                idx = reg.varange(chunk * 128, cbd.dtypes.uint16)
-                reg.vsqueeze_and_storeunalign(tmp_idx, 0, idx, ureg, mask=reg.veq(keys, kth, mask=mask16))
-            reg.vsqueeze_and_storeunalign_finalize(tmp_idx, 0, ureg)
+            _compact_indices_by_kth(sort_key, valid_len, kth, tmp_idx)
             reg.vmem_bar("vst_vld")
 
     @cbd.jit
@@ -561,21 +584,7 @@ class QliRawTopKSelector(_RawTopKSelectorBase):
             full16 = reg.update_mask(128, elem_bits=16)[0]
             low_target = reg.vdup(low_target, mask=full16)
             kth = reg.vbitwise_or(reg.vshl(high_target, 8, mask=full16), low_target, mask=full16)
-            ureg = reg.vsqueeze_and_storeunalign_init(tmp_idx)
-            valid_chunk_count = (valid_len + 127) // 128
-            for chunk in cbd.range(valid_chunk_count, unroll=1):
-                valid_count = valid_len - chunk * 128
-                mask16 = reg.update_mask(valid_count, elem_bits=16)[0]
-                keys = reg.vload(sort_key, chunk * 128)
-                idx = reg.varange(chunk * 128, cbd.dtypes.uint16)
-                reg.vsqueeze_and_storeunalign(tmp_idx, 0, idx, ureg, mask=reg.vgt(keys, kth, mask=mask16))
-            for chunk in cbd.range(valid_chunk_count, unroll=1):
-                valid_count = valid_len - chunk * 128
-                mask16 = reg.update_mask(valid_count, elem_bits=16)[0]
-                keys = reg.vload(sort_key, chunk * 128)
-                idx = reg.varange(chunk * 128, cbd.dtypes.uint16)
-                reg.vsqueeze_and_storeunalign(tmp_idx, 0, idx, ureg, mask=reg.veq(keys, kth, mask=mask16))
-            reg.vsqueeze_and_storeunalign_finalize(tmp_idx, 0, ureg)
+            _compact_indices_by_kth(sort_key, valid_len, kth, tmp_idx)
             reg.vmem_bar("vst_vld")
 
     @cbd.jit
@@ -682,21 +691,7 @@ class QliRawTopKSelector(_RawTopKSelectorBase):
             full16 = reg.update_mask(128, elem_bits=16)[0]
             low_target = reg.vdup(low_target, mask=full16)
             kth = reg.vbitwise_or(reg.vshl(high_target, 8, mask=full16), low_target, mask=full16)
-            ureg = reg.vsqueeze_and_storeunalign_init(tmp_idx)
-            valid_chunk_count = (valid_len + 127) // 128
-            for chunk in cbd.range(valid_chunk_count, unroll=1):
-                valid_count = valid_len - chunk * 128
-                mask16 = reg.update_mask(valid_count, elem_bits=16)[0]
-                keys = reg.vload(sort_key, chunk * 128)
-                idx = reg.varange(chunk * 128, cbd.dtypes.uint16)
-                reg.vsqueeze_and_storeunalign(tmp_idx, 0, idx, ureg, mask=reg.vgt(keys, kth, mask=mask16))
-            for chunk in cbd.range(valid_chunk_count, unroll=1):
-                valid_count = valid_len - chunk * 128
-                mask16 = reg.update_mask(valid_count, elem_bits=16)[0]
-                keys = reg.vload(sort_key, chunk * 128)
-                idx = reg.varange(chunk * 128, cbd.dtypes.uint16)
-                reg.vsqueeze_and_storeunalign(tmp_idx, 0, idx, ureg, mask=reg.veq(keys, kth, mask=mask16))
-            reg.vsqueeze_and_storeunalign_finalize(tmp_idx, 0, ureg)
+            _compact_indices_by_kth(sort_key, valid_len, kth, tmp_idx)
             reg.vmem_bar("vst_vld")
 
     @cbd.jit
@@ -824,21 +819,7 @@ class QliRawTopKSelector(_RawTopKSelectorBase):
             full16 = reg.update_mask(128, elem_bits=16)[0]
             low_target = reg.vdup(low_target, mask=full16)
             kth = reg.vbitwise_or(reg.vshl(high_target, 8, mask=full16), low_target, mask=full16)
-            ureg = reg.vsqueeze_and_storeunalign_init(tmp_idx)
-            valid_chunk_count = (valid_len + 127) // 128
-            for chunk in cbd.range(valid_chunk_count, unroll=1):
-                valid_count = valid_len - chunk * 128
-                mask16 = reg.update_mask(valid_count, elem_bits=16)[0]
-                keys = reg.vload(sort_key, chunk * 128)
-                idx = reg.varange(chunk * 128, cbd.dtypes.uint16)
-                reg.vsqueeze_and_storeunalign(tmp_idx, 0, idx, ureg, mask=reg.vgt(keys, kth, mask=mask16))
-            for chunk in cbd.range(valid_chunk_count, unroll=1):
-                valid_count = valid_len - chunk * 128
-                mask16 = reg.update_mask(valid_count, elem_bits=16)[0]
-                keys = reg.vload(sort_key, chunk * 128)
-                idx = reg.varange(chunk * 128, cbd.dtypes.uint16)
-                reg.vsqueeze_and_storeunalign(tmp_idx, 0, idx, ureg, mask=reg.veq(keys, kth, mask=mask16))
-            reg.vsqueeze_and_storeunalign_finalize(tmp_idx, 0, ureg)
+            _compact_indices_by_kth(sort_key, valid_len, kth, tmp_idx)
             reg.vmem_bar("vst_vld")
 
     @cbd.jit
@@ -1223,21 +1204,7 @@ class CandidateQliRawTopKSelector(_RawTopKSelectorBase):
                 reg.vload_broadcast(high_target_carrier, 0, width="b16"), cbd.dtypes.uint16)
             low_target = reg.vload_broadcast(tmp_idx, 0)
             kth = reg.vbitwise_or(reg.vshl(high_target, 8, mask=full16), low_target, mask=full16)
-            ureg = reg.vsqueeze_and_storeunalign_init(tmp_idx)
-            valid_chunk_count = (valid_len + 127) // 128
-            for chunk in cbd.range(valid_chunk_count, unroll=1):
-                valid_count = valid_len - chunk * 128
-                mask16 = reg.update_mask(valid_count, elem_bits=16)[0]
-                keys = reg.vload(sort_key, chunk * 128)
-                idx = reg.varange(chunk * 128, cbd.dtypes.uint16)
-                reg.vsqueeze_and_storeunalign(tmp_idx, 0, idx, ureg, mask=reg.vgt(keys, kth, mask=mask16))
-            for chunk in cbd.range(valid_chunk_count, unroll=1):
-                valid_count = valid_len - chunk * 128
-                mask16 = reg.update_mask(valid_count, elem_bits=16)[0]
-                keys = reg.vload(sort_key, chunk * 128)
-                idx = reg.varange(chunk * 128, cbd.dtypes.uint16)
-                reg.vsqueeze_and_storeunalign(tmp_idx, 0, idx, ureg, mask=reg.veq(keys, kth, mask=mask16))
-            reg.vsqueeze_and_storeunalign_finalize(tmp_idx, 0, ureg)
+            _compact_indices_by_kth(sort_key, valid_len, kth, tmp_idx)
             reg.vmem_bar("vst_vld")
 
     @cbd.jit
@@ -1354,21 +1321,7 @@ class CandidateQliRawTopKSelector(_RawTopKSelectorBase):
                 reg.vload_broadcast(high_target_carrier, 0, width="b16"), cbd.dtypes.uint16)
             low_target = reg.vload_broadcast(tmp_idx, 0)
             kth = reg.vbitwise_or(reg.vshl(high_target, 8, mask=full16), low_target, mask=full16)
-            ureg = reg.vsqueeze_and_storeunalign_init(tmp_idx)
-            valid_chunk_count = (valid_len + 127) // 128
-            for chunk in cbd.range(valid_chunk_count, unroll=1):
-                valid_count = valid_len - chunk * 128
-                mask16 = reg.update_mask(valid_count, elem_bits=16)[0]
-                keys = reg.vload(sort_key, chunk * 128)
-                idx = reg.varange(chunk * 128, cbd.dtypes.uint16)
-                reg.vsqueeze_and_storeunalign(tmp_idx, 0, idx, ureg, mask=reg.vgt(keys, kth, mask=mask16))
-            for chunk in cbd.range(valid_chunk_count, unroll=1):
-                valid_count = valid_len - chunk * 128
-                mask16 = reg.update_mask(valid_count, elem_bits=16)[0]
-                keys = reg.vload(sort_key, chunk * 128)
-                idx = reg.varange(chunk * 128, cbd.dtypes.uint16)
-                reg.vsqueeze_and_storeunalign(tmp_idx, 0, idx, ureg, mask=reg.veq(keys, kth, mask=mask16))
-            reg.vsqueeze_and_storeunalign_finalize(tmp_idx, 0, ureg)
+            _compact_indices_by_kth(sort_key, valid_len, kth, tmp_idx)
             reg.vmem_bar("vst_vld")
 
     @cbd.jit
@@ -2441,16 +2394,19 @@ class Kv128:
                 sorter.run(cbd.tile_slice(indices, (1, 512), (row, 0)), cbd.tile_slice(bits, (1, 512), (row, 0)))
 
 
-def build_runner(config, seq, long_k=False, logical_cache=True, batch_count=1):
+def build_runner(config, seq=None, long_k=False, logical_cache=True, batch_count=1):
     specs = _qli_specs(*config)
     specs = list(specs)
-    total_rows = batch_count * seq
+    # The fused entry uses one contract across all supported B/S pairs. Keep
+    # fixed-S specs for the standalone diagnostic entry.
+    total_rows = cbd.Dim("T", min=6, max=64) if seq is None else batch_count * seq
+    batches = cbd.Dim("B", min=1, max=4) if seq is None else batch_count
     specs[2] = cbd.TensorSpec((total_rows, 32), cbd.dtypes.float32)
     specs[3] = cbd.TensorSpec((total_rows * 32, 2, 2), cbd.dtypes.float8_e8m0)
-    specs[7] = cbd.TensorSpec((batch_count + 1,), cbd.dtypes.int32)
-    specs[8] = cbd.TensorSpec((batch_count,), cbd.dtypes.int32)
-    specs[9] = cbd.TensorSpec((batch_count,), cbd.dtypes.int32)
-    specs[11] = cbd.TensorSpec((batch_count, cbd.Dim("MAX_BLOCKS")), cbd.dtypes.int32)
+    specs[7] = cbd.TensorSpec((batches + 1,), cbd.dtypes.int32)
+    specs[8] = cbd.TensorSpec((batches,), cbd.dtypes.int32)
+    specs[9] = cbd.TensorSpec((batches,), cbd.dtypes.int32)
+    specs[11] = cbd.TensorSpec((batches, cbd.Dim("MAX_BLOCKS")), cbd.dtypes.int32)
     specs[12] = cbd.TensorSpec((cbd.Dim("DECODE_WS_ROWS"), cbd.Dim("S2_PAD")), cbd.dtypes.uint16)
     specs[13] = cbd.TensorSpec((cbd.Dim("DECODE_WS_ROWS"), cbd.Dim("CANDIDATE_PAD")), cbd.dtypes.uint16)
     specs = tuple(specs)
@@ -2508,9 +2464,24 @@ def build_runner(config, seq, long_k=False, logical_cache=True, batch_count=1):
         key_scale = cbd.make_tensor(
             cbd.tensor.make_pointer(cbd.dtypes.float8_e8m0, cbd.dtypes.int64(key_scale_address), cbd.MemLoc.GM),
             cbd.make_layout((scale_rows, 2, 2), stride=(4, 2, 1)))
-        Kv128(seq, long_k, logical_cache).run(query, key, weights, query_scale, key_scale, block_table, key_stride0,
-              key_dequant_scale_stride0, seqused_q, seqused_k, key_out, sparse_indices, sparse_value_bits,
-              candidate_indices, candidate_value_bits, final_sparse_indices, final_sparse_bits, final_candidate_indices,
-              final_candidate_bits, candidate_length, candidate_key_out, return_values, output_offset_address, tokens)
+        decode_args = (query, key, weights, query_scale, key_scale, block_table, key_stride0,
+                       key_dequant_scale_stride0, seqused_q, seqused_k, key_out, sparse_indices, sparse_value_bits,
+                       candidate_indices, candidate_value_bits, final_sparse_indices, final_sparse_bits,
+                       final_candidate_indices, final_candidate_bits, candidate_length, candidate_key_out,
+                       return_values, output_offset_address, tokens)
+        # Structured, mutually exclusive branches let the allocator prove
+        # that the three fixed tile implementations can share local resources.
+        if cbd.const_expr(seq is not None):
+            cbd.onchip_rewind()
+            Kv128(seq, long_k, logical_cache).run(*decode_args)
+        elif total_q == 6:
+            cbd.onchip_rewind()
+            Kv128(6, long_k, logical_cache).run(*decode_args)
+        elif total_q == 8:
+            cbd.onchip_rewind()
+            Kv128(8, long_k, logical_cache).run(*decode_args)
+        else:
+            cbd.onchip_rewind()
+            Kv128(16, long_k, logical_cache).run(*decode_args)
 
     return (qli_kernel, specs)

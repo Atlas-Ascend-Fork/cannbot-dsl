@@ -14,6 +14,73 @@
 [Native 编包说明](../../../packaging/README.md)，默认导出范围见
 [Native 导出入口](mega_full_index.py)。
 
+### 动态 T 预编译与网络接入
+
+融合入口用同一个 `Dim("T", min=6, max=64)` 描述 QW、K、QLI 的 token 行数，
+并用 `Dim("B", min=1, max=4)` 描述 batch 元信息。仍需满足 `T=B×S`、
+`S=6/8/16`；并非放开为任意行数。设备根据本次 `S` 选择固定的片上 tile，
+由运行时 `B` 激活最多 4 个固定 batch 槽位，行切片和输出地址偏移在运行时计算。
+各槽位使用独立的阶段资源生命周期，避免跨运行时循环保留 buffer ID。
+
+AOT 导出 4 组程序：`storage_mode=0/1` × 短/长 KV 容量（分界为 16384）。
+每组程序覆盖全部支持的 B/S 组合，页数、页 stride、有效 KV 长度与核数保持动态。
+导出和运行共用 `_compile_stages()`，避免动态规格与 Native 产物的匹配契约不一致。
+
+在匹配目标 Host CPU 架构的 Linux CANN 构建环境中运行：
+
+```bash
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python3 packaging/native/build.py --ops mega_full_index \
+  --soc=ascend950 --no-partial --verbose
+# 安装构建器输出的 Wheel: 路径
+python3 -m pip install --force-reinstall --no-deps /path/to/generated.whl
+```
+
+网络进程启动前设置 `CANNBOTDSL_NATIVE_BINARY_MODE=require`，并使用安装包入口：
+
+```python
+from ops.mega_full_index import mega_full_index
+
+# inputs 由网络提供，包含实际 T 行输入和 batch 元信息。
+outputs = mega_full_index(**inputs, storage_mode=1)
+```
+
+安装 Native wheel 后，网络只需正常调用算子，无需单独调用导出函数、保存/加载 `.so`
+或用额外一次算子执行触发预编译。首次调用通过 `cannbotdsl.compile()` 匹配并加载
+包内程序，再执行本次输入，随后缓存句柄；切换 B/S/T 不会新建句柄。
+首次调用仍有 DSL 前端构造与二进制匹配开销。
+这里调用编译 API 不代表执行后端编译；`require` 模式下未命中会在启动 kernel 前
+直接失败，不会回退到在线编译。切换 Native 策略不会复用旧策略的句柄，已关闭的句柄
+也会重新取得。运行和 Native 导出共用 `_compile_stages()`，无需另外维护二进制目录。
+工作区仍按本次输入 shape 准备；已有 `PreparedFusion` 绑定输入和输出，不能直接
+拿旧对象处理不同 shape，应重新 prepare 或使用公开入口。
+
+在已安装新 wheel 的昇腾设备上验证 Native 命中、动态 T 复用及数值结果：
+
+```bash
+CANNBOTDSL_NATIVE_BINARY_MODE=require \
+CANNBOTDSL_TEST_NATIVE_MEGA_FULL_INDEX=1 \
+python3 -m pytest -q test/attention/mega_full_index/test_mega_full_index.py \
+  test/attention/mega_full_index/test_mega_full_index_batch.py
+```
+
+`test_dynamic_t_reuses_program` 在同一进程切换 `(B,S)=(1,6)/(3,8)/(4,16)/(2,6)`，
+校验同一 cache/KV 路径只取得一个程序，并复用独立 B=1 与 CPU 参考检查 batch
+隔离、数值结果及输出地址，并交替使用 28/32 个 Mix block；两种 cache 格式与短/长 KV 路径分别覆盖。
+
+专门验证普通函数入口的首次调用，无额外 prepare/导出/预热步骤：
+
+```bash
+CANNBOTDSL_NATIVE_BINARY_MODE=require \
+CANNBOTDSL_TEST_NATIVE_MEGA_FULL_INDEX=1 \
+python3 -m pytest -q test/attention/mega_full_index/test_native_entry.py -m npu
+```
+
+`test_native_public_entry` 检查每次正常调用只启动一次融合算子，切换 T/B/S 与 28/32 核
+只请求一次编译 API，并要求 Native 报告有 `installed_hit`、无 `installed_miss` 和后端
+编译事件；数值结果与独立 B=1/CPU 参考比较。此测试验证普通 Native 调用，首次直接
+进入 ACLGraph capture 仍需独立验收，现有 Graph 回归不作为该能力的证明。
+
 ## 算子介绍
 
 ### 模型规格与支持范围
@@ -294,7 +361,7 @@ prepared = prepare_mega_full_index(
     norm_eps=1e-20,
     storage_mode=1,
 )
-outputs = prepared.run()  # 首次执行相应配置时编译
+outputs = prepared.run()  # 首次取得程序；Native require 模式加载包内产物
 outputs = prepared.run()
 torch.npu.synchronize()
 print(outputs[4].shape)   # torch.Size([6, 1, 512])
@@ -318,7 +385,7 @@ mode 0 调用时，先准备分离的 data/scale cache，再传 `storage_mode=0`
 [test_mega_full_index.py](../../../test/attention/mega_full_index/test_mega_full_index.py)，
 包含输入构造、独立 CPU golden、阶段调试、完整回归和 profiling 入口。
 
-原有 9 条 B=1 设备用例继续保留；新增 24 条 batch 用例覆盖 B=2/3/4、S=6/8/16、两种 cache 模式和长 KV，另有 3 条非法 batch/metadata 拒绝检查与 1 条 Native 导出域检查。判据自检（`pack_cache`/`unpack_cache` 字节契约、
+原有 9 条 B=1 设备用例继续保留；24 条 batch 用例覆盖 B=2/3/4、S=6/8/16、两种 cache 模式和长 KV，另有 3 条非法 batch/metadata 拒绝检查、1 条 Native 导出域检查和 4 条动态 T 程序复用检查。判据自检（`pack_cache`/`unpack_cache` 字节契约、
 E2M1 中点与负零、候选块选择参考、分块打分参考、公开签名、任务切分覆盖）
 由 session 级 fixture `reference_selfcheck` 跑一次，不占设备、不单独计入用例数。
 
