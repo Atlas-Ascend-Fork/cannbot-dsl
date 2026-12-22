@@ -51,9 +51,13 @@ python your_operator.py
 找到对应的`.custom.<timestamp>`文件后，使用目标环境CANN安装包附带的`msaicerr`工具进行解析：
 
 ```bash
-python "$ASCEND_HOME_PATH/tools/msaicerr/msaicerr.py" \
-  -d /absolute/path/extra-info/data-dump/0/cannbot_dsl_<kernel>_p<pid>.custom.<timestamp> \
-  -out /absolute/path/decoded
+# 运行前将路径替换为实际生成的.custom文件路径与输出目录
+dump_file="/absolute/path/extra-info/data-dump/0/cannbot_dsl_copy_p12345.custom.20261207153000"
+output_dir="/absolute/path/decoded"
+
+python "${ASCEND_HOME_PATH}/tools/msaicerr/msaicerr.py" \
+  -d "$dump_file" \
+  -out "$output_dir"
 ```
 
 部分CANN安装包的`msaicerr.py`位于CANN安装根目录而非`$ASCEND_HOME_PATH`下，请按实际安装路径调整命令。关于`msaicerr`的完整参数与故障分析用法，可参考[msaicerr工具使用指南](https://gitcode.com/cann/oam-tools/blob/master/docs/zh/user_guide/msaicerr/README.md)。
@@ -71,7 +75,7 @@ cannbot_dsl_<kernel>_p<pid>.custom.<timestamp>.output.0.int32.npy
 import numpy as np
 
 inp = np.load(
-    "/absolute/path/decoded/cannbot_dsl_<kernel>_p<pid>.custom.<timestamp>.input.0.int32.npy"
+    "/absolute/path/decoded/cannbot_dsl_copy_p12345.custom.20261207153000.input.0.int32.npy"
 )
 print("shape:", inp.shape, "dtype:", inp.dtype)
 print("values:", inp)
