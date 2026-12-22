@@ -58,7 +58,7 @@ out = attn_epilogue(x, woa, wob, descale_woa, descale_wob, rope_sin, rope_cos)
 
 同一个Python接口既可以直接调用，也可以放进`torch.compile`编译的图中。以本节的17个Token为例，两种方式都返回形状为`(17, 5120)`的BF16 Tensor。区别在于，构图时PyTorch需要先知道这个输出的规格，才能继续处理使用它的下一步计算。
 
-**导入模块时，注册自定义算子。**下面摘出本例ND权重对应的实现。可以从装饰器一直读到返回计算结果的语句。
+**导入模块时，注册自定义算子**。下面摘出本例ND权重对应的实现。可以从装饰器一直读到返回计算结果的语句。
 
 ```python
 @torch.library.custom_op("cannbotdsl::attn_epilogue", mutates_args=(), device_types="npu")
@@ -84,9 +84,9 @@ def _attn_epilogue(
 
 `cannbotdsl::attn_epilogue`是PyTorch识别这个算子的名称。`device_types="npu"`将NPU输入关联到此实现，`mutates_args=()`声明七个输入均保持原值，结果写入新分配的输出。导入模块使这个算子可被调用，实际计算发生在传入Tensor之后。
 
-**直接调用时，执行NPU实现。**调用方写`attn_epilogue(x, ...)`。这个公开函数把七个参数原样传给已注册的`_attn_epilogue`。PyTorch根据输入设备进入上面的NPU实现，由`launch`启动核函数，返回包含投影数值的`gm_out`。
+**直接调用时，执行NPU实现**。调用方写`attn_epilogue(x, ...)`。这个公开函数把七个参数原样传给已注册的`_attn_epilogue`。PyTorch根据输入设备进入上面的NPU实现，由`launch`启动核函数，返回包含投影数值的`gm_out`。
 
-**构图时，推导输出规格。**PyTorch跟踪公开函数时，在图中保留一次对`cannbotdsl::attn_epilogue`的调用。为了让后续节点知道会收到什么样的Tensor，样例在同一个算子上注册了下面的FakeTensor实现：
+**构图时，推导输出规格**。PyTorch跟踪公开函数时，在图中保留一次对`cannbotdsl::attn_epilogue`的调用。为了让后续节点知道会收到什么样的Tensor，样例在同一个算子上注册了下面的FakeTensor实现：
 
 ```python
 @_attn_epilogue.register_fake
@@ -96,7 +96,7 @@ def _attn_epilogue_fake(x, woa, wob, descale_woa, descale_wob, rope_sin, rope_co
 
 行数取自输入`x.shape[0]`，列数取自算子定义的`OUTPUT_DIM=5120`，输出设备沿用`x`的设备。这些信息足以描述输出。构图时无需读取权重的数值，也无需执行两次矩阵乘法。[PyTorch自定义算子的图模式支持](https://docs.pytorch.org/tutorials/advanced/python_custom_ops.html)
 
-**执行图时，计算真实结果。**样例测试将同一公开接口传给`torch.compile`。下面的`args`是调用方准备好的七个NPU Tensor：
+**执行图时，计算真实结果**。样例测试将同一公开接口传给`torch.compile`。下面的`args`是调用方准备好的七个NPU Tensor：
 
 ```python
 compiled = torch.compile(
@@ -252,9 +252,9 @@ python3 -m pytest -q 'test/attention/attn_epilogue/test_attn_epilogue.py::test_a
 
 向PyTorch注册算子后，应用就可以从源码调用它。要把某些输入规格的设备程序预先编译进wheel，还需要为CANNBot-DSL的打包工具提供一个导出入口。
 
-**选择导出入口。**算子在`packaging/native/operators.json`中登记的`export`值是`"attn_epilogue"`。`cbd.aot.export("attn_epilogue")`将`export_attn_epilogue()`注册为同名的导出函数。构建时，打包工具按该名称调用此函数。[算子构建清单](../../../../packaging/native/operators.json)
+**选择导出入口**。算子在`packaging/native/operators.json`中登记的`export`值是`"attn_epilogue"`。`cbd.aot.export("attn_epilogue")`将`export_attn_epilogue()`注册为同名的导出函数。构建时，打包工具按该名称调用此函数。[算子构建清单](../../../../packaging/native/operators.json)
 
-**按发布规格准备程序。**以两个分组、17个Token、ND格式的FP8权重为例。导出函数根据配置得出激活的shape为`(17, 16, 512)`，再构造两次投影的权重、缩放因子和位置编码表的规格。它把七个输入的shape、类型、格式以及目标核数传给与运行时共用的`_compile`。这一步只需规格，无需创建真实输入或执行投影。导出函数在开始时清空`_compile`的Python缓存，使每种待发布规格都向构建工具提交编译请求。
+**按发布规格准备程序**。以两个分组、17个Token、ND格式的FP8权重为例。导出函数根据配置得出激活的shape为`(17, 16, 512)`，再构造两次投影的权重、缩放因子和位置编码表的规格。它把七个输入的shape、类型、格式以及目标核数传给与运行时共用的`_compile`。这一步只需规格，无需创建真实输入或执行投影。导出函数在开始时清空`_compile`的Python缓存，使每种待发布规格都向构建工具提交编译请求。
 
 ### 构建并使用预编译算子包
 
@@ -274,7 +274,7 @@ python3 -m pytest -q 'test/attention/attn_epilogue/test_attn_epilogue.py::test_a
 CANNBOTDSL_DS41_PROFILES="$PWD/profiles.json" python3 packaging/native/build.py --ops=attn_epilogue
 ```
 
-**安装后执行。**应用从`ops`导入公开函数，仍传入相同的七个Tensor。对于wheel已包含的规格，启用预编译二进制产物查找后，运行时的`_compile`可以取得预编译程序，再由`launch`使用本次数据执行投影。部署验证可设置`CANNBOTDSL_BINARY_MODE=require`，确保本例匹配到wheel中的产物。
+**安装后执行**。应用从`ops`导入公开函数，仍传入相同的七个Tensor。对于wheel已包含的规格，启用预编译二进制产物查找后，运行时的`_compile`可以取得预编译程序，再由`launch`使用本次数据执行投影。部署验证可设置`CANNBOTDSL_BINARY_MODE=require`，确保本例匹配到wheel中的产物。
 
 ```python
 from ops.attn_epilogue import attn_epilogue

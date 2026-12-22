@@ -222,7 +222,7 @@ if __name__ == "__main__":
 完成[环境准备](./environment.md)后，在代码文件所在目录执行：
 
 ```bash
-source /usr/local/Ascend/ascend-toolkit/set_env.sh
+source /usr/local/Ascend/cann/set_env.sh
 python add_simd.py
 ```
 

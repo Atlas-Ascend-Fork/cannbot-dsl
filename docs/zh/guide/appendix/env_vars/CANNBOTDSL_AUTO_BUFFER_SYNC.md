@@ -1,4 +1,4 @@
-# CANNBOTDSL_AUTO_BUFFER_SYNC
+# CANNBOTDSL_AUTO_BUFFER_SYNC（废弃）
 
 ## 功能描述
 
@@ -28,7 +28,9 @@ export CANNBOTDSL_AUTO_BUFFER_SYNC=0
 
 - 使用`RingBuffer`的`next_write`或`next_read`选择缓冲区时，不能关闭自动同步，否则编译报错。
 - 本变量控制默认编译流水线；使用自定义`CANNBOTDSL_CANNBOTIR_PIPELINE`时需自行配置对应Pass。
-- 该环境变量在后续版本中可能变更，暂不支持在生产环境中使用。建议保持默认的[缓冲区自动同步](../../programming/model/memory-model.md)。
+
+> [!CAUTION]注意
+> 该环境变量在后续版本可能存在变更，暂不支持应用于生产环境。
 
 ## 产品支持情况
 

@@ -42,7 +42,7 @@ def add_one(src: torch.Tensor) -> torch.Tensor:
 > [!NOTE]说明
 > **复用编译结果。**`_compiled_kernel()`首次调用时编译核函数，`@lru_cache(maxsize=1)`保存这个程序供后续调用复用。
 >
-> **传入Tensor。**框架会对输入和输出调用`record_stream`，防止其他执行流过早复用它们的存储。
+> **传入Tensor**。框架会对输入和输出调用`record_stream`，防止其他执行流过早复用它们的存储。
 
 ## 调用算子
 

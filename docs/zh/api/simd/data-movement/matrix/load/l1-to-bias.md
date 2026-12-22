@@ -23,7 +23,7 @@ mem_copy(
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | `dst` | 输出 | BIAS中的连续一维Tensor。浮点偏置的目标类型为`float32`，整数偏置的目标类型为`int32`。目标逻辑长度须至少等于源的有效长度。 |
-| `src` | 输入 | L1 Buffer中的连续一维Tensor，源视图决定有效元素数。`float16`、`bfloat16`在搬运时转换为`float32`；`float32`、`int32`原类型搬入。 |
+| `src` | 输入 | L1 Buffer中的连续一维Tensor，创建时须显式指定`data_format="nd"`。源视图决定有效元素数。`float16`、`bfloat16`在搬运时转换为`float32`；`float32`、`int32`原类型搬入。 |
 | `options` | 输入 | 可选，默认值为`None`。使用默认配置即可。浮点偏置扩宽由两端元素类型确定，无须配置`mx_scale`或调用`src.convert(...)`。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
 
 ### 支持的数据类型

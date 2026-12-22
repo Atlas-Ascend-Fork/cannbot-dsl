@@ -96,7 +96,7 @@ GM源矩阵按列连续存放，搬入L1 Buffer时按源矩阵的连续方向读
 
 ## 约束说明
 
-ND→NZ和DN→NZ搬运时，L1目标须容纳按分形补齐后的全部数据。
+- 普通GM→L1 Buffer搬运使用[`Tensor.pad`](../../../data-structures/tensor-types/tensor/pad.md)时，仅支持在最内维进行常量填充（`mode="constant"`），不支持多轴填充或边界值填充（`mode="replicate"`）。该搬运方向不支持NDDMA。
 
 ## 调用示例
 

@@ -11,7 +11,8 @@
 在以下搬运路径中使用分区搬运时，对相应的Tensor调用`partition()`，并将返回视图作为该位置的搬运参数：
 
 - **GM → UB**：对GM中的源Tensor分区，返回视图作为搬运源。
-- **UB → GM/L1 Buffer**：对GM或L1 Buffer中的目标Tensor分区，返回视图作为搬运目标。
+- **UB → GM**：对GM中的目标Tensor分区，返回视图作为搬运目标。
+- **UB → L1 Buffer**：对L1 Buffer中的目标Tensor分区，返回视图作为搬运目标。ND目标不支持分区，详见[UB→L1 Buffer搬运约束](../../../data-movement/vector/ub-to-l1.md#约束说明)。
 - **L0C Buffer → UB**：对L0C Buffer中的源Tensor调用`partition()`，省略`part_id`，返回保留完整形状、带分区标记的视图，作为搬运源。
 
 ## 函数原型
@@ -28,12 +29,12 @@ partition(self, *, dim: int, part_id: int | ScalarValue = None, alignment: int =
 | `part_id` | 输入 | 可选，选取的两路分区编号。默认值为`None`。 |
 | `alignment` | 输入 | 可选，M轴分区的切分对齐粒度，类型为`int`。Python正整数，默认值为`1`。 |
 
-**`dim`**可选值：
+**`dim`** 可选值：
 
 - `0`：沿M轴分区。先将长度的一半向上取整，再向上补齐到`alignment`的整数倍，作为切分位置。第一块取前面部分，第二块取剩余部分。
 - `1`：沿N轴分区。先将总长度向上补齐到32的整数倍，再除以2，作为切分位置。此时`alignment`必须为`1`。
 
-**`part_id`**可以是以下类型：
+**`part_id`** 可以是以下类型：
 
 - `None`：默认值，不单独选择某一路；L0C Buffer → UB必须采用此值。
 - `int`：静态编号，只能为0（第一路）或1（第二路）。
