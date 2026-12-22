@@ -1382,12 +1382,12 @@ const guideSidebar = [
             "link": "/zh/guide/appendix/env_vars/other/",
             "collapsed": true,
             "items": [
-              { "text": "CANNBOTDSL_NATIVE_BINARY_MODE", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_NATIVE_BINARY_MODE" },
-              { "text": "CANNBOTDSL_BARALL", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_BARALL" },
-              { "text": "CANNBOTDSL_CACHE_FORMAT_TAG", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_CACHE_FORMAT_TAG" },
-              { "text": "CANNBOTDSL_BISHENG_PATH", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_BISHENG_PATH" },
-              { "text": "CANNBOTDSL_AUTO_BUFFER_SYNC", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_AUTO_BUFFER_SYNC" },
-              { "text": "CANNBOTDSL_BISHENG", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_BISHENG" },
+              { "text": "CANNBOTDSL_NATIVE_BINARY_MODE（废弃）", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_NATIVE_BINARY_MODE" },
+              { "text": "CANNBOTDSL_BARALL（废弃）", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_BARALL" },
+              { "text": "CANNBOTDSL_CACHE_FORMAT_TAG（废弃）", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_CACHE_FORMAT_TAG" },
+              { "text": "CANNBOTDSL_BISHENG_PATH（废弃）", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_BISHENG_PATH" },
+              { "text": "CANNBOTDSL_AUTO_BUFFER_SYNC（废弃）", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_AUTO_BUFFER_SYNC" },
+              { "text": "CANNBOTDSL_BISHENG（废弃）", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_BISHENG" },
             ]
           },
         ],

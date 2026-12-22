@@ -80,6 +80,9 @@ SIMD矢量计算用一条指令对多个元素执行相同的运算。CANNBot-DS
 | 核函数中、VF区域外 | 确定数据块，分配或选取缓冲区，组织GM与UB之间的搬运 | Tensor、Buffer、RingBuffer |
 | VF区域内 | 将UB数据加载到寄存器，完成运算，将结果写回UB | 寄存器值、掩码，以及用于访存的UB Tensor |
 
+- VF作用域不支持嵌套。
+- GM与UB之间的数据搬运、Cube计算和核间同步须在VF外执行。
+
 ![核函数外层组织缓冲区和GM搬运，VF区域完成加载、寄存器运算和结果存储。](../../../figures/vector-vf-program-structure.svg)
 
 ### 矢量加法示例

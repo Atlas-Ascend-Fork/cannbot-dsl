@@ -38,7 +38,7 @@ pad(self, pad: tuple[int, ...] | list[int], mode: str = "constant", value: Scala
 
 - `pad`必须包含非空的前后填充量对，不能超过Tensor维数；填充量须为非负整数。
 - `"replicate"`模式不接受非零填充值。
-- 将填充视图用于搬运时，填充模式、宽度和布局须满足对应搬运方向的要求，见[搬运方向说明](../../../data-movement/overview.md#搬运方向说明)。
+- 将填充视图用于数据搬运时，填充方式须符合对应[搬运方向](../../../data-movement/overview.md#搬运方向说明)的约束。
 
 ## 调用示例
 

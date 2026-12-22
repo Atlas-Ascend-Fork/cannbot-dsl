@@ -55,7 +55,7 @@ python -m pip install cannbot-dsl
 
 先按[环境变量配置](#环境变量配置)加载CANN环境变量，再在同一个终端中执行以下检查。
 
-1. **检查CANNBot-DSL。**打印版本号和Python实际加载的文件路径。
+1. **检查CANNBot-DSL**。打印版本号和Python实际加载的文件路径。
 
    ```bash
    python -c 'import cannbotdsl as cbd; print(cbd.__version__); print(cbd.__file__)'
@@ -70,7 +70,7 @@ python -m pip install cannbot-dsl
 
    如果通过PyPI更换版本后，路径仍指向Toolkit的安装目录，说明当前Python加载的是Toolkit随附版本。此时可检查`PYTHONPATH`中的包搜索路径。若导入报错提示缺少构建依赖，参见[导入时报缺少编译依赖](#导入时报缺少编译依赖)。
 
-2. **检查样例运行环境。**安装PyTorch和TorchNPU后，确认PyTorch可以访问NPU。
+2. **检查样例运行环境**。安装PyTorch和TorchNPU后，确认PyTorch可以访问NPU。
 
    ```bash
    python -c 'import torch, torch_npu; print(torch.npu.is_available())'
