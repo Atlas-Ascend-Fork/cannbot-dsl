@@ -32,7 +32,7 @@ $$
 ## 函数原型
 
 ```python
-matmul(dst: Tensor, lhs: Tensor, rhs: Tensor, *, bias: Tensor | None = None, init: bool | ScalarValue = True, unit_flag: int = 0, disable_gemv: bool = True, mx_mode: bool = False) -> Tensor
+matmul(dst: Tensor, lhs: Tensor, rhs: Tensor, *, bias: Tensor | None = None, init: bool | ScalarValue = True, unit_flag: UnitFlagMode | int | ScalarValue = UnitFlagMode.DISABLE, disable_gemv: bool = True, mx_mode: bool = False) -> Tensor
 ```
 
 使用MX模式时，必须显式传入`mx_mode=True`；省略该参数会使用普通模式。
@@ -48,7 +48,7 @@ matmul(dst: Tensor, lhs: Tensor, rhs: Tensor, *, bias: Tensor | None = None, ini
 | `rhs` | 输入 | 源操作数，右矩阵B位于L0B Buffer。<br>FP8类型（`dtypes.float8_e4m3fn`、`dtypes.float8_e5m2`）的起始地址需按照1024字节对齐；FP4类型（`dtypes.fp4x2_e2m1`、`dtypes.fp4x2_e1m2`）的起始地址需按照512字节对齐。ScaleB在L0B_MX Buffer中的起始地址为B起始地址除以16。 |
 | `bias` | 输入 | 可选，Bias矩阵在BiasTable Buffer中的起始地址，数据类型为`dtypes.float32`，需按照64字节对齐，可以为非零地址。初始化时，将Bias沿M方向广播，作为初始累加值。调用前，需通过`mem_copy`将Bias数据从L1 Buffer搬入。Bias占用长度为$N\times4$字节向上补齐到64字节的整数倍。默认值为`None`，表示不使用Bias。 |
 | `init` | 输入 | 可选，配置初始累加值，接受Python布尔值或运行时布尔标量，默认值为`True`。<br>&nbsp;&nbsp;&bull; `True`：重新初始化；未提供`bias`时初始值为0，提供时初始值为广播后的Bias。<br>&nbsp;&nbsp;&bull; `False`：使用`dst`中原有矩阵继续累加。<br>传入Python布尔值`False`时不能同时提供`bias`；运行时布尔标量允许在初始化分支使用Bias、在累加分支不再使用Bias。完整组合见[初始化与累加](./matmul.md#初始化与累加)。 |
-| `unit_flag` | 输入 | 可选，用于控制矩阵乘加指令与矩阵搬出指令的细粒度并行，开启UnitFlag后，硬件每计算完一个分形，计算结果就会被搬出。取值说明如下：<br>&nbsp;&nbsp;&bull; `0`（DISABLE）：不开启UnitFlag。<br>&nbsp;&nbsp;&bull; `2`（ENABLE_KEEP）：开启UnitFlag，硬件执行完指令后不改变单元标志位。<br>&nbsp;&nbsp;&bull; `3`（ENABLE_UPDATE）：开启UnitFlag，硬件执行完指令后改变单元标志位。<br>矩阵乘加指令与对应的矩阵搬出指令必须都开启或都不开启UnitFlag，开启后指令之间无需再插入同步指令。<br>同步机制和迭代场景见[UnitFlag](../mmad-features/key-features-unit-flag.md)。默认值为`0`。 |
+| `unit_flag` | 输入 | 可选，控制矩阵乘加与结果搬出的细粒度并行。默认值为`UnitFlagMode.DISABLE`。<br>&bull; `UnitFlagMode.DISABLE`（`0`）不启用UnitFlag。<br>&bull; `UnitFlagMode.ENABLE_KEEP`（`2`）等待L0C内存块可写，写入后保持可写，供后续乘加继续累加。<br>&bull; `UnitFlagMode.ENABLE_UPDATE`（`3`）等待L0C内存块可写，写入后改为可读，供搬出端读取。<br>兼容括号中的整数值，不接受`1`或Python布尔值。运行时整型标量也须取上述有效值。<br>矩阵乘加指令与对应的矩阵搬出指令须同时启用或同时关闭UnitFlag。同步机制和迭代场景见[UnitFlag](../mmad-features/key-features-unit-flag.md)。 |
 | `disable_gemv` | 输入 | 可选，M为1时，配置是否关闭GEMV模式。<br>&nbsp;&nbsp;&bull; false：开启GEMV模式。<br>&nbsp;&nbsp;&bull; true：关闭GEMV模式。<br>M不为1时，该参数不生效。<br>向量布局与使用场景见[GEMV](../mmad-features/key-features-gemv.md)。默认值为`True`。MX输入的地址仍需满足本表中的对齐要求。 |
 | `mx_mode` | 输入 | 编译期Python布尔值，接口默认值为`False`。使用本页的MX模式时必须显式设置为`True`，并在计算前为左右输入分别准备配对的量化系数矩阵。仅设置本参数不会自动生成或加载量化系数。 |
 
@@ -91,7 +91,7 @@ matmul(dst: Tensor, lhs: Tensor, rhs: Tensor, *, bias: Tensor | None = None, ini
 
 ### UnitFlag约束
 
-- 矩阵乘加指令与对应矩阵搬出指令需同时开启或同时关闭UnitFlag。多次计算后搬出结果时，前面的计算使用`unit_flag=2`（ENABLE_KEEP），最后一次计算使用`unit_flag=3`（ENABLE_UPDATE）；具体配合方式见[UnitFlag](../mmad-features/key-features-unit-flag.md)。
+- 矩阵乘加指令与对应矩阵搬出指令需同时开启或同时关闭UnitFlag。多次计算后搬出结果时，前面的计算使用`unit_flag=cbd.UnitFlagMode.ENABLE_KEEP`，最后一次计算使用`unit_flag=cbd.UnitFlagMode.ENABLE_UPDATE`；具体配合方式见[UnitFlag](../mmad-features/key-features-unit-flag.md)。
 - 开启UnitFlag时，矩阵计算方向需与矩阵搬出读取顺序保持一致。矩阵搬出指令开启Nz2ND随路格式转换，或未进行随路格式转换但开启B8/B4量化并触发Channel Merge功能时，调用`cube.set_mmad_direction("n")`；其他场景调用`cube.set_mmad_direction("m")`。
 - 开启UnitFlag时，建议矩阵乘加的计算数据量与矩阵搬出的数据量保持一致。两者不一致可能导致执行异常。
 
@@ -148,11 +148,11 @@ def _matmul_mx_kernel(a, b, scale_a, scale_b, bias, c):
         c_l0, a_l0, b_l0,
         bias=bias_bt,
         init=True,
-        unit_flag=3,
+        unit_flag=cbd.UnitFlagMode.ENABLE_UPDATE,
         disable_gemv=True,
         mx_mode=True,
     )
-    cbd.mem_copy(c, result, options=cbd.copy_options(unit_flag=3))
+    cbd.mem_copy(c, result, options=cbd.copy_options(unit_flag=cbd.UnitFlagMode.ENABLE_UPDATE))
 
 
 @cbd.host

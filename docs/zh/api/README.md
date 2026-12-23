@@ -745,3 +745,7 @@
   - [RoCE请求构造](comm/roce/index.md)
     - [roce.build_write_wqe](comm/roce/build-write-wqe.md)
     - [roce.build_read_wqe](comm/roce/build-read-wqe.md)
+- [废弃文档](deprecated/index.md)
+  - [matmul（普通模式）（废弃）](deprecated/matmul.md)
+  - [matmul（MX模式）（废弃）](deprecated/matmul-mx.md)
+  - [copy_options（废弃）](deprecated/copy-options.md)

@@ -855,6 +855,11 @@ const apiSidebar = [
         { text: "roce.build_read_wqe", link: "/zh/api/comm/roce/build-read-wqe" },
       ] },
     ] },
+    { text: "废弃文档", link: "/zh/api/deprecated/", collapsed: true, items: [
+      { text: "matmul（普通模式）（废弃）", link: "/zh/api/deprecated/matmul" },
+      { text: "matmul（MX模式）（废弃）", link: "/zh/api/deprecated/matmul-mx" },
+      { text: "copy_options（废弃）", link: "/zh/api/deprecated/copy-options" },
+    ] },
   ] },
 ]
 

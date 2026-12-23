@@ -198,7 +198,7 @@ cbd.mem_copy(l0a, l1_a_tile, options=cbd.copy_options(mx_scale=l1_a_scale_tile))
 cbd.mem_copy(l0b, l1_b_tile, options=cbd.copy_options(mx_scale=l1_b_scale_tile))
 cbd.matmul(
     l0c, l0a, l0b, init=l1_k_tile_idx == 0 and l0_k_tile_idx == 0,
-    unit_flag=3 if last else 2, mx_mode=True,
+    unit_flag=cbd.UnitFlagMode.ENABLE_UPDATE if last else cbd.UnitFlagMode.ENABLE_KEEP, mx_mode=True,
 )
 ```
 
@@ -207,7 +207,7 @@ cbd.matmul(
 第一次投影的FP32结果仍需量化。核函数通过Fixpipe将L0C的结果按行分给配对的两个AIV，直接搬入各自的UB。每个AIV根据子核编号计算起始行，再确定本次需要处理的行数。
 
 ```python
-cbd.mem_copy(ub_y, l0c.partition(dim=0), options=cbd.copy_options(unit_flag=3))
+cbd.mem_copy(ub_y, l0c.partition(dim=0), options=cbd.copy_options(unit_flag=cbd.UnitFlagMode.ENABLE_UPDATE))
 ub_y = self.quant_y_ub_fp32.next_read()
 row += cbd.get_subblock_id() * self.quant_y_recv_rows
 valid_rows = max(0, min(self.quant_y_recv_rows, self.t - row))
@@ -231,7 +231,7 @@ self._mm_run_tile(
     gm_yq[row:row_end, None], wob, gm_ysc[row:row_end, None], descale_wob,
     l0c, 0, 0, col, is_first_tile_on_core,
 )
-cbd.mem_copy(out_tile, l0c, options=cbd.copy_options(unit_flag=3))
+cbd.mem_copy(out_tile, l0c, options=cbd.copy_options(unit_flag=cbd.UnitFlagMode.ENABLE_UPDATE))
 ```
 
 搬出时，L0C的FP32累加结果转换为目标Tensor的BF16。各个AIC写完自己的切片，就得到了应用接收的`(17, 5120)`输出。
