@@ -5442,6 +5442,8 @@ def _check_continuous_superkernel_graph(torch_npu, grid):
     "tokens,win_count,cmp_count,grid,first_nz,second_nz,control_case,heads",
     [
         (6, 33, 256, 28, True, True, "source", 8),
+        # MM2 streams two K windows into 160-column NZ tiles on 32 cores.
+        (6, 128, 512, 32, True, True, "bf16", 16),
         (6, 33, 129, None, True, True, "physical", 64),
         (96, 128, 512, 28, True, True, "physical", 64),
         (8, 33, 129, 28, True, False, "physical", 64),
@@ -9330,10 +9332,10 @@ def test_continuous_quant_interleave_bounds(monkeypatch, chunks):
     assert torch.equal(tile.q[:data.numel()], data)
 
 
-@pytest.mark.parametrize("grid", [7, 32])
-@pytest.mark.parametrize("ng", [1, 8])
+@pytest.mark.parametrize("grid", [7, 24, 32])
+@pytest.mark.parametrize("ng", [1, 2, 8])
 @pytest.mark.parametrize("t", [6, 64, 128])
-def test_quantized_projection_resources(grid, ng, t):
+def test_quantized_projection_resources(grid, ng, t, monkeypatch):
     """Every selected plan respects MX/Fixpipe alignment and live buffer limits."""
     _dsl()
     import mega_mla.impl.mla_output_projection as projection
@@ -9348,9 +9350,16 @@ def test_quantized_projection_resources(grid, ng, t):
     assert tiles.first_n % 64 == 0 and tiles.second_n % 32 == 0
     assert stage.pipeline_depth in (2, 3, 4)
     k_l1 = projection.BASE_K * stage.step_k
-    assert (stage.base_m + stage.reuse_n) * (
-        k_l1 * stage.pipeline_depth + stage.max_k // 32
-    ) <= projection.L1_BYTES
+    monkeypatch.setattr(projection, "make_mx_channels", lambda specs: specs)
+    channels = stage._owned_channels()
+    padded_n = (stage.reuse_n + 63) // 64 * 64
+    assert channels["b"][2][0] >= padded_n * k_l1
+    l1_bytes = sum(
+        math.prod(shape) * depth
+        for loc, _, shape, depth, _ in channels.values()
+        if loc == projection.MemLoc.L1
+    )
+    assert l1_bytes <= projection.L1_BYTES
     assert stage.base_m * projection.BASE_K * stage.l0a_depth <= projection.L0A_BYTES
     assert stage.reuse_n * projection.BASE_K * stage.l0b_depth <= projection.L0B_BYTES
     assert (

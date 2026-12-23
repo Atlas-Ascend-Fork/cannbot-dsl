@@ -276,13 +276,25 @@ class QuantTile:
             )
 
 
+def _l1_weight_width(n):
+    # The shared byte slots also back FP8 NZ [K, N] views. The L1 copy
+    # pads N to 64 columns, including the zeros after a 160-column tile.
+    return (n + 63) // 64 * 64
+
+
+def _projection_l1_bytes(m, n, k, k_l1, depth):
+    payload = (m + _l1_weight_width(n)) * k_l1 * depth
+    scales = (m + n) * (k // QUANT_GROUP)
+    return payload + scales
+
+
 def _tile_fits(base_m, base_n, k):
     """Both stages must fit the architecture buffers, independent of core count."""
     if base_m * BASE_K * 2 > L0A_BYTES or base_n * BASE_K * 2 > L0B_BYTES:
         return False
     if base_m * base_n * 4 > L0C_BYTES:
         return False
-    return (base_m + base_n) * (BASE_K * 4 + k // 32) <= L1_BYTES
+    return _projection_l1_bytes(base_m, base_n, k, BASE_K, 4) <= L1_BYTES
 
 
 @lru_cache(maxsize=1024)
@@ -338,7 +350,7 @@ def _matmul_resources(
     while step * BASE_K <= k_min:
         if (
             k_min % (step * BASE_K) == 0
-            and (base_m + width) * (BASE_K * step * pipeline_depth + k // 32)
+            and _projection_l1_bytes(base_m, width, k, BASE_K * step, pipeline_depth)
             <= L1_BYTES
         ):
             steps.append(step)
@@ -464,7 +476,7 @@ class MlaOutputProjection:
         k_l1, m, n = (BASE_K * self.step_k, self.base_m, self.reuse_n)
         widths = {
             "a": (MemLoc.L1, m * k_l1, self.pipeline_depth),
-            "b": (MemLoc.L1, n * k_l1, self.pipeline_depth),
+            "b": (MemLoc.L1, _l1_weight_width(n) * k_l1, self.pipeline_depth),
             "sa": (MemLoc.L1, m * (self.max_k // 32), 1),
             "sb": (MemLoc.L1, n * (self.max_k // 32), 1),
             "l0a": (MemLoc.L0A, m * BASE_K, self.l0a_depth),
