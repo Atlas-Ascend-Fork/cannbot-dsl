@@ -11,7 +11,7 @@ EZ6104: block_dim must be greater than zero, got 0.
 > [!NOTE]说明
 > `INVALID_ARGUMENT`和`FE201_UNBOUND_REGION_STATE`等是诊断类别。日志未给出`EZ6xxx`编号时，从错误消息和源码位置入手；需要查看生成的代码时，见[Ascend C源码归档](../../programming/debugging/ascendc-dump.md)。
 
-`EZ0001`～`EZ0038`是日志接口的错误信息模板，见[算子错误码参考](operator-error-code-api.md)。设备异常报告同时给出底层CANN错误码时，可查阅[CANN Runtime错误码参考](https://gitcode.com/cann/runtime/blob/master/docs/zh/error_code_ref/README.md)。
+`EZ0001`～`EZ0038`是日志接口的错误信息模板，见[算子错误码参考](operator-error-code-api.md)。设备异常报告同时给出底层CANN错误码时，可查阅[CANN Runtime错误码参考](https://gitcode.com/cann/runtime/blob/9.3.0/docs/zh/error_code_ref/README.md)。
 
 ## 源码与控制流
 

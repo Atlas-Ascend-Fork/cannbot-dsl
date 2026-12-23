@@ -209,7 +209,7 @@ torch.testing.assert_close(result.cpu(), (x + 2 * y).cpu())
 > [!NOTE]查看EarlyStart编译结果
 > 本例生成的源码默认保存在`.dump/run.asc`。如果文件中出现`CANNBOTDSL_EARLY_START_SKIPPED`，表示编译器跳过了该标记后所列核函数的EarlyStart优化。
 
-SuperKernel对同步与缓存一致性的要求，详见《Ascend C算子开发》中的[算子适配说明](https://gitcode.com/cann/asc-devkit/blob/master/docs/zh/guide/programming_guide/advanced_programming/super_kernel/operator_adaptation.md)。
+SuperKernel对同步与缓存一致性的要求，详见《Ascend C算子开发》中的[算子适配说明](https://gitcode.com/cann/asc-devkit/blob/9.3.0/docs/zh/guide/programming_guide/advanced_programming/super_kernel/operator_adaptation.md)。
 
 > [!CAUTION]注意
 > AI CPU任务不参与SuperKernel的AI Core二进制融合。

@@ -1,6 +1,6 @@
 # 术语表
 
-本表介绍CANNBot-DSL编程中常用的术语。昇腾通用术语见[昇腾术语表](https://gitcode.com/cann/docs/blob/master/docs/zh/common-ref/glossary.md)。
+本表介绍CANNBot-DSL编程中常用的术语。昇腾通用术语见[昇腾术语表](https://www.hiascend.com/document/detail/zh/Glossary/gls/gls_0001.html)。
 
 | 术语 | 含义 |
 | --- | --- |

@@ -1,6 +1,6 @@
 # 异常Tensor落盘
 
-算子在NPU上执行并触发AIC/AIV异常时，除了通过[AIC/AIV异常诊断](../aic-error-debug.md)定位报错代码外，通常还需要查看异常时刻的实际Tensor数据，或结合CANN配套工具[msaicerr](https://gitcode.com/cann/oam-tools/blob/master/docs/zh/user_guide/msaicerr/README.md)分析故障现场。
+算子在NPU上执行并触发AIC/AIV异常时，除了通过[AIC/AIV异常诊断](../aic-error-debug.md)定位报错代码外，通常还需要查看异常时刻的实际Tensor数据，或结合CANN配套工具[msaicerr](https://gitcode.com/cann/oam-tools/blob/9.3.0/docs/zh/user_guide/msaicerr/README.md)分析故障现场。
 
 使用`torch_npu`初始化NPU环境时，CANNBot-DSL会在AIC/AIV执行异常时自动触发落盘，将当次任务的异常Tensor数据、辅助元信息及设备侧二进制文件保存到CANN异常Dump目录中，无需修改算子代码或额外开启开关。
 
@@ -60,7 +60,7 @@ python "${ASCEND_HOME_PATH}/tools/msaicerr/msaicerr.py" \
   -out "$output_dir"
 ```
 
-部分CANN安装包的`msaicerr.py`位于CANN安装根目录而非`$ASCEND_HOME_PATH`下，请按实际安装路径调整命令。关于`msaicerr`的完整参数与故障分析用法，可参考[msaicerr工具使用指南](https://gitcode.com/cann/oam-tools/blob/master/docs/zh/user_guide/msaicerr/README.md)。
+部分CANN安装包的`msaicerr.py`位于CANN安装根目录而非`$ASCEND_HOME_PATH`下，请按实际安装路径调整命令。关于`msaicerr`的完整参数与故障分析用法，可参考[msaicerr工具使用指南](https://gitcode.com/cann/oam-tools/blob/9.3.0/docs/zh/user_guide/msaicerr/README.md)。
 
 解析完成后，`/absolute/path/decoded`目录下会按输入、输出索引生成对应的`.npy`文件：
 

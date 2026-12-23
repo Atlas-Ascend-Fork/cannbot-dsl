@@ -37,7 +37,7 @@ vexp_sub(lhs: RawVReg, rhs: RawVReg, *, mask: Mask, dtype: DType | None = None) 
 | `lhs` | 输入 | 源操作数0（矢量数据寄存器）。 |
 | `rhs` | 输入 | 源操作数1（矢量数据寄存器）。 |
 | `mask` | 输入 | 掩码寄存器，用于控制各元素是否参与计算。`mask`中与输出元素对应的比特位为1时，该元素参与计算；为0时，该元素不参与计算。<br>`mask`掩码位为0时，结果对应元素置0。 |
-| `dtype` | 输入 | 结果元素类型。默认`None`表示`float32`。在本页列出的Ascend 950系列产品上，显式指定时使用`dtypes.float32`。 |
+| `dtype` | 输入 | 结果元素类型。默认`None`表示`float32`。在Ascend 950PR&950DT系列产品上，显式指定时使用`dtypes.float32`。 |
 
 **支持的元素数据类型：**
 
