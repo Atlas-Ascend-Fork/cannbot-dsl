@@ -94,6 +94,63 @@ def test_kernel_selection_uses_only_tiling(
     assert kernel._select_kernel(tiling) is getattr(kernel, expected)
 
 
+@pytest.mark.parametrize("bf16", [False, True])
+def test_functional_single_launch(modules, monkeypatch, bf16):
+    """每种输入与动态分桶均向同一 MIX kernel 透传实际 stream 配额和 26 个操作数。"""
+    _, host, _ = modules
+    kernel = import_module("samples.attention.attn_prologue.impl.attn_prologue_kernel")
+    capacities = dict(l1=524288, ub=253952, l0c=262144, l0b=65536, l0a=65536)
+    monkeypatch.setattr(host.cbd, "get_mem_size", capacities.__getitem__)
+    monkeypatch.setattr(host.cbd, "host", lambda fn: fn)
+    calls = []
+
+    class RecordLaunch:
+        def __init__(self, plan, input_bf16):
+            self.plan = plan
+            self.input_bf16 = input_bf16
+
+        def __getitem__(self, blocks):
+            return lambda *args: calls.append(
+                (self.plan, self.input_bf16, blocks, args)
+            )
+
+    monkeypatch.setattr(kernel, "FunctionalL1ReuseAttnPrologueKernel", RecordLaunch)
+    operands = tuple(object() for _ in range(26))
+    for heads in (16, 64):
+        for upper in host._TOKEN_RANGE_UPPERS:
+            binding = host._run(((upper, 5120, 1280, heads, 512, 64), True, upper))
+            assert binding.plan.l1_reuse and binding.plan.dynamic_tokens
+            launch = binding.make_functional_launch(bf16)
+            for quota in (1, 7, 32):
+                calls.clear()
+                launch(*operands, quota)
+                assert calls == [(binding._tiling, bf16, quota, operands)]
+
+
+@pytest.mark.parametrize("bf16", [False, True])
+def test_functional_aot_single_launch(modules, monkeypatch, bf16):
+    """函数式程序在 AOT 降级后应仅包含一个设备入口和一个 kernel 变体。"""
+    from cannbotdsl.aot.collection import observe_compilations
+    from cannbotdsl.core.compiler.builder import lower_to_source
+
+    _, host, _ = modules
+    monkeypatch.setenv("CANNBOTDSL_NPU_ARCH", "dav-3510")
+    monkeypatch.delenv("CANNBOTDSL_DUMP_ASCENDC", raising=False)
+    monkeypatch.delenv("CANNBOTDSL_DUMP_DIR", raising=False)
+    binding = host._run(((30, 5120, 1280, 64, 512, 64), True, 32))
+    artifacts = []
+    with (
+        lower_to_source(),
+        observe_compilations(lambda a, fn: artifacts.append(a), aot_only=True),
+    ):
+        program = host.cbd.compile(
+            binding.make_functional_launch(bf16), *host._functional_specs(binding, bf16)
+        )
+        program.close()
+    [artifact] = artifacts
+    assert len(artifact.kernel_variants) == len(artifact.device_functions) == 1
+
+
 def test_generic_compile_without_cube_count(modules, monkeypatch):
     _, host, _ = modules
     unavailable = Mock(side_effect=AssertionError("queried Cube core count"))
@@ -202,8 +259,8 @@ def test_runs_bind_current_inputs_and_reuse_workspace(
     first = _inputs(torch, 256)
     second = _inputs(torch, 2)
     second["x"].view(torch.int8).fill_(7)
-    first_q, _, _ = prepared.run(**first)
-    second_q, _, _ = prepared.run(**second, norm_eps=2e-6)
+    first_q, _, first_fp8, _ = prepared.run(**first)
+    second_q, _, second_fp8, _ = prepared.run(**second, norm_eps=2e-6)
     args, next_args = [call.args for call in compiled.call_args_list]
     assert len(args) == len(next_args) == 23
     assert (args[-1], next_args[-1]) == (32, 16)
@@ -214,6 +271,10 @@ def test_runs_bind_current_inputs_and_reuse_workspace(
     assert torch.all(next_args[0][:2] == 7) and torch.all(next_args[0][2:] == 0)
     assert first_q.shape[0] == 256 and second_q.shape[0] == 2
     assert first_q.data_ptr() != second_q.data_ptr()
+    assert first_fp8.shape == (256, 64) and second_fp8.shape == (2, 64)
+    assert first_fp8.data_ptr() == args[15].data_ptr()
+    assert second_fp8.data_ptr() == next_args[15].data_ptr()
+    assert first_fp8.data_ptr() != second_fp8.data_ptr()
 
 
 def test_runtime_weight_contracts_use_operand_metadata(modules, monkeypatch):

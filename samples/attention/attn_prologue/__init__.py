@@ -8,6 +8,16 @@
 
 """Public MXFP8 attention prologue API."""
 
-__all__ = ["attn_prologue", "export_attn_prologue"]
+__all__ = [
+    "attn_prologue",
+    "export_attn_prologue",
+    "pack_attn_prologue_weights",
+    "NetworkAttnPrologue",
+]
 
-from .attn_prologue import attn_prologue, export_attn_prologue
+from .attn_prologue import (
+    NetworkAttnPrologue,
+    attn_prologue,
+    export_attn_prologue,
+    pack_attn_prologue_weights,
+)

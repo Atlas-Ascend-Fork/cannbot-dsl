@@ -393,7 +393,8 @@ class AttnPrologueTrace:
 
     # 公开输出
     q: torch.Tensor  # ★ [T,N,D] bf16
-    qr: torch.Tensor  # ★ [T,R]   e4m3
+    qr: torch.Tensor  # ★ [T,R] bf16
+    qr_fp8: torch.Tensor  # ★ [T,R] e4m3fn(int8)
     descale_qr: torch.Tensor  # ★ [T,G(R),2] e8m0(int8)
     kv_cache: torch.Tensor  # ★ [P,BS,1,D+2G] uint8（payload+BF16 scale，就地更新）
     # 中间量
@@ -530,6 +531,7 @@ def attn_prologue_golden(
     part_names = (
         "q",
         "qr",
+        "qr_fp8",
         "descale_qr",
         "x_deq",
         "qa_fp32",
@@ -595,6 +597,7 @@ def attn_prologue_golden(
 
         parts["q"].append(q)
         parts["qr"].append(qr_bf16)
+        parts["qr_fp8"].append(qr.view(torch.int8))
         parts["descale_qr"].append(descale_qr)
         if trace:
             parts["x_deq"].append(x_deq)
@@ -616,6 +619,7 @@ def attn_prologue_golden(
     return AttnPrologueTrace(
         q=joined("q"),
         qr=joined("qr"),
+        qr_fp8=joined("qr_fp8"),
         descale_qr=joined("descale_qr"),
         kv_cache=kv_cache,
         x_deq=joined("x_deq"),
@@ -683,7 +687,7 @@ def attribute_e4m3_mismatch(
 ) -> E4M3Attribution:
     """归因 E4M3 payload 的逐字节失配。
 
-    独立 golden **无法**保证 `qr` / `kv_cache` 逐位相等：Cube 按 BK 分块做
+    独立 golden **无法**保证 `qr_fp8` / `kv_cache` 逐位相等：Cube 按 BK 分块做
     FP32 累加，torch 是单次归约，相对差约 1e-6。这个差要穿过只有 3 位尾数
     的 E4M3 量化，在 round-to-nearest 的判定边界上就会翻到相邻编码。
 
@@ -693,8 +697,8 @@ def attribute_e4m3_mismatch(
       2. ``expected_value`` 到两编码中点的相对距离 ≤ ``boundary_rel``——即
          真值本来就贴在判定边界上。
 
-    ``expected_value`` 必须是**实际被 cast 的值**：`qr` 传
-    ``trace.qr_normalized``，`kv_cache` 传 ``trace.kv_roped``。
+    传入 scale 时，比较域为还原后的数值，QR 和 KV 的 ``expected_value``
+    分别传入量化前的 RMSNorm 和 RoPE 结果。
 
     ``hard_index`` 非空即真 bug，不是浮点问题。
     """
@@ -1349,6 +1353,8 @@ def golden_chunks(inputs, weights, *, row_chunk=256, norm_eps=1e-6):
             dict(
                 q=q,
                 qr=qr_bf16,
+                qr_fp8=qr.view(torch.int8),
+                qr_fp32=qr_norm,
                 descale_qr=scales,
                 qr_normalized=normalized,
                 kv_bytes=kv_payload.view(torch.uint8),
@@ -1509,7 +1515,9 @@ class Comparison:
     q_max_rel: float = 0.0
     scale_elements: int = 0
     scale_bad: int = 0
-    qr_elements: int = 0
+    qr_bf16_elements: int = 0
+    qr_bf16_bad: int = 0
+    qr_elements: int = 0  # E4M3FN payload
     qr_mismatched: int = 0
     qr_tie_break: int = 0
     qr_hard: int = 0
@@ -1543,6 +1551,7 @@ class Comparison:
             self.q_elements > 0
             and self.q_bad / self.q_elements <= 1e-3
             and self.q_nonfinite == 0
+            and self.qr_bf16_bad == 0
             and self.qr_hard == 0
             and self.scale_bad == 0
             and self.kv_hard == 0
@@ -1574,16 +1583,15 @@ def compare_chunk(
     stats.q_max_rel = max(
         stats.q_max_rel, float((diff / ref.abs().clamp_min(1e-6)).nan_to_num().max())
     )
-    # 公开 QR 是量化前的 BF16 值；按 BF16 相对精度比较（内部 FP8 量化由 Q 结果兜底）。
+    # 旧调用可以只提供 BF16，四输出验证传入同一行的两份 QR。
+    got_qr, got_qr_fp8 = got_qr if isinstance(got_qr, tuple) else (got_qr, None)
     got_qr_f = got_qr.cpu().float()
     ref_qr_f = expected["qr"].float()
     qr_delta = (got_qr_f - ref_qr_f).abs()
     # 两个 FP32 实现（设备与 CPU golden）舍入到 BF16 时允许 1 ulp 的边界差。
     qr_tol = (1.0 / 128.0) * ref_qr_f.abs() + 1e-6
-    stats.qr_elements += got_qr_f.numel()
-    qr_bad = int(((qr_delta > qr_tol) | ~torch.isfinite(got_qr_f)).sum())
-    stats.qr_mismatched += qr_bad
-    stats.qr_hard += qr_bad
+    stats.qr_bf16_elements += got_qr_f.numel()
+    stats.qr_bf16_bad += int(((qr_delta > qr_tol) | ~torch.isfinite(got_qr_f)).sum())
     scales = got_scales.cpu().contiguous().view(torch.uint8)
     stats.scale_elements += scales.numel()
     stats.scale_bad += int((scales != expected["descale_qr"].view(torch.uint8)).sum())
@@ -1593,9 +1601,10 @@ def compare_chunk(
         expected["qr"].shape[1] // MX_GROUP,
     )
     stats.scale_groups_reviewed += int(scale_diff.shape[0])
-    for name, got, exp, truth in (
-        ("kv", got_kv, expected["kv_bytes"], expected["kv_roped"]),
-    ):
+    payloads = [("kv", got_kv, expected["kv_bytes"], expected["kv_roped"])]
+    if got_qr_fp8 is not None:
+        payloads.append(("qr", got_qr_fp8, expected["qr_fp8"], expected["qr_fp32"]))
+    for name, got, exp, truth in payloads:
         got = got.cpu().contiguous().view(torch.uint8)
         exp = exp.contiguous().view(torch.uint8)
         if name == "qr":
@@ -1640,7 +1649,7 @@ def _adjudicate_rows(
     shadow,
     inputs,
     candidates,
-    got_qr,
+    got_qr_fp8,
     got_scales,
     got_kv,
     got_kv_scale,
@@ -1649,7 +1658,7 @@ def _adjudicate_rows(
     norm_eps=1e-6,
 ):
     """Adjudicate nominated rows against complete FP64 recomputations."""
-    for name in ("kv",):
+    for name in ("qr", "kv"):
         local = sorted({c["local_row"] for c in candidates if c["output"] == name})
         if not local:
             continue
@@ -1658,7 +1667,7 @@ def _adjudicate_rows(
             inputs, absolute, name, norm_eps=norm_eps
         )
         if name == "qr":
-            device_payload = got_qr.cpu().contiguous().view(torch.uint8)[local]
+            device_payload = got_qr_fp8.cpu().contiguous().view(torch.uint8)[local]
             groups = device_payload.shape[1] // MX_GROUP
             got_factor = expand_scale(
                 got_scales.cpu().contiguous()[local], groups, device_payload.shape[1]
@@ -1719,7 +1728,10 @@ def validate_outputs(
     if shadow is None:
         raise ValueError("FP64 reference is required by the value-domain criterion")
     stats = Comparison()
-    q, qr, scales = outputs
+    q, qr, qr_fp8, scales = outputs
+    assert qr_fp8.shape == (inputs.x.shape[0], weights.profile[1])
+    assert qr_fp8.dtype == torch.int8 and qr_fp8.is_contiguous()
+    assert qr_fp8.device == q.device
     d = weights.profile[3]
     row_bytes = kv_row_bytes(d)
     # Cache is at most ~128 MiB at requested max T; q remains on device, copied
@@ -1734,7 +1746,7 @@ def validate_outputs(
         candidates = compare_chunk(
             stats,
             q[rows],
-            qr[rows],
+            (qr[rows], qr_fp8[rows]),
             scales[rows],
             got_kv,
             got_kv_scale,
@@ -1747,7 +1759,7 @@ def validate_outputs(
                 shadow,
                 inputs,
                 candidates,
-                qr[rows],
+                qr_fp8[rows],
                 scales[rows],
                 got_kv,
                 got_kv_scale,
@@ -1808,11 +1820,12 @@ def _make_progress_reporter(case):
         nonlocal last_progress
         if time.monotonic() - last_progress >= 30 or rows == case.T:
             LOGGER.info(
-                "CHECK %s rows=%s/%s q_bad=%s qr_hard=%s kv_hard=%s",
+                "CHECK %s rows=%s/%s q_bad=%s qr_bf16_bad=%s qr_fp8_hard=%s kv_hard=%s",
                 case.case_id,
                 rows,
                 case.T,
                 stats.q_bad,
+                stats.qr_bf16_bad,
                 stats.qr_hard,
                 stats.kv_hard,
             )
@@ -1948,11 +1961,12 @@ def _run_accuracy_case(
             q_max_bad_rate=0.001,
         )
         LOGGER.info(
-            "%s %s: q_bad=%s/%s, qr_hard=%s, kv_hard=%s, untouched_bad=%s",
+            "%s %s: q_bad=%s/%s, qr_bf16_bad=%s, qr_fp8_hard=%s, kv_hard=%s, untouched_bad=%s",
             "PASS" if record["passed"] else "FAIL",
             case.case_id,
             stats.q_bad,
             stats.q_elements,
+            stats.qr_bf16_bad,
             stats.qr_hard,
             stats.kv_hard,
             stats.untouched_bad,
@@ -2071,7 +2085,7 @@ def test_fp8_value_criterion(encodings, truth, scales, expected_hard):
 
 
 @pytest.mark.parametrize(
-    "corruption", [None, "q", "qr", "scale", "kv", "kv_scale", "untouched"]
+    "corruption", [None, "q", "qr", "qr_fp8", "scale", "kv", "kv_scale", "untouched"]
 )
 def test_full_output_validator(corruption):
     """Reject damaged Q, FP8 payloads/scales and written or untouched cache."""
@@ -2080,12 +2094,15 @@ def test_full_output_validator(corruption):
     expected = attn_prologue_golden(inputs, 1e-6, trace=False, row_chunk=2)
     q = expected.q.clone()
     qr = expected.qr.clone()
+    qr_fp8 = expected.qr_fp8.clone()
     scales = expected.descale_qr.contiguous().view(torch.uint8).clone()
     cache = expected.kv_cache.clone()
     if corruption == "q":
         q[0, 0, 0] = float("nan")
     elif corruption == "qr":
         qr[0, 0] = float("nan")
+    elif corruption == "qr_fp8":
+        qr_fp8[-1, -1] = 0x7F
     elif corruption == "scale":
         scales[0].fill_(255)
     elif corruption == "kv":
@@ -2108,12 +2125,14 @@ def test_full_output_validator(corruption):
     stats = validate_outputs(
         inputs,
         weights,
-        (q, qr, scales),
+        (q, qr, qr_fp8, scales),
         cache,
         row_chunk=2,
         shadow=FP64Shadow(weights),
     )
     assert stats.passed == (corruption is None), stats.output()
+    if corruption == "qr_fp8":
+        assert stats.qr_hard > 0 and stats.qr_bf16_bad == 0
 
 
 def test_quantize_kv_rows_bf16_scale_and_zero_groups():
@@ -2200,10 +2219,12 @@ _NPU_CASES = [
     pytest.param(Case("decode", 1, 1), id="decode-b1-s1-t1"),
     pytest.param(Case("decode", 16, 1, heads=16), id="decode-b16-s1-t16-n16"),
     pytest.param(Case("decode", 4, 6, heads=16), id="decode-b4-s6-t24-n16"),
+    pytest.param(Case("decode", 5, 6), id="decode-b5-s6-t30"),
     pytest.param(Case("decode", 8, 6), id="decode-b8-s6-t48"),
     pytest.param(Case("decode", 64, 1, heads=16), id="decode-b64-s1-t64-n16"),
     pytest.param(Case("decode", 12, 6), id="decode-b12-s6-t72"),
     pytest.param(Case("decode", 16, 6), id="decode-b16-s6-t96"),
+    pytest.param(Case("decode", 32, 6), id="decode-b32-s6-t192"),
     pytest.param(Case("decode", 32, 6, heads=16), id="decode-b32-s6-t192-n16"),
     pytest.param(Case("decode", 256, 1), id="decode-b256-s1-t256"),
     pytest.param(Case("prefill", 1, 257, heads=16), id="prefill-b1-s257-t257-n16"),
@@ -2338,7 +2359,8 @@ def test_attn_prologue_torch_meta(accuracy_runtime):
         ((2, 4, 1, kv_row_bytes(d)), torch.uint8),
     ]
     args = [torch.empty(shape, dtype=dtype, device="meta") for shape, dtype in specs]
-    q, qr, descale_qr = torch.ops.cannbotdsl.attn_prologue(*args)
+    q, qr, qr_fp8, descale_qr = torch.ops.cannbotdsl.attn_prologue(*args)
+    assert qr_fp8.shape == (t, r) and qr_fp8.dtype == torch.int8
     assert q.shape == (t, heads, d) and q.dtype == torch.bfloat16
     assert qr.shape == (t, r) and qr.dtype == torch.bfloat16
     assert descale_qr.shape == (t, r // 64, 2) and descale_qr.dtype == torch.int8

@@ -53,7 +53,8 @@
         "attention/attn_prologue/impl/attn_prologue_kernel.py",
         "attention/attn_prologue/impl/attn_prologue_kernel_common.py",
         "attention/attn_prologue/impl/attn_prologue_kernel_l1_reuse.py",
-        "attention/attn_prologue/impl/attn_prologue_kernel_non_l1_reuse.py"
+        "attention/attn_prologue/impl/attn_prologue_kernel_non_l1_reuse.py",
+        "attention/attn_prologue/impl/attn_prologue_prepare.py"
       ]
     },
     "sparse_flash_mla_grad": {

@@ -233,8 +233,14 @@ def _check_capacity(candidate, l1_cap, ub_cap, l0c_budget, l0b_cap):
         ub_a2 = ((candidate["split_k"] + 1) * (rank_width + head_width) * FP32_BYTES
                  + (rank_width + head_width) * FP32_BYTES + 2 * VL * FP32_BYTES + 2 * rank_width
                  + 2 * max(_exp_stride(candidate), VL) * FP32_BYTES + 2 * _scale_stride(candidate)
-                 + 2 * kv_row_bytes(head_width) + 2 * VL * FP32_BYTES + A2_BUF_DEPTH_DECODE * rank_width * BF16_BYTES
-                 + VL * FP32_BYTES)
+                 + 2 * kv_row_bytes(head_width) + 2 * VL * FP32_BYTES
+                 + A2_BUF_DEPTH_DECODE * rank_width * BF16_BYTES + VL * FP32_BYTES)
+        # 函数式模板与预绑定模板共用分块。输入 source/payload 复用 A2 的 QA/KV 单槽；
+        # 另计 scales、exponents、RoPE 表、QR 和 descale 的尾行清零空间。
+        hidden = candidate["hidden_size"]
+        groups = hidden // MX_GROUP
+        ub_input = (_align(groups, UB_ALIGN) + _align(groups, VL) * FP32_BYTES
+                    + VL * FP32_BYTES + rank_width + _scale_stride(candidate))
         ub_b = (2 * (token_tile_rows // FIXPIPE_DUAL_DST) * (head_width // FIXPIPE_DUAL_DST) * 6
                 + 2 * (token_tile_rows // FIXPIPE_DUAL_DST) * VL * FP32_BYTES + VL * FP32_BYTES)
         twin_blocks = 2 if _owners_b(candidate) == 2 else 1
@@ -250,15 +256,20 @@ def _check_capacity(candidate, l1_cap, ub_cap, l0c_budget, l0b_cap):
                    + RESIDENT_K_WINDOWS * (reduction_tile_cols // MX_GROUP) * head_width
                    + prefetch_windows * (PANEL_OUTPUT_TILES * output_tile_cols) * reduction_tile_cols
                    + L1_ALIGN_RESERVE_BYTES)
-        checks = [("shared L1", l1_used, l1_cap),
-                  ("shared L0A", L0_DEPTH * token_tile_rows * reduction_tile_cols, cbd.get_mem_size("l0a")),
-                  ("shared L0B", L0_DEPTH * output_tile_cols * reduction_tile_cols, l0b_cap * L0_DEPTH), ("L0C", (
-                  twin_blocks * token_tile_rows * (PANEL_OUTPUT_TILES * output_tile_cols)
-                  + twin_blocks * token_tile_rows * output_tile_cols if twin_blocks == 2
-                  else token_tile_rows * (output_tile_cols + head_width)) * FP32_BYTES, l0c_budget,),
-                  ("UB", ub_a2 + ub_b + _twin_ub_extra(candidate), ub_cap), ("Cube channel IDs",
-                  resident_slots + twin_blocks * _resident_scale_tiles(candidate) + 2 * W_BUF + 2 * L0_DEPTH + 4 + 8,
-                  32,)]
+        checks = [
+            ("shared L1", l1_used, l1_cap),
+            ("shared L0A", L0_DEPTH * token_tile_rows * reduction_tile_cols, cbd.get_mem_size("l0a")),
+            ("shared L0B", L0_DEPTH * output_tile_cols * reduction_tile_cols, l0b_cap * L0_DEPTH),
+            ("L0C", (twin_blocks * token_tile_rows * (PANEL_OUTPUT_TILES * output_tile_cols)
+                     + twin_blocks * token_tile_rows * output_tile_cols
+                     if twin_blocks == 2 else token_tile_rows * (output_tile_cols + head_width)) * FP32_BYTES,
+             l0c_budget),
+            ("UB input source", (hidden + VL) * BF16_BYTES, candidate["split_k"] * rank_width * FP32_BYTES),
+            ("UB input payload", hidden, candidate["split_k"] * head_width * FP32_BYTES),
+            ("UB", ub_input + ub_a2 + ub_b + _twin_ub_extra(candidate), ub_cap),
+            ("Cube channel IDs",
+             resident_slots + twin_blocks * _resident_scale_tiles(candidate) + 2 * W_BUF + 2 * L0_DEPTH + 4 + 8, 32),
+        ]
         for name, used, cap in checks:
             if used > cap:
                 raise ValueError(f"Buffer {name}: {used} exceeds {cap}")

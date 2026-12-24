@@ -35,7 +35,9 @@ sys.path.insert(0, entry)
 package = import_module(name)
 assert Path(package.__file__).resolve() == Path(sample) / "__init__.py"
 host = import_module(f"{name}.attn_prologue")
-assert set(package.__all__) == {"attn_prologue", "export_attn_prologue"}
+assert set(package.__all__) == {
+    "attn_prologue", "export_attn_prologue", "pack_attn_prologue_weights", "NetworkAttnPrologue"
+}
 assert not hasattr(package, "prepare_attn_prologue")
 assert not hasattr(package, "to_nz")
 for symbol in package.__all__:
@@ -85,8 +87,10 @@ with (
 ):
     with discover(collectors=Path(sys.argv[1]), operators=["attn_prologue"]) as tasks:
         tasks["attn_prologue"]()
-assert compile_host.call_count == 16
-assert all(len(call.args) == 24 and call.args[-1] == cbd.dtypes.int64 for call in compile_host.call_args_list)
+assert compile_host.call_count == 48
+assert sum(len(call.args) == 24 for call in compile_host.call_args_list) == 16
+assert sum(len(call.args) == 28 for call in compile_host.call_args_list) == 32
+assert all(call.args[-1] == cbd.dtypes.int64 for call in compile_host.call_args_list)
 assert all(
     call.args[0].fn.__module__.endswith(".attn_prologue.impl.attn_prologue_kernel")
     for call in compile_host.call_args_list

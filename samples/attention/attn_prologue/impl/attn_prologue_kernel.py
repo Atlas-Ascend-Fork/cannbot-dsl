@@ -17,7 +17,7 @@ from functools import cached_property
 
 import cannbotdsl as cbd
 
-from .attn_prologue_kernel_l1_reuse import L1ReuseAttnPrologueKernel
+from .attn_prologue_kernel_l1_reuse import FunctionalL1ReuseAttnPrologueKernel, L1ReuseAttnPrologueKernel
 from .attn_prologue_kernel_non_l1_reuse import (BranchBResidentAttnPrologueKernel, BranchBStreamingAttnPrologueKernel,
                                                 GenericBResidentAttnPrologueKernel,
                                                 GenericBStreamingAttnPrologueKernel)
@@ -51,6 +51,19 @@ class _KernelBinding:
                    gm_gamma_qr, gm_gamma_kv, gm_sin, gm_cos, gm_index, gm_cache, gm_q, gm_qr, gm_dqr2d, gm_dqr3d,
                    gm_ws_qa, gm_ws_kv, norm_eps, gm_qr_bf16)
 
+        return launch
+
+    def make_functional_launch(self, input_bf16):
+        tiling = self._tiling
+
+        @cbd.host
+        def launch(gm_x, gm_dsx, gm_wqa, gm_dswqa, gm_wqb, gm_dswqb, gm_wkv, gm_dswkv, gm_gamma_qr, gm_gamma_kv, gm_sin,
+                   gm_cos, gm_index, gm_cache, gm_q, gm_qr, gm_dqr2d, gm_dqr3d, gm_ws_qa, gm_ws_kv,
+                   norm_eps: cbd.dtypes.float32, gm_qr_bf16, x, dsx, sin, cos, launch_blocks: int):
+            op = FunctionalL1ReuseAttnPrologueKernel(tiling, input_bf16)
+            op[launch_blocks](gm_x, gm_dsx, gm_wqa, gm_dswqa, gm_wqb, gm_dswqb, gm_wkv, gm_dswkv, gm_gamma_qr,
+                              gm_gamma_kv, gm_sin, gm_cos, gm_index, gm_cache, gm_q, gm_qr, gm_dqr2d, gm_dqr3d,
+                              gm_ws_qa, gm_ws_kv, norm_eps, gm_qr_bf16, x, dsx, sin, cos)
         return launch
 
     @cached_property
