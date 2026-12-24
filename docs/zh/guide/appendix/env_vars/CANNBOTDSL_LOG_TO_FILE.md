@@ -16,7 +16,7 @@
 
 ## 配置示例
 
-以下命令使用Linux Bash，将INFO及以上等级的框架日志追加到指定文件。
+以下命令使用Linux Bash，将INFO及以上等级的框架日志写入到指定文件。
 
 ```bash
 export CANNBOTDSL_LOG_TO_FILE=1
