@@ -77,8 +77,8 @@ def _vsubc_kernel(src0, src1, dst, carry_out):
     res = out
     cout = cbuf
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
-        borrow_src = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
+        borrow_src = cbd.reg.create_mask()
         carry, acc = cbd.reg.vsubc(cbd.reg.vload(in0, 0), cbd.reg.vload(in1, 0),
                                   borrow_src, mask=mask)
         cbd.reg.vstore(res, 0, acc, mask)

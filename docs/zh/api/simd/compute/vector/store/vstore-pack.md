@@ -84,7 +84,7 @@ def _vstore_pack_kernel(src0, dst):
     in0 = buf
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         r = cbd.reg.vload(in0, 0)
         cbd.reg.vstore_pack(res, 0, r, mask, pack_mode=cbd.reg.PackMode.PACK_QUARTER)
 

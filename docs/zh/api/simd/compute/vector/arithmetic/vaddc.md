@@ -77,7 +77,7 @@ def _vaddc_kernel(src0, src1, dst, carry_out):
     res = out
     cout = cbuf
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         carry_src = cbd.reg.create_mask(pattern="allf", elem_bits=32)
         carry, acc = cbd.reg.vaddc(cbd.reg.vload(in0, 0), cbd.reg.vload(in1, 0),
                                   carry_src, mask=mask)

@@ -70,7 +70,7 @@ def _vmula_kernel(src0, src1, src2, dst):
     in2 = buf2
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         r = cbd.reg.vmula(cbd.reg.vload(in0, 0), cbd.reg.vload(in1, 0), cbd.reg.vload(in2, 0), mask=mask)
         cbd.reg.vstore(res, 0, r, mask)
 

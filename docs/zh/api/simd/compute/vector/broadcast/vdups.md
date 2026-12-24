@@ -54,7 +54,7 @@ def _vdups_kernel(dst):
     res = out
     with cbd.vf(mode="simd"):
         acc = cbd.reg.vdups(3.5, cbd.dtypes.float32)
-        cbd.reg.vstore(res, 0, acc, cbd.reg.full_mask())
+        cbd.reg.vstore(res, 0, acc, cbd.reg.create_mask())
 
     cbd.mem_copy(dst, out)
 

@@ -18,7 +18,7 @@ cbd.vec_sync_pipe(pipe: PIPE) -> None
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `pipe` | 输入 | 使用 [PIPE](../../data-structures/pipeline.md) 指定需要同步的流水。单流水同步可选 `cbd.PIPE.V`、`cbd.PIPE.MTE2` 和 `cbd.PIPE.MTE3`。传入 `cbd.PIPE.ALL` 时，等同于调用`cbd.vec_sync_all()`。 |
+| `pipe` | 输入 | 使用 [PIPE](../simd/data-structures/pipeline.md) 指定需要同步的流水。单流水同步可选 `cbd.PIPE.V`、`cbd.PIPE.MTE2` 和 `cbd.PIPE.MTE3`。传入 `cbd.PIPE.ALL` 时，等同于调用`cbd.vec_sync_all()`。 |
 
 ## 返回值说明
 
@@ -26,8 +26,7 @@ cbd.vec_sync_pipe(pipe: PIPE) -> None
 
 ## 约束说明
 
-> [!CAUTION]注意
-> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。建议改用`cbd.vec_pipe_barrier(pipe)`。详见[单流水同步示例](./vec-pipe-barrier.md#单流水同步)。
+建议改用`cbd.vec_pipe_barrier(pipe)`。详见[单流水同步示例](../simd/execution/synchronization/vec-pipe-barrier.md#单流水同步)。
 
 - 在核函数的 VF 区域外调用。
 - 不支持对 `cbd.PIPE.S` 进行单流水同步。

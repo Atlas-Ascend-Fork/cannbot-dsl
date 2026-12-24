@@ -73,7 +73,7 @@ def _vload_strided_kernel(src0, dst):
     in0 = buf
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         r = cbd.reg.vload_strided(in0, 8, mask, block_stride=2, repeat_stride=1)
         cbd.reg.vstore(res, 0, r, mask)
 

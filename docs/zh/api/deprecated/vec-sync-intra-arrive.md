@@ -1,4 +1,4 @@
-# cube_sync_intra_wait（废弃）
+# vec_sync_intra_arrive（废弃）
 
 ## 产品支持情况
 
@@ -6,12 +6,12 @@
 
 ## 功能说明
 
-AIC等待同一Block内指定的AIV发出通知。通知到达后，对应计数器减1，指定流水的后续指令可以继续执行。各核的执行时序见[关键特性说明](./key-features.md)。
+AIV在指定流水的前序操作完成后，向同一Block内的AIC发送通知。各核的执行时序见[关键特性说明](../simd/execution/synchronization/key-features.md)。
 
 ## 函数原型
 
 ```python
-cbd.cube_sync_intra_wait(
+cbd.vec_sync_intra_arrive(
     pipe: PIPE,
     sync_id: int | ScalarValue,
 ) -> None
@@ -21,8 +21,8 @@ cbd.cube_sync_intra_wait(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `pipe` | 输入 | 等待通知的流水，类型为[PIPE](../../data-structures/pipeline.md#定义)。支持`cbd.PIPE.S`、`cbd.PIPE.M`、`cbd.PIPE.MTE1`、`cbd.PIPE.MTE2`、`cbd.PIPE.FIXPIPE`。 |
-| `sync_id` | 输入 | 可传入整数常量或运行时整数标量。AIC侧的编号范围为0～31，收发双方的对应关系见[约束说明](#约束说明)。与自动核间同步一起使用时，框架须能在编译时确定其取值范围。每个编号对应一个4位计数器。 |
+| `pipe` | 输入 | 发出通知的流水，类型为[PIPE](../simd/data-structures/pipeline.md#定义)。支持`cbd.PIPE.S`、`cbd.PIPE.V`、`cbd.PIPE.MTE2`、`cbd.PIPE.MTE3`。 |
+| `sync_id` | 输入 | 可传入整数常量或运行时整数标量。AIV侧的编号范围为0～15，收发双方的对应关系见[约束说明](#约束说明)。与自动核间同步一起使用时，框架须能在编译时确定其取值范围。每个编号对应一个4位计数器。 |
 
 ## 返回值说明
 
@@ -30,17 +30,17 @@ cbd.cube_sync_intra_wait(
 
 ## 约束说明
 
-> [!CAUTION]注意
-> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。建议改用[BlockSync.wait](./block-sync-wait.md)。
+建议改用[BlockSync.arrive](../simd/execution/synchronization/block-sync-arrive.md)。
 
-请根据参与同步的核选择[同步场景](./block-sync.md#选择同步场景)。
+请根据参与同步的核选择[同步场景](../simd/execution/synchronization/block-sync.md#选择同步场景)。
 
 - AIV0参与时，使用`block_vec0_to_cube`。
 - AIV1参与时，使用`block_vec1_to_cube`。
 
-两端都使用AIV侧的`sync_id`作为`flag_id`。例如，AIC侧编号为19，AIV1侧编号为3，使用`sync = cbd.BlockSync("block_vec1_to_cube", flag_id=3)`。本端的`cbd.cube_sync_intra_wait(cbd.PIPE.MTE2, 19)`改为`sync.wait(cbd.PIPE.MTE2)`。
+两端都使用AIV侧的`sync_id`作为`flag_id`。例如，AIC侧编号为19，AIV1侧编号为3，使用`sync = cbd.BlockSync("block_vec1_to_cube", flag_id=3)`。本端的`cbd.vec_sync_intra_arrive(cbd.PIPE.MTE3, 3)`改为`sync.arrive(cbd.PIPE.MTE3)`。
 
-- 与`cbd.vec_sync_intra_arrive`配对，每次通知对应一次等待。AIV0的编号0～15对应AIC的编号0～15，AIV1的编号0～15对应AIC的编号16～31。
+- 与`cbd.cube_sync_intra_wait`配对，每次通知对应一次等待。AIV0的编号0～15对应AIC的编号0～15，AIV1的编号0～15对应AIC的编号16～31。
+- 发送通知时，目标AIC对应计数器中尚未接收的通知数不得超过15。
 
 ## 调用示例
 
@@ -100,7 +100,7 @@ def main():
     intra_round_trip(source, workspace, destination)
     torch.npu.synchronize()
     torch.testing.assert_close(destination.cpu(), expected, rtol=0, atol=0)
-    print("cube-sync-intra-wait example passed")
+    print("vec-sync-intra-arrive example passed")
 
 if __name__ == "__main__":
     main()
@@ -109,5 +109,5 @@ if __name__ == "__main__":
 **预期结果**
 
 ```text
-cube-sync-intra-wait example passed
+vec-sync-intra-arrive example passed
 ```

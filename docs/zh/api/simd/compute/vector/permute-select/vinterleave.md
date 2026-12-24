@@ -69,7 +69,7 @@ def _vinterleave_kernel(src0, src1, dst):
     in1 = buf1
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         low, high = cbd.reg.vinterleave(cbd.reg.vload(in0, 0), cbd.reg.vload(in1, 0))
         cbd.reg.vstore(res, 0, low, mask)
         cbd.reg.vstore(res, 64, high, mask)

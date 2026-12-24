@@ -66,7 +66,7 @@ def _veqs_kernel(src, dst):
 
     in0, res = buf, out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         pred = cbd.reg.veqs(cbd.reg.vload(in0, 0), 3.0, mask=mask)
         r = cbd.reg.vselect(cbd.reg.vdups(1.0, cbd.dtypes.float32),
                            cbd.reg.vdups(0.0, cbd.dtypes.float32), cond_mask=pred)

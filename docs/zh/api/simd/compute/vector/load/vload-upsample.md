@@ -67,7 +67,7 @@ def _vload_upsample_kernel(src0, dst):
     in0 = buf
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask(elem_bits=16)
+        mask = cbd.reg.create_mask(elem_bits=16)
         cbd.reg.vstore(res, 0, cbd.reg.vload_upsample(in0, 0), mask)
 
     cbd.mem_copy(dst, out)

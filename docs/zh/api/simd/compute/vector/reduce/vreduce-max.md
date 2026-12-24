@@ -68,7 +68,7 @@ def _vreduce_max_kernel(src0, dst):
     in0 = buf
     res = out
     with cbd.vf(mode="simd"):
-        acc = cbd.reg.vreduce_max(cbd.reg.vload(in0, 0), mask=cbd.reg.full_mask())
+        acc = cbd.reg.vreduce_max(cbd.reg.vload(in0, 0), mask=cbd.reg.create_mask())
         cbd.reg.vstore_first(res, 0, acc)
 
     cbd.mem_copy(dst, out)

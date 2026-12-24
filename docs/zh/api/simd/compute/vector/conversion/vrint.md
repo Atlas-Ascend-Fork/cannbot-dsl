@@ -48,7 +48,7 @@ def _vrint_kernel(src, dst):
     # 将完整输入搬至UB，再在VF内对寄存器元素舍入。
     cbd.mem_copy(buf, src)
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask(elem_bits=32)
+        mask = cbd.reg.create_mask(elem_bits=32)
         result = cbd.reg.vrint(cbd.reg.vload(buf, 0), mask=mask)
         cbd.reg.vstore(out, 0, result, mask)
     cbd.mem_copy(dst, out)

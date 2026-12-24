@@ -13,7 +13,7 @@ import cannbotdsl as cbd
 def mixed_kernel(dst: cbd.Tensor):
     buf = cbd.Buffer(cbd.MemLoc.UB, cbd.dtypes.float32, cbd.make_layout((128,)))
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         value = cbd.reg.vdups(1.0, cbd.dtypes.float32, mask=mask)
         cbd.reg.vstore(buf, 0, value, mask)
         cbd.reg.vstore(buf, 64, value, mask)

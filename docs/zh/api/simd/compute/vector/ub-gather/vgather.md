@@ -100,7 +100,7 @@ def _vgather_kernel(src0, index, dst):
     ind = idx
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         gathered = cbd.reg.vgather(src, cbd.reg.vload(ind, 0), mask=mask)
         cbd.reg.vstore(res, 0, gathered, mask)
 

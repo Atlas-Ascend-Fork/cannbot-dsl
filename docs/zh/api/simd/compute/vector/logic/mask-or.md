@@ -63,7 +63,7 @@ def _mask_or_kernel(dst):
 
     res = out
     with cbd.vf(mode="simd"):
-        full = cbd.reg.full_mask()
+        full = cbd.reg.create_mask()
         m1, _ = cbd.reg.update_mask(48, elem_bits=32)
         m = cbd.reg.mask_or(m1, cbd.reg.create_mask(pattern="vl16"), exec_mask=full)
         one = cbd.reg.vdups(1.0, cbd.dtypes.float32)

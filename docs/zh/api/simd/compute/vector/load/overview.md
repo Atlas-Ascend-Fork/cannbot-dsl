@@ -148,7 +148,7 @@ def _load_unalign_kernel(src0, dst):
     in0 = buf
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         # 非对齐搬入：先初始化非对齐寄存器，再拼接出从元素1开始的VL长度数据
         cbd.reg.vload_unalign_init(in0, 1)
         v = cbd.reg.vload_unalign(in0, 1)

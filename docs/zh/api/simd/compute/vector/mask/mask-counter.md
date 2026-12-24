@@ -56,7 +56,7 @@ def _mask_counter_kernel(src0, dst):
         m, _ = cbd.reg.update_mask(counter, elem_bits=32)
         zero = cbd.reg.vdups(0.0, cbd.dtypes.float32)
         acc = cbd.reg.vselect(cbd.reg.vload(in0, 0), zero, cond_mask=m)
-        cbd.reg.vstore(res, 0, acc, cbd.reg.full_mask())
+        cbd.reg.vstore(res, 0, acc, cbd.reg.create_mask())
 
     cbd.mem_copy(dst, out)
 

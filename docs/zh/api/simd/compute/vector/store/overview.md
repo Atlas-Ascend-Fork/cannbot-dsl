@@ -85,7 +85,7 @@ def _store_offset_kernel(src0, src1, dst_imm, dst_post):
     r0 = out0
     r1 = out1
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask(elem_bits=16)
+        mask = cbd.reg.create_mask(elem_bits=16)
         for i in range(N // VL):
             acc = cbd.reg.vadd(cbd.reg.vload(a, i * VL), cbd.reg.vload(b, i * VL), mask=mask)
             # 立即数偏移搬出：offset 相对目的基地址，单位为元素

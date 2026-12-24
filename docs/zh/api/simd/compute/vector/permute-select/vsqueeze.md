@@ -58,7 +58,7 @@ def _vsqueeze_kernel(src0, dst):
     res = out
     with cbd.vf(mode="simd"):
         mask = cbd.reg.create_mask(pattern="vl32", elem_bits=32)
-        cbd.reg.vstore(res, 0, cbd.reg.vsqueeze(cbd.reg.vload(in0, 0), mask=mask), cbd.reg.full_mask())
+        cbd.reg.vstore(res, 0, cbd.reg.vsqueeze(cbd.reg.vload(in0, 0), mask=mask), cbd.reg.create_mask())
 
     cbd.mem_copy(dst, out)
 

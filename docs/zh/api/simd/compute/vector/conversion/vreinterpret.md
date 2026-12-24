@@ -50,7 +50,7 @@ def _vreinterpret_kernel(src, dst):
     in0 = buf
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         r = cbd.reg.vreinterpret(cbd.reg.vload(in0, 0), cbd.dtypes.float32)
         cbd.reg.vstore(res, 0, r, mask)
 

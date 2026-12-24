@@ -55,7 +55,7 @@ def _vmask_kernel(src, dst):
     in0 = buf
     res = out
     with cbd.vf(mode="simd"):
-        full = cbd.reg.full_mask()
+        full = cbd.reg.create_mask()
         half = cbd.reg.create_mask(pattern="vl32")
         cbd.reg.vstore(res, 0, cbd.reg.vmask(cbd.reg.vload(in0, 0), mask=half), full)
 

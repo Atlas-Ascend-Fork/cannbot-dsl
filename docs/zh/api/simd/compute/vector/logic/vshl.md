@@ -74,7 +74,7 @@ def _vshl_kernel(src, dst):
     in0 = buf
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         cbd.reg.vstore(res, 0, cbd.reg.vshl(cbd.reg.vload(in0, 0), 2, mask=mask), mask)
 
     cbd.mem_copy(dst, out)

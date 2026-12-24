@@ -70,7 +70,7 @@ def _vprelu_kernel(src, dst):
     in0 = buf
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         slope = cbd.reg.vdups(0.25, cbd.dtypes.float32)
         cbd.reg.vstore(res, 0, cbd.reg.vprelu(cbd.reg.vload(in0, 0), slope, mask=mask), mask)
 

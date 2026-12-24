@@ -87,7 +87,7 @@ def _vreduce_sum_kernel(src0, dst):
     in0 = buf
     res = out
     with cbd.vf(mode="simd"):
-        acc = cbd.reg.vreduce_sum(cbd.reg.vload(in0, 0), mask=cbd.reg.full_mask())
+        acc = cbd.reg.vreduce_sum(cbd.reg.vload(in0, 0), mask=cbd.reg.create_mask())
         cbd.reg.vstore_first(res, 0, acc)
 
     cbd.mem_copy(dst, out)

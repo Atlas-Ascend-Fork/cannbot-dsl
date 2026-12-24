@@ -82,7 +82,7 @@ def _vgather_reg_kernel(src0, index, dst):
     ind = idx
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         cbd.reg.vstore(res, 0, cbd.reg.vgather_reg(cbd.reg.vload(src, 0), cbd.reg.vload(ind, 0)), mask)
 
     cbd.mem_copy(dst, out)

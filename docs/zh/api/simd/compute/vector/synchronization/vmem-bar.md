@@ -61,7 +61,7 @@ def _vmem_bar_kernel(src0, dst):
     cbd.mem_copy(buf, src0)
 
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         original = cbd.reg.vload(buf, 0)
         cbd.reg.vstore(tmp, 0, original, mask)
         # 等待对 tmp 的写入完成，再从相同地址加载。

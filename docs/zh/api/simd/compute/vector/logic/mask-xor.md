@@ -54,7 +54,7 @@ def _mask_xor_kernel(dst):
 
     res = out
     with cbd.vf(mode="simd"):
-        full = cbd.reg.full_mask()
+        full = cbd.reg.create_mask()
         m = cbd.reg.mask_xor(cbd.reg.create_mask(pattern="m3"), cbd.reg.create_mask(pattern="h"),
                             exec_mask=full)
         one = cbd.reg.vdups(1.0, cbd.dtypes.float32)

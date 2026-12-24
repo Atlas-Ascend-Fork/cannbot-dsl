@@ -62,7 +62,7 @@ def _vmins_kernel(src, dst):
     in0 = buf
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         cbd.reg.vstore(res, 0, cbd.reg.vmins(cbd.reg.vload(in0, 0), -1.0, mask=mask), mask)
 
     cbd.mem_copy(dst, out)

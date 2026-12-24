@@ -64,7 +64,7 @@ def _vload_deinterleave_kernel(src0, dst0, dst1):
     res0 = out0
     res1 = out1
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         even, odd = cbd.reg.vload_deinterleave(in0, 0)
         cbd.reg.vstore(res0, 0, even, mask)
         cbd.reg.vstore(res1, 0, odd, mask)

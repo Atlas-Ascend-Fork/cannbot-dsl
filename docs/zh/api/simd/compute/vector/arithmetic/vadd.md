@@ -67,7 +67,7 @@ def _vadd_kernel(src0, src1, dst):
     in1 = buf1
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         acc = cbd.reg.vadd(cbd.reg.vload(in0, 0), cbd.reg.vload(in1, 0), mask=mask)
         cbd.reg.vstore(res, 0, acc, mask)
 

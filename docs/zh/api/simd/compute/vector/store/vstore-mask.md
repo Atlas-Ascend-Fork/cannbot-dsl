@@ -72,7 +72,7 @@ def _vstore_mask_kernel(src0, dst):
     in0 = buf
     res = out
     with cbd.vf(mode="simd"):
-        full = cbd.reg.full_mask()
+        full = cbd.reg.create_mask()
         part = cbd.reg.create_mask(pattern="vl32", elem_bits=32)
         cbd.reg.vstore(res, 0, cbd.reg.vdups(0.0, cbd.dtypes.float32), full)
         cbd.reg.vmem_bar()

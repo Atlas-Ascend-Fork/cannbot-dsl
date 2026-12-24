@@ -70,7 +70,7 @@ def _vpair_reduce_sum_kernel(src0, dst):
     in0 = buf
     res = out
     with cbd.vf(mode="simd"):
-        full = cbd.reg.full_mask()
+        full = cbd.reg.create_mask()
         acc = cbd.reg.vpair_reduce_sum(cbd.reg.vload(in0, 0), mask=full)
         cbd.reg.vstore(res, 0, acc, full)
 

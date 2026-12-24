@@ -1,4 +1,4 @@
-# cube_sync_block_arrive（废弃）
+# cube_sync_block_wait（废弃）
 
 ## 产品支持情况
 
@@ -6,12 +6,12 @@
 
 ## 功能说明
 
-AIC在指定流水的前序操作完成后，向同步模式指定的接收核发送通知。各核的执行时序见[关键特性说明](./key-features.md)。
+AIC等待同步模式指定的发送核发出通知。通知到达后，对应计数器减1，指定流水的后续指令可以继续执行。各核的执行时序见[关键特性说明](../simd/execution/synchronization/key-features.md)。
 
 ## 函数原型
 
 ```python
-cbd.cube_sync_block_arrive(
+cbd.cube_sync_block_wait(
     pipe: PIPE,
     flag_id: int | ScalarValue,
     mode: int = 2,
@@ -22,7 +22,7 @@ cbd.cube_sync_block_arrive(
 
 | 参数 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| `pipe` | 输入 | 发出通知的流水，类型为[PIPE](../../data-structures/pipeline.md#定义)。支持`cbd.PIPE.M`、`cbd.PIPE.MTE1`、`cbd.PIPE.MTE2`、`cbd.PIPE.FIXPIPE`。 |
+| `pipe` | 输入 | 等待通知的流水，类型为[PIPE](../simd/data-structures/pipeline.md#定义)。支持`cbd.PIPE.S`、`cbd.PIPE.M`、`cbd.PIPE.MTE1`、`cbd.PIPE.MTE2`、`cbd.PIPE.FIXPIPE`。 |
 | `flag_id` | 输入 | 可传入整数常量或运行时整数标量。取值范围为0～15，收发双方使用相同编号。每个编号对应一个4位计数器。 |
 | `mode` | 输入 | 收发双方使用相同模式，默认值为`2`。`0`表示AIC全核同步，`2`表示同一Block内AIC与全部AIV之间的同步。模式2用于Mix算子。 |
 
@@ -32,19 +32,17 @@ cbd.cube_sync_block_arrive(
 
 ## 约束说明
 
-> [!CAUTION]注意
-> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。建议改用[BlockSync.arrive](./block-sync-arrive.md)。
+建议改用[BlockSync.wait](../simd/execution/synchronization/block-sync-wait.md)。
 
-请根据参与同步的核选择[同步场景](./block-sync.md#选择同步场景)。
+请根据参与同步的核选择[同步场景](../simd/execution/synchronization/block-sync.md#选择同步场景)。
 
 - 模式0使用`all_cube_to_cube`。
-- 模式2使用`block_cube_to_vec`。
+- 模式2使用`block_vec_to_cube`。
 
-例如，模式0下先定义`sync = cbd.BlockSync("all_cube_to_cube", flag_id=0)`，再将`cbd.cube_sync_block_arrive(cbd.PIPE.FIXPIPE, 0, mode=0)`改为`sync.arrive(cbd.PIPE.FIXPIPE)`。等待端使用相同的场景和`flag_id`。
+例如，模式0下先定义`sync = cbd.BlockSync("all_cube_to_cube", flag_id=0)`，再将`cbd.cube_sync_block_wait(cbd.PIPE.MTE2, 0, mode=0)`改为`sync.wait(cbd.PIPE.MTE2)`。通知端使用相同的场景和`flag_id`。
 
-- 模式0下，本次启动的全部AIC必须参与，每个AIC的本接口调用须与一次`cube_sync_block_wait`配对。
-- 模式2下，同一Block内AIC的一次本接口调用，须与各AIV上的一次`vec_sync_block_wait`配对。
-- 发送通知时，接收端对应`flag_id`计数器中尚未通过`wait`接收的通知数不得超过15。
+- 模式0下，每个AIC的本接口调用须与一次`cube_sync_block_arrive`配对，全部参与AIC均须发送对应通知。
+- 模式2下，AIC的一次本接口调用须对应同一Block内各AIV的一次`vec_sync_block_arrive`，不能只由部分AIV发送通知。
 
 ## 调用示例
 
@@ -101,7 +99,7 @@ def main():
     torch.npu.synchronize()
     torch.testing.assert_close(destination.cpu().view(_BLOCKS, _TILE, _TILE),
                                expected, rtol=1e-3, atol=1e-3)
-    print("cube-sync-block-arrive example passed")
+    print("cube-sync-block-wait example passed")
 
 if __name__ == "__main__":
     main()
@@ -110,5 +108,5 @@ if __name__ == "__main__":
 **预期结果**
 
 ```text
-cube-sync-block-arrive example passed
+cube-sync-block-wait example passed
 ```

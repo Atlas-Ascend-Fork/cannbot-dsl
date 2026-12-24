@@ -62,7 +62,7 @@ def _mask_not_kernel(dst):
 
     res = out
     with cbd.vf(mode="simd"):
-        full = cbd.reg.full_mask()
+        full = cbd.reg.create_mask()
         m = cbd.reg.mask_not(cbd.reg.create_mask(pattern="vl16"), exec_mask=full)
         one = cbd.reg.vdups(1.0, cbd.dtypes.float32)
         zero = cbd.reg.vdups(0.0, cbd.dtypes.float32)

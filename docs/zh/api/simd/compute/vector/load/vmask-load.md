@@ -69,7 +69,7 @@ def _vmask_load_kernel(src0, dst):
     reloaded = tmp
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         saved_mask = cbd.reg.create_mask(pattern="vl32", elem_bits=32)
         cbd.reg.vmask_store(saved, 0, saved_mask)
         cbd.reg.vmem_bar()

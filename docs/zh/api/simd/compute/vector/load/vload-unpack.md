@@ -85,7 +85,7 @@ def _vload_unpack_kernel(src0, dst):
     in0 = buf
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         r = cbd.reg.vload_unpack(in0, 0, unpack_mode=cbd.reg.UnpackMode.UNPACK2)
         cbd.reg.vstore(res, 0, r, mask)
 

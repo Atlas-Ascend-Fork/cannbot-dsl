@@ -64,7 +64,7 @@ def _varange_kernel(dst):
 
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         cbd.reg.vstore(res, 0, cbd.reg.varange(5, cbd.dtypes.int32), mask)
 
     cbd.mem_copy(dst, out)

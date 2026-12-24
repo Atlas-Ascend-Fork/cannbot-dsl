@@ -77,7 +77,7 @@ def _vunpack_kernel(src0, dst):
     in0 = buf
     res = out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask(elem_bits=16)
+        mask = cbd.reg.create_mask(elem_bits=16)
         cbd.reg.vstore(res, 0, cbd.reg.vunpack(cbd.reg.vload(in0, 0), cbd.dtypes.uint16), mask)
 
     cbd.mem_copy(dst, out)

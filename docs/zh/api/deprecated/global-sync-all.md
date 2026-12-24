@@ -33,10 +33,9 @@ Mix算子中，三个编号依次用于同一Block内的AIV通知AIC、同类核
 
 ## 约束说明
 
-> [!CAUTION]注意
-> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。建议先进行本核的全流水同步，再使用[BlockSync](./block-sync.md)进行核间同步。
+建议先进行本核的全流水同步，再使用[BlockSync](../simd/execution/synchronization/block-sync.md)进行核间同步。
 
-请根据参与同步的核选择[同步场景](./block-sync.md#选择同步场景)。
+请根据参与同步的核选择[同步场景](../simd/execution/synchronization/block-sync.md#选择同步场景)。
 
 - 仅AIC参与时，各AIC先调用`cbd.cube_pipe_barrier(cbd.PIPE.ALL)`进行全流水同步，再用`all_cube_to_cube`进行AIC全核同步。
 - 仅AIV参与时，各AIV先调用`cbd.vec_pipe_barrier(cbd.PIPE.ALL)`进行全流水同步，再用`all_vec_to_vec`进行AIV全核同步。

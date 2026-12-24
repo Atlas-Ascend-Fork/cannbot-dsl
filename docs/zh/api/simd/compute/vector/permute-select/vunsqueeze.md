@@ -56,7 +56,7 @@ def _vunsqueeze_kernel(dst):
     res = out
     with cbd.vf(mode="simd"):
         mask = cbd.reg.create_mask(pattern="vl32", elem_bits=16)
-        cbd.reg.vstore(res, 0, cbd.reg.vunsqueeze(mask, cbd.dtypes.uint16), cbd.reg.full_mask(elem_bits=16))
+        cbd.reg.vstore(res, 0, cbd.reg.vunsqueeze(mask, cbd.dtypes.uint16), cbd.reg.create_mask(elem_bits=16))
 
     cbd.mem_copy(dst, out)
 

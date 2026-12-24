@@ -82,7 +82,7 @@ def _vmull_kernel(src0, src1, low, high):
     res_lo = lo
     res_hi = hi
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         dst0, dst1 = cbd.reg.vmull(cbd.reg.vload(in0, 0), cbd.reg.vload(in1, 0),
                                   cbd.dtypes.int32, mask=mask)
         cbd.reg.vstore(res_lo, 0, dst0, mask)

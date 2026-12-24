@@ -64,7 +64,7 @@ def _vlt_kernel(src0, src1, dst):
 
     in0, in1, res = buf0, buf1, out
     with cbd.vf(mode="simd"):
-        mask = cbd.reg.full_mask()
+        mask = cbd.reg.create_mask()
         pred = cbd.reg.vlt(cbd.reg.vload(in0, 0), cbd.reg.vload(in1, 0), mask=mask)
         r = cbd.reg.vselect(cbd.reg.vdups(1.0, cbd.dtypes.float32),
                            cbd.reg.vdups(0.0, cbd.dtypes.float32), cond_mask=pred)
