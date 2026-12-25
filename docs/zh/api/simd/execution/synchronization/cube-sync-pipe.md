@@ -27,7 +27,7 @@ cbd.cube_sync_pipe(pipe: PIPE) -> None
 ## 约束说明
 
 > [!CAUTION]注意
-> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。建议改用`cbd.cube_pipe_barrier(pipe)`。详见[单流水同步示例](./cube-pipe-barrier.md#调用示例)。
+> 此接口后续版本会废弃，请使用`cbd.cube_pipe_barrier(pipe)`。详见[单流水同步示例](./cube-pipe-barrier.md#调用示例)。
 
 - 在核函数的 VF 区域外调用。
 - 不支持对 `cbd.PIPE.S` 进行单流水同步。

@@ -24,7 +24,8 @@ cbd.comm.CommHandle.get_rank_size(self) -> int
 
 ## 约束说明
 
-该接口在后续版本可能存在变更，暂不支持应用于生产环境。
+> [!CAUTION]注意
+> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。
 
 在Host上通过[get_comm_by_name](./get-comm-by-name.md)返回的通信域句柄调用，调用时通信域须有效。创建连接时可以只指定部分对端，连接的对端数量由`peers`决定。
 

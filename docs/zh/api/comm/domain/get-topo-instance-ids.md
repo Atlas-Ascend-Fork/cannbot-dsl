@@ -26,7 +26,8 @@ cbd.comm.CommHandle.get_topo_instance_ids(self, layer: int) -> list[int]
 
 ## 约束说明
 
-该接口在后续版本可能存在变更，暂不支持应用于生产环境。
+> [!CAUTION]注意
+> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。
 
 在Host上通过[get_comm_by_name](./get-comm-by-name.md)返回的通信域句柄调用，调用时通信域须有效。本端不一定属于返回的每个拓扑实例。
 

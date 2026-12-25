@@ -47,7 +47,7 @@ cbd.aot.build(
 - 指定`package`后，可使用[aot.generate_entry_modules](./generate-entry-modules.md)生成入口模块。打包时仍由开发者选择是否交付核函数源码。
 
 > [!CAUTION]注意
-> `package`参数为试验特性，不保证兼容性，后续版本可能发生变更，暂不支持应用于生产环境。
+> 通过`package`参数按调用规格发布预编译产物的功能在后续版本可能存在变更，暂不支持应用于生产环境。
 
 ## 调用示例
 

@@ -32,7 +32,9 @@ from_address(address: ScalarValue) -> UbMemConnection | UrmaConnection | RoceCon
 
 ## 约束说明
 
-- 该接口在后续版本可能存在变更，暂不支持应用于生产环境。
+> [!CAUTION]注意
+> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。
+
 - 按原连接的传输方式选择具体连接类型。不能直接调用`ConnectHandle.from_address`。
 - 此方法不建立新连接，原连接须保持有效直至核函数完成。
 

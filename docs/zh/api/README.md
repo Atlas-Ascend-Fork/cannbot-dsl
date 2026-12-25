@@ -634,8 +634,6 @@
       - [opkit.build](utils/compilation/opkit/aclnn-build.md)
     - [二进制产物部署](utils/compilation/aot/index.md)
       - [aot.register_directory](utils/compilation/opkit/runtime-registration.md)
-    - [设备函数导出](utils/compilation/device/index.md)
-      - [export_device](utils/compilation/device/export-device.md)
   - [调试与性能分析](utils/diagnostics/index.md)
     - [概述](utils/diagnostics/overview.md)
     - [print](utils/diagnostics/print.md)

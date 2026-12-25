@@ -45,7 +45,7 @@ copy_options(
 | `atomic_add` | 输入 | 可选，是否将源`Tensor`的数据，原子累加到目标`Tensor`的原值上。<br>未指定且无`base`时，默认值为`False`，表示覆盖写入；可传入布尔值，仅UB→GM、L0C Buffer→GM支持启用：<br> 1. UB→GM要求源、目标元素类型相同，可为`int8`、`int16`、`int32`、`bfloat16`、`float16`或`float32`；<br> 2. L0C Buffer→GM要求源为`float32`或`int32`，目标与源同类型，或为`float16`、`bfloat16`、`int8`。L0C Buffer→GM支持ND和NZ布局的原子累加。 |
 | `pad_val` | 输入 | 可选，普通GM→UB/L1 Buffer搬运时，对齐补齐使用的值。未指定且无`base`时，默认值为`"first"`，表示使用首元素，也可指定常量或运行时标量。与`Tensor.pad`同时使用时，两者的常量填充值和编码必须一致。 |
 | `channel_split` | 输入 | 可选，控制L0C Buffer→GM/UB/L1 Buffer搬出时，是否把16×16的FP32源分形拆成两个16×8的目标分形。未指定且无`base`时，默认值为`None`；显式设置时源、目标元素类型须为`float32`，L0C Buffer→GM/UB要求目标采用NZ布局。各取值见[FP32 Channel Split](../matrix/store-features/feature-fp32-channel-split.md)。 |
-| `pre_allocation` | 输入 | 是否允许GM到L1 Buffer的单源、单目标搬运在前序同步完成前预读。省略时继承`base`，新配置默认为`False`。仅`dav-9201`支持设为`True`；Ascend 950PR&950DT系列产品使用`False`。 |
+| `pre_allocation` | 输入 | 是否允许GM到L1 Buffer的单源、单目标搬运在前序同步完成前预读。省略时继承`base`，新配置默认为`False`。Ascend 950PR&950DT系列产品仅支持`False`。 |
 
 <a id="l2-cache-策略"></a>**`l2_cache_ctl`取值说明**
 

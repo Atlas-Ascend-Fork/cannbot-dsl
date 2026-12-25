@@ -24,7 +24,8 @@ cbd.comm.ConnectHandle.closed(self) -> bool
 
 ## 约束说明
 
-该接口在后续版本可能存在变更，暂不支持应用于生产环境。
+> [!CAUTION]注意
+> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。
 
 返回`False`也可能表示连接仍待清理。断连失败时只能重试清理，不能继续通信。详见[CommError](./comm-error.md)。
 

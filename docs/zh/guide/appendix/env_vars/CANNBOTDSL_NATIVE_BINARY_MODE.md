@@ -30,7 +30,7 @@ export CANNBOTDSL_NATIVE_BINARY_MODE=require
 - 同时设置新旧变量时，以新变量的值为准。仅在未设置新变量时读取本变量。
 
 > [!CAUTION]注意
-> 该环境变量在后续版本可能存在变更，暂不支持应用于生产环境。
+> 此环境变量后续版本会废弃，请使用[CANNBOTDSL_BINARY_MODE](./CANNBOTDSL_BINARY_MODE.md)。
 
 ## 产品支持情况
 

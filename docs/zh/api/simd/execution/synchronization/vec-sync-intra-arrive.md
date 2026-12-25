@@ -31,7 +31,7 @@ cbd.vec_sync_intra_arrive(
 ## 约束说明
 
 > [!CAUTION]注意
-> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。建议改用[BlockSync.arrive](./block-sync-arrive.md)。
+> 此接口后续版本会废弃，请使用[BlockSync.arrive](./block-sync-arrive.md)。
 
 请根据参与同步的核选择[同步场景](./block-sync.md#选择同步场景)。
 

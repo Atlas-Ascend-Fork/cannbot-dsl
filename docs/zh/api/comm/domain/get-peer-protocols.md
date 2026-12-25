@@ -38,7 +38,9 @@ cbd.comm.CommHandle.get_peer_protocols(self, layer: int, dst_rank: int) -> list[
 
 ## 约束说明
 
-- 该接口在后续版本可能存在变更，暂不支持应用于生产环境。
+> [!CAUTION]注意
+> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。
+
 - 在Host上通过[get_comm_by_name](./get-comm-by-name.md)返回的有效通信域句柄调用。
 - 查询到匹配的链路后，能否建连还取决于通信资源和内存注册情况。
 

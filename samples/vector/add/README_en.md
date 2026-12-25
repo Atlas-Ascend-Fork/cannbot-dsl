@@ -44,3 +44,13 @@ x1 = torch.randn(2, 4, 128, dtype=torch.float32).npu()
 x2 = torch.randn_like(x1)
 y = add(x1, x2)
 ```
+
+## Accuracy Testing
+
+Install the [dependencies for operator accuracy tests](../../../docs/en/build/prepare_environment.md#dependencies-for-operator-accuracy-tests), then run the following command from the repository root.
+
+```bash
+python3 -m pytest test/vector/add/test_add.py -v
+```
+
+For more test cases, see the [`test/`](../../../test/README_en.md) directory.

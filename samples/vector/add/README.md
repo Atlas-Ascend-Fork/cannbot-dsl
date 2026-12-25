@@ -44,3 +44,13 @@ x1 = torch.randn(2, 4, 128, dtype=torch.float32).npu()
 x2 = torch.randn_like(x1)
 y = add(x1, x2)
 ```
+
+## 精度测试
+
+请先安装[算子精度测试依赖](../../../docs/zh/build/prepare_environment.md#算子精度测试依赖)，再在仓库根目录执行以下命令。
+
+```bash
+python3 -m pytest test/vector/add/test_add.py -v
+```
+
+更多测试用例请参考[`test/`](../../../test/README.md)目录。

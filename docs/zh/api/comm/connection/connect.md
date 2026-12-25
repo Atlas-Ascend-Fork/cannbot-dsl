@@ -44,7 +44,9 @@ cbd.comm.CommHandle.connect(
 
 ## 约束说明
 
-- 该接口在后续版本可能存在变更，暂不支持应用于生产环境。
+> [!CAUTION]注意
+> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。
+
 - 所有参数均按关键字传入。各端将自己的Rank ID与`peers`合并后，得到的参与者集合必须相同。各端使用一致的层级、协议和传输配置，按相同顺序建立连接。
 - 同一进程内须串行调用`connect`和[disconnect](./disconnect.md)。多次建连时，为不同连接指定唯一的`tag`。
 - 建连前可用[get_peer_protocols](../domain/get-peer-protocols.md)查询链路。建连失败时按[CommError](./comm-error.md)的说明处理。

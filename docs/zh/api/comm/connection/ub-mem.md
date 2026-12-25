@@ -26,7 +26,8 @@ cbd.comm.UbMem(*, protocol: cbd.comm.UbMemProtocol = cbd.comm.UbMemProtocol.UB_M
 
 ## 约束说明
 
-该接口在后续版本可能存在变更，暂不支持应用于生产环境。
+> [!CAUTION]注意
+> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。
 
 所选网络层级须具备到各个对端的对应链路。`UB_MEM`是通信协议名，和核函数使用的片上缓冲区UB含义不同。
 

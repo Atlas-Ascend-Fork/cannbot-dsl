@@ -27,7 +27,7 @@ export CANNBOTDSL_BISHENG=/usr/local/Ascend/ascend-toolkit/latest/bin/bisheng
 - 同时设置`CANNBOTDSL_BISHENG_PATH`时，以其非空值为准。
 
 > [!CAUTION]注意
-> 该环境变量在后续版本可能存在变更，暂不支持应用于生产环境。
+> 此环境变量后续版本会废弃。
 
 ## 产品支持情况
 

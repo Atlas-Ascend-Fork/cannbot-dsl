@@ -27,7 +27,9 @@ cbd.comm.MemoryDesc(addr: int, size: int) -> MemoryDesc
 
 ## 约束说明
 
-- 该接口在后续版本可能存在变更，暂不支持应用于生产环境。
+> [!CAUTION]注意
+> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。
+
 - 建连时，地址和长度均须为正整数。同一个`memories`列表中的地址范围不能重叠。
 - 使用连续Tensor时，可用`numel() * element_size()`计算字节数。`MemoryDesc`只保存地址和长度，应用需在通信期间保留原Tensor。
 

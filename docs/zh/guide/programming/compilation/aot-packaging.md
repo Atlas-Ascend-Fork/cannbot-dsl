@@ -165,7 +165,7 @@ torch.testing.assert_close(out.cpu(), x.cpu())
 | 按调用规格匹配（试验） | 指定Python包名 | 支持 | 支持 |
 
 > [!CAUTION]注意
-> 通过`package`按调用规格发布和加载预编译产物，以及通过`cbd.aot.generate_entry_modules`生成入口模块，均为试验特性。这些特性不保证兼容性，后续版本可能发生变更，暂不支持应用于生产环境。
+> 通过`package`按调用规格发布和加载预编译产物，以及通过`cbd.aot.generate_entry_modules`生成入口模块，在后续版本可能存在变更，暂不支持应用于生产环境。
 
 ### 构建预编译产物
 

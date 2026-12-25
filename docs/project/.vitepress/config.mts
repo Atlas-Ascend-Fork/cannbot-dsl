@@ -727,9 +727,6 @@ const apiSidebar = [
         { text: "二进制产物部署", link: "/zh/api/utils/compilation/aot/", collapsed: true, items: [
           { text: "aot.register_directory", link: "/zh/api/utils/compilation/opkit/runtime-registration" },
         ] },
-        { text: "设备函数导出", link: "/zh/api/utils/compilation/device/", collapsed: true, items: [
-          { text: "export_device", link: "/zh/api/utils/compilation/device/export-device" },
-        ] },
       ] },
       { text: "调试与性能分析", link: "/zh/api/utils/diagnostics/", collapsed: true, items: [
         { text: "概述", link: "/zh/api/utils/diagnostics/overview" },
@@ -1499,7 +1496,7 @@ export default defineConfig({
         // Keep repository example and test links source-relative in Markdown.
         if (href?.startsWith('.') && (
           source.startsWith('zh/guide/') || source.startsWith('samples/') ||
-          source === 'zh/build/source-build.md' || source === 'en/build/source-build.md'
+          source.startsWith('zh/build/') || source.startsWith('en/build/')
         )) {
           const [, file, suffix = ''] = href.match(/^([^?#]+)([?#].*)?$/)!
           const targetFile = path.resolve(path.dirname(sourceFile), file)

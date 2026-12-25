@@ -29,12 +29,12 @@ partition(self, *, dim: int, part_id: int | ScalarValue = None, alignment: int =
 | `part_id` | 输入 | 可选，选取的两路分区编号。默认值为`None`。 |
 | `alignment` | 输入 | 可选，M轴分区的切分对齐粒度，类型为`int`。Python正整数，默认值为`1`。 |
 
-**`dim`** 可选值：
+`dim`可选值：
 
 - `0`：沿M轴分区。先将长度的一半向上取整，再向上补齐到`alignment`的整数倍，作为切分位置。第一块取前面部分，第二块取剩余部分。
 - `1`：沿N轴分区。先将总长度向上补齐到32的整数倍，再除以2，作为切分位置。此时`alignment`必须为`1`。
 
-**`part_id`** 可以是以下类型：
+`part_id`可以是以下类型：
 
 - `None`：默认值，不单独选择某一路；L0C Buffer → UB必须采用此值。
 - `int`：静态编号，只能为0（第一路）或1（第二路）。

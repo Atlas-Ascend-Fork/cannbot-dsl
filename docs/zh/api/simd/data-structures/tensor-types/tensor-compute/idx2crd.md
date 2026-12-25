@@ -23,14 +23,14 @@ idx2crd(idx: int | ScalarValue, shape: Shape) -> Coord
 | `idx` | 输入 | 必填。从0开始的线性元素索引。 |
 | `shape` | 输入 | 必填。各维坐标范围的逻辑形状。 |
 
-**`idx`** 可以是以下类型：
+`idx`可以是以下类型：
 
 - `int`：Python整数索引。
 - `Kernel 运行时整数值`：例如Kernel参数、循环索引或整数计算结果。
 
 取值须满足$0\le\mathrm{idx}<\text{各维长度的乘积}$。
 
-**`shape`** 可以是以下类型：
+`shape`可以是以下类型：
 
 - `int`：一维正整数长度。
 - `tuple`：各维长度组成的元组，可嵌套；返回坐标保留相同的嵌套结构。

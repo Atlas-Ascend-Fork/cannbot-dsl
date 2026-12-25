@@ -4,7 +4,7 @@ English | [简体中文](./README.md)
 
 > A collection of complex operator samples for the Huawei Ascend NPU based on CANNBot-DSL, with a complete documentation site and accuracy testing.
 
-[📖 Learning Path](docs/zh/guide/overview.md#学习路径) · [💻 Environment Preparation](docs/zh/guide/getting-started/environment.md) · [⚡️ Quick Start](docs/zh/guide/getting-started/quick-start/README.md) · [📘 Programming Model](docs/zh/guide/programming/model/README.md) · [📦 Operator Samples](samples/README_en.md) · [📚 API Reference](docs/zh/api/index.md) · [📂 Directory Structure](#directory-structure) · [🔥 Changelog](CHANGELOG_en.md) · [📜 License](LICENSE)
+[📖 Learning Path](docs/zh/guide/overview.md#学习路径) · [💻 Environment Setup](docs/en/build/prepare_environment.md) · [⚡️ Quick Start](docs/zh/guide/getting-started/quick-start/README.md) · [📘 Programming Model](docs/zh/guide/programming/model/README.md) · [📦 Operator Samples](samples/README_en.md) · [📚 API Reference](docs/zh/api/index.md) · [📂 Directory Structure](#directory-structure) · [🔥 Changelog](CHANGELOG_en.md) · [📜 License](LICENSE)
 
 ---
 
@@ -43,74 +43,14 @@ This repository (cannbot-dsl) is its DSL repository and provides an Agent-friend
 
 ## 💻 Software and Hardware Requirements
 
-The operator samples in this repository target the Ascend 950PR&950DT products and support Linux environments on `x86_64` and `aarch64` architectures. For the version requirements of CANN, Python, CANNBot-DSL, PyTorch, and TorchNPU, see the [software and hardware compatibility table](docs/zh/guide/getting-started/environment.md#软硬件配套).
+The operator samples in this repository target the Ascend 950PR&950DT products and support Linux environments on `x86_64` and `aarch64` architectures.
 
 ## ⚡️ Quick Start
 
-### 1. Install CANN
+Follow these guides to get started with CANNBot-DSL.
 
-Install the driver, firmware, CANN Toolkit, and matching operator package by following the steps in [environment installation](docs/zh/guide/getting-started/environment.md#环境安装). After the installation, load the CANN environment variables as described in [environment variable configuration](docs/zh/guide/getting-started/environment.md#环境变量配置).
-
-### 2. Install CANNBot-DSL
-
-Since CANN 9.3.0, the Toolkit ships with CANNBot-DSL. If your Toolkit does not ship with CANNBot-DSL or you need a different version, install it from PyPI. The following uses 0.8.5 as an example.
-
-```bash
-python -m pip install cannbot-dsl==0.8.5
-```
-
-The installation package name is `cannbot-dsl`, and you import it as `cannbotdsl` in Python. Run the following command to view the version and path actually loaded.
-
-```bash
-python -c 'import cannbotdsl as cbd; print(cbd.__version__); print(cbd.__file__)'
-```
-
-> [!NOTE]
-> If importing `cannbotdsl` reports missing software such as `pybind11`, refer to [environment preparation](docs/zh/guide/getting-started/environment.md#导入时报缺少编译依赖) to install the corresponding compilation dependencies.
-
-### 3. Run Operator Samples
-
-Install the matching [PyTorch and TorchNPU](docs/zh/guide/getting-started/environment.md#安装pytorch和torchnpu) and complete [environment verification](docs/zh/guide/getting-started/environment.md#环境验证). Then you can run the samples.
-
-[Quick Start](docs/zh/guide/getting-started/quick-start/README.md) provides complete samples for the two programming approaches.
-
-| Programming Approach | Sample | Learning Content |
-| :--- | :--- | :--- |
-| SIMD | [Vector Addition](docs/zh/guide/getting-started/add-simd.md) | Moves two inputs into the on-chip buffer, adds them element-wise with vector instructions, and writes the result back to global memory. |
-| SIMT | [Gather](docs/zh/guide/getting-started/gather-simt.md) | Each thread reads one input element by index and completes `y[i] = x[indices[i]]`. |
-
-To directly call existing operators, find APIs and running instructions by category in [operator samples](samples/README_en.md). Taking the [Add operator](samples/vector/add/README_en.md) as an example, run the following Python code in the repository root directory to add two inputs element-wise and compare the result with the PyTorch computation.
-
-```python
-import torch
-import torch_npu
-from samples.vector.add.add import add
-
-x = torch.arange(4, dtype=torch.float32, device="npu")
-y = torch.ones_like(x)
-result = add(x, y).cpu()
-torch.testing.assert_close(result, x.cpu() + y.cpu())
-print(result.tolist())
-```
-
-The expected output is as follows.
-
-```text
-[1.0, 2.0, 3.0, 4.0]
-```
-
-### 4. Build and Install Precompiled Operator Packages
-
-To distribute operators, you can compile in advance the operators registered in `samples/` and package the Python APIs together with the precompiled binary artifacts into a wheel. You can build by network group, by a single operator, or for all registered operators.
-
-After you install the packaging tools by following the [operator package build instructions](packaging/README_en.md#environment-preparation), view the buildable operators and groups in the repository root directory. The following uses building the `k3` group as an example.
-
-```bash
-python3 packaging/native/build.py --list
-python3 packaging/native/build.py --group=k3
-```
-
-After the build completes, [install the operator package](packaging/README_en.md#wheel-naming-and-installation) at the output `Wheel:` path. For how to release and use precompiled operator packages, see [offline compilation and deployment](docs/zh/guide/programming/compilation/aot-packaging.md).
+- [Environment Setup](docs/en/build/prepare_environment.md) explains how to obtain, install, and verify the required software packages and third-party dependencies.
+- Running Samples: For operator development examples, see [Vector Addition (SIMD)](docs/zh/guide/getting-started/add-simd.md) and [Gather (SIMT)](docs/zh/guide/getting-started/gather-simt.md).
 
 ## 📚 Documentation Navigation
 
