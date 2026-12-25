@@ -158,7 +158,7 @@ TIME_STAMP_WRAP_FIRST,7817693849148,7817693849148,19792505342748
 
 ## 核内区间打点与流水图分析
 
-在Ascend 950PR&950DT系列产品上，如果希望直接在硬件BIU流水图（`PipeTrace.json`）中识别核函数内部的数据搬运、矩阵乘、向量计算等阶段，可以在Kernel中使用`profile.trace_start(name)`与`profile.trace_end()`标记命名区间，并配合`npu-compute --section Pipeline`采集：
+在Ascend 950PR&950DT系列产品上，如果希望直接在硬件BIU流水图（`PipeTrace.json`）中识别核函数内部的数据搬运、矩阵乘、向量计算等阶段，可以在Kernel中使用`profile.trace_start(name, pipe=None)`与`profile.trace_end()`标记命名区间（默认标记当前核的全部硬件流水，也可按需通过`pipe`指定单条或多条流水），并配合[npu-compute](https://gitcode.com/cann/asc-tools/blob/9.3.0/docs/zh/06_npu_compute.md)（`npu-compute --section Pipeline`）采集：
 
 ```bash
 mkdir -p ./out_pipeline
