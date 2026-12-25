@@ -1,4 +1,4 @@
-# matmul（MX模式）（废弃）
+# matmul（MX模式）
 
 > 本页保留`unit_flag`的旧版整数写法。新代码请参见[matmul（MX模式）](../simd/compute/matrix/mmad/matmul-mx.md)。
 

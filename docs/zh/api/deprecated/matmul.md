@@ -1,4 +1,4 @@
-# matmul（普通模式）（废弃）
+# matmul（普通模式）
 
 > 本页保留`unit_flag`的旧版整数写法。新代码请参见[matmul（普通模式）](../simd/compute/matrix/mmad/matmul.md)。
 

@@ -24,7 +24,8 @@ cbd.comm.UrmaConnection.get_jettys(self) -> list[cbd.comm.JettyHandle]
 
 ## 约束说明
 
-该接口在后续版本可能存在变更，暂不支持应用于生产环境。
+> [!CAUTION]注意
+> 该接口在后续版本可能存在变更，暂不支持应用于生产环境。
 
 仅URMA连接提供此方法。Jetty下标和对端下标分别用于选择本端队列和通信对端。连接断开后，句柄失效。
 

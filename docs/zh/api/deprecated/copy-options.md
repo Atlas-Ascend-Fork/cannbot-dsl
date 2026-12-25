@@ -1,4 +1,4 @@
-# copy_options（废弃）
+# copy_options
 
 > 本页保留`unit_flag`的旧版整数写法。新代码请参见[copy_options](../simd/data-movement/basic/copy-options.md)。
 

@@ -30,7 +30,7 @@ export CANNBOTDSL_AUTO_BUFFER_SYNC=0
 - 本变量控制默认编译流水线；使用自定义`CANNBOTDSL_CANNBOTIR_PIPELINE`时需自行配置对应Pass。
 
 > [!CAUTION]注意
-> 该环境变量在后续版本可能存在变更，暂不支持应用于生产环境。
+> 此环境变量后续版本会废弃。
 
 ## 产品支持情况
 

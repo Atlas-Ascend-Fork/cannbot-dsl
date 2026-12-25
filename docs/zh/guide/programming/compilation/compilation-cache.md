@@ -97,4 +97,4 @@ export CANNBOTDSL_CACHE_DIR="$HOME/.cache/cannbotdsl"
 | 清理对象 | 调用方式 |
 | --- | --- |
 | `_compile`保存的程序对象 | `_compile.cache_clear()`。使用`@cbd.aot.compile_cache`时，还会关闭缓存中的程序，清理后需重新获取程序 |
-| 框架编译缓存 | `cbd.clear_compile_cache()`清除进程内的编译缓存和设备函数导出缓存。传入`clear_disk=True`可同时清除已配置的磁盘缓存。详见[clear_compile_cache参数说明](../../../api/utils/compilation/host/clear-compile-cache.md#参数说明) |
+| 框架编译缓存 | `cbd.clear_compile_cache()`清除进程内的编译缓存。传入`clear_disk=True`可同时清除已配置的磁盘缓存。详见[clear_compile_cache参数说明](../../../api/utils/compilation/host/clear-compile-cache.md#参数说明) |

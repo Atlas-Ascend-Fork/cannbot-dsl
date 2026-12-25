@@ -1,4 +1,4 @@
 # 算子样例
 
-- [运行与测试算子样例](../zh/build/source-build.md)以矢量加法为例，介绍如何运行算子和验证精度。
+- 请参考[矢量加法快速入门（SIMD）](../zh/guide/getting-started/add-simd.md)和[Gather算子快速入门（SIMT）](../zh/guide/getting-started/gather-simt.md)运行算子并验证结果。
 - [样例目录](../../samples/README.md)按类别列出算子源码、接口说明和测试方法。

@@ -14,14 +14,14 @@ docs/
 │   │   └── figures/      # API公共图片
 │   ├── guide/            # 开发指南与编程模型
 │   │   └── README.md     # 开发指南目录
-│   ├── build/            # 样例运行与测试
+│   ├── build/            # 环境部署、编译安装和样例运行
 │   ├── release-notes/    # 各版本说明
 │   └── release-notes.md  # 版本说明入口
 ├── en/                   # 英文文档
 │   ├── README.md         # 文档入口
 │   ├── api/              # API参考
 │   ├── guide/            # 开发指南与编程模型
-│   ├── build/            # 样例运行与测试
+│   ├── build/            # 环境部署、编译安装和样例运行
 │   ├── release-notes/    # 各版本说明
 │   └── release-notes.md  # 版本说明入口
 ├── samples/              # 算子样例索引

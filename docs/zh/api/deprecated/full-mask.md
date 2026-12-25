@@ -1,6 +1,7 @@
-# full_mask（废弃）
+# full_mask
 
-> 请改用[create_mask](../simd/compute/vector/mask/create-mask.md)。`cbd.reg.full_mask()`可直接替换为`cbd.reg.create_mask()`。原调用若指定了位宽，请保留`elem_bits`，例如将`cbd.reg.full_mask(64)`改为`cbd.reg.create_mask(pattern="all", elem_bits=64)`。
+> [!CAUTION]注意
+> 此接口后续版本会废弃，请使用[create_mask](../simd/compute/vector/mask/create-mask.md)。`cbd.reg.full_mask()`可直接替换为`cbd.reg.create_mask()`。原调用若指定了位宽，请保留`elem_bits`，例如将`cbd.reg.full_mask(64)`改为`cbd.reg.create_mask(pattern="all", elem_bits=64)`。
 
 ## 产品支持情况
 

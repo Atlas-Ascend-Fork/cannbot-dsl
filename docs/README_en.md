@@ -13,14 +13,14 @@ docs/
 │   │   └── figures/      # Shared API figures
 │   ├── guide/            # Development guide and programming model
 │   │   └── README.md     # Development guide contents
-│   ├── build/            # Running and testing samples
+│   ├── build/            # Environment setup, installation, and sample execution
 │   ├── release-notes/    # Release notes by version
 │   └── release-notes.md  # Release notes index
 ├── en/                   # English documentation
 │   ├── README.md         # Documentation entry point
 │   ├── api/              # API reference
 │   ├── guide/            # Development guide and programming model
-│   ├── build/            # Running and testing samples
+│   ├── build/            # Environment setup, installation, and sample execution
 │   ├── release-notes/    # Release notes by version
 │   └── release-notes.md  # Release notes index
 ├── samples/              # Operator sample indexes

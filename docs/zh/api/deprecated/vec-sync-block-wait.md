@@ -1,4 +1,4 @@
-# vec_sync_block_wait（废弃）
+# vec_sync_block_wait
 
 ## 产品支持情况
 
@@ -32,7 +32,8 @@ cbd.vec_sync_block_wait(
 
 ## 约束说明
 
-建议改用[BlockSync.wait](../simd/execution/synchronization/block-sync-wait.md)。
+> [!CAUTION]注意
+> 此接口后续版本会废弃，请使用[BlockSync.wait](../simd/execution/synchronization/block-sync-wait.md)。
 
 请根据参与同步的核选择[同步场景](../simd/execution/synchronization/block-sync.md#选择同步场景)。
 

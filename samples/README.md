@@ -83,7 +83,7 @@ Attention、MLA、KDA，以及专属索引、前后处理和 KV Cache 算子。
 
 ## 运行样例
 
-先按[环境准备](../docs/zh/guide/getting-started/environment.md)安装软件并验证环境。首次运行样例时，可参考[运行与测试算子样例](../docs/zh/build/source-build.md)中的矢量加法示例。
+先按[环境准备](../docs/zh/guide/getting-started/environment.md)安装软件并验证环境。首次运行样例时，可参考[矢量加法快速入门（SIMD）](../docs/zh/guide/getting-started/add-simd.md)。
 
 以 FlashKDA 为例，在仓库根目录执行以下命令进行精度测试。
 

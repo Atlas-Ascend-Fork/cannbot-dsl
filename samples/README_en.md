@@ -82,7 +82,7 @@ Cross-device communication and communication-computation fusion, including exper
 
 ## Running Samples
 
-Before you run samples, install the software and verify the environment as described in [Environment Preparation](../docs/zh/guide/getting-started/environment.md). When you run a sample for the first time, refer to the vector addition sample in [Running and Testing Operator Samples](../docs/en/build/source-build.md).
+Before you run samples, install the software and verify the environment as described in [Environment Setup](../docs/en/build/prepare_environment.md). When you run a sample for the first time, refer to [Vector Addition (SIMD)](../docs/zh/guide/getting-started/add-simd.md).
 
 Take FlashKDA as an example and run the following commands in the repository root to perform a precision test.
 

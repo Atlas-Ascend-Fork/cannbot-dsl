@@ -27,7 +27,7 @@ export CANNBOTDSL_BISHENG_PATH=/usr/local/Ascend/ascend-toolkit/latest/bin/bishe
 - 同时设置两个覆盖变量时，本变量优先；本变量路径无效时不会重新尝试`CANNBOTDSL_BISHENG`。
 
 > [!CAUTION]注意
-> 该环境变量在后续版本可能存在变更，暂不支持应用于生产环境。
+> 此环境变量后续版本会废弃。
 
 ## 产品支持情况
 

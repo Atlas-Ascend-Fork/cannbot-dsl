@@ -21,7 +21,7 @@ unflatten(self, dim: int, sizes: Shape) -> Tensor
 | `dim` | 输入 | 必填。需要拆分的逻辑轴，类型为`int`。 |
 | `sizes` | 输入 | 必填。拆分后各轴的长度。 |
 
-**`sizes`** 可以是以下类型：
+`sizes`可以是以下类型：
 
 - `tuple[int, ...]`：指定各维的静态正整数长度。
 - `list[int]`：与tuple形式含义相同。

@@ -1,4 +1,4 @@
-# global_sync_all（废弃）
+# global_sync_all
 
 ## 产品支持情况
 
@@ -33,7 +33,8 @@ Mix算子中，三个编号依次用于同一Block内的AIV通知AIC、同类核
 
 ## 约束说明
 
-建议先进行本核的全流水同步，再使用[BlockSync](../simd/execution/synchronization/block-sync.md)进行核间同步。
+> [!CAUTION]注意
+> 此接口后续版本会废弃，请先进行本核的全流水同步，再使用[BlockSync](../simd/execution/synchronization/block-sync.md)进行核间同步。
 
 请根据参与同步的核选择[同步场景](../simd/execution/synchronization/block-sync.md#选择同步场景)。
 

@@ -710,9 +710,6 @@ const apiSidebar = [
         { text: "二进制产物部署", link: "/zh/api/utils/compilation/aot/", collapsed: true, items: [
           { text: "aot.register_directory", link: "/zh/api/utils/compilation/opkit/runtime-registration" },
         ] },
-        { text: "设备函数导出", link: "/zh/api/utils/compilation/device/", collapsed: true, items: [
-          { text: "export_device", link: "/zh/api/utils/compilation/device/export-device" },
-        ] },
       ] },
       { text: "调试与性能分析", link: "/zh/api/utils/diagnostics/", collapsed: true, items: [
         { text: "概述", link: "/zh/api/utils/diagnostics/overview" },
@@ -839,24 +836,24 @@ const apiSidebar = [
       ] },
     ] },
     { text: "废弃API", link: "/zh/api/deprecated/", collapsed: true, items: [
-      { text: "matmul（普通模式）（废弃）", link: "/zh/api/deprecated/matmul" },
-      { text: "matmul（MX模式）（废弃）", link: "/zh/api/deprecated/matmul-mx" },
-      { text: "copy_options（废弃）", link: "/zh/api/deprecated/copy-options" },
-      { text: "cube_sync_pipe（废弃）", link: "/zh/api/deprecated/cube-sync-pipe" },
-      { text: "cube_sync_all（废弃）", link: "/zh/api/deprecated/cube-sync-all" },
-      { text: "vec_sync_pipe（废弃）", link: "/zh/api/deprecated/vec-sync-pipe" },
-      { text: "vec_sync_all（废弃）", link: "/zh/api/deprecated/vec-sync-all" },
-      { text: "cube_sync_block_arrive（废弃）", link: "/zh/api/deprecated/cube-sync-block-arrive" },
-      { text: "cube_sync_block_wait（废弃）", link: "/zh/api/deprecated/cube-sync-block-wait" },
-      { text: "cube_sync_intra_arrive（废弃）", link: "/zh/api/deprecated/cube-sync-intra-arrive" },
-      { text: "cube_sync_intra_wait（废弃）", link: "/zh/api/deprecated/cube-sync-intra-wait" },
-      { text: "vec_sync_block_arrive（废弃）", link: "/zh/api/deprecated/vec-sync-block-arrive" },
-      { text: "vec_sync_block_wait（废弃）", link: "/zh/api/deprecated/vec-sync-block-wait" },
-      { text: "vec_sync_intra_arrive（废弃）", link: "/zh/api/deprecated/vec-sync-intra-arrive" },
-      { text: "vec_sync_intra_wait（废弃）", link: "/zh/api/deprecated/vec-sync-intra-wait" },
-      { text: "global_sync_all（废弃）", link: "/zh/api/deprecated/global-sync-all" },
-      { text: "缓冲区互斥（废弃）", link: "/zh/api/deprecated/buffer-mutex" },
-      { text: "full_mask（废弃）", link: "/zh/api/deprecated/full-mask" },
+      { text: "matmul（普通模式）", link: "/zh/api/deprecated/matmul" },
+      { text: "matmul（MX模式）", link: "/zh/api/deprecated/matmul-mx" },
+      { text: "copy_options", link: "/zh/api/deprecated/copy-options" },
+      { text: "cube_sync_pipe", link: "/zh/api/deprecated/cube-sync-pipe" },
+      { text: "cube_sync_all", link: "/zh/api/deprecated/cube-sync-all" },
+      { text: "vec_sync_pipe", link: "/zh/api/deprecated/vec-sync-pipe" },
+      { text: "vec_sync_all", link: "/zh/api/deprecated/vec-sync-all" },
+      { text: "cube_sync_block_arrive", link: "/zh/api/deprecated/cube-sync-block-arrive" },
+      { text: "cube_sync_block_wait", link: "/zh/api/deprecated/cube-sync-block-wait" },
+      { text: "cube_sync_intra_arrive", link: "/zh/api/deprecated/cube-sync-intra-arrive" },
+      { text: "cube_sync_intra_wait", link: "/zh/api/deprecated/cube-sync-intra-wait" },
+      { text: "vec_sync_block_arrive", link: "/zh/api/deprecated/vec-sync-block-arrive" },
+      { text: "vec_sync_block_wait", link: "/zh/api/deprecated/vec-sync-block-wait" },
+      { text: "vec_sync_intra_arrive", link: "/zh/api/deprecated/vec-sync-intra-arrive" },
+      { text: "vec_sync_intra_wait", link: "/zh/api/deprecated/vec-sync-intra-wait" },
+      { text: "global_sync_all", link: "/zh/api/deprecated/global-sync-all" },
+      { text: "缓冲区互斥", link: "/zh/api/deprecated/buffer-mutex" },
+      { text: "full_mask", link: "/zh/api/deprecated/full-mask" },
     ] },
   ] },
 ]
@@ -1502,7 +1499,7 @@ export default defineConfig({
         // Keep repository example and test links source-relative in Markdown.
         if (href?.startsWith('.') && (
           source.startsWith('zh/guide/') || source.startsWith('samples/') ||
-          source === 'zh/build/source-build.md' || source === 'en/build/source-build.md'
+          source.startsWith('zh/build/') || source.startsWith('en/build/')
         )) {
           const [, file, suffix = ''] = href.match(/^([^?#]+)([?#].*)?$/)!
           const targetFile = path.resolve(path.dirname(sourceFile), file)

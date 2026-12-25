@@ -8,7 +8,7 @@
 
 ---
 
-## 🔥 最新动态
+## 🔥最新动态
 
 > **2026-12-04**
 >
@@ -27,7 +27,7 @@
 > - **DeepSeek V4.1 相关算子**：本仓提供以下算子： [`indexer_prologue_qw`](samples/attention/indexer_prologue_qw)、[`indexer_prologue_k`](samples/attention/indexer_prologue_k)、[`attn_epilogue`](samples/attention/attn_epilogue)、[`quant_lightning_indexer`](samples/attention/quant_lightning_indexer)、[`quant_sparse_lightning_indexer`](samples/attention/quant_sparse_lightning_indexer)、[`mixed_quant_sparse_flash_mla`](samples/attention/mixed_quant_sparse_flash_mla)。
 >
 
-## 📌 概述
+## 📌概述
 
 CANNBot-DSL 是一门基于 Python 的领域专用语言，用于开发和优化昇腾 NPU 算子。开发者通过 `@cbd.kernel` 定义在设备上执行的核函数，通过 `@cbd.host` 组织核函数的调用。
 
@@ -41,78 +41,18 @@ CANNBot 是 [CANN](https://hiascend.com/software/cann) 社区的 Infra 智能体
 
 ![CANNBot 仓群结构](docs/project/public/cannbot-repo-map.png)
 
-## 💻 软硬件配套说明
+## 💻软硬件配套说明
 
-本仓库的算子样例面向 Ascend 950PR&950DT系列产品，支持 `x86_64` 和 `aarch64` 架构的 Linux 环境。CANN、Python、CANNBot-DSL、PyTorch 和 TorchNPU 的版本要求见[软硬件配套表](docs/zh/guide/getting-started/environment.md#软硬件配套)。
+本仓库的算子样例面向 Ascend 950PR&950DT系列产品，支持 `x86_64` 和 `aarch64` 架构的 Linux 环境。
 
-## ⚡️ 快速上手
+## ⚡️快速入门
 
-### 1. 安装 CANN
+若您希望快速体验CANNBot-DSL的使用和开发过程，请访问如下文档获取简易教程。
 
-按[环境安装](docs/zh/guide/getting-started/environment.md#环境安装)中的步骤安装驱动、固件、CANN Toolkit 和配套算子包。安装完成后，按[环境变量配置](docs/zh/guide/getting-started/environment.md#环境变量配置)加载 CANN 环境变量。
+- [环境部署](docs/zh/build/prepare_environment.md)：介绍项目基础环境的搭建，包括软件包和第三方依赖的获取、安装及验证。
+- 样例运行：算子开发示例请参考[矢量加法快速入门（SIMD）](docs/zh/guide/getting-started/add-simd.md)和[Gather算子快速入门（SIMT）](docs/zh/guide/getting-started/gather-simt.md)。
 
-### 2. 安装 CANNBot-DSL
-
-自 CANN 9.3.0 起，Toolkit 随附 CANNBot-DSL。若所用 Toolkit 未随附 CANNBot-DSL，或需要更换版本，可从 PyPI 安装。以下以 0.8.5 为例。
-
-```bash
-python -m pip install cannbot-dsl==0.8.5
-```
-
-安装包名为 `cannbot-dsl`，在 Python 中使用 `cannbotdsl` 导入。执行以下命令查看实际加载的版本和路径。
-
-```bash
-python -c 'import cannbotdsl as cbd; print(cbd.__version__); print(cbd.__file__)'
-```
-
-> [!NOTE]
-> 如果导入 `cannbotdsl` 时提示缺少 `pybind11` 等软件，请参考[环境准备](docs/zh/guide/getting-started/environment.md#导入时报缺少编译依赖)补装相应的编译依赖。
-
-### 3. 运行算子样例
-
-安装配套的 [PyTorch 和 TorchNPU](docs/zh/guide/getting-started/environment.md#安装pytorch和torchnpu)，完成[环境验证](docs/zh/guide/getting-started/environment.md#环境验证)后，即可运行样例。
-
-[快速入门](docs/zh/guide/getting-started/quick-start/README.md)提供两种编程方式的完整示例。
-
-| 编程方式 | 示例 | 学习内容 |
-| :--- | :--- | :--- |
-| SIMD | [矢量加法](docs/zh/guide/getting-started/add-simd.md) | 将两个输入搬入片上缓冲区，使用矢量指令逐元素相加，再将结果写回全局内存。 |
-| SIMT | [Gather](docs/zh/guide/getting-started/gather-simt.md) | 每个线程根据索引读取一个输入元素，完成 `y[i] = x[indices[i]]`。 |
-
-要直接调用已有算子，可在[算子样例](samples/README.md)中按类别查找接口和运行说明。以 [Add 算子](samples/vector/add/README.md)为例，在仓库根目录运行以下 Python 代码，将两个输入逐元素相加，并与 PyTorch 的计算结果比较。
-
-```python
-import torch
-import torch_npu
-from samples.vector.add.add import add
-
-x = torch.arange(4, dtype=torch.float32, device="npu")
-y = torch.ones_like(x)
-result = add(x, y).cpu()
-torch.testing.assert_close(result, x.cpu() + y.cpu())
-print(result.tolist())
-```
-
-预期输出如下。
-
-```text
-[1.0, 2.0, 3.0, 4.0]
-```
-
-### 4. 构建与安装预编译算子包
-
-需要分发算子时，可将 `samples/` 中已登记的算子提前编译，把 Python 接口和预编译的二进制产物一起打包为 wheel。支持按网络分组、单个算子或全部已登记算子构建。
-
-按[算子包构建说明](packaging/README.md#环境准备)安装打包工具后，在仓库根目录查看可构建的算子和组。以下以构建 `k3` 组为例。
-
-```bash
-python3 packaging/native/build.py --list
-python3 packaging/native/build.py --group=k3
-```
-
-构建完成后，按输出的 `Wheel:` 路径[安装算子包](packaging/README.md#wheel-命名与安装)。预编译算子包的发布和使用方法见[离线编译与部署](docs/zh/guide/programming/compilation/aot-packaging.md)。
-
-## 📚 文档导航
+## 📚文档导航
 
 完整的开发流程见 [CANNBot-DSL 算子开发](docs/zh/guide/README.md)。下表按开发任务列出常用文档。
 
@@ -151,7 +91,7 @@ cannbot-dsl/
 └── scripts/       # CI 与合规检查脚本
 ```
 
-## 📝 相关信息
+## 📝相关信息
 
 - [更新日志](CHANGELOG.md)
 - [文档贡献指南](CONTRIBUTION_DOC.md)
