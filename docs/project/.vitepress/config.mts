@@ -714,6 +714,8 @@ const apiSidebar = [
       { text: "调试与性能分析", link: "/zh/api/utils/diagnostics/", collapsed: true, items: [
         { text: "概述", link: "/zh/api/utils/diagnostics/overview" },
         { text: "print", link: "/zh/api/utils/diagnostics/print" },
+        { text: "static_assert", link: "/zh/api/utils/diagnostics/static_assert" },
+        { text: "device_assert", link: "/zh/api/utils/diagnostics/device_assert" },
         { text: "log日志打印", link: "/zh/api/utils/diagnostics/log/", collapsed: true, items: [
           { text: "log通用日志接口", link: "/zh/api/utils/diagnostics/log/log", collapsed: true, items: [
             { text: "概述", link: "/zh/api/utils/diagnostics/log/log-overview" },

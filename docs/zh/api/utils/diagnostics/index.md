@@ -2,6 +2,8 @@
 
 - [概述](./overview.md)
 - [print](./print.md)
+- [static_assert](./static_assert.md)
+- [device_assert](./device_assert.md)
 - [log日志打印](./log/index.md)
 - [dump_tensor](./dump_tensor.md)
 - [dump_reg](./dump_reg.md)

@@ -11,5 +11,7 @@ The following debugging pages are maintained in Chinese; English translations ar
 - [dump_tensor](../../zh/api/utils/diagnostics/dump_tensor.md)
 - [dump_reg](../../zh/api/utils/diagnostics/dump_reg.md)
 - [print](../../zh/api/utils/diagnostics/print.md)
+- [static_assert](../../zh/api/utils/diagnostics/static_assert.md)
+- [device_assert](../../zh/api/utils/diagnostics/device_assert.md)
 - [Device timestamp markers](../../zh/api/utils/diagnostics/print_time_stamp.md)
 - [profile.trace_start / profile.trace_end](../../zh/api/utils/diagnostics/profile_trace.md)

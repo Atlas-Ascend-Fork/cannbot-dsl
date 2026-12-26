@@ -621,6 +621,8 @@
   - [调试与性能分析](utils/diagnostics/index.md)
     - [概述](utils/diagnostics/overview.md)
     - [print](utils/diagnostics/print.md)
+    - [static_assert](utils/diagnostics/static_assert.md)
+    - [device_assert](utils/diagnostics/device_assert.md)
     - [log日志打印](utils/diagnostics/log/index.md)
       - [log通用日志接口](utils/diagnostics/log/log.md)
         - [概述](utils/diagnostics/log/log-overview.md)
