@@ -24,7 +24,7 @@ mem_copy(
 | --- | --- | --- |
 | `dst` | 输出 | L1 Buffer目标Tensor。ND目标显式声明`data_format="nd"`；使用分形目标时须声明所需的布局。[多目标搬运](#gm-l1-multi-destination)可传非空tuple/list。 |
 | `src` | 输入 | GM源Tensor，元素类型与目标一致。源已按NZ存放时须声明实际物理布局。[多源搬运](#gm-l1-multi-source)使用来自同一GM分配的多个ND视图。 |
-| `options` | 输入 | 可选，默认值为`None`。`l2_cache_ctl`可取0、1、2、4，默认0。普通ND搬运可使用`pad_val`指定对齐填充值；格式转换由布局决定，不能与常量`pad_val`组合。`pre_allocation`在本页所列Ascend 950系列上使用默认值`False`。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
+| `options` | 输入 | 可选，默认值为`None`。`l2_cache_ctl`可取0、1、2、4，默认0。普通ND搬运可使用`pad_val`指定对齐填充值；格式转换由布局决定，不能与常量`pad_val`组合。`pre_allocation`在本页所列Ascend 950PR&950DT系列产品上使用默认值`False`。配置对象由[copy_options](../../basic/copy-options.md#参数说明)创建。 |
 
 ### 单源单目标搬运
 
