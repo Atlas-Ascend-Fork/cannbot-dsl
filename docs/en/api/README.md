@@ -15,3 +15,4 @@ The following debugging pages are maintained in Chinese; English translations ar
 - [device_assert](../../zh/api/utils/diagnostics/device_assert.md)
 - [Device timestamp markers](../../zh/api/utils/diagnostics/print_time_stamp.md)
 - [profile.trace_start / profile.trace_end](../../zh/api/utils/diagnostics/profile_trace.md)
+- [profile.mark](../../zh/api/utils/diagnostics/profile_mark.md)

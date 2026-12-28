@@ -676,6 +676,7 @@
     - [dump_reg](utils/diagnostics/dump_reg.md)
     - [print_time_stamp](utils/diagnostics/print_time_stamp.md)
     - [profile.trace_start / profile.trace_end](utils/diagnostics/profile_trace.md)
+    - [profile.mark](utils/diagnostics/profile_mark.md)
     - [flush_aic_error_debug](utils/diagnostics/flush-aic-error-debug.md)
     - [ProfileSpec](utils/diagnostics/profiling.md)
 - [AI CPU API](aicpu/index.md)

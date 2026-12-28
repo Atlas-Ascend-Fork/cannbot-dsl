@@ -9,6 +9,7 @@
 - 使用`static_assert`检查编译时已知的输入形状等条件，使用`device_assert`检查核函数执行时读取的标量值。
 - 查看Tensor或矢量寄存器：分别使用`dump_tensor`和`dump_reg`。
 - 在流水图中定位Kernel内部阶段：使用`profile.trace_start`和`profile.trace_end`标记起点和终点。
+- 在流水图中标记Kernel内部关键时间点：使用`profile.mark`插入单点打点。
 - 比较同一核执行到两处代码时的周期计数：使用`print_time_stamp`。
 - 设置性能报告中的核函数名称、任务类型和参数信息：通过核函数装饰器的`profile`参数传入`ProfileSpec`。
 
@@ -25,5 +26,6 @@
 | [dump_reg](./dump_reg.md) | 打印SIMD VF中的一个矢量寄存器。 |
 | [print_time_stamp](./print_time_stamp.md) | 记录设备周期和PC，并识别执行打点的核。 |
 | [profile.trace_start / profile.trace_end](./profile_trace.md) | 标记命名区间的起点和终点，在流水图中定位Kernel内部阶段。 |
+| [profile.mark](./profile_mark.md) | 标记单点事件，在流水图中定位Kernel内部关键执行节点。 |
 | [flush_aic_error_debug](./flush-aic-error-debug.md) | 等待已捕获的AIC/AIV异常报告处理完成。 |
 | [ProfileSpec](./profiling.md) | 配置性能分析中的Kernel名称、类型和参数信息。 |

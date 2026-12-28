@@ -9,5 +9,6 @@
 - [dump_reg](./dump_reg.md)
 - [print_time_stamp](./print_time_stamp.md)
 - [profile.trace_start / profile.trace_end](./profile_trace.md)
+- [profile.mark](./profile_mark.md)
 - [flush_aic_error_debug](./flush-aic-error-debug.md)
 - [ProfileSpec](./profiling.md)

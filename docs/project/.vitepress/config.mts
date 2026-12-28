@@ -772,6 +772,7 @@ const apiSidebar = [
         { text: "dump_reg", link: "/zh/api/utils/diagnostics/dump_reg" },
         { text: "print_time_stamp", link: "/zh/api/utils/diagnostics/print_time_stamp" },
         { text: "profile.trace_start / profile.trace_end", link: "/zh/api/utils/diagnostics/profile_trace" },
+        { text: "profile.mark", link: "/zh/api/utils/diagnostics/profile_mark" },
         { text: "flush_aic_error_debug", link: "/zh/api/utils/diagnostics/flush-aic-error-debug" },
         { text: "ProfileSpec", link: "/zh/api/utils/diagnostics/profiling" },
       ] },

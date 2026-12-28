@@ -166,3 +166,5 @@ npu-compute --section Pipeline --no-pack --export ./out_pipeline -- python trace
 ```
 
 完整的接口原型、约束说明与可运行示例见[profile.trace_start和profile.trace_end](../../../api/utils/diagnostics/profile_trace.md)。
+
+如果只需在流水图中标记关键时间点（如阶段边界、循环迭代节点）而无需配对起止区间，可使用`profile.mark(name, pipe=None)`插入单点打点，并配合[npu-compute](https://gitcode.com/cann/asc-tools/blob/master/docs/zh/06_npu_compute.md)（`npu-compute --section Pipeline`）采集。`profile.mark`可单独使用，也可与区间打点配合使用，完整说明与可运行示例见[profile.mark](../../../api/utils/diagnostics/profile_mark.md)。
