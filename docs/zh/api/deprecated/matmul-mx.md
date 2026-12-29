@@ -86,7 +86,7 @@ matmul(dst: Tensor, lhs: Tensor, rhs: Tensor, *, bias: Tensor | None = None, ini
 ### 内存使用约束
 
 - L0C Buffer大小为256KB，L0A Buffer和L0B Buffer大小均为64KB，L0A_MX Buffer和L0B_MX Buffer大小均为4KB，BiasTable Buffer大小为4KB。矩阵的起始地址和占用空间不能超出对应Buffer的范围。
-- 矩阵存储空间的M、N维需分别向上补齐到16的倍数。MX计算使用的物理K范围需向上补齐到64的倍数，补齐区域的A、B数据需为0；Tensor视图仍描述本次计算的有效范围。
+- 矩阵存储空间的M、N维需分别向上补齐到16的倍数，K维需向上补齐到64的倍数。
 - 量化系数矩阵需覆盖本次MX计算的全部K轴分组，并与输入的物理存储范围匹配。K轴分组按每64个输入元素对应2个量化系数补齐，不足64个元素按一组计。源数据及量化系数矩阵的布局和容量要求见[copy_options中的mx_scale参数](./copy-options.md#参数说明)。
 - M、K、N的单位为元素，取值范围均为[0, 4095]。
 - 当M为1且`disable_gemv=False`时，L0A Buffer中的A需按ND格式排布，起始地址仍需满足本页参数表中FP8或FP4的对齐要求。

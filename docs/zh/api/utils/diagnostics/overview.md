@@ -27,5 +27,4 @@
 | [print_time_stamp](./print_time_stamp.md) | 记录设备周期和PC，并识别执行打点的核。 |
 | [profile.trace_start / profile.trace_end](./profile_trace.md) | 标记命名区间的起点和终点，在流水图中定位Kernel内部阶段。 |
 | [profile.mark](./profile_mark.md) | 标记单点事件，在流水图中定位Kernel内部关键执行节点。 |
-| [flush_aic_error_debug](./flush-aic-error-debug.md) | 等待已捕获的AIC/AIV异常报告处理完成。 |
 | [ProfileSpec](./profiling.md) | 配置性能分析中的Kernel名称、类型和参数信息。 |
