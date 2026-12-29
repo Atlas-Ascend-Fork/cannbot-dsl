@@ -45,7 +45,9 @@ find "${CANNBOTDSL_AIC_ERROR_DEBUG_DIR:-.dump/aic_error}" -type f -name 'error-*
 
 <a id="python源码定位"></a>
 
-打开故障进程的`error-*.log`。`Task binding`为`matched`时，`Kernel`给出本次调用的核函数，`Source`给出异常指令对应的Ascend C代码位置。如果同一份报告中的`Python DSL source`为`mapped`，可继续查看对应的Python语句。
+打开故障进程的`error-*.log`。`Task binding`为`matched`时，`Kernel`给出本次调用的核函数，`Source`在可用时给出异常指令的位置。若`Python DSL source`为`mapped`，可直接查看对应的Python语句。
+
+如果同一辅助函数在多处被调用，可结合`PC offset`和同次构建的设备二进制，[使用llvm-symbolizer定位Kernel中的Python调用位置](./exception-diagnostics/llvm-symbolizer.md)。
 
 ![上半图为RMSNorm的Ascend C搬运指令（kernel.asc第345行）；下半图为独立的copy_kernel示例，Python语句return x[0]在第12行，内联调用在第20行。](../../figures/aic-error-rmsnorm-location.svg)
 

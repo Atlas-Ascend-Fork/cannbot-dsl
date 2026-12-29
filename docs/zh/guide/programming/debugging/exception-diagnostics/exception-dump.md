@@ -38,7 +38,7 @@ python your_operator.py
 | --- | --- |
 | `cannbot_dsl_<kernel>_p<pid>.custom.<timestamp>` | CANN标准异常Tensor二进制文件，直接交给`msaicerr`解析为可读取的`.npy`数据。 |
 | `cannbot_dsl_<kernel>_p<pid>.json` | 同次异常的辅助元信息文件，记录保存状态、设备与异常核信息、对应算子标识以及各Tensor的shape、dtype和参数映射关系。 |
-| `cannbot_dsl_<kernel>_<short_id>_host.o` | 故障算子的设备侧二进制文件，供`msaicerr`进行反汇编与故障定位。 |
+| `cannbot_dsl_<kernel>_<short_id>_host.o` | 故障算子的设备侧二进制文件，可用[llvm-symbolizer定位Kernel中的Python调用位置](./llvm-symbolizer.md)，或用`msaicerr`进行反汇编与故障定位。 |
 
 排查时建议先核对同前缀的`.json`文件：
 

@@ -1241,6 +1241,10 @@ const guideSidebar = [
               {
                 "text": "异常Tensor落盘",
                 "link": "/zh/guide/exception-dump"
+              },
+              {
+                "text": "使用llvm-symbolizer定位设备指令对应的Python源码",
+                "link": "/zh/guide/llvm-symbolizer"
               }
             ]
           },
@@ -1376,6 +1380,8 @@ const guideSidebar = [
           { "text": "CANNBOTDSL_LOG_FILE", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_LOG_FILE" },
           { "text": "CANNBOTDSL_AIC_ERROR_DEBUG", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_AIC_ERROR_DEBUG" },
           { "text": "CANNBOTDSL_AIC_ERROR_DEBUG_DIR", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_AIC_ERROR_DEBUG_DIR" },
+          { "text": "CANNBOTDSL_LINE_INFO", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_LINE_INFO" },
+          { "text": "CANNBOTDSL_DEBUG_INFO", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_DEBUG_INFO" },
           { "text": "CANNBOTDSL_DUMP_ASCENDC", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_DUMP_ASCENDC" },
           { "text": "CANNBOTDSL_DUMP_INPUTS", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_DUMP_INPUTS" },
           { "text": "CANNBOTDSL_DUMP_TILING", "link": "/zh/guide/appendix/env_vars/CANNBOTDSL_DUMP_TILING" },
